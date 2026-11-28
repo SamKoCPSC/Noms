@@ -70,6 +70,24 @@ pub enum Action {
     UpholdAndHide,
 }
 
+const CLAIMED_BY_ANOTHER: &str = "Another moderator has claimed this case.";
+const COMMENT_CHANGED: &str = "The comment changed. Review its current text before deciding.";
+const CASE_CHANGED: &str = "The case changed. Review the latest details before retrying.";
+
+pub(crate) fn review_error_message(error: &ServerFnError) -> &str {
+    match error {
+        ServerFnError::ServerError { message, .. }
+            if matches!(
+                message.as_str(),
+                CLAIMED_BY_ANOTHER | COMMENT_CHANGED | CASE_CHANGED
+            ) =>
+        {
+            message
+        }
+        _ => "Action could not be saved. Check the latest case details before retrying.",
+    }
+}
+
 #[cfg(feature = "server")]
 fn permitted(user: Uuid, configured: &str) -> bool {
     configured
@@ -226,12 +244,20 @@ async fn transition(
         sqlx::query_as("SELECT c.status::text,c.claimant,c.revision,c.comment_id,m.body FROM comment_review_cases c
         LEFT JOIN recipe_comments m ON m.id=c.comment_id WHERE c.id=$1 FOR UPDATE OF c")
         .bind(id).fetch_one(&mut *tx).await.map_err(db_error)?;
-    if revision != current {
-        return Err(ServerFnError::new(
-            "Case changed. Review the latest details.",
-        ));
-    }
     let mine = status == "reviewing" && claimant == Some(actor);
+    if action != Action::Release && status == "reviewing" && claimant.is_some() && !mine {
+        return Err(ServerFnError::new(CLAIMED_BY_ANOTHER));
+    }
+    let resolved = matches!(
+        action,
+        Action::Uphold | Action::UpholdAndHide | Action::Dismiss
+    );
+    if mine && resolved && body.as_deref() != observed {
+        return Err(ServerFnError::new(COMMENT_CHANGED));
+    }
+    if revision != current {
+        return Err(ServerFnError::new(CASE_CHANGED));
+    }
     let (next, event) = match action {
         Action::Claim
             if matches!(
@@ -247,15 +273,6 @@ async fn transition(
         Action::UpholdAndHide if mine && body.is_some() => ("upheld", "upheld and hid comment"),
         _ => return Err(ServerFnError::new("Action unavailable for this case")),
     };
-    let resolved = matches!(
-        action,
-        Action::Uphold | Action::UpholdAndHide | Action::Dismiss
-    );
-    if resolved && body.as_deref() != observed {
-        return Err(ServerFnError::new(
-            "Comment changed. Review the latest text.",
-        ));
-    }
     if action == Action::UpholdAndHide {
         sqlx::query("UPDATE recipe_comments SET moderation_hidden=true WHERE id=$1")
             .bind(comment)
@@ -323,6 +340,10 @@ mod tests {
         } else {
             (users[1], users[0])
         };
+        assert_eq!(
+            review_error_message(&a.err().or(b.err()).unwrap()),
+            CLAIMED_BY_ANOTHER
+        );
         assert!(transition(
             &pool,
             other,
@@ -334,17 +355,18 @@ mod tests {
         )
         .await
         .is_err());
-        assert!(transition(
+        let changed = transition(
             &pool,
             owner,
             case,
             1,
             Action::UpholdAndHide,
             "Advertising",
-            Some("Older text")
+            Some("Older text"),
         )
         .await
-        .is_err());
+        .unwrap_err();
+        assert_eq!(review_error_message(&changed), COMMENT_CHANGED);
         transition(
             &pool,
             other,

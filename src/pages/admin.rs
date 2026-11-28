@@ -171,10 +171,7 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
                     hide.set(false);
                     message.set("Case updated.".into());
                 }
-                Err(_) => message.set(
-                    "Action could not be saved. Check the latest case details before retrying."
-                        .into(),
-                ),
+                Err(error) => message.set(moderation::review_error_message(&error).into()),
             }
             result.restart();
             busy.set(false);
