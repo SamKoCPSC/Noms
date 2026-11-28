@@ -159,6 +159,16 @@ pub async fn handle_auth(
     // Continue to the next handler
     let mut response: Response<Body> = next.run(req).await;
 
+    if path == "/admin" || path.starts_with("/admin/") {
+        response.headers_mut().insert(
+            axum::http::header::CACHE_CONTROL,
+            axum::http::HeaderValue::from_static("private, no-store"),
+        );
+        if !verified_user_id.is_some_and(crate::api::moderation::is_moderator) {
+            *response.status_mut() = StatusCode::NOT_FOUND;
+        }
+    }
+
     // Rolling session refresh: if token is old but still valid, issue a new one
     if let Some(_user_id) = verified_user_id {
         if let Some(cookie) = session_token {

@@ -51,6 +51,8 @@ pub struct AuthContext {
     /// Full user profile when available (populated via async fetch in future).
     pub current_user: Option<UserProfile>,
     pub is_authenticated: bool,
+    #[serde(default)]
+    pub can_review_comments: bool,
 }
 
 /// Hook to consume the authentication context.
@@ -88,18 +90,11 @@ pub fn build_context_from_fullstack() -> AuthContext {
             return AuthContext::default();
         };
 
-        let Some(profile_ext) = fsc.extension::<AuthUserProfile>() else {
-            return AuthContext {
-                current_user_id: Some(auth_user.user_id),
-                current_user: None,
-                is_authenticated: true,
-            };
-        };
-
         AuthContext {
             current_user_id: Some(auth_user.user_id),
-            current_user: Some(profile_ext.profile),
+            current_user: fsc.extension::<AuthUserProfile>().map(|p| p.profile),
             is_authenticated: true,
+            can_review_comments: crate::api::moderation::is_moderator(auth_user.user_id),
         }
     }
     #[cfg(not(feature = "server"))]

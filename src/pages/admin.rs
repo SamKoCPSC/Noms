@@ -34,16 +34,8 @@ fn queue_route(view: Option<String>, page: u32) -> Route {
 }
 
 #[component]
-pub(crate) fn AdminMenuLink(identity: Option<Uuid>, menu: bool) -> Element {
-    rsx! { for actor in identity {
-        PermissionLink { key: "{actor}", actor, menu }
-    } }
-}
-
-#[component]
-fn PermissionLink(actor: Uuid, menu: bool) -> Element {
-    let access = use_resource(move || moderation::can_review(Some(actor)));
-    if !matches!(&*access.read(), Some(Ok(true))) {
+pub(crate) fn AdminMenuLink(menu: bool) -> Element {
+    if !use_auth().can_review_comments {
         return rsx! {};
     }
     rsx! { a { href:"/admin", class:if menu {"account-menu-item"} else {"btn btn-secondary"},
@@ -52,6 +44,17 @@ fn PermissionLink(actor: Uuid, menu: bool) -> Element {
 
 #[component]
 fn AdminShell(children: Element) -> Element {
+    let route = use_route::<Route>();
+    if !use_auth().can_review_comments {
+        let url = route.to_string();
+        let path = url.split('?').next().unwrap_or_default();
+        let segments = path
+            .trim_matches('/')
+            .split('/')
+            .map(str::to_owned)
+            .collect();
+        return rsx! { crate::pages::NotFound { segments } };
+    }
     rsx! {
         document::Stylesheet { href:CSS }
         div { class:"container admin-workspace",
@@ -65,13 +68,18 @@ fn AdminShell(children: Element) -> Element {
 }
 
 #[component]
+pub fn AdminHome() -> Element {
+    rsx! { ModerationQueue { view: None, page: None } }
+}
+
+#[component]
 pub fn ModerationQueue(view: Option<String>, page: Option<u32>) -> Element {
     let auth = use_auth();
     let page = page.unwrap_or_default();
     rsx! { AdminShell {
-        if auth.current_user_id.is_some() { for actor in auth.current_user_id {
+        for actor in auth.current_user_id {
             QueueList { key:"{actor}-{view:?}-{page}",actor,view:view.clone(),page }
-        } } else { p {"Sign in with a moderator account to continue."} }
+        }
     } }
 }
 
@@ -116,9 +124,9 @@ pub fn ModerationCase(id: i64, view: Option<String>, page: Option<u32>) -> Eleme
     let auth = use_auth();
     rsx! { AdminShell {
         Link { to:queue_route(view,page.unwrap_or_default()), "← Back to queue" }
-        if auth.current_user_id.is_some() { for actor in auth.current_user_id {
+        for actor in auth.current_user_id {
             CasePanel { key:"{actor}-{id}",actor,id }
-        } } else { p {"Sign in with a moderator account to continue."} }
+        }
     } }
 }
 

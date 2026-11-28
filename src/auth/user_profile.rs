@@ -77,6 +77,7 @@ pub async fn handle_user_profile(
                         current_user_id: Some(user_id),
                         current_user: Some(profile),
                         is_authenticated: true,
+                        can_review_comments: crate::api::moderation::is_moderator(user_id),
                     };
 
                     Ok(Json(ctx))

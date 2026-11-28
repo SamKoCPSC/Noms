@@ -78,20 +78,20 @@ fn permitted(user: Uuid, configured: &str) -> bool {
 }
 
 #[cfg(feature = "server")]
-async fn moderator(expected: Option<Uuid>) -> Result<Uuid, ServerFnError> {
-    let user = crate::auth::account_binding::require_form_account(expected).await?;
-    if !permitted(
+pub(crate) fn is_moderator(user: Uuid) -> bool {
+    permitted(
         user,
         &std::env::var("NOMS_COMMENT_MODERATOR_IDS").unwrap_or_default(),
-    ) {
+    )
+}
+
+#[cfg(feature = "server")]
+async fn moderator(expected: Option<Uuid>) -> Result<Uuid, ServerFnError> {
+    let user = crate::auth::account_binding::require_form_account(expected).await?;
+    if !is_moderator(user) {
         return Err(ServerFnError::new("Moderator access required"));
     }
     Ok(user)
-}
-
-#[server]
-pub async fn can_review(expected: Option<Uuid>) -> Result<bool, ServerFnError> {
-    Ok(moderator(expected).await.is_ok())
 }
 
 #[cfg(feature = "server")]
