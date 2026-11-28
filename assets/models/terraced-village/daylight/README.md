@@ -16,6 +16,11 @@ the checker tiles, and the three stool seats are 0.65 m high. These dimensions
 are in room coordinates, the same units as the 1.65 m standing eye height in
 Explore. The room preparation and native world build share these adjustments.
 
+The tour uses the original kitchen finish. For work on the kitchen alone, open
+the [original Blender model](models/test-kitchen-original.blend) or the
+[painted Blender model](models/test-kitchen-painted.blend). Both standalone
+files include their textures and use the same counter heights.
+
 The browser assets are derivatives of this native scene:
 
 - Each room has two 2048 × 2048 display-baked atlases, sampled at 64 rays per texel.
