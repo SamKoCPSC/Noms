@@ -92,6 +92,10 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert(receipt.ground.full_world_occluders && receipt.landscape.full_world_occluders);
     assert(root.listMeshes().some(m => m.listPrimitives().some(p => p.getAttribute('COLOR_0'))));
   } else {
+    if (id === 'kitchen') {
+      const sizing = await readFile('tools/about/village/daylight/kitchen_worktops.py');
+      assert.equal(receipt.kitchen_worktops_revision, createHash('sha256').update(sizing).digest('hex'), id);
+    }
     assert.deepEqual(receipt.lighting, config, id);
     assert(receipt.world_coordinates && receipt.penguini, id);
     for (const [path, hash] of Object.entries(receipt.source_hashes)) {

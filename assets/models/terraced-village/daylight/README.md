@@ -11,6 +11,11 @@ room shaders with the clear-glass corrections, packed images, one sun and the wa
 24,226 source objects in twelve collection instances, plus the outdoor landscape.
 The original world and individual masters are retained separately, unchanged.
 
+In the Test Kitchen, the island, wall counters and cooktop are 0.91 m above
+the checker tiles, and the three stool seats are 0.65 m high. These dimensions
+are in room coordinates, the same units as the 1.65 m standing eye height in
+Explore. The room preparation and native world build share these adjustments.
+
 The browser assets are derivatives of this native scene:
 
 - Each room has two 2048 × 2048 display-baked atlases, sampled at 64 rays per texel.

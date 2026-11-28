@@ -32,6 +32,15 @@ assert not bpy.data.libraries
 unpacked = [i.name for i in bpy.data.images if i.source == 'FILE' and i.filepath and not i.packed_file]
 assert not unpacked, unpacked
 terrain = bpy.data.collections['World terrain — blockout']
+kitchen = bpy.data.collections['WORLD_SOURCE_kitchen']
+def kitchen_tops(prefix):
+    return [bounds(o)[1].z for o in kitchen.objects if o.name.startswith('kitchen::' + prefix)]
+
+tile, = kitchen_tops('Checker tile 00 00')
+for prefix, count, height in [('Island · thick cream quartz', 1, .91), ('Continuous ', 2, .91),
+                              ('Range · cooktop', 1, .91), ('Stool · rounded terracotta seat', 3, .65)]:
+    tops = kitchen_tops(prefix)
+    assert len(tops) == count and all(abs(z - tile - height) < .001 for z in tops), (prefix, tops)
 if LAYOUT.get('stone_paths'):
     paths=json.loads(gzip.decompress((DAY/'source/stone-paths.json.gz').read_bytes()))
     assert not any(o.name in paths['remove_names'] for o in terrain.objects)

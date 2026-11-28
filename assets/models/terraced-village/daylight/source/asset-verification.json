@@ -8,8 +8,8 @@
   "assets": [
     {
       "id": "kitchen",
-      "bytes": 12077532,
-      "triangles": 447823,
+      "bytes": 11632844,
+      "triangles": 449167,
       "baked_materials": 2,
       "clear_glass_materials": 1,
       "texture_dimensions": [
@@ -22,7 +22,7 @@
           2048
         ]
       ],
-      "sha256": "d656bdd3f1589f150183619161456b4eb01ab9f868bfdcbc0b89092535dc0ba1"
+      "sha256": "828e6860be56044961b9f4d7fc35f1d2b9395bf5b6e0a2f67526f970bcbcf7e5"
     },
     {
       "id": "library",

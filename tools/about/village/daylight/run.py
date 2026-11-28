@@ -3,6 +3,7 @@ import argparse, concurrent.futures, hashlib, json, subprocess, time
 from pathlib import Path
 from PIL import Image
 from glass import glass_revision
+from kitchen_worktops import worktop_revision
 ROOT=Path(__file__).resolve().parents[4]
 parser=argparse.ArgumentParser();parser.add_argument('directory',type=Path);parser.add_argument('--workers',type=int,default=1);parser.add_argument('--threads',type=int,default=4);parser.add_argument('--only',nargs='+');args=parser.parse_args()
 config=json.loads((ROOT/'assets/models/terraced-village/daylight/lighting.json').read_text())
@@ -10,6 +11,7 @@ stops=json.loads((ROOT/'assets/models/terraced-village/layout.json').read_text()
 anchors=json.loads((ROOT/'assets/models/terraced-village/daylight/source/anchors.json').read_text())
 if args.only:stops=[s for s in stops if s['id'] in args.only]
 def inputs_match(metadata,key):
+    if 'kitchen' in metadata.get('context',[]) and metadata.get('kitchen_worktops_revision')!=worktop_revision():return False
     return metadata.get('glass_revision')==glass_revision() and metadata.get('lighting')==config and metadata.get('anchor')==anchors[key] and all(
         hashlib.sha256((ROOT/path).read_bytes()).hexdigest()==sha
         for path,sha in metadata.get('source_hashes',{}).items()) and bool(metadata.get('source_hashes'))
