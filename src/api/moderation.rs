@@ -68,6 +68,19 @@ pub enum Action {
     Dismiss,
     Uphold,
     UpholdAndHide,
+    Restore,
+}
+
+impl Detail {
+    pub fn can_restore(&self) -> bool {
+        self.info.hidden
+            && self.info.body.is_some()
+            && self.info.status == "upheld"
+            && self
+                .history
+                .first()
+                .is_some_and(|event| event.action == "upheld and hid comment")
+    }
 }
 
 const CLAIMED_BY_ANOTHER: &str = "Another moderator has claimed this case.";
@@ -180,7 +193,11 @@ pub async fn case_detail(
     .await
     .map_err(db_error)?;
     let history = sqlx::query_as("SELECT COALESCE(u.username,'Former moderator') AS actor,e.action,e.rationale,e.created_at
-        FROM comment_review_events e LEFT JOIN users u ON u.id=e.actor_id WHERE e.case_id=$1 ORDER BY e.id DESC")
+        FROM (
+            SELECT actor_id,action,rationale,created_at,id,false AS restoration FROM comment_review_events WHERE case_id=$1
+            UNION ALL
+            SELECT actor_id,'restored comment',rationale,created_at,0,true FROM comment_review_restorations WHERE case_id=$1
+        ) e LEFT JOIN users u ON u.id=e.actor_id ORDER BY e.restoration DESC,e.id DESC")
         .bind(id).fetch_all(&mut *tx).await.map_err(db_error)?;
     tx.commit().await.map_err(db_error)?;
     Ok(Detail {
@@ -252,11 +269,43 @@ async fn transition(
         action,
         Action::Uphold | Action::UpholdAndHide | Action::Dismiss
     );
-    if mine && resolved && body.as_deref() != observed {
+    if ((mine && resolved) || action == Action::Restore) && body.as_deref() != observed {
         return Err(ServerFnError::new(COMMENT_CHANGED));
     }
     if revision != current {
         return Err(ServerFnError::new(CASE_CHANGED));
+    }
+    if action == Action::Restore {
+        if status != "upheld" || body.is_none() {
+            return Err(ServerFnError::new("This comment cannot be restored"));
+        }
+        // A case can undo only its own hide, once, even if a later case hides the same comment.
+        let updated = sqlx::query("UPDATE recipe_comments SET moderation_hidden=false
+            WHERE id=$1 AND moderation_hidden AND body IS NOT NULL
+            AND (SELECT action FROM comment_review_events WHERE case_id=$2 ORDER BY id DESC LIMIT 1)='upheld and hid comment'")
+            .bind(comment).bind(id).execute(&mut *tx).await.map_err(db_error)?;
+        if updated.rows_affected() != 1 {
+            return Err(ServerFnError::new(CASE_CHANGED));
+        }
+        let recorded = sqlx::query(
+            "INSERT INTO comment_review_restorations(case_id,actor_id,rationale) VALUES($1,$2,$3)
+            ON CONFLICT(case_id) DO NOTHING",
+        )
+        .bind(id)
+        .bind(actor)
+        .bind(rationale)
+        .execute(&mut *tx)
+        .await
+        .map_err(db_error)?;
+        if recorded.rows_affected() != 1 {
+            return Err(ServerFnError::new(CASE_CHANGED));
+        }
+        sqlx::query("UPDATE comment_review_cases SET revision=revision+1 WHERE id=$1")
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .map_err(db_error)?;
+        return tx.commit().await.map_err(db_error);
     }
     let (next, event) = match action {
         Action::Claim
@@ -416,6 +465,71 @@ mod tests {
                 .unwrap()[0]
                 .id,
             child
+        );
+
+        let closed_at: chrono::DateTime<chrono::Utc> =
+            sqlx::query_scalar("SELECT resolved_at FROM comment_review_cases WHERE id=$1")
+                .bind(case)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        let restore = |actor, revision, reason: &'static str| {
+            transition(
+                &pool,
+                actor,
+                case,
+                revision,
+                Action::Restore,
+                reason,
+                Some("Example"),
+            )
+        };
+        assert!(restore(owner, 4, " ").await.is_err());
+        assert!(restore(owner, 3, "Old case details").await.is_err());
+        let reason = "The link answers the cooking question.";
+        let (first, second) = tokio::join!(restore(owner, 4, reason), restore(other, 4, reason));
+        assert_ne!(first.is_ok(), second.is_ok());
+        let actor = if first.is_ok() { owner } else { other };
+        assert!(restore(actor, 5, "Duplicate request").await.is_err());
+
+        let rows = crate::api::comments::read_thread(&pool, recipe, None, 0, None)
+            .await
+            .unwrap();
+        assert!(!rows[0].moderation_hidden && rows[0].has_replies);
+        assert_eq!(rows[0].body.as_deref(), Some("Example"));
+        let audit:(Uuid,String,String,chrono::DateTime<chrono::Utc>,i64) = sqlx::query_as(
+            "SELECT e.actor_id,e.rationale,c.status::text,c.resolved_at,c.revision FROM comment_review_restorations e
+             JOIN comment_review_cases c ON c.id=e.case_id WHERE c.id=$1")
+            .bind(case).fetch_one(&pool).await.unwrap();
+        assert_eq!(audit, (actor, reason.into(), "upheld".into(), closed_at, 5));
+
+        // A fresh report cycle can hide the comment again. The earlier case has no further authority over visibility.
+        let later:i64=sqlx::query_scalar("INSERT INTO comment_review_cases(recipe_id,comment_id,status,queued_at) VALUES($1,$2,'queued',now()) RETURNING id")
+            .bind(recipe).bind(root).fetch_one(&pool).await.unwrap();
+        transition(&pool, owner, later, 0, Action::Claim, "", None)
+            .await
+            .unwrap();
+        transition(
+            &pool,
+            owner,
+            later,
+            1,
+            Action::UpholdAndHide,
+            "New complaint",
+            Some("Example"),
+        )
+        .await
+        .unwrap();
+        assert!(restore(actor, 5, "Earlier decision").await.is_err());
+        sqlx::query("UPDATE recipe_comments SET body=NULL WHERE id=$1")
+            .bind(root)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(
+            transition(&pool, owner, later, 2, Action::Restore, reason, None)
+                .await
+                .is_err()
         );
     }
 }

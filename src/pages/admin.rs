@@ -177,6 +177,7 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
             busy.set(false);
         });
     };
+    let mut restore = act.clone();
     let mut claim = act.clone();
     let mut release = act.clone();
     let mut dismiss = act.clone();
@@ -213,6 +214,15 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
                     }
                     button {class:"btn",disabled:busy()||reason.read().trim().is_empty(),onclick:move |_|release(Action::Release),"Release claim"}
                 }
+            }
+        }
+        if detail.can_restore() {
+            div { class:"neumo-card admin-card",
+                h3 {"Restore comment"}
+                p {"This makes the comment visible to readers who can access the discussion. The original verdict stays in the case history."}
+                label { "Reason for restoring" textarea { maxlength:"2000",value:reason(),oninput:move |e|reason.set(e.value()) } }
+                button { class:"btn btn-primary", disabled:busy() || reason.read().trim().is_empty(),
+                    onclick:move |_|restore(Action::Restore), "Restore comment" }
             }
         }
         h2 {"Case history"}
