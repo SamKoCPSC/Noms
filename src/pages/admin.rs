@@ -177,7 +177,7 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
             busy.set(false);
         });
     };
-    let mut restore = act.clone();
+    let mut reverse = act.clone();
     let mut claim = act.clone();
     let mut release = act.clone();
     let mut dismiss = act.clone();
@@ -216,13 +216,13 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
                 }
             }
         }
-        if detail.can_restore() {
+        if detail.info.status == "upheld" {
             div { class:"neumo-card admin-card",
-                h3 {"Restore comment"}
-                p {"This makes the comment visible to readers who can access the discussion. The original verdict stays in the case history."}
-                label { "Reason for restoring" textarea { maxlength:"2000",value:reason(),oninput:move |e|reason.set(e.value()) } }
+                h3 {"Reverse decision"}
+                p {"Dismiss this case. If this decision hid the comment, reversing it also restores visibility unless the comment was deleted or hidden by a later decision."}
+                label { "Reason for reversal" textarea { maxlength:"2000",value:reason(),oninput:move |e|reason.set(e.value()) } }
                 button { class:"btn btn-primary", disabled:busy() || reason.read().trim().is_empty(),
-                    onclick:move |_|restore(Action::Restore), "Restore comment" }
+                    onclick:move |_|reverse(Action::Reverse), "Reverse decision" }
             }
         }
         h2 {"Case history"}

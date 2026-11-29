@@ -556,8 +556,9 @@ CREATE TABLE IF NOT EXISTS comment_review_events (
 );
 CREATE INDEX IF NOT EXISTS idx_comment_review_events_case ON comment_review_events(case_id,id);
 
--- A hide decision can be reversed once. Later hides belong to new cases.
-CREATE TABLE IF NOT EXISTS comment_review_restorations (
+-- Keep the original decision and the reason it was reversed.
+CREATE TABLE IF NOT EXISTS comment_review_reversals (
+    restored_visibility BOOLEAN NOT NULL,
     case_id BIGINT PRIMARY KEY REFERENCES comment_review_cases(id) ON DELETE CASCADE,
     actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
     rationale TEXT NOT NULL CHECK (char_length(trim(rationale)) BETWEEN 1 AND 2000),
