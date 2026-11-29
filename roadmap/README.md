@@ -49,7 +49,7 @@ The [November delivery review](reviews/2026-11-18-delivery-reconciliation.md) li
 | [NOMS-029](issues/NOMS-029-pantry-near-matches-and-substitutions.md) | Almost-cookable recipes and pantry substitutions | ⚪ Backlog | Find recipes missing one or two required ingredients and confirm available authored swaps before shopping. |
 | [NOMS-030](issues/NOMS-030-weekly-meal-planning.md) | Weekly meal planning | ⚪ Backlog | Schedule recipes and servings by day, then generate a grocery list with an optional pantry check. |
 | [NOMS-031](issues/NOMS-031-community-interaction.md) | Community posts, comments and replies | ⚪ Backlog | Add member posts, recipe and post comments, and replies. |
-| [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | ⚪ Backlog | Alert cooks about recipe forks, recipe comments and new followers. |
+| [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | ⚪ Backlog | Account creation, unfamiliar sign-ins, community activity, opt-in newsletters and delivery preferences. |
 
 ## Open work
 

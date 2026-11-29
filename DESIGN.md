@@ -77,7 +77,7 @@ Features are listed in linear implementation priority — foundational work firs
 - [ ] Follow other users to see their new recipes in a feed
 - [ ] **Fork a recipe** — copy someone's recipe into your own library, modify freely, with attribution to the original *(Depends on versioning being solid)*
 - [ ] **Recipe Variations / Personal Branching:** Test private modifications ("Spicy Version", "Vegan Swap") under a single recipe before deciding whether to publish it as a full public fork. Like Git branches for recipes — keeps your main recipe clean while you experiment. *(Depends on versioning & forking)*
-- [ ] **[Notification System (NOMS-032)](roadmap/issues/NOMS-032-notifications.md):** In-app and email alerts when someone forks your recipe, comments on it, or starts following you. Essential for social retention once community features launch.
+- [ ] **[Notification System (NOMS-032)](roadmap/issues/NOMS-032-notifications.md):** Plan welcome and new-location sign-in notices, recipe fork and comment alerts, new follower alerts, opt-in newsletters, and notification settings.
 - [ ] Recipe Scaling UI — dynamically adjust serving sizes; automatically calculates new ingredient quantities while preserving formatting notes (e.g., "pinch of salt").
 
 ### Phase 5: Search & Conversation Depth
