@@ -13,6 +13,7 @@ fn signed_in() -> AuthContext {
             bio: None,
         }),
         is_authenticated: true,
+        can_review_comments: false,
     }
 }
 

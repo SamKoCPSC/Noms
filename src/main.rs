@@ -41,11 +41,12 @@ mod worker;
 use auth::context::build_context_from_fullstack;
 use components::{AppLayout, ErrorFallback, KitchenLayout};
 use pages::{
-    About, CollectionDetail, CollectionEdit, CollectionList, CollectionNew, CommunityHome,
-    Dashboard, Explore, GroceryListDetail, GroceryListFromPantry, GroceryListNew, GroceryLists,
-    Home, HowTo, Login, MobileYou, NotFound, Pantry, PantryDetail, PantryNew, RecipeDetail,
-    RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew, RecipeVersionDetail, RecipeVersionGraph,
-    Search, SettingsAccounts, SettingsProfile, UserProfile,
+    About, AdminHome, CollectionDetail, CollectionEdit, CollectionList, CollectionNew,
+    CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromPantry, GroceryListNew,
+    GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue, NotFound, Pantry,
+    PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew,
+    RecipeVersionDetail, RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile,
+    UserProfile,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -64,6 +65,12 @@ enum GeneratedRoute {
         HowTo {},
         #[route("/login")]
         Login {},
+        #[route("/admin")]
+        AdminHome {},
+        #[route("/admin/moderation/comments?:view&:page")]
+        ModerationQueue { view: Option<String>, page: Option<u32> },
+        #[route("/admin/moderation/comments/:id?:view&:page")]
+        ModerationCase { id: i64, view: Option<String>, page: Option<u32> },
         #[route("/dashboard")]
         Dashboard {},
         #[route("/recipes/new")]
@@ -386,6 +393,59 @@ mod server_tests {
             format!("{}/assets", env!("CARGO_MANIFEST_DIR")),
         );
         super::build_dioxus_router(pool, crate::storage::StorageClient::for_test())
+    }
+
+    #[tokio::test]
+    async fn production_dioxus_router_hides_moderation_from_guests_and_members() {
+        crate::auth::session::set_test_secret("router-test-secret-32-bytes-long!!");
+        let (_database, pool) = crate::test_utils::setup_test_db().await;
+        let user = crate::db::insert_user(
+            &pool,
+            "regular",
+            "Regular Cook",
+            "regular@example.test",
+            None,
+        )
+        .await
+        .unwrap();
+        let token = crate::auth::session::create_session(&pool, user.id)
+            .await
+            .unwrap();
+        let app = production_dioxus_router(pool).await;
+        for path in [
+            "/admin",
+            "/admin/moderation/comments?view=mine",
+            "/admin/moderation/comments/1",
+        ] {
+            for authenticated in [false, true] {
+                let mut request = Request::get(path);
+                if authenticated {
+                    request = request.header(
+                        header::COOKIE,
+                        format!("{}={token}", crate::auth::session::cookie_name()),
+                    );
+                }
+                let response = app
+                    .clone()
+                    .oneshot(request.body(Body::empty()).unwrap())
+                    .await
+                    .unwrap();
+                assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+                assert_eq!(
+                    response.headers()[header::CACHE_CONTROL],
+                    "private, no-store"
+                );
+                let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                    .await
+                    .unwrap();
+                let html = String::from_utf8_lossy(&bytes);
+                assert!(html.contains("Page not found"), "{path}");
+                assert!(
+                    !html.contains("Admin sections") && !html.contains("Needs review"),
+                    "{path}"
+                );
+            }
+        }
     }
 
     #[tokio::test]
