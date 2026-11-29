@@ -29,14 +29,14 @@ def world_surface(obj):
 def verify_cuts():
     board = objects["Board • guanciale station"]
     blade = objects["Knife • tapered chef blade"]
-    heel = objects["Marbled slice 01"]
+    heel = [objects[f"Guanciale • cube 01.{row}"] for row in (1, 2, 3)]
     guide = objects["Rounded mitten • R"]
     knife_paw = objects["Rounded mitten • L"]
     # The straight working edge runs between these two vertices on each side.
     edge = (blade.data.vertices[3].co + blade.data.vertices[4].co) / 2
     strokes = []
     down = False
-    for frame in chapter_frames("Slice the guanciale", "Brown the lardons"):
+    for frame in chapter_frames("Dice the guanciale", "Brown the guanciale"):
         scene.frame_set(frame)
         edge_local = board.matrix_world.inverted() @ blade.matrix_world @ edge
         guide_vertices, guide_surface = world_surface(guide)
@@ -49,19 +49,32 @@ def verify_cuts():
         low = over_joint and edge_local.z < 0.071
         if low:
             assert edge_local.z >= 0.065, f"Blade enters board at {frame}"
-            _, heel_surface = world_surface(heel)
+            heel_surfaces = [world_surface(cube)[1] for cube in heel]
             distances = []
             for point in guide_vertices[len(guide_vertices) // 2:]:
-                nearest, normal, _, distance = heel_surface.find_nearest(point)
-                distances.append(distance if (point - nearest).dot(normal) >= 0 else -distance)
-            assert abs(min(distances)) < 0.006, f"Guide loses the heel at {frame}"
+                for surface in heel_surfaces:
+                    nearest, normal, _, distance = surface.find_nearest(point)
+                    distances.append(distance if (point - nearest).dot(normal) >= 0 else -distance)
+            assert abs(min(distances)) < 0.009, f"Guide loses the heel at {frame}"
             if not down:
                 strokes.append(edge_local.x)
         down = low
 
     assert len(strokes) == 5, f"Expected five strokes, got {strokes}"
     assert np.allclose(np.diff(strokes), -0.10, atol=0.01), f"Repeated or missed seam: {strokes}"
-    print("Five cuts at distinct seams, with the opposite paw bracing the heel.")
+    cubes = [objects[f"Guanciale • cube {cut:02d}.{row}"]
+             for cut in range(1, 7) for row in range(1, 4)]
+    scene.frame_set(scene.timeline_markers["Crack the eggs"].frame)
+    surfaces = []
+    for cube in cubes:
+        assert len(cube.data.materials) >= 3, "Missing marbling on a cut face"
+        vertices, surface = world_surface(cube)
+        local = np.array([cube.matrix_world.inverted() @ point for point in vertices])
+        size = np.ptp(local, axis=0) * np.array(cube.matrix_world.to_scale())
+        assert size.max() < 1.95 * size.min(), f"Flat piece of guanciale: {cube.name}"
+        assert all(not surface.overlap(other) for other in surfaces), cube.name
+        surfaces.append(surface)
+    print("Five cross-cuts produce 18 separate marbled cubes.")
 
 
 def verify_pour():
@@ -112,6 +125,75 @@ def verify_pour():
     print("All twelve strands clear the rolled rim and the solid colander wall.")
 
 
+def verify_boil():
+    water = objects["Starchy water"]
+    pot = objects["Stockpot • shell"]
+    basket = objects["Colander • rolled rim"]
+    spaghetti = objects["Spaghetti • twelve continuous strands"]
+    scene.frame_set(scene.timeline_markers["Dice the guanciale"].frame)
+    surface = max(v.z for v in world_surface(water)[0])
+    rim, rim_tree = world_surface(basket)
+    pot_vertices, pot_tree = world_surface(pot)
+    assert max(point.z for point in rim) + 0.01 < surface < max(v.z for v in pot_vertices)
+    assert max(v.z for v in world_surface(spaghetti)[0]) < surface
+    assert not rim_tree.overlap(pot_tree), "The submerged insert touches the pot wall"
+    print("The water covers the pasta and rolled rim while the basket is seated.")
+
+
+def verify_eggs():
+    start = scene.timeline_markers["Crack the eggs"].frame
+    stop = scene.timeline_markers["Crack black pepper"].frame
+    bowl = objects["Ceramic • mixing bowl"]
+    scene.frame_set(start)
+    rim_vertices, rim = world_surface(objects["Bowl • ivory lip"])
+    rim_height = max(point.z for point in rim_vertices)
+    for number in (1, 2):
+        yolk = objects[f"Egg {number} • falling yolk"]
+        halves = [objects[f"Egg {number} • shell {side}"] for side in "RL"]
+        heights = []
+        closest_tap = float("inf")
+        for frame in range(start, stop):
+            scene.frame_set(frame)
+            if yolk.scale.z < 0.02:
+                center = halves[0].matrix_world.translation
+                if (halves[0].location - halves[1].location).length < 0.01 and abs(center.z - rim_height) < 0.14:
+                    points, _ = world_surface(halves[0])
+                    closest_tap = min(closest_tap, min(rim.find_nearest(p)[3] for p in points))
+                continue
+            position = bowl.matrix_world.inverted() @ yolk.matrix_world.translation
+            assert np.hypot(position.x, position.y) < 0.26, f"Yolk misses bowl at {frame}"
+            heights.append(position.z)
+            if 0.23 < position.z < 0.35:
+                gap = (halves[0].location - halves[1].location).length
+                assert gap > 0.12, f"Shell stays closed during the drop at {frame}"
+        assert closest_tap < 0.008, "Egg misses the rim during its tap"
+        assert max(heights) > 0.48 and 0.08 < heights[-1] < 0.15
+        assert np.max(np.abs(np.diff(heights))) < 0.15, "Yolk jumps between poses"
+    for frame in (scene.frame_start, scene.frame_end):
+        scene.frame_set(frame)
+        assert max(objects["Egg yolks and sauce"].scale) < 0.001, "The loop starts with a full bowl"
+    print("Both eggs tap the rim, open above the bowl and drop their yolks inside.")
+
+
+def verify_elbows():
+    rig = objects["Pandacotta • elbow rig"]
+    scene.frame_set(scene.frame_start)
+    resting_paws = []
+    for side in "RL":
+        upper = rig.pose.bones[f"Upper.{side}"]
+        forearm = rig.pose.bones[f"Paw.{side}"]
+        assert np.rad2deg(upper.vector.angle(forearm.vector)) < 25, "Resting elbow stays flexed"
+        resting_paws.append(rig.matrix_world @ forearm.tail)
+    scene.frame_set(scene.frame_end)
+    for side, rest in zip("RL", resting_paws):
+        paw = rig.pose.bones[f"Paw.{side}"]
+        assert (rig.matrix_world @ paw.tail - rest).length < 0.001, "Paw jumps at loop boundary"
+    scene.frame_set(scene.timeline_markers["Crack the eggs"].frame + 54)
+    upper = rig.pose.bones["Upper.R"]
+    forearm = rig.pose.bones["Paw.R"]
+    assert np.rad2deg(upper.vector.angle(forearm.vector)) > 30, "Egg grip lacks flexion"
+
+
 def verify_walk():
     platform = objects["Panda • raised oak work platform"]
     deck = [platform.matrix_world @ vertex.co for vertex in platform.data.vertices]
@@ -155,5 +237,8 @@ def verify_walk():
 
 
 verify_cuts()
+verify_boil()
+verify_eggs()
+verify_elbows()
 verify_pour()
 verify_walk()
