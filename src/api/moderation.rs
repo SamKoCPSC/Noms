@@ -180,13 +180,15 @@ pub async fn case_detail(
     .fetch_all(&mut *tx)
     .await
     .map_err(db_error)?;
-    let history = sqlx::query_as("SELECT COALESCE(u.username,'Former moderator') AS actor,e.action,e.rationale,e.created_at
-        FROM (
-            SELECT actor_id,action,rationale,created_at,id,false AS reversal FROM comment_review_events WHERE case_id=$1
-            UNION ALL
-            SELECT actor_id,CASE WHEN restored_visibility THEN 'reversed decision and restored comment' ELSE 'reversed decision' END,rationale,created_at,0,true FROM comment_review_reversals WHERE case_id=$1
-        ) e LEFT JOIN users u ON u.id=e.actor_id ORDER BY e.reversal DESC,e.id DESC")
-        .bind(id).fetch_all(&mut *tx).await.map_err(db_error)?;
+    let history = sqlx::query_as(
+        "SELECT COALESCE(u.username,'Former moderator') AS actor,e.action,e.rationale,e.created_at
+        FROM comment_review_events e LEFT JOIN users u ON u.id=e.actor_id
+        WHERE e.case_id=$1 ORDER BY e.id DESC",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(db_error)?;
     tx.commit().await.map_err(db_error)?;
     Ok(Detail {
         info,
@@ -263,45 +265,30 @@ async fn transition(
     if revision != current {
         return Err(ServerFnError::new(CASE_CHANGED));
     }
-    if action == Action::Reverse {
-        if status != "upheld" {
-            return Err(ServerFnError::new(CASE_CHANGED));
-        }
-        // Only the most recent hide on this comment can control its visibility.
-        let updated = sqlx::query(
-            "UPDATE recipe_comments SET moderation_hidden=false
+    let (next, event) = match action {
+        Action::Reverse if status == "upheld" => {
+            // Only the most recent hide on this comment can control its visibility.
+            let updated = sqlx::query(
+                "UPDATE recipe_comments SET moderation_hidden=false
             WHERE id=$1 AND moderation_hidden AND body IS NOT NULL AND $2=(
                 SELECT e.case_id FROM comment_review_events e
                 JOIN comment_review_cases c ON c.id=e.case_id
                 WHERE c.comment_id=$1 AND e.action='upheld and hid comment'
                 ORDER BY e.id DESC LIMIT 1)",
-        )
-        .bind(comment)
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .map_err(db_error)?;
-        sqlx::query(
-            "INSERT INTO comment_review_reversals(case_id,actor_id,rationale,restored_visibility)
-            VALUES($1,$2,$3,$4)",
-        )
-        .bind(id)
-        .bind(actor)
-        .bind(rationale)
-        .bind(updated.rows_affected() == 1)
-        .execute(&mut *tx)
-        .await
-        .map_err(db_error)?;
-        sqlx::query(
-            "UPDATE comment_review_cases SET status='dismissed',revision=revision+1 WHERE id=$1",
-        )
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .map_err(db_error)?;
-        return tx.commit().await.map_err(db_error);
-    }
-    let (next, event) = match action {
+            )
+            .bind(comment)
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .map_err(db_error)?;
+            let event = if updated.rows_affected() == 1 {
+                "reversed decision and restored comment"
+            } else {
+                "reversed decision"
+            };
+            ("dismissed", event)
+        }
+        Action::Reverse => return Err(ServerFnError::new(CASE_CHANGED)),
         Action::Claim
             if matches!(
                 status.as_str(),
@@ -324,7 +311,7 @@ async fn transition(
             .map_err(db_error)?;
     }
     sqlx::query("UPDATE comment_review_cases SET status=$2::text::comment_review_status,claimant=$3,revision=revision+1,
-        resolved_at=CASE WHEN $4 THEN now() ELSE NULL END WHERE id=$1")
+        resolved_at=CASE WHEN $4 THEN now() ELSE resolved_at END WHERE id=$1")
         .bind(id).bind(next).bind((action==Action::Claim).then_some(actor)).bind(resolved).execute(&mut *tx).await.map_err(db_error)?;
     sqlx::query(
         "INSERT INTO comment_review_events(case_id,actor_id,action,rationale) VALUES ($1,$2,$3,$4)",
@@ -492,8 +479,8 @@ mod tests {
         assert!(!rows[0].moderation_hidden && rows[0].has_replies);
         assert_eq!(rows[0].body.as_deref(), Some("Example"));
         let audit:(Uuid,String,String,chrono::DateTime<chrono::Utc>,i64) = sqlx::query_as(
-            "SELECT e.actor_id,e.rationale,c.status::text,c.resolved_at,c.revision FROM comment_review_reversals e
-             JOIN comment_review_cases c ON c.id=e.case_id WHERE c.id=$1")
+            "SELECT e.actor_id,e.rationale,c.status::text,c.resolved_at,c.revision FROM comment_review_events e
+             JOIN comment_review_cases c ON c.id=e.case_id WHERE c.id=$1 AND e.action='reversed decision and restored comment'")
             .bind(case).fetch_one(&pool).await.unwrap();
         assert_eq!(
             audit,
@@ -547,16 +534,19 @@ mod tests {
         )
         .await
         .unwrap();
-        let outcome: (String, bool, bool) = sqlx::query_as(
-            "SELECT c.status::text,r.restored_visibility,m.moderation_hidden
-            FROM comment_review_cases c JOIN comment_review_reversals r ON r.case_id=c.id
-            JOIN recipe_comments m ON m.id=c.comment_id WHERE c.id=$1",
+        let outcome: (String, String, bool) = sqlx::query_as(
+            "SELECT c.status::text,r.action,m.moderation_hidden
+            FROM comment_review_cases c JOIN comment_review_events r ON r.case_id=c.id
+            JOIN recipe_comments m ON m.id=c.comment_id WHERE c.id=$1 ORDER BY r.id DESC LIMIT 1",
         )
         .bind(no_hide)
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert_eq!(outcome, ("dismissed".into(), false, true));
+        assert_eq!(
+            outcome,
+            ("dismissed".into(), "reversed decision".into(), true)
+        );
         sqlx::query("UPDATE recipe_comments SET body=NULL WHERE id=$1")
             .bind(root)
             .execute(&pool)
@@ -565,13 +555,13 @@ mod tests {
         transition(&pool, owner, later, 2, Action::Reverse, reason, None)
             .await
             .unwrap();
-        let visibility: bool = sqlx::query_scalar(
-            "SELECT restored_visibility FROM comment_review_reversals WHERE case_id=$1",
+        let action: String = sqlx::query_scalar(
+            "SELECT action FROM comment_review_events WHERE case_id=$1 ORDER BY id DESC LIMIT 1",
         )
         .bind(later)
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert!(!visibility);
+        assert_eq!(action, "reversed decision");
     }
 }

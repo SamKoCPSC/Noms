@@ -550,20 +550,12 @@ CREATE TABLE IF NOT EXISTS comment_review_events (
     id BIGSERIAL PRIMARY KEY,
     case_id BIGINT NOT NULL REFERENCES comment_review_cases(id) ON DELETE CASCADE,
     actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    action TEXT NOT NULL CHECK (action IN ('claimed','released','upheld','dismissed','upheld and hid comment')),
+    action TEXT NOT NULL CHECK (action IN ('claimed','released','upheld','dismissed','upheld and hid comment',
+        'reversed decision','reversed decision and restored comment')),
     rationale TEXT NOT NULL CHECK (char_length(rationale) <= 2000),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_comment_review_events_case ON comment_review_events(case_id,id);
-
--- Keep the original decision and the reason it was reversed.
-CREATE TABLE IF NOT EXISTS comment_review_reversals (
-    restored_visibility BOOLEAN NOT NULL,
-    case_id BIGINT PRIMARY KEY REFERENCES comment_review_cases(id) ON DELETE CASCADE,
-    actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    rationale TEXT NOT NULL CHECK (char_length(trim(rationale)) BETWEEN 1 AND 2000),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
 
 CREATE TABLE IF NOT EXISTS comment_reports (
     id BIGSERIAL PRIMARY KEY,
