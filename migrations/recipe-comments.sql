@@ -18,6 +18,13 @@ CREATE TABLE IF NOT EXISTS recipe_comments (
 CREATE INDEX IF NOT EXISTS idx_recipe_comments_thread
     ON recipe_comments(recipe_id, parent_id, id);
 
+CREATE TABLE IF NOT EXISTS recipe_likes (
+    recipe_id UUID NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (recipe_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_recipe_likes_user ON recipe_likes(user_id);
+
 CREATE TABLE IF NOT EXISTS recipe_comment_likes (
     comment_id BIGINT NOT NULL REFERENCES recipe_comments(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

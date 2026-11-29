@@ -16,6 +16,37 @@ pub struct Comment {
     pub liked_by_viewer: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "server", derive(sqlx::FromRow))]
+pub struct RecipeEngagement {
+    pub likes: i64,
+    pub liked: bool,
+    pub comments: i64,
+}
+
+#[server]
+pub async fn recipe_engagement(recipe: Uuid) -> Result<RecipeEngagement, ServerFnError> {
+    crate::security::enforce_request_budget(None, crate::security::RequestClass::PublicDiscovery)
+        .map_err(|_| ServerFnError::new("Please try again later"))?;
+    let viewer = crate::auth::session::extract_user_id_from_fullstack().await;
+    read_engagement(&crate::db::get_pool(), recipe, viewer).await
+}
+
+#[cfg(feature = "server")]
+async fn read_engagement(
+    pool: &sqlx::PgPool,
+    recipe: Uuid,
+    viewer: Option<Uuid>,
+) -> Result<RecipeEngagement, ServerFnError> {
+    sqlx::query_as("SELECT
+        (SELECT count(*) FROM recipe_likes WHERE recipe_id=r.id) AS likes,
+        EXISTS(SELECT 1 FROM recipe_likes WHERE recipe_id=r.id AND user_id=$2) AS liked,
+        (SELECT count(*) FROM recipe_comments WHERE recipe_id=r.id AND body IS NOT NULL AND NOT moderation_hidden) AS comments
+        FROM recipes r WHERE r.id=$1 AND r.visibility='public'")
+        .bind(recipe).bind(viewer).fetch_one(pool).await
+        .map_err(|_| ServerFnError::new("Could not load recipe engagement"))
+}
+
 #[server]
 pub async fn thread(
     recipe: Uuid,
@@ -57,6 +88,9 @@ pub enum Change {
     Edit {
         id: i64,
         body: String,
+    },
+    SetRecipeLike {
+        liked: bool,
     },
     SetLike {
         id: i64,
@@ -129,6 +163,19 @@ async fn apply(
         Change::Edit { id, body } => {
             sqlx::query("UPDATE recipe_comments SET body=$4 WHERE NOT moderation_hidden AND recipe_id=$1 AND id=$2 AND author_id=$3 RETURNING id")
                 .bind(recipe).bind(id).bind(user).bind(validate(body)?).fetch_one(&mut *tx).await.map_err(failure)?;
+        }
+        Change::SetRecipeLike { liked } => {
+            let query = if liked {
+                "INSERT INTO recipe_likes (recipe_id,user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING"
+            } else {
+                "DELETE FROM recipe_likes WHERE recipe_id=$1 AND user_id=$2"
+            };
+            sqlx::query(query)
+                .bind(recipe)
+                .bind(user)
+                .execute(&mut *tx)
+                .await
+                .map_err(failure)?;
         }
         Change::SetLike { id, liked } => {
             sqlx::query(
@@ -374,6 +421,11 @@ mod tests {
             parent,
             body: "Cooking note".into(),
         };
+        let summary = |viewer| read_engagement(&pool, recipe, viewer);
+        let like_recipe =
+            |actor, liked| apply(&pool, actor, recipe, Change::SetRecipeLike { liked });
+        assert_eq!(summary(None).await.unwrap().comments, 0);
+        tokio::try_join!(like_recipe(user, true), like_recipe(user, true)).unwrap();
         apply(&pool, user, recipe, publish(None)).await.unwrap();
         let root = read_thread(&pool, recipe, None, 0, None)
             .await
@@ -395,6 +447,30 @@ mod tests {
             .remove(0);
         assert_eq!(reply.version_number, 3);
         let other: Uuid = sqlx::query_scalar("INSERT INTO users(username,display_name,email) VALUES ('reader','Reader','reader@example.test') RETURNING id").fetch_one(&pool).await.unwrap();
+        let current = summary(Some(user)).await.unwrap();
+        assert_eq!(
+            (current.likes, current.liked, current.comments),
+            (1, true, 2)
+        );
+        like_recipe(other, true).await.unwrap();
+        let public = summary(None).await.unwrap();
+        assert_eq!((public.likes, public.liked), (2, false));
+        like_recipe(user, false).await.unwrap();
+        like_recipe(user, false).await.unwrap();
+        let current = summary(Some(user)).await.unwrap();
+        assert_eq!((current.likes, current.liked), (1, false));
+        sqlx::query("UPDATE recipe_comments SET moderation_hidden=true WHERE id=$1")
+            .bind(root.id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(summary(None).await.unwrap().comments, 1);
+        sqlx::query("UPDATE recipe_comments SET moderation_hidden=false WHERE id=$1")
+            .bind(root.id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(summary(None).await.unwrap().comments, 2);
         let set_like =
             |actor, id, liked| apply(&pool, actor, recipe, Change::SetLike { id, liked });
         tokio::try_join!(
@@ -466,6 +542,7 @@ mod tests {
             .await
             .unwrap()
             .is_empty());
+        assert_eq!(summary(None).await.unwrap().comments, 1);
         sqlx::query("UPDATE recipes SET visibility='private' WHERE id=$1")
             .bind(recipe)
             .execute(&pool)
@@ -475,6 +552,8 @@ mod tests {
             .await
             .unwrap()
             .is_empty());
+        assert!(summary(Some(user)).await.is_err());
+        assert!(like_recipe(other, false).await.is_err());
         assert!(set_like(other, reply.id, false).await.is_err());
         assert!(apply(&pool, user, recipe, publish(None)).await.is_err());
     }
