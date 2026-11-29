@@ -2,6 +2,7 @@
 
 import bpy
 import numpy as np
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 scene = bpy.context.scene
@@ -167,12 +168,98 @@ def verify_eggs():
                 gap = (halves[0].location - halves[1].location).length
                 assert gap > 0.12, f"Shell stays closed during the drop at {frame}"
         assert closest_tap < 0.008, "Egg misses the rim during its tap"
-        assert max(heights) > 0.48 and 0.08 < heights[-1] < 0.15
+        assert max(heights) > 0.48
+        whites = objects["Egg whites • pooled in bowl"]
+        surface_z = max((bowl.matrix_world.inverted() @ p).z for p in world_surface(whites)[0])
+        assert abs(heights[-1] - surface_z) < 0.02, "Settled yolk loses contact with the whites"
         assert np.max(np.abs(np.diff(heights))) < 0.15, "Yolk jumps between poses"
     for frame in (scene.frame_start, scene.frame_end):
         scene.frame_set(frame)
         assert max(objects["Egg yolks and sauce"].scale) < 0.001, "The loop starts with a full bowl"
     print("Both eggs tap the rim, open above the bowl and drop their yolks inside.")
+
+
+def visible_fraction(points, occluders):
+    toward_camera = scene.camera.matrix_world.to_quaternion() @ Vector((0, 0, 1))
+    samples = points[::max(1, len(points) // 160)]
+    return sum(
+        all(tree.ray_cast(p, toward_camera, 10)[0] is None for tree in occluders)
+        for p in samples
+    ) / len(samples)
+
+
+def verify_bowl_contents():
+    markers = scene.timeline_markers
+    whites = objects["Egg whites • pooled in bowl"]
+    yolks = [objects[f"Egg {i} • falling yolk"] for i in (1, 2)]
+    pepper = [o for o in objects if o.name.startswith("Falling black pepper")]
+    cheese = [o for o in objects if o.name.startswith("Falling pecorino")]
+    scene.frame_set(markers["Crack the eggs"].frame)
+    bowl = objects["Ceramic • mixing bowl"]
+    occluders = [world_surface(objects[n])[1] for n in ("Sauce bowl • celadon", "Bowl • ivory lip")]
+    surface_levels = []
+    for frame, expected in [
+        (markers["Crack the eggs"].frame + 98, [whites, yolks[0]]),
+        (markers["Crack black pepper"].frame - 1, [whites, *yolks]),
+        (markers["Grate the pecorino"].frame - 1, pepper),
+        (markers["Whisk the yolks"].frame - 1, cheese),
+        (markers["Reserve cooking water"].frame - 1, [objects["Sauce • creamy pecorino"]]),
+    ]:
+        scene.frame_set(frame)
+        assert expected and all(min(obj.matrix_world.to_scale()) > 0.015 for obj in expected)
+        points = [p for obj in expected for p in world_surface(obj)[0]]
+        local = np.array([bowl.matrix_world.inverted() @ p for p in points])
+        assert np.linalg.norm(local[:, :2], axis=1).max() < 0.32 and local[:, 2].min() > 0.065
+        assert visible_fraction(points, occluders) > 0.27, f"Bowl hides its contents at {frame}"
+        if whites in expected:
+            surface_levels.append(max(p.z for p in world_surface(whites)[0]))
+    assert surface_levels[1] > surface_levels[0] + 0.025, "Second egg fails to raise the fill"
+    scene.frame_set(markers["Toss until glossy"].frame)
+    assert max(objects["Sauce • creamy pecorino"].matrix_world.to_scale()) < 0.001
+    print("Eggs, seasoning and whisked sauce settle visibly in the mixing bowl.")
+
+
+def verify_finished_pasta():
+    markers = scene.timeline_markers
+    pasta = objects["Spaghetti • twelve continuous strands"]
+    pan = objects["Carbon steel skillet"]
+    plate = objects["Serving plate"]
+    scene.frame_set(markers["Finish the sauce off heat"].frame)
+    floor = max(p.z for p in world_surface(objects["Island • honed limestone"])[0])
+    occluders = [world_surface(objects[n])[1] for n in ("Skillet • dark bowl", "Skillet • rolled lip")]
+    # The basket returns to the stockpot during this interval. Its motion must leave the food in place.
+    for frame in range(markers["Finish the sauce off heat"].frame - 90, markers["Plate a nest"].frame, 11):
+        scene.frame_set(frame)
+        points, _ = world_surface(pasta)
+        local = np.array([pan.matrix_world.inverted() @ p for p in points])
+        radius = np.linalg.norm(local[:, :2], axis=1)
+        inner_floor = np.interp(radius, (0.0, 0.28, 0.405, 0.494), (0.053, 0.053, 0.088, 0.23))
+        assert np.all(local[:, 2] >= inner_floor) and radius.max() < 0.49, f"Pasta misses skillet at {frame}"
+        assert visible_fraction(points, occluders) > 0.7, f"Skillet hides pasta at {frame}"
+
+    scene.frame_set(markers["Toss until glossy"].frame)
+    sauce = objects["Skillet • carbonara sauce"]
+    assert min(sauce.scale) > 0.8 and min(p.z for p in world_surface(sauce)[0]) > floor
+    scene.frame_set(markers["Taste and celebrate"].frame)
+    points, noodle_surface = world_surface(pasta)
+    assert min(p.z for p in points) > floor
+    strands = np.array([plate.matrix_world.inverted() @ p for p in points]).reshape(12, -1, 3)
+    radius = np.linalg.norm(strands[:, :, :2], axis=2)
+    plated = strands[radius.max(axis=1) < 0.4]
+    assert len(plated) == 8 and plated[:, :, 2].min() > 0.04, "Served portion misses the plate"
+    served_points = [plate.matrix_world @ Vector(p) for p in plated.reshape(-1, 3)]
+    assert visible_fraction(served_points, [world_surface(objects["Plate • ivory glaze"])[1]]) > 0.8
+    served_cubes = [
+        o for o in objects if o.name.startswith("Guanciale • cube")
+        and (o.matrix_world.translation - plate.matrix_world.translation).length < 0.5
+    ]
+    assert len(served_cubes) == 9
+    for cube in served_cubes:
+        vertices, surface = world_surface(cube)
+        assert surface.overlap(noodle_surface) or min(
+            noodle_surface.find_nearest(p)[3] for p in vertices
+        ) < 0.01, f"{cube.name} floats above the plated spaghetti"
+    print("Spaghetti stays in the skillet and the served guanciale rests on the plated nest.")
 
 
 def verify_elbows():
@@ -241,4 +328,6 @@ verify_boil()
 verify_eggs()
 verify_elbows()
 verify_pour()
+verify_bowl_contents()
+verify_finished_pasta()
 verify_walk()
