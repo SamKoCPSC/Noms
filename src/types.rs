@@ -280,6 +280,8 @@ pub struct Recipe {
     pub updated_at: DateTime<Utc>,
     pub author_username: String,
     pub author_avatar_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engagement: Option<RecipeCounts>,
 }
 
 /// The bounded fields needed to render one recipe card.
@@ -325,6 +327,12 @@ impl From<RecipeImage> for RecipeCardImage {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct RecipeCounts {
+    pub likes: i64,
+    pub comments: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RecipeCardSummary {
     pub id: Uuid,
@@ -337,6 +345,8 @@ pub struct RecipeCardSummary {
     pub visibility: String,
     pub author_username: String,
     pub author_avatar_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engagement: Option<RecipeCounts>,
 }
 
 impl From<Recipe> for RecipeCardSummary {
@@ -352,6 +362,7 @@ impl From<Recipe> for RecipeCardSummary {
             visibility: recipe.visibility,
             author_username: recipe.author_username,
             author_avatar_url: recipe.author_avatar_url,
+            engagement: recipe.engagement,
         }
     }
 }

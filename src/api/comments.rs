@@ -38,13 +38,16 @@ async fn read_engagement(
     recipe: Uuid,
     viewer: Option<Uuid>,
 ) -> Result<RecipeEngagement, ServerFnError> {
-    sqlx::query_as("SELECT
-        (SELECT count(*) FROM recipe_likes WHERE recipe_id=r.id) AS likes,
-        EXISTS(SELECT 1 FROM recipe_likes WHERE recipe_id=r.id AND user_id=$2) AS liked,
-        (SELECT count(*) FROM recipe_comments WHERE recipe_id=r.id AND body IS NOT NULL AND NOT moderation_hidden) AS comments
-        FROM recipes r WHERE r.id=$1 AND r.visibility='public'")
-        .bind(recipe).bind(viewer).fetch_one(pool).await
-        .map_err(|_| ServerFnError::new("Could not load recipe engagement"))
+    sqlx::query_as(&format!(
+        "SELECT {}, EXISTS(SELECT 1 FROM recipe_likes WHERE recipe_id=r.id AND user_id=$2) AS liked
+        FROM recipes r WHERE r.id=$1 AND r.visibility='public'",
+        crate::db::recipe_count_columns("r")
+    ))
+    .bind(recipe)
+    .bind(viewer)
+    .fetch_one(pool)
+    .await
+    .map_err(|_| ServerFnError::new("Could not load recipe engagement"))
 }
 
 #[server]
@@ -471,6 +474,21 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(summary(None).await.unwrap().comments, 2);
+        let cards = crate::db::get_public_recipes_paginated(&pool, 10, 0)
+            .await
+            .unwrap();
+        let owner_recipes = crate::db::get_recipes_by_owner_paginated(&pool, user, 10, 0)
+            .await
+            .unwrap();
+        for counts in [cards[0].engagement, owner_recipes[0].engagement] {
+            assert_eq!(
+                counts,
+                Some(crate::types::RecipeCounts {
+                    likes: 1,
+                    comments: 2
+                })
+            );
+        }
         let set_like =
             |actor, id, liked| apply(&pool, actor, recipe, Change::SetLike { id, liked });
         tokio::try_join!(

@@ -1328,6 +1328,7 @@ mod tests {
             visibility: "public".to_string(),
             author_username: "chef".to_string(),
             author_avatar_url: None,
+            engagement: None,
         };
         let page = vec![card.clone(); MAX_COLLECTION_RECIPE_CARDS_PER_PAGE];
         assert_eq!(validate_collection_recipe_card_page(&page), Ok(()));

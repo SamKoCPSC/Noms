@@ -61,6 +61,10 @@ mod tests {
             visibility: "public".into(),
             author_username: "test-cook".into(),
             author_avatar_url: None,
+            engagement: Some(crate::types::RecipeCounts {
+                likes: 7,
+                comments: 12,
+            }),
         };
         let mut dom = VirtualDom::new_with_props(CardTestRoot, RecipeCardProps { recipe, framed });
         dom.rebuild(&mut NoOpMutations);
@@ -74,6 +78,10 @@ mod tests {
         assert!(html.contains("No recipe photo"), "{html}");
         assert!(
             html.contains("30m") && html.contains("4 servings"),
+            "{html}"
+        );
+        assert!(
+            html.contains("7 likes") && html.contains("12 comments"),
             "{html}"
         );
         assert!(html.contains("@test-cook"), "{html}");
@@ -90,6 +98,28 @@ mod tests {
         assert!(!html.contains("recipe-card--framed"), "{html}");
         assert!(html.contains("recipe-card__actions"), "{html}");
         assert_eq!(html.matches("<a ").count(), 1, "{html}");
+    }
+}
+
+#[component]
+fn CardEngagement(counts: crate::types::RecipeCounts) -> Element {
+    let like_label = if counts.likes == 1 { "like" } else { "likes" };
+    let comment_label = if counts.comments == 1 {
+        "comment"
+    } else {
+        "comments"
+    };
+    rsx! {
+        div { class: "recipe-card__counts",
+            span { title: "{counts.likes} {like_label}",
+                span { aria_hidden: true, "♡" }
+                "{counts.likes}" span { class: "sr-only", " {like_label}" }
+            }
+            span { title: "{counts.comments} {comment_label}",
+                span { aria_hidden: true, "💬︎" }
+                "{counts.comments}" span { class: "sr-only", " {comment_label}" }
+            }
+        }
     }
 }
 
@@ -147,6 +177,7 @@ pub fn RecipeCard(props: RecipeCardProps) -> Element {
                             if !time_str.is_empty() { span { "{time_str}" } }
                             if !servings_str.is_empty() { span { "{servings_str}" } }
                         }
+                        if let Some(counts) = recipe.engagement { CardEngagement { counts } }
                     }
                 }
                 Link {
@@ -237,6 +268,7 @@ pub fn RecipeCard(props: RecipeCardProps) -> Element {
                             }
                         }
                     }
+                    if let Some(counts) = recipe.engagement { CardEngagement { counts } }
                 }
             }
 
