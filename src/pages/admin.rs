@@ -177,6 +177,7 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
             busy.set(false);
         });
     };
+    let mut reverse = act.clone();
     let mut claim = act.clone();
     let mut release = act.clone();
     let mut dismiss = act.clone();
@@ -213,6 +214,15 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
                     }
                     button {class:"btn",disabled:busy()||reason.read().trim().is_empty(),onclick:move |_|release(Action::Release),"Release claim"}
                 }
+            }
+        }
+        if detail.info.status == "upheld" {
+            div { class:"neumo-card admin-card",
+                h3 {"Reverse decision"}
+                p {"Dismiss this case. If this decision hid the comment, reversing it also restores visibility unless the comment was deleted or hidden by a later decision."}
+                label { "Reason for reversal" textarea { maxlength:"2000",value:reason(),oninput:move |e|reason.set(e.value()) } }
+                button { class:"btn btn-primary", disabled:busy() || reason.read().trim().is_empty(),
+                    onclick:move |_|reverse(Action::Reverse), "Reverse decision" }
             }
         }
         h2 {"Case history"}

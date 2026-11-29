@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS comment_review_events (
     id BIGSERIAL PRIMARY KEY,
     case_id BIGINT NOT NULL REFERENCES comment_review_cases(id) ON DELETE CASCADE,
     actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    action TEXT NOT NULL CHECK (action IN ('claimed','released','upheld','dismissed','upheld and hid comment')),
+    action TEXT NOT NULL CHECK (action IN ('claimed','released','upheld','dismissed','upheld and hid comment',
+        'reversed decision','reversed decision and restored comment')),
     rationale TEXT NOT NULL CHECK (char_length(rationale) <= 2000),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

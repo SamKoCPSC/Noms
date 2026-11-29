@@ -68,6 +68,7 @@ pub enum Action {
     Dismiss,
     Uphold,
     UpholdAndHide,
+    Reverse,
 }
 
 const CLAIMED_BY_ANOTHER: &str = "Another moderator has claimed this case.";
@@ -179,9 +180,15 @@ pub async fn case_detail(
     .fetch_all(&mut *tx)
     .await
     .map_err(db_error)?;
-    let history = sqlx::query_as("SELECT COALESCE(u.username,'Former moderator') AS actor,e.action,e.rationale,e.created_at
-        FROM comment_review_events e LEFT JOIN users u ON u.id=e.actor_id WHERE e.case_id=$1 ORDER BY e.id DESC")
-        .bind(id).fetch_all(&mut *tx).await.map_err(db_error)?;
+    let history = sqlx::query_as(
+        "SELECT COALESCE(u.username,'Former moderator') AS actor,e.action,e.rationale,e.created_at
+        FROM comment_review_events e LEFT JOIN users u ON u.id=e.actor_id
+        WHERE e.case_id=$1 ORDER BY e.id DESC",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(db_error)?;
     tx.commit().await.map_err(db_error)?;
     Ok(Detail {
         info,
@@ -252,13 +259,36 @@ async fn transition(
         action,
         Action::Uphold | Action::UpholdAndHide | Action::Dismiss
     );
-    if mine && resolved && body.as_deref() != observed {
+    if ((mine && resolved) || action == Action::Reverse) && body.as_deref() != observed {
         return Err(ServerFnError::new(COMMENT_CHANGED));
     }
     if revision != current {
         return Err(ServerFnError::new(CASE_CHANGED));
     }
     let (next, event) = match action {
+        Action::Reverse if status == "upheld" => {
+            // Only the most recent hide on this comment can control its visibility.
+            let updated = sqlx::query(
+                "UPDATE recipe_comments SET moderation_hidden=false
+            WHERE id=$1 AND moderation_hidden AND body IS NOT NULL AND $2=(
+                SELECT e.case_id FROM comment_review_events e
+                JOIN comment_review_cases c ON c.id=e.case_id
+                WHERE c.comment_id=$1 AND e.action='upheld and hid comment'
+                ORDER BY e.id DESC LIMIT 1)",
+            )
+            .bind(comment)
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .map_err(db_error)?;
+            let event = if updated.rows_affected() == 1 {
+                "reversed decision and restored comment"
+            } else {
+                "reversed decision"
+            };
+            ("dismissed", event)
+        }
+        Action::Reverse => return Err(ServerFnError::new(CASE_CHANGED)),
         Action::Claim
             if matches!(
                 status.as_str(),
@@ -281,7 +311,7 @@ async fn transition(
             .map_err(db_error)?;
     }
     sqlx::query("UPDATE comment_review_cases SET status=$2::text::comment_review_status,claimant=$3,revision=revision+1,
-        resolved_at=CASE WHEN $4 THEN now() ELSE NULL END WHERE id=$1")
+        resolved_at=CASE WHEN $4 THEN now() ELSE resolved_at END WHERE id=$1")
         .bind(id).bind(next).bind((action==Action::Claim).then_some(actor)).bind(resolved).execute(&mut *tx).await.map_err(db_error)?;
     sqlx::query(
         "INSERT INTO comment_review_events(case_id,actor_id,action,rationale) VALUES ($1,$2,$3,$4)",
@@ -417,5 +447,121 @@ mod tests {
                 .id,
             child
         );
+
+        let closed_at: chrono::DateTime<chrono::Utc> =
+            sqlx::query_scalar("SELECT resolved_at FROM comment_review_cases WHERE id=$1")
+                .bind(case)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        let reverse = |actor, revision, reason: &'static str| {
+            transition(
+                &pool,
+                actor,
+                case,
+                revision,
+                Action::Reverse,
+                reason,
+                Some("Example"),
+            )
+        };
+        assert!(reverse(owner, 4, " ").await.is_err());
+        assert!(reverse(owner, 3, "Old case details").await.is_err());
+        let reason = "The link answers the cooking question.";
+        let (first, second) = tokio::join!(reverse(owner, 4, reason), reverse(other, 4, reason));
+        assert_ne!(first.is_ok(), second.is_ok());
+        let actor = if first.is_ok() { owner } else { other };
+        assert!(reverse(actor, 5, "Duplicate request").await.is_err());
+
+        let rows = crate::api::comments::read_thread(&pool, recipe, None, 0, None)
+            .await
+            .unwrap();
+        assert!(!rows[0].moderation_hidden && rows[0].has_replies);
+        assert_eq!(rows[0].body.as_deref(), Some("Example"));
+        let audit:(Uuid,String,String,chrono::DateTime<chrono::Utc>,i64) = sqlx::query_as(
+            "SELECT e.actor_id,e.rationale,c.status::text,c.resolved_at,c.revision FROM comment_review_events e
+             JOIN comment_review_cases c ON c.id=e.case_id WHERE c.id=$1 AND e.action='reversed decision and restored comment'")
+            .bind(case).fetch_one(&pool).await.unwrap();
+        assert_eq!(
+            audit,
+            (actor, reason.into(), "dismissed".into(), closed_at, 5)
+        );
+
+        // An upheld report can also be reversed when the reviewer chose to leave the comment visible.
+        let no_hide: i64 = sqlx::query_scalar("INSERT INTO comment_review_cases(recipe_id,comment_id,status,queued_at) VALUES($1,$2,'queued',now()) RETURNING id")
+            .bind(recipe).bind(root).fetch_one(&pool).await.unwrap();
+        transition(&pool, owner, no_hide, 0, Action::Claim, "", None)
+            .await
+            .unwrap();
+        transition(
+            &pool,
+            owner,
+            no_hide,
+            1,
+            Action::Uphold,
+            "Off topic",
+            Some("Example"),
+        )
+        .await
+        .unwrap();
+
+        // A fresh report cycle can hide the comment again. The earlier case has no further authority over visibility.
+        let later:i64=sqlx::query_scalar("INSERT INTO comment_review_cases(recipe_id,comment_id,status,queued_at) VALUES($1,$2,'queued',now()) RETURNING id")
+            .bind(recipe).bind(root).fetch_one(&pool).await.unwrap();
+        transition(&pool, owner, later, 0, Action::Claim, "", None)
+            .await
+            .unwrap();
+        transition(
+            &pool,
+            owner,
+            later,
+            1,
+            Action::UpholdAndHide,
+            "New complaint",
+            Some("Example"),
+        )
+        .await
+        .unwrap();
+        assert!(reverse(actor, 5, "Earlier decision").await.is_err());
+        transition(
+            &pool,
+            other,
+            no_hide,
+            2,
+            Action::Reverse,
+            reason,
+            Some("Example"),
+        )
+        .await
+        .unwrap();
+        let outcome: (String, String, bool) = sqlx::query_as(
+            "SELECT c.status::text,r.action,m.moderation_hidden
+            FROM comment_review_cases c JOIN comment_review_events r ON r.case_id=c.id
+            JOIN recipe_comments m ON m.id=c.comment_id WHERE c.id=$1 ORDER BY r.id DESC LIMIT 1",
+        )
+        .bind(no_hide)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            outcome,
+            ("dismissed".into(), "reversed decision".into(), true)
+        );
+        sqlx::query("UPDATE recipe_comments SET body=NULL WHERE id=$1")
+            .bind(root)
+            .execute(&pool)
+            .await
+            .unwrap();
+        transition(&pool, owner, later, 2, Action::Reverse, reason, None)
+            .await
+            .unwrap();
+        let action: String = sqlx::query_scalar(
+            "SELECT action FROM comment_review_events WHERE case_id=$1 ORDER BY id DESC LIMIT 1",
+        )
+        .bind(later)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(action, "reversed decision");
     }
 }
