@@ -6,6 +6,7 @@ from pathlib import Path
 from mathutils import Vector, Matrix
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from common import *
+from kitchen_island import ROOM_ATLASES, KITCHEN_ATLASES, AUTHORED_UV_ATLASES
 sys.path.insert(0,str(REPO/'assets/models/terracotta-recipe-kitchen/source'))
 from finalize_baked_glb import finalize
 MODEL,directory=sys.argv[sys.argv.index('--')+1:sys.argv.index('--')+3];OUT=Path(directory)
@@ -90,21 +91,36 @@ for o in objects:
   bm=bmesh.new();bm.from_mesh(copy.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if kinds[f.material_index]!=flag],context='FACES');bm.to_mesh(copy.data);bm.free()
   (dynamic if flag else opaque).append(copy)
  bpy.data.objects.remove(o,do_unlink=True)
-large=[o for o in opaque if o['bake_group']=='architecture']
-small=[o for o in opaque if o['bake_group']=='details']
+atlas_sizes = ROOM_ATLASES | KITCHEN_ATLASES if MODEL == 'kitchen' else ROOM_ATLASES
+# Joining consumes the individual Blender objects. Partition every group
+# before joining the first one so subsequent passes keep valid references.
+groups = {label: [] for label in atlas_sizes}
+for obj in opaque:
+ groups[obj['bake_group']].append(obj)
 baked=[]
-for label,members in [('architecture',large),('details',small)]:
+for label,(width,height) in atlas_sizes.items():
+ members=groups[label]
+ assert members, (MODEL, label)
  bpy.ops.object.select_all(action='DESELECT')
  for o in members:o.select_set(True)
  bpy.context.view_layer.objects.active=members[0];bpy.ops.object.join();o=bpy.context.object;o.name='Baked '+MODEL+' '+label
  bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
  # Keep source UV layers intact; use a new UV layer only for the lighting bake.
- uv=o.data.uv_layers.new(name='BakedLighting');o.data.uv_layers.active=uv
- bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT')
- bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.001,margin_method='FRACTION');bpy.ops.object.mode_set(mode='OBJECT')
+ if label in AUTHORED_UV_ATLASES:
+  # Keep printed artwork and the padded strips on pastry and quartz edges.
+  uv=o.data.uv_layers['UVMap']
+  uv.name='BakedLighting'
+  for mat in o.data.materials:
+   for node in mat.node_tree.nodes:
+    if node.type=='UVMAP' and node.uv_map=='UVMap':node.uv_map=uv.name
+  o.data.uv_layers.active=uv
+ else:
+  uv=o.data.uv_layers.new(name='BakedLighting');o.data.uv_layers.active=uv
+  bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT')
+  bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.001,margin_method='FRACTION');bpy.ops.object.mode_set(mode='OBJECT')
  # Dedicated copies prevent another atlas from changing these bake targets.
  for i,m in enumerate(list(o.data.materials)):o.data.materials[i]=m.copy()
- image=bpy.data.images.new(MODEL+' '+label+' lighting',width=2048,height=2048,alpha=False,float_buffer=True);image.colorspace_settings.name='Linear Rec.709'
+ image=bpy.data.images.new(MODEL+' '+label+' lighting',width=width,height=height,alpha=False,float_buffer=True);image.colorspace_settings.name='Linear Rec.709'
  for m in o.data.materials:
   node=m.node_tree.nodes.new('ShaderNodeTexImage');node.image=image;m.node_tree.nodes.active=node
  scene.render.bake.target='IMAGE_TEXTURES';scene.render.bake.margin=8;scene.render.bake.use_clear=True
@@ -120,7 +136,7 @@ for label,members in [('architecture',large),('details',small)]:
  scene.render.image_settings.file_format='PNG'
  if not reuse_lighting:image.save_render(str(OUT/(label+'-baked.png')),scene=scene)
  baked.append((o,label))
-# Replace only export materials after BOTH bakes; original shaders light each other.
+# Replace only export materials after all bakes; original shaders light each other.
 for o,label in baked:
  tex=bpy.data.images.load(str(OUT/(label+'-baked.png')));tex.colorspace_settings.name='sRGB';tex.pack()
  mat=bpy.data.materials.new('Baked master lighting '+label);mat.use_nodes=True;mat.node_tree.nodes.clear()
@@ -157,9 +173,9 @@ for o,_ in baked:o.select_set(True)
 live.select_set(True)
 triangles=0
 for o in bpy.context.selected_objects:o.data.calc_loop_triangles();triangles+=len(o.data.loop_triangles)
-meta.update(triangles=triangles,atlases=2,atlas_size=2048,bake_samples=scene.cycles.samples,animations=False,penguini=True,world_coordinates=True)
+meta.update(triangles=triangles,atlases=len(baked),atlas_size=2048,bake_samples=scene.cycles.samples,animations=False,penguini=True,world_coordinates=True)
 bpy.ops.export_scene.gltf(filepath=str(OUT/(MODEL+'-baked.glb')),export_format='GLB',use_selection=True,export_apply=True,export_animations=False,export_cameras=False,export_lights=False,export_yup=True,export_extras=True)
-finalize(OUT/(MODEL+'-baked.glb'))
+finalize(OUT/(MODEL+'-baked.glb'),expected_count=len(baked))
 meta['glb_bytes']=(OUT/(MODEL+'-baked.glb')).stat().st_size
 (OUT/'bake.json').write_text(json.dumps(meta,indent=2)+'\n')
 for path,sha in meta['source_hashes'].items():assert hashlib.sha256((REPO/path).read_bytes()).hexdigest()==sha

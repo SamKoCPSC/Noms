@@ -13,6 +13,19 @@ const layout = JSON.parse(await readFile('assets/models/terraced-village/layout.
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const reports = [];
+const kitchenAtlasSizes = {
+  architecture: [2048, 2048],
+  details: [2048, 2048],
+  island: [2048, 2048],
+  cookbook: [1320, 840],
+  screen: [1120, 700],
+  pastry: [2048, 1024],
+  keyboard: [1536, 576],
+  station: [1536, 1536],
+  appliances: [2048, 2048],
+  worktops: [1024, 1024],
+  breadboard: [768, 768],
+};
 const wayside = JSON.parse(await readFile('assets/models/terraced-village/source/wayside-cottages.json'));
 const glassRevision=createHash('sha256').update(await readFile('tools/about/village/daylight/glass.py')).digest('hex');
 for (const id of [...layout.stops.map(s => s.id), 'world']) {
@@ -52,10 +65,19 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert.equal(receipt.landscape.tree_casters_sha256, casterHash, 'Stale landscape tree shadows');
   }
   const unlit = root.listMaterials().filter(m => m.getExtension('KHR_materials_unlit'));
-  assert.equal(unlit.length, id === 'world' ? 5 : 2, id);
   const textures = unlit.map(m => m.getBaseColorTexture()).filter(Boolean);
-  assert.equal(textures.length, id === 'world' ? 4 : 2);
-  for (const tex of textures) assert.deepEqual(tex.getSize(), [2048, 2048], id);
+  if (id === 'kitchen') {
+    assert.equal(unlit.length, Object.keys(kitchenAtlasSizes).length);
+    assert.equal(receipt.atlases, unlit.length);
+    for (const [name, size] of Object.entries(kitchenAtlasSizes)) {
+      const material = unlit.find(m => m.getName() === 'Baked master lighting ' + name);
+      assert.deepEqual(material?.getBaseColorTexture()?.getSize(), size, name);
+    }
+  } else {
+    assert.equal(unlit.length, id === 'world' ? 5 : 2, id);
+    assert.equal(textures.length, id === 'world' ? 4 : 2);
+    for (const tex of textures) assert.deepEqual(tex.getSize(), [2048, 2048], id);
+  }
   if (id === 'world') {
     if(layout.stone_paths){
       const bytes=await readFile(layout.stone_paths.geometry);
@@ -93,6 +115,10 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert(root.listMeshes().some(m => m.listPrimitives().some(p => p.getAttribute('COLOR_0'))));
   } else {
     if (id === 'kitchen') {
+      const islandRevision = createHash('sha256')
+        .update(await readFile(base + '/models/test-kitchen-original.blend'))
+        .update(await readFile('tools/about/village/daylight/kitchen_island.py')).digest('hex');
+      assert.equal(receipt.island_revision, islandRevision, 'Stale kitchen island');
       const sizing = await readFile('tools/about/village/daylight/kitchen_worktops.py');
       assert.equal(receipt.kitchen_worktops_revision, createHash('sha256').update(sizing).digest('hex'), id);
     }

@@ -4,7 +4,8 @@ from pathlib import Path
 from mathutils import Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import *
-from glass import glass_revision, bounds
+from glass import glass_revision, bounds, label
+from kitchen_island import COLLECTION, COOKING_STATION, APPLIANCES, island_revision
 
 path = DAY/'models/terraced-village-daylight.blend'
 bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
@@ -19,9 +20,47 @@ assert abs(scene.view_settings.exposure - CONFIG['exposure']) < 1e-6
 instances = [o for o in scene.objects if o.instance_type == 'COLLECTION' and 'stop' in o]
 assert sorted(o['stop'] for o in instances) == list(range(1, 13))
 receipts = json.loads((ASSET/'models/terraced-village-blockout.sources.json').read_text())
+kitchen = bpy.data.collections['WORLD_SOURCE_kitchen']
+island = kitchen.children[COLLECTION]
+station = kitchen.children[COOKING_STATION]
+appliances = kitchen.children[APPLIANCES]
+sections = (island, station, appliances)
+for section in sections:
+    assert len(section.objects) == section['source_object_count'] + section['detail_objects']
+for prefix, count in [('Mixer · balloon whisk loop', 8), ('Blender · jug graduation', 9),
+                      ('Sourdough · hand-scored country loaf', 1), ('Espresso · split extraction spout', 4),
+                      ('Fridge · handle escutcheon', 4), ('Shelf · gilt spine title', 3),
+                      ('Toaster oven · rack tine', 13), ('Toaster oven · fluted selector', 3),
+                      ('Toaster oven · tempered window', 1), ('Bread knife · scalloped blade', 1),
+                      ('French press · woven filter screen', 1), ('Pour-over · spiral porcelain dripper', 1)]:
+    assert sum(label(o.name).startswith(prefix) for o in appliances.objects) == count, prefix
+worktops = [o for o in appliances.objects if label(o.name).startswith('Continuous ')]
+assert len(worktops) == 2
+for top in worktops:
+    assert top.get('bake_group') == 'worktops'
+    mesh = top.data
+    uv = mesh.uv_layers['UVMap'].data
+    mesh.calc_loop_triangles()
+    # An edge triangle with collapsed UVs can sample one dark texel along the whole slab.
+    for tri in mesh.loop_triangles:
+        a, b, c = [uv[loop].uv for loop in tri.loops]
+        assert abs((b - a).cross(c - a)) > 1e-10, (top.name, tri.index)
+board = appliances.objects['Bread board · oiled walnut slab']
+assert board.get('bake_group') == 'breadboard' and board.data.uv_layers.get('UVMap')
+assert all(o.get('bake_group') == 'appliances' for o in set(appliances.objects) - {*worktops, board})
+keys = [o for o in island.objects if o.get('bake_group') == 'keyboard']
+assert len(keys) == 79 and all(o.data.uv_layers.get('UVMap') for o in keys)
+for prefix, count in [('Range · cast pan support', 16), ('Range · selector dial', 4),
+                      ('Wok · turned walnut grip', 1), ('Prep · routed maple board', 1)]:
+    assert sum(label(o.name).startswith(prefix) for o in station.objects) == count, prefix
+for prefix, count in [('Island · turned brass pull foot', 18), ('Stool · end-grain peg', 12),
+                      ('Recipe book · fanned', 6), ('Laptop · port interior', 2)]:
+    assert sum(label(o.name).startswith(prefix) for o in island.objects) == count, prefix
 for source in receipts:
     assert hashlib.sha256((REPO/source['source']).read_bytes()).hexdigest() == source['sha256']
-    assert len(bpy.data.collections[source['collection']].all_objects) == source['objects']
+    collection = bpy.data.collections[source['collection']]
+    additions = sum(s['detail_objects'] for s in sections) if collection == kitchen else 0
+    assert len(collection.all_objects) == source['objects'] + additions
 for obj in instances:
     key = LAYOUT['stops'][obj['stop']-1]['id']
     expected = anchor(key) @ Matrix.Translation(obj.instance_collection.instance_offset)
@@ -32,9 +71,8 @@ assert not bpy.data.libraries
 unpacked = [i.name for i in bpy.data.images if i.source == 'FILE' and i.filepath and not i.packed_file]
 assert not unpacked, unpacked
 terrain = bpy.data.collections['World terrain — blockout']
-kitchen = bpy.data.collections['WORLD_SOURCE_kitchen']
 def kitchen_tops(prefix):
-    return [bounds(o)[1].z for o in kitchen.objects if o.name.startswith('kitchen::' + prefix)]
+    return [bounds(o)[1].z for o in kitchen.all_objects if o.name.startswith('kitchen::' + prefix)]
 
 tile, = kitchen_tops('Checker tile 00 00')
 for prefix, count, height in [('Island · thick cream quartz', 1, .91), ('Continuous ', 2, .91),
@@ -119,6 +157,10 @@ report = dict(glass_revision=glass_revision(),clear_cottage_window_openings=terr
     world_meshes=len(terrain.objects), matte_world_materials=True, preserved_edge_normals=True,
     portable_images=True, external_libraries=0, walking_camera_preserved=True,
     sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size)
+report['island_revision'] = island_revision()
+report['island_objects'] = len(island.objects)
+report['cooking_station_objects'] = len(station.objects)
+report['appliance_objects'] = len(appliances.objects)
 report['stone_path_geometry_sha256']=path_revision()
 report['vegetation_geometry_sha256']=vegetation_revision()
 report['signage_geometry_sha256']=signage_revision()

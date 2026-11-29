@@ -8,7 +8,7 @@ contents, placements and walking route are preserved.
 
 The editable [native world](models/terraced-village-daylight.blend) includes all
 room shaders with the clear-glass corrections, packed images, one sun and the walking camera. It contains
-24,226 source objects in twelve collection instances, plus the outdoor landscape.
+the twelve room collections and the outdoor landscape.
 The original world and individual masters are retained separately, unchanged.
 
 In the Test Kitchen, the island, wall counters and cooktop are 0.91 m above
@@ -19,11 +19,29 @@ Explore. The room preparation and native world build share these adjustments.
 The tour uses the original kitchen finish. For work on the kitchen alone, open
 the [original Blender model](models/test-kitchen-original.blend) or the
 [painted Blender model](models/test-kitchen-painted.blend). Both standalone
-files include their textures and use the same counter heights.
+files include their textures and use the same counter heights. In the original
+model, edit `Test Kitchen island` for the laptop and island props,
+`Test Kitchen cooking station` for the range and prep counter, and
+`Test Kitchen appliances` for the baking counter, toaster oven, bread knife and board, quartz worktops,
+espresso machine, fridge, and shelf with the French press and pour-over set.
+The native world build and room export load these three collections.
+To rebake this room, pass `--only kitchen` to the room
+runner, then run `node tools/about/village/build-app-assets.mjs`.
 
 The browser assets are derivatives of this native scene:
 
 - Each room has two 2048 × 2048 display-baked atlases, sampled at 64 rays per texel.
+  The Test Kitchen has a third atlas for the island, plus separate textures for
+  the open cookbook (1320 × 840) and laptop display (1120 × 700). Both keep
+  their original artwork UVs so visitors can read them in Explore. The three
+  croissants share a 2048 × 1024 atlas with a padded UV strip per pastry
+  to preserve the fine edges between dough layers at walking distance. The
+  79 laptop keys share a 1536 × 576 texture with UVs aligned to their printed
+  legends. The cooking station has a separate 1536 × 1536 lighting texture.
+  The appliances and shelf share a 2048 × 2048 texture. The two quartz worktops
+  share a 1024 × 1024 texture with padded strips for the rounded edges, separate
+  from the top surfaces and shadowed undersides. The walnut bread board has a
+  768 × 768 atlas for its long grain, end grain and scored surface.
   Nearby rooms and landscape within 45 world units provide shadow and bounce
   context. Every room uses the same sun, sky and display settings.
 - Four 2048 × 2048 ground tiles cover the village and receive shadows from the
