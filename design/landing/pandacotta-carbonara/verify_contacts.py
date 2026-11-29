@@ -112,5 +112,48 @@ def verify_pour():
     print("All twelve strands clear the rolled rim and the solid colander wall.")
 
 
+def verify_walk():
+    platform = objects["Panda • raised oak work platform"]
+    deck = [platform.matrix_world @ vertex.co for vertex in platform.data.vertices]
+    top = max(point.z for point in deck)
+    feet = [objects["Slipper paw -1"], objects["Slipper paw 1"]]
+    vertices = [np.array([vertex.co[:] for vertex in foot.data.vertices]) for foot in feet]
+
+    # The longest trip takes the chef from the whisk at the right edge of the
+    # island to the stockpot on the left. Check the actual meshes during travel.
+    samples = []
+    for frame in chapter_frames("Whisk the yolks", "Drain and tip the spaghetti"):
+        scene.frame_set(frame)
+        origins = []
+        gaps = []
+        for foot, local in zip(feet, vertices):
+            world = np.array(foot.matrix_world)
+            origins.append(world[:2, 3])
+            gaps.append((local @ world[2, :3] + world[2, 3]).min() - top)
+        samples.append((objects["Pandacotta"].matrix_world.translation.x, origins, gaps))
+
+    midline = (min(point.x for point in deck) + max(point.x for point in deck)) / 2
+    station = 0.36 * (max(point.x for point in deck) - min(point.x for point in deck))
+    hip_x = np.array([x - midline for x, _, _ in samples])
+    left = np.flatnonzero(hip_x < -station)[0]
+    right = np.flatnonzero(hip_x[:left] > station)[-1]
+    assert (left - right) / scene.render.fps > 3.3, "Chef rushes between prep and stove"
+
+    travel = samples[right:left + 1]
+    gaps = np.array([gap for _, _, gap in travel])
+    assert gaps.min() > -0.001, "A slipper passes through the platform"
+    assert gaps.min(axis=1).max() < 0.001, "The walk loses its supporting foot"
+    planted = gaps < 0.0006
+    positions = np.array([xy for _, xy, _ in travel])
+    drift = np.linalg.norm(np.diff(positions, axis=0), axis=2)
+    assert drift[planted[:-1] & planted[1:]].max() < 0.003, "A planted slipper slides"
+
+    raised = gaps > 0.04
+    _, contacts = np.nonzero(raised[1:] & ~raised[:-1])
+    assert len(contacts) >= 8 and np.all(np.diff(contacts) != 0), "Expected alternating steps"
+    print(f"Verified {len(contacts)} alternating foot lifts across the island.")
+
+
 verify_cuts()
 verify_pour()
+verify_walk()
