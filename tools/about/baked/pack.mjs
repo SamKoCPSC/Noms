@@ -1,6 +1,6 @@
 // Quantize and compress buffers without simplifying any triangles or resizing textures.
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, KHRMaterialsUnlit } from '@gltf-transform/extensions';
 import { dedup, meshopt } from '@gltf-transform/functions';
 import sharp from 'sharp';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
@@ -12,6 +12,17 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const document = await io.read(input);
 const triangles = () => document.getRoot().listMeshes().flatMap(m => m.listPrimitives()).reduce((n, p) => n + (p.getIndices()?.getCount() || p.getAttribute('POSITION').getCount()) / 3, 0);
 const before = triangles();
+// Blender exports the reading lamps and laptop displays as emission over black.
+// Keep their artwork unlit in the village renderer, including its original UV set.
+for (const material of document.getRoot().listMaterials()) {
+  const texture = material.getEmissiveTexture();
+  if (!material.getExtras().preserve_artwork || !texture) continue;
+  const uv = material.getEmissiveTextureInfo().getTexCoord();
+  material.setBaseColorTexture(texture).setBaseColorFactor([1, 1, 1, 1]);
+  material.getBaseColorTextureInfo().setTexCoord(uv);
+  material.setEmissiveTexture(null).setEmissiveFactor([0, 0, 0]);
+  material.setExtension('KHR_materials_unlit', document.createExtension(KHRMaterialsUnlit).createUnlit());
+}
 // Browsers sample these display-baked colors as 8-bit sRGB. Keep every texel,
 // remove only unused alpha and 16-bit PNG storage (linear EXRs stay in the bake).
 for (const texture of document.getRoot().listTextures()) {
@@ -24,6 +35,12 @@ await document.transform(dedup(), meshopt({ encoder: MeshoptEncoder, level: 'med
 if (triangles() !== before) throw new Error('Packing changed triangle count');
 await io.write(output, document);
 const lighting = JSON.parse(await readFile(metadata, 'utf8'));
+// Blender can omit degenerate faces during export. Preserve the evaluated
+// count for comparison and report the triangles present in the shipped meshes.
+if (lighting.triangles !== undefined && lighting.triangles !== before) {
+  lighting.evaluated_triangles = lighting.triangles;
+  lighting.triangles = before;
+}
 lighting.uncompressed_bytes ??= lighting.glb_bytes;
 lighting.glb_bytes = (await stat(output)).size;
 lighting.display_texture_format = 'PNG RGB8 sRGB, original resolution';

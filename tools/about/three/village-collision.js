@@ -1,6 +1,20 @@
 // Each cell lists occupied vertical intervals. Query every cell touched by the
 // player's circular footprint so thin walls, glass and narrow legs stay solid.
-export function createCollisionMap({minX,minZ,cell,unit,width,depth,rows,profiles}) {
+export function createCollisionMap(data) {
+ const base=decodeGrid(data);
+ if (!data.details?.length) return base;
+ const details = data.details.map(grid => ({
+  minX:grid.minX, minZ:grid.minZ, maxX:grid.minX+grid.width*grid.cell,
+  maxZ:grid.minZ+grid.depth*grid.cell, map:decodeGrid(grid)
+ }));
+ return {gap(x,z,bottom,level,radius){
+  const detail = details.find(g => x-radius >= g.minX && z-radius >= g.minZ &&
+   x+radius <= g.maxX && z+radius <= g.maxZ);
+  return (detail?.map ?? base).gap(x,z,bottom,level,radius);
+ }};
+}
+
+function decodeGrid({minX,minZ,cell,unit,width,depth,rows,profiles}) {
  const Index=profiles.length<=65536 ? Uint16Array : Uint32Array;
  const cells=new Index(width*depth);
  for(const [z,row] of rows.entries()){

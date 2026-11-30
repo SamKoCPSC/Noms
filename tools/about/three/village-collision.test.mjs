@@ -127,3 +127,31 @@ test('every wayside cottage has a walkable approach from the paved tour route to
     for (let i = 48; i >= 0; i--) reach(i / 48);
   }
 });
+
+test('the whole library spiral and upper landing can be walked in both directions', () => {
+  const library = layout.walk.stops[layout.stops.findIndex(stop => stop.id === 'library')];
+  const {position, scale, yaw} = library;
+  function world(x, y) {
+    return [position[0] + scale * (x*Math.cos(yaw) - y*Math.sin(yaw)),
+            position[2] - scale * (x*Math.sin(yaw) + y*Math.cos(yaw))];
+  }
+  const path = [world(-2, 3.48)];
+  for (let n = 0; n <= 240; n++) {
+    const angle = Math.PI/2 + n/240 * Math.PI*2;
+    path.push(world(-3.65 + .92*Math.cos(angle), 2.56 + .92*Math.sin(angle)));
+  }
+  path.push(world(-4.85, 3.48), world(-4.85, 1.85));
+  const walk = createWalkBody(surface, village);
+  const body = walk.spawn(...path[0]);
+  const start = body.feet;
+  function follow(points) {
+    for (const [x,z] of points) {
+      walk.move(body,x,z,0,0);
+      assert.ok(Math.hypot(body.x-x, body.z-z) < .01, `blocked en route to ${x}, ${z}, feet ${body.feet}, error ${Math.hypot(body.x-x, body.z-z)}`);
+    }
+  }
+  follow(path);
+  assert.ok(Math.abs(body.feet - start - 24*.16*scale) < .14, 'reached the upper floor');
+  follow([...path].reverse());
+  assert.ok(Math.abs(body.feet - start) < .04, 'returned to the ground floor');
+});

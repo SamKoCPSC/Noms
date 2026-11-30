@@ -16,13 +16,13 @@ for o in objects:
  e=o.evaluated_get(dg);m=e.to_mesh();m.calc_loop_triangles();triangles+=len(m.loop_triangles);e.to_mesh_clear()
 report={'model':'university-library','reconstruction':True,'revision':int(s.get('revision',0)),'geometry_objects':len(objects),'assembly_groups':len(roots),'evaluated_triangles':triangles,'external_images':[i.filepath for i in bpy.data.images if i.source=='FILE' and not i.packed_file],'finite_transforms':True,'all_geometry_grouped':True,'baked_shadows':False}
 assert len(roots)==13
-assert s.get('revision')==4
+assert s.get('revision')==5
 assert s.get('window_chairs')==4 and s.get('stair_treads')==24
 assert s.get('stair_rotation_degrees')==360
 assert not any(any(term in o.name.lower() for term in ['campus tree','campus garden','foliage','doorway','exterior garden']) for o in objects)
 panels=[o for o in objects if o.name.startswith('Blue simulated window panel')]
 assert len(panels)==18
-for o in panels:assert o.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Transmission Weight'].default_value==0
+for o in panels:assert o.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Transmission Weight'].default_value==1
 # Measure the built wedge geometry, not only its declared metadata.
 steps=sorted([o for o in objects if o.name.startswith('Curved stair tread')],key=lambda o:max(v.co.z for v in o.data.vertices))
 assert len(steps)==24
@@ -38,12 +38,26 @@ for before,after in zip(steps,steps[1:]):
  assert math.hypot(a.x-b.x,a.y-b.y)<1e-5
 assert math.hypot(steps[-1].data.vertices[8].co.x-steps[0].data.vertices[0].co.x,steps[-1].data.vertices[8].co.y-steps[0].data.vertices[0].co.y)<1e-5
 report['stair_rotation_degrees']=round(measured_degrees,6)
-report['opaque_blue_panels']=len(panels)
+report['clear_window_panes']=len(panels)
 report['features']={k:int(s[k]) for k in ['reading_chairs','window_chairs','portraits','art_glass_ribbons','stair_treads']}
 assert len([o for o in objects if o.name.startswith('Laptop beveled base')])==4
 assert len([o for o in objects if 'center binding' in o.name and o.name.startswith('Open study textbook')])==5
 report['features']['study_laptops']=4
 report['features']['open_study_books']=5
+backpack=bpy.data.objects['Student backpack']
+assert len(backpack.children)>=7
+assert all(child.type=='MESH' and child.data.vertices for child in backpack.children)
+displays=[o for o in objects if o.name.endswith('homework display')]
+assert len(displays)==4 and all(o.parent.name.startswith('Open laptop hinge') for o in displays)
+quote=bpy.data.objects['Upper gallery quotation']
+assert quote.type=='FONT' and quote.data.body.replace('\n',' ')=='The difference between theory and practice is greater in practice than in theory.'
+assert quote.data.font.packed_file
+# Keep the complete inscription between the heading rule and the bottom border.
+quote_z = [(quote.matrix_world @ Vector(corner)).z for corner in quote.bound_box]
+assert min(quote_z) > 5.22 and max(quote_z) < 5.433, quote_z
+art=bpy.data.materials['Nook luminous artwork'].node_tree.nodes.get('Image Texture').image
+assert art.packed_file and tuple(art.size)==(2048,2048)
+report['features'].update(homework_displays=4, backpack_components=len(backpack.children), editable_gallery_quote=True)
 assert not report['external_images']
 (root/'native-validation.json').write_text(json.dumps(report,indent=2)+'\n')
 print('VALIDATED',json.dumps(report),flush=True)

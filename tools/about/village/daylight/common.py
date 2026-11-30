@@ -91,6 +91,36 @@ def environment(scene,bounds=None):
     from wayside_cottages import install
     install(collection, LAYOUT, bounds)
     return collection
+def open_world_with_current_rooms():
+    """Refresh stale embedded room collections before using the village as a bake source."""
+    import hashlib
+    import subprocess
+    import tempfile
+
+    bpy.ops.wm.open_mainfile(filepath=str(ASSET/'models/terraced-village-blockout.blend'),
+                            load_ui=False, use_scripts=False)
+    with tempfile.TemporaryDirectory(prefix='noms-room-sources-') as directory:
+        for stop in LAYOUT['stops']:
+            key = stop['id']
+            name = 'WORLD_SOURCE_' + key
+            old = bpy.data.collections[name]
+            digest = hashlib.sha256((REPO/stop['master']).read_bytes()).hexdigest()
+            if old.get('source_sha256') == digest:
+                continue
+            subprocess.run([bpy.app.binary_path, '-b', '-t', '2', '--disable-autoexec',
+                            '--python-exit-code', '1', '--python',
+                            str(Path(__file__).resolve().parents[1]/'prepare-master.py'),
+                            '--', key, directory], check=True)
+            old.name = 'Outdated room ' + key
+            with bpy.data.libraries.load(str(Path(directory)/(key + '.blend'))) as (_, target):
+                target.collections = [name]
+            fresh = target.collections[0]
+            assert fresh['source_sha256'] == digest
+            fresh['assembled_objects'] = len(fresh.all_objects)
+            old.user_remap(fresh)
+            bpy.data.collections.remove(old)
+        bpy.data.orphans_purge(do_recursive=True)
+
 def originals():
     import hashlib
     paths=[ASSET/'models/terraced-village-blockout.blend']+[REPO/s['master'] for s in LAYOUT['stops']]
