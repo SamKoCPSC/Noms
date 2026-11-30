@@ -93,6 +93,17 @@ for part in [body, *pieces('16','Baguette in packed bag diagonal scoring')]:
         bottom = min(verts, key=lambda v:v.z)
         assert paper.ray_cast(bottom,(0,0,-1),.012)[0] is not None, 'Loaf must rest inside the bag'
         assert max(v.z for v in verts) > max(v.z for v in paper_verts), 'Loaf must peek out of the bag'
+wraps = pieces('10','Paper-wrapped basket baguette')
+assert len(wraps) == 4
+for wrap in wraps:
+    sleeve, = [o for o in wrap.children_recursive if o.name.startswith('Folded kraft baguette sleeve')]
+    wrapper, _ = world_surface(sleeve)
+    parts = [o for o in wrap.children_recursive if o.type in ('MESH','CURVE') and o.name.startswith('Basket baguette')]
+    assert any(o.name.startswith('Basket baguette baked body') for o in parts)
+    for part in parts:
+        assert not world_surface(part)[0].overlap(wrapper), f'{part.name} pierces the bread sleeve'
+crumb, = pieces('10','Country sourdough • exposed crumb')
+assert len(crumb.data.polygons) > 0 and pieces('10','Sourdough crumb • recessed air pockets')
 assert not [im for im in bpy.data.images if im.source=='FILE' and im.users and not im.packed_file]
 raw=(root/'models/european-arcade-supermarket.glb').read_bytes()
 magic,ver,length=struct.unpack_from('<4sII',raw)
@@ -109,6 +120,7 @@ report=dict(status='PASS',assemblies=17,objects=len(members),arches=3,aisles=3,c
                     'grocery aisle and deli staff clearances','native assets are portable',
                     'produce, pantry windows and deli prep details','checkout contents match register states',
                     'bagged baguette clears folded paper and handles',
+                    'four basket baguettes clear their sleeves and the cut loaf has recessed crumb',
                     'standard GLB excludes studio and retains seventeen assembly roots'])
 (root/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

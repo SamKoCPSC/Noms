@@ -29,7 +29,7 @@ torus('Sheeter thickness handwheel',wheel,.095,.011,'steelInside',(pi/2,0,0),40)
 for a in [0,2*pi/3,4*pi/3]:rod('Handwheel spoke',wheel,(wheel[0]+.084*cos(a),wheel[1],wheel[2]+.084*sin(a)),.006,'steelSoft',12)
 o=cyl('Emergency stop collar',(SX-.12,SY-.435,1.25),.041,.025,'honey',32);o.rotation_euler.x=pi/2
 o=cyl('Red emergency stop',(SX-.12,SY-.453,1.25),.026,.03,'red',32);o.rotation_euler.x=pi/2
-pill('Laminated dough emerging on belt',(SX-.78,SY,1.108),(.65,.43,.026),'dough')
+laminated_sheet(SX-.72,SY,1.092)
 rod('Sheeter foot pedal stem',(SX,SY-.18,.3),(SX,SY-.55,.12),.018,'steelInside')
 box('Sheeter foot control',(SX,SY-.55,.12),(.22,.15,.045),'black',.012)
 curve('Sheeter tucked cable',[(SX,SY+.30,.50),(SX-.2,SY+.43,.15),(SX-.55,SY+.47,.11),(SX-.55,1.96,.15)],.009,'black')
@@ -146,24 +146,149 @@ box('Patisserie clear front',(TX,TY-.52,1.52),(2.08,.008,.79),'glass',.002)
 box('Patisserie glass roof',(TX,TY,1.92),(2.12,1.08,.008),'glass',.002)
 for y in [TY-.52,TY+.52]:rod('Patisserie top frame',(TX-1.04,y,1.92),(TX+1.04,y,1.92),.012,'steelInside')
 
-def fruit_tart(n,x,y,z,r=.12):
- cyl(n+' fluted pastry base',(x,y,z+.028),r,.05,'crustLight',40)
- torus(n+' rolled crust rim',(x,y,z+.058),r-.012,.012,'crust',steps=40)
- cyl(n+' custard',(x,y,z+.051),r-.024,.012,'honey',32)
- for j in range(5):
-  a=j*2*pi/5
-  uv(n+' glazed blueberry',(x+.05*cos(a),y+.05*sin(a),z+.074),(.025,.025,.024),'grape',16,10)
-for z in [1.184,1.544]:
- for x in [TX-.70,TX-.32,TX+.10]:
-  for y in [TY-.23,TY+.16]:fruit_tart('Blueberry custard tart',x,y,z,.13)
- for y in [TY-.23,TY+.15]:
-  plate('Cake slice plate',TX+.67,y,z,.19)
-  box('Chocolate slice sponge',(TX+.67,y,z+.085),(.25,.20,.12),'chocolate',.012)
-  for zz in [z+.07,z+.145]:box('Chocolate slice cream',(TX+.67,y,zz),(.252,.202,.022),'paper',.006)
-  uv('Cake slice strawberry',(TX+.67,y,z+.19),(.035,.03,.04),'red',16,10)
-for x,label in [(TX-.53,'FRUIT TARTS'),(TX+.67,'CAKE SLICES')]:
- box('Pastry ticket holder',(x,TY-.53,1.22),(.54,.012,.12),'paper',.006)
- text('Pastry ticket '+label,label,(x,TY-.541,1.204),.038,'ink')
+def tart_shell(x, y, z):
+    sides = 64
+    verts = []
+    for radius,height in ((.090,0),(.114,.011),(.126,.052),(.121,.060),(.109,.057),(.103,.035)):
+        for i in range(sides):
+            a = 2*pi*i/sides
+            fluted = radius+.004*cos(16*a)
+            verts.append((x+fluted*cos(a),y+fluted*sin(a),z+height))
+    faces = [(j*sides+i,j*sides+(i+1)%sides,(j+1)*sides+(i+1)%sides,(j+1)*sides+i)
+             for j in range(5) for i in range(sides)]
+    faces.extend((tuple(reversed(range(sides))),tuple(range(5*sides,6*sides))))
+    smooth(mesh('Tartlet • fluted shortcrust shell',verts,faces,'crustLight'))
+
+
+def strawberry_slice(x, y, z, turn, scale):
+    # A longitudinal slice with a pale core and its pointed tip fanned out.
+    outline = [(-.006,-.055),(.022,-.025),(.032,.014),(.025,.038),(.009,.049),
+               (-.013,.048),(-.030,.035),(-.031,.010),(-.021,-.023)]
+    verts = [(xx*scale,yy*scale,h+.08*yy) for h in (0,.008) for xx,yy in outline]
+    n = len(outline)
+    faces = [tuple(reversed(range(n))),tuple(range(n,2*n))]
+    faces.extend((i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n))
+    obj = mesh('Strawberry fan • cut slice',verts,faces,'berryRed')
+    obj.location=(x,y,z)
+    obj.rotation_euler.z=turn
+    core = [(0,-.033),(.011,.011),(.007,.039),(-.006,.039),(-.010,.012)]
+    obj = mesh('Strawberry fan • pale heart',[(xx*scale,yy*scale,.0085+.08*yy) for xx,yy in core],
+               [tuple(range(len(core)))],'berryCore')
+    obj.location=(x,y,z)
+    obj.rotation_euler.z=turn
+
+
+def meringue_kiss(x,y,z,r):
+    verts=[]
+    for j,(radius,h) in enumerate(((.7,0),(1,.17),(.88,.62),(.49,.99),(.17,1.3),(.025,1.51))):
+        for i in range(30):
+            a = 2*pi*i/30
+            rr = r*radius*(1+.13*cos(6*a-j*.65))
+            verts.append((x+rr*cos(a)+r*.21*(h/1.51)**3,y+rr*sin(a),z+r*h))
+    faces = [(j*30+i,j*30+(i+1)%30,(j+1)*30+(i+1)%30,(j+1)*30+i) for j in range(5) for i in range(30)]
+    obj = smooth(mesh('Lemon tart • piped meringue',verts,faces,'rice'))
+    obj.data.materials.append(M['meringueTip'])
+    for face in list(obj.data.polygons)[-30:]:
+        face.material_index=1
+
+
+def finish_tart(x,y,z,flavor,variation):
+    tart_shell(x,y,z)
+    cyl('Tart • set filling',(x,y,z+.048),.110,.019,'lemonCurd' if flavor=='Lemon' else 'dough',48)
+    if flavor=='Blueberry':
+        for j in range(9):
+            a = j*2.40+variation
+            distance=.075*((j+.4)/9)**.5
+            xx,yy=x+distance*cos(a),y+distance*sin(a)
+            r=.020+.003*((j+variation)%3)
+            uv('Blueberry • bloom',(xx,yy,z+.057+r*.66),(r,r*.97,r*.88),'berryBlue',14,8)
+            verts=[(xx,yy,z+.057+r*1.55)]+[(xx+r*(.12 if k%2 else .32)*cos(k*pi/5),
+                   yy+r*(.12 if k%2 else .32)*sin(k*pi/5),z+.057+r*1.55) for k in range(10)]
+            mesh('Blueberry • blossom scar',verts,[(0,k+1,(k+1)%10+1) for k in range(10)],'navy')
+    elif flavor=='Strawberry':
+        for j in range(6):
+            a=(j-2.5)*.42+variation*.14
+            strawberry_slice(x+.049*sin(a),y-.047*cos(a)+.023,z+.061+j*.0034,a,1.12)
+    else:
+        for j in range(3):
+            a = 1.65+j*.80+variation*.11
+            meringue_kiss(x+.063*cos(a),y+.061*sin(a),z+.057,.025+j*.004)
+        pts = [(x+.029+.033*cos(.3+j*.32),y-.030+.025*sin(.3+j*.32),z+.061+j*.0011) for j in range(15)]
+        curve('Lemon zest • curl',pts,.0034,'lemon',poly=True)
+
+
+def ganache_slice(x,y,z,turn):
+    def layers():
+        outline=[(-.085,-.115),(.088,-.075),(.052,.121)]
+        for label,bottom,thickness,mat in [('sponge',0,.032,'chocolate'),('cream',.032,.011,'dough'),
+              ('sponge',.043,.033,'chocolate'),('cream',.076,.012,'dough'),('sponge',.088,.026,'chocolate'),
+              ('ganache',.114,.012,'ganache')]:
+            verts=[(xx,yy,h) for h in (bottom,bottom+thickness) for xx,yy in outline]
+            bevel(mesh('Chocolate gateau • '+label,verts,[(2,1,0),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],mat),.002,2)
+        # A ribbon of shaved chocolate stands up on the ganache.
+        verts=[]
+        for j in range(21):
+            a=j*pi/8
+            for side in (-1,1):
+                verts.append((-.020+j*.0025,-.045+.025*sin(a)+side*.009,.152-.023*cos(a)))
+        curl=mesh('Gateau • chocolate curl',verts,[(j,j+1,j+3,j+2) for j in range(0,40,2)],'chocolate')
+        curl.modifiers.new('Chocolate shaving thickness','SOLIDIFY').thickness=.0015
+    plate('Gateau saucer',x,y,z,.143)
+    local_group('Chocolate cream gateau',(x,y,z+.015),turn,layers)
+
+
+# Original single-stroke shop lettering. The slight slant and uneven baseline
+# give each ticket a felt-tip finish and keep the words legible through glass.
+letter_strokes = {
+    'A':['04 20 44','13 33'], 'B':['04 00 20 31 22 02','22 43 34 04'],
+    'C':['40 20 01 03 14 44'], 'E':['40 00 04 44','02 32'],
+    'G':['40 20 01 03 14 44 42 22'], 'H':['00 04','40 44','02 42'],
+    'L':['00 04 44'], 'M':['04 00 22 40 44'], 'N':['04 00 44 40'],
+    'O':['10 30 41 43 34 14 03 01 10'], 'R':['04 00 30 41 32 02','22 44'],
+    'S':['40 10 01 12 32 43 34 04'], 'T':['00 40','20 24'],
+    'U':['00 03 14 34 43 40'], 'W':['00 14 22 34 40'], 'Y':['00 22 40','22 24'],
+}
+def flavor_card(x,y,z,title,subtitle):
+    box('Folded flavor card foot',(x,y+.019,z+.004),(.404,.057,.008),'oak2',.004)
+    box('Cream tent card • '+title,(x,y,z+.054),(.396,.008,.103),'paper',.004)
+    pitch=.037
+    for j,char in enumerate(title.upper()):
+        left=x+(j-(len(title)-1)/2)*pitch-.012
+        for path in letter_strokes[char]:
+            pts=[]
+            for digit in path.split():
+                u,v=int(digit[0]),int(digit[1])
+                pts.append((left+.0057*u+.0012*(4-v),y-.0056,z+.057+.0076*(4-v)+.0014*sin(7*j)))
+            curve('Hand-lettered '+title,pts,.0018,'pastryPencil',poly=True)
+    text('Flavour note • '+title,subtitle,(x,y-.006,z+.020),.023,'pastryPencil')
+
+
+for key,color in [('berryRed','#CC4547'),('berryCore','#FAC0A8'),('berryBlue','#49506F'),
+                  ('lemonCurd','#ECB941'),('meringueTip','#D19E67'),('ganache','#503128')]:
+    M[key] = material(key,color,.70)
+for level,shelf_z in enumerate((1.16,1.52)):
+    z = shelf_z+.012
+    for col,flavor in enumerate(('Blueberry','Strawberry','Lemon','Ganache')):
+        x = TX-.72+col*.48
+        for row,dy in enumerate((-.16,.185)):
+            yy = TY+dy
+            if (level,col,row)==(1,2,0):
+                for j in range(13):
+                    a = j*2.4
+                    span = .081*(j/13)**.5
+                    uv('Sold tart • crumb',(x+span*cos(a),yy+span*sin(a),z+.003),
+                       (.003+.002*(j%3),.003,.0027),'crustLight',8,4)
+                tx = x+.118
+                curve('Patisserie serving tongs',[(tx-.038,yy-.067,z+.020),(tx-.022,yy+.073,z+.040),
+                      (tx,yy+.094,z+.043),(tx+.019,yy+.072,z+.038),(tx+.038,yy-.066,z+.02)],.005,'steelSoft')
+                for side in (-1,1):
+                    uv('Tongs scalloped paddle',(tx+.038*side,yy-.076,z+.013),(.017,.037,.012),'steelSoft',16,8)
+            elif col==3:
+                ganache_slice(x,yy,z,(row-.5)*.34+level*.18)
+            else:
+                finish_tart(x,yy,z,flavor,row+2*level)
+        if level==0:
+            flavor_card(x,TY-.420,z,flavor,('custard tart','fan tart','curd & meringue','layer cake')[col])
 
 collection('24 Bread baskets and bakery menu',offset=(.6,-.8,.2))
 # Low open retail stand at the right end leaves a staff entrance behind it.

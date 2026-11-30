@@ -4,6 +4,15 @@ Original Blender model based on selected artisan-bakery concept **10**.
 A clean contemporary bakery with warm oak joinery, matte cream walls, stainless-steel
 work surfaces, tiled flooring and detailed bread and pastry displays.
 
+## Revision 4
+
+The refrigerated case has four hand-lettered flavor cards, fluted blueberry,
+strawberry-fan and lemon-meringue tarts, and chocolate gateau. Tongs and crumbs
+mark a sold tart. A folded sheet of laminated dough on the conveyor leads to cut
+triangles and a half-rolled croissant at the maple board. Proofer and cooling
+sheets carry different batches of plaited rolls and loaves, including a partly
+emptied tray and two styles of scoring.
+
 ## Revision 3
 
 Shifted the central workbench 0.85 m to the right, including the mixer, dough,

@@ -449,12 +449,95 @@ for i, (title, price) in enumerate(products):
                 obj.rotation_euler.z = a
     deli_ticket(x, DY - .582, title, price)
 
+def sleeved_baguette(x, y, z, angle):
+    def stock():
+        # Both shapes share a centerline. The open kraft sleeve fits around the
+        # scored loaf, with the bakery stamp on the upper face of the paper.
+        loaf = local_group('Baguette inside sleeve', (0,0,.083), 0,
+                           lambda:baguette('Basket baguette',0,0,-.075,.66,0))
+        loaf.scale = (.83,1,.83)
+        count = 24
+        verts = []
+        for yy, rx, rz in [(.343,.029,.030),(.29,.054,.056),(.16,.078,.075),(-.012,.085,.083)]:
+            for i in range(count):
+                a = 2*pi*i/count
+                lip = .014*cos(a) + .003*(i%2) if yy < 0 else 0
+                verts.append((rx*cos(a), yy+lip, .083+rz*sin(a)))
+        faces = [(j*count+i,j*count+(i+1)%count,(j+1)*count+(i+1)%count,(j+1)*count+i)
+                 for j in range(3) for i in range(count)]
+        faces.append(tuple(reversed(range(count))))
+        sleeve = mesh('Folded kraft baguette sleeve',verts,faces,'bookRust')
+        sleeve.modifiers.new('Paper edge','SOLIDIFY').thickness=.001
+        text('Bread sleeve bakery stamp','NOMS',(0,.078,.163),.031,'labelInk',rot=(-.048,0,0))
+    local_group('Paper-wrapped basket baguette',(x,y,z),angle,stock)
+
+
+def sliced_country_loaf(x, y, z):
+    # The section is a trimmed oval with a flat sole. Triangulate around each
+    # irregular air pocket, then slope its walls into the loaf for real relief.
+    from mathutils.geometry import delaunay_2d_cdt
+    rng = random.Random(715)
+    count = 64
+    outline = [(.227*cos(a), .055+.177*max(-.31,sin(a))) for a in
+               [2*pi*i/count for i in range(count)]]
+    rim = [(xx*.946,(zz-.07)*.925+.07) for xx,zz in outline]
+    verts = [(x+xx,y,z+zz) for xx,zz in rim]
+    rings = [(0,1.),(.055,1.055),(.145,1.04),(.21,.925),(.26,.68),(.29,.28),(.295,.03)]
+    for dy,scale in rings:
+        verts.extend((x+xx*scale,y+dy,z+.079+(zz-.079)*scale) for xx,zz in outline)
+    faces = [(j*count+i,(j+1)*count+i,(j+1)*count+(i+1)%count,j*count+(i+1)%count)
+             for j in range(len(rings)) for i in range(count)]
+    faces.append(tuple(reversed(range(len(verts)-count,len(verts)))))
+    mesh('Country loaf • browned heel and cut crust',verts,faces,'crust')
+
+    points = [Vector(p) for p in rim]
+    loops = [list(range(count))]
+    pores = []
+    for _ in range(260):
+        cx,cz = rng.uniform(-.192,.192),rng.uniform(.029,.201)
+        rx,rz = rng.uniform(.006,.018),rng.uniform(.004,.013)
+        if ((abs(cx)+rx)/.210)**2 + ((abs(cz-.057)+rz)/.162)**2 > .93:
+            continue
+        if any(((cx-px)/(rx+prx+.004))**2+((cz-pz)/(rz+prz+.003))**2 < 1 for px,pz,prx,prz in pores):
+            continue
+        pores.append((cx,cz,rx,rz))
+        indices = []
+        for i in range(8):
+            a = 2*pi*i/8
+            r = rng.uniform(.80,1.18)
+            indices.append(len(points))
+            points.append(Vector((cx+rx*r*cos(a),cz+rz*r*sin(a))))
+        loops.append(indices)
+        if len(pores) == 50:
+            break
+    planar,_,triangles,_,_,origins = delaunay_2d_cdt(points,[],loops,1,.000001)
+    crumb = [(x+p.x,y,z+p.y) for p in planar]
+    faces = [tri for tri,inside in zip(triangles,origins) if inside==[0]]
+    mesh('Country sourdough • exposed crumb',crumb,faces,'dough')
+    pits, walls = [], []
+    for (cx,cz,rx,rz), indices in zip(pores,loops[1:]):
+        start = len(pits)
+        pits.extend((x+points[i].x,y,z+points[i].y) for i in indices)
+        pits.append((x+cx+.2*rx,y+rx*.70,z+cz))
+        walls.extend((start+i,start+(i+1)%8,start+8) for i in range(8))
+    mesh('Sourdough crumb • recessed air pockets',pits,walls,'breadPore')
+
+
 collection('10 Bakery baskets beside deli',start=68,end=105)
-for z in [.42,1.16,1.90]:
-    crate('Deli bread basket',-5.95,5.12,z,.68,.90,.30)
-    for i in range(3):
-        local_group('Basket baguette',(-6.16+i*.20,5.12,z+.15),pi/2,lambda:baguette('Scored bread loaf',0,0,0,.63,0))
-for y in [4.75,5.49]:rod('Bread rack upright',(-5.95,y,.10),(-5.95,y,2.25),.028,'oak2')
+M['breadPore'] = material('Sourdough • toasted crumb shadow','#B98C63',.94)
+for tier,z in enumerate((.42,1.16,1.90)):
+    cx, cy = -5.95, 5.12
+    crate('Deli bread basket',cx,cy,z,.68,.90,.30)
+    box('Bread basket raised display insert',(cx,cy,z+.132),(.59,.81,.169),'oak2',.009)
+    box('Bakery basket liner',(cx,cy,z+.218),(.59,.81,.003),'paper',.001)
+    if tier == 2:
+        sliced_country_loaf(cx, cy-.18, z+.220)
+    else:
+        for side in (-1,1):
+            sleeved_baguette(cx+side*.143,cy+side*.021,z+.220,side*(.049+.017*tier))
+for dx in (-.329,.329):
+    for dy in (-.437,.437):
+        rod('Bread rack corner upright',(cx+dx,cy+dy,.10),(cx+dx,cy+dy,2.16),.021,'oak2')
 
 # Long double-sided gondolas reuse the existing grocer's pantry product designs.
 def aisle(index):
