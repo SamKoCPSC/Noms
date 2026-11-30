@@ -281,6 +281,54 @@ def verify_elbows():
     assert np.rad2deg(upper.vector.angle(forearm.vector)) > 30, "Egg grip lacks flexion"
 
 
+def verify_greeting_and_taste():
+    head = objects["Head • rotate here"]
+    rig = objects["Pandacotta • elbow rig"]
+    grin = objects["Smile • open grin"]
+    forkful = objects["Forkful • little spaghetti twirl"]
+    mouth = objects["Mouth • tasting and delight"]
+    feet = [objects[f"Slipper paw {side}"] for side in (-1, 1)]
+
+    def grin_height():
+        evaluated = grin.evaluated_get(depsgraph)
+        return np.ptp([p.co.z for p in evaluated.data.vertices])
+
+    scene.frame_set(scene.frame_start)
+    rest_smile = grin_height()
+    rest_feet = min(foot.matrix_world.translation.z for foot in feet)
+    wave_sides = []
+    last_side = None
+    for frame in chapter_frames("Welcome to the carbonara kitchen", "Check the laptop"):
+        scene.frame_set(frame)
+        tip = head.matrix_world.inverted() @ rig.matrix_world @ rig.pose.bones["Paw.L"].tail
+        if tip.z < -0.12 or grin_height() < rest_smile + 0.12:
+            continue
+        # Hysteresis counts broad sweeps and ignores jitter as the paw slows down.
+        side = "out" if tip.x > 1.10 else "in" if tip.x < 0.95 else last_side
+        if side is not None and side != last_side:
+            wave_sides.append(side)
+            last_side = side
+    assert len(wave_sides) >= 5, "Expected two full waves beside the smiling face"
+
+    tasted = False
+    landings = 0
+    in_air = False
+    for frame in range(scene.timeline_markers["Taste and celebrate"].frame, scene.frame_end + 1):
+        scene.frame_set(frame)
+        fork_gap = (forkful.matrix_world.translation - mouth.matrix_world.translation).length
+        if forkful.scale.x > 0.1 and fork_gap < 0.045:
+            tasted = True
+        lifted = min(foot.matrix_world.translation.z for foot in feet) > rest_feet + 0.15
+        if lifted:
+            assert tasted and grin_height() > rest_smile + 0.12, "Celebration must follow the bite with a grin"
+        if in_air and not lifted:
+            landings += 1
+        in_air = lifted
+    assert landings == 3 and not in_air
+    assert abs(grin_height() - rest_smile) < 0.001, "Smile jumps at the loop boundary"
+    print("Pandacotta waves twice with a smile and lands three celebratory hops after tasting.")
+
+
 def verify_walk():
     platform = objects["Panda • raised oak work platform"]
     deck = [platform.matrix_world @ vertex.co for vertex in platform.data.vertices]
@@ -331,3 +379,4 @@ verify_pour()
 verify_bowl_contents()
 verify_finished_pasta()
 verify_walk()
+verify_greeting_and_taste()
