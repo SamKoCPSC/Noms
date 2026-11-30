@@ -1,7 +1,7 @@
 """Bake the original kitchen's static diffuse lighting; retain live glass/metal.
 
 blender -b models/sams-kitchen-recipe-manager.blend --threads 4 --python source/bake_three_kitchen.py -- OUTPUT
-Reads the original master without saving it. Requires packed source textures.
+Reads the editable master and its packed textures without saving it.
 """
 import bpy, bmesh, json, math, hashlib, sys
 from pathlib import Path
@@ -9,8 +9,6 @@ from mathutils import Vector, Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from finalize_baked_glb import finalize
 
-ROOT=Path(__file__).resolve().parents[1]
-REPO=ROOT.parents[2]
 OUT=Path(sys.argv[sys.argv.index('--')+1]);OUT.mkdir(parents=True,exist_ok=True)
 MASTER=Path(bpy.data.filepath);sha=hashlib.sha256(MASTER.read_bytes()).hexdigest()
 reuse_architecture='--reuse-architecture' in sys.argv
@@ -21,19 +19,12 @@ scene=bpy.context.scene;scene.frame_set(160)
 scene.render.engine='CYCLES';scene.cycles.samples=128;scene.cycles.use_denoising=False
 roots=[o for o in scene.objects if o.name.startswith('ASM_')]
 assert len(roots)==18
-objects=[o for r in roots for o in r.children_recursive if o.type in ('MESH','CURVE','FONT') and not o.hide_render]
+companions = [obj for obj in scene.objects if obj.get('variant') == 'penguini']
+objects = list(dict.fromkeys(
+    obj for root in [*roots, *companions] for obj in root.children_recursive
+    if obj.type in ('MESH', 'CURVE', 'FONT') and not obj.hide_render
+))
 assert len(objects)>700
-# Include the companion from the active tour, without changing the archived master.
-plush=REPO/'assets/models/about-penguin-plushes'
-row=next(r for r in json.loads((plush/'placements.json').read_text())['models'] if r['model']=='kitchen')
-for placement in row['plushes']:
- with bpy.data.libraries.load(str(plush/'models/penguini-plush.blend'),link=False)as(src,dst):dst.objects=src.objects
- root=next(o for o in dst.objects if o and o.get('variant')=='penguini');keep={root,*root.children_recursive}
- for o in dst.objects:
-  if o in keep:scene.collection.objects.link(o)
-  elif o:bpy.data.objects.remove(o,do_unlink=True)
- x,y,z=placement['position'];root.location=(x,-z,y);root.scale=(placement['height'],)*3;root.rotation_euler.z=math.radians(placement['yaw_degrees'])
- objects.extend(o for o in root.children_recursive if o.type=='MESH')
 bpy.context.view_layer.update()
 lights=[dict(name=o.name,position=[o.location.x,o.location.z,-o.location.y],rotation=list(o.rotation_euler),energy=o.data.energy,size=o.data.size,color=list(o.data.color))for o in scene.objects if o.type=='LIGHT']
 bg=next(n for n in scene.world.node_tree.nodes if n.type=='BACKGROUND')
@@ -155,7 +146,7 @@ for o,_ in baked:o.select_set(True)
 live.select_set(True)
 triangles=0
 for o in bpy.context.selected_objects:o.data.calc_loop_triangles();triangles+=len(o.data.loop_triangles)
-meta.update(triangles=triangles,atlases=2,atlas_size=2048,bake_samples=128,animations=False,penguini=True)
+meta.update(triangles=triangles,atlases=2,atlas_size=2048,bake_samples=128,animations=False,penguini=bool(companions))
 bpy.ops.export_scene.gltf(filepath=str(OUT/'kitchen-baked.glb'),export_format='GLB',use_selection=True,export_apply=True,export_animations=False,export_cameras=False,export_lights=False,export_yup=True,export_extras=True)
 finalize(OUT/'kitchen-baked.glb')
 meta['glb_bytes']=(OUT/'kitchen-baked.glb').stat().st_size

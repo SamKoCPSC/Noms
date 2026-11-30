@@ -2,13 +2,13 @@
   "glass_revision": "73ebbf5781d94203aad9738c8fd795b791f19295c0d00d31bccd4e3a047d3a6f",
   "glass": {
     "materials": {
-      "kitchen::Window \u00b7 misted daylight::71874b8b": {
+      "kitchen::Clear borosilicate glass::847108cd.001": {
         "transmission": 1,
         "roughness": 0,
         "ior": 1.45,
         "tinted": false
       },
-      "kitchen::Clear borosilicate glass::847108cd": {
+      "kitchen::Window \u00b7 misted daylight::71874b8b.001": {
         "transmission": 1,
         "roughness": 0,
         "ior": 1.45,
@@ -16,18 +16,18 @@
       }
     },
     "converted_window_objects": [
-      "kitchen::Left wall window \u00b7 pale daylight::3ba675ea",
-      "kitchen::Right wall window \u00b7 pale dayligh::5cd05bcc"
+      "kitchen::Left wall window \u00b7 pale daylight::3ba675ea.001",
+      "kitchen::Right wall window \u00b7 pale dayligh::5cd05bcc.001"
     ],
     "hidden_fake_scenery": [],
     "openings": [
       {
-        "object": "kitchen::Walls \u00b7 continuous closed L shel::10da7838",
-        "pane": "kitchen::Left wall window \u00b7 pale daylight::3ba675ea"
+        "object": "kitchen::Walls \u00b7 continuous closed L shel::10da7838.001",
+        "pane": "kitchen::Left wall window \u00b7 pale daylight::3ba675ea.001"
       },
       {
-        "object": "kitchen::Walls \u00b7 continuous closed L shel::10da7838",
-        "pane": "kitchen::Right wall window \u00b7 pale dayligh::5cd05bcc"
+        "object": "kitchen::Walls \u00b7 continuous closed L shel::10da7838.001",
+        "pane": "kitchen::Right wall window \u00b7 pale dayligh::5cd05bcc.001"
       }
     ]
   },
@@ -90,8 +90,8 @@
   },
   "source_hashes": {
     "assets/models/terraced-village/models/terraced-village-blockout.blend": "8f65fbf895f00220350c0f5162c1405c36604bb2b696b0d25d1e4e5f8719ca21",
-    "assets/models/terracotta-recipe-kitchen/models/sams-kitchen-recipe-manager.blend": "8a2139153fedbe73592e5b2e90541d855f9c570cf7dead5accb34faeb9640cf4",
-    "assets/models/university-library/models/university-library.blend": "eb5ed51a7c14041b142a4b4444f8cff98a992f0768ee5530fb5bf5d1d278fd73",
+    "assets/models/terracotta-recipe-kitchen/models/sams-kitchen-recipe-manager.blend": "66d4df5a5c6d353ef2b86a6aed78bb1a75f3dfe6d79d23b83c9a94d55af8f4b9",
+    "assets/models/university-library/models/university-library.blend": "bde2c1b0b6c7c994dba925e05317a891cdb6a7fb80e6b7d251b5257223b71aaf",
     "assets/models/corner-cocoon-bedroom/models/sams-corner-cocoon.blend": "1f97b7b32ef46d39406c3e9ae228989ae8b85928d2fb4ddf97d3268e7be2d092",
     "assets/models/european-arcade-supermarket/models/european-arcade-supermarket.blend": "e06b687cccc0f731fa483fd14277d5871be20a52a8295353aff794914d7a98e1",
     "assets/models/home-office/models/sams-project-room.blend": "c4d0c73fbe9ce797dabd6b103db8d69ab57a2773f9d35afe84d3c222d25ce080",
@@ -111,9 +111,9 @@
   "context_radius": 45,
   "objects": 863,
   "outward_winding_repairs": [
-    "kitchen::Pot \u00b7 domed lid::fcee1ea6",
-    "kitchen::Sourdough \u00b7 scored baked boule::64c6dc0b",
-    "kitchen::Chef knife \u00b7 forged blade::99698475"
+    "kitchen::Chef knife \u00b7 forged blade::99698475.001",
+    "kitchen::Pot \u00b7 domed lid::fcee1ea6.001",
+    "kitchen::Sourdough \u00b7 scored baked boule::64c6dc0b.001"
   ],
   "triangles": 447823,
   "atlases": 2,
@@ -122,8 +122,8 @@
   "animations": false,
   "penguini": true,
   "world_coordinates": true,
-  "glb_bytes": 12077532,
-  "uncompressed_bytes": 38856512,
+  "glb_bytes": 12265364,
+  "uncompressed_bytes": 39298636,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
     "extension": "EXT_meshopt_compression",
@@ -132,5 +132,5 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "d656bdd3f1589f150183619161456b4eb01ab9f868bfdcbc0b89092535dc0ba1"
+  "packed_sha256": "ca2b144ee9e6e62c0aaf9cb47cbe11061366076562f6c382ac9aa6a0ec6fe482"
 }

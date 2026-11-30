@@ -1,9 +1,9 @@
 [
   {
     "id": "kitchen",
-    "source_sha256": "d656bdd3f1589f150183619161456b4eb01ab9f868bfdcbc0b89092535dc0ba1",
-    "original_bytes": 12077532,
-    "preview_bytes": 6214068,
+    "source_sha256": "ca2b144ee9e6e62c0aaf9cb47cbe11061366076562f6c382ac9aa6a0ec6fe482",
+    "original_bytes": 12265364,
+    "preview_bytes": 6234536,
     "texture_dimensions": [
       [
         2048,
@@ -16,7 +16,7 @@
     ],
     "geometry_views_verified": 33,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "26dfce54f0bac4f74dd29fb558d9efd1bef0e867ef1d8d9485f51d5757dc4a61"
+    "sha256": "0fdb374589298e3e15f151c8472ddcd85ab4ea12223ebf05eab434e0cd0dee10"
   },
   {
     "id": "library",

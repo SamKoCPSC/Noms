@@ -1,5 +1,5 @@
 {
-  "source_sha256": "8a2139153fedbe73592e5b2e90541d855f9c570cf7dead5accb34faeb9640cf4",
+  "source_sha256": "66d4df5a5c6d353ef2b86a6aed78bb1a75f3dfe6d79d23b83c9a94d55af8f4b9",
   "frame": 160,
   "view_transform": "AgX",
   "look": "AgX - Medium High Contrast",
@@ -73,24 +73,6 @@
     }
   ],
   "reference_camera": {
-    "view": [
-      0.7926238775253296,
-      -0.30439022183418274,
-      0.5282934308052063,
-      0,
-      6.093305415788564e-8,
-      0.8664655685424805,
-      0.4992368817329407,
-      0,
-      -0.6097108721733093,
-      -0.3957071006298065,
-      0.6867813467979431,
-      0,
-      0.0000017163259826702415,
-      -1.3430256843566895,
-      -19.70269775390625,
-      1
-    ],
     "vp": [
       0.15242767333984375,
       -0.06689894944429398,
@@ -109,6 +91,24 @@
       -0.9607905745506287,
       1
     ],
+    "view": [
+      0.7926238775253296,
+      -0.30439022183418274,
+      0.5282934308052063,
+      0,
+      6.093305415788564e-8,
+      0.8664655685424805,
+      0.4992368817329407,
+      0,
+      -0.6097108721733093,
+      -0.3957071006298065,
+      0.6867813467979431,
+      0,
+      0.0000017163259826702415,
+      -1.3430256843566895,
+      -19.70269775390625,
+      1
+    ],
     "eye": [
       10,
       11,
@@ -123,14 +123,14 @@
   "bake_samples": 128,
   "animations": false,
   "penguini": true,
-  "glb_bytes": 10670024,
-  "uncompressed_bytes": 38718540,
+  "glb_bytes": 10546836,
+  "uncompressed_bytes": 38474440,
+  "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
     "extension": "EXT_meshopt_compression",
     "position_bits": 16,
     "normal_bits": 12,
     "uv_bits": 16,
     "triangles_removed": 0
-  },
-  "display_texture_format": "PNG RGB8 sRGB, original resolution"
+  }
 }
