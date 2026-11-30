@@ -30,6 +30,11 @@ with two ingredients checked. `cook-1.webp` through `cook-3.webp` are successive
 steps in the real mobile cooking view for miso mushroom ramen. CSS animates these
 three frames; a pause control and reduced-motion fallback are provided.
 
+The desktop and mobile discussion images show five comments on a public skillet
+hot dog recipe in the local app, with both reply threads expanded. Juniper,
+Olive, and Robin are sample cooks. The thumbnail and enlarged view use the
+capture for the visitor’s screen.
+
 These are static illustrations, independent of a visitor's account or database.
 They contain no real user data or authentication state. Local fonts and hashed
 assets are served by Dioxus; no third-party image or animation service is used.

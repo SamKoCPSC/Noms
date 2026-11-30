@@ -210,13 +210,14 @@ pub fn Home() -> Element {
                     aside { class: "landing-chapter landing-discussion", aria_labelledby: "landing-discussion-title",
                         div { class: "landing-chapter-copy",
                             h3 { id: "landing-discussion-title", "Community discussions" }
-                            p { "In progress. Share cooking notes, ask questions, and talk about recipes with other cooks." }
+                            p { "Ask a question on a public recipe, reply to another cook, or like a tip that helped." }
                         }
                         LandingScreenshot {
                             source: asset!("/assets/landing/features/discussions.webp"),
+                            mobile: (asset!("/assets/landing/features/discussions-mobile.webp"), 740, 3166),
                             title: "Community discussions",
-                            caption: "Concept preview showing a question and reply about proofing croissants.",
-                            size: (960, 600),
+                            caption: "Juniper asks if the hot dogs contain any dogs. Frank the dachshund gives a dropped bun five stars.",
+                            size: (1960, 1732),
                         }
                     }
                 }
@@ -383,8 +384,22 @@ fn CookingPreview(hint: Option<&'static str>) -> Element {
 }
 
 #[component]
+fn ScreenshotPicture(mobile: Option<(Asset, u32, u32)>, children: Element) -> Element {
+    let Some((image, width, height)) = mobile else {
+        return children;
+    };
+    rsx! {
+        picture {
+            source { "media": "(max-width: 760px)", "srcset": "{image}", "width": "{width}", "height": "{height}" }
+            {children}
+        }
+    }
+}
+
+#[component]
 fn LandingScreenshot(
     source: Asset,
+    mobile: Option<(Asset, u32, u32)>,
     title: &'static str,
     caption: &'static str,
     #[props(default = (1120, 780))] size: (u32, u32),
@@ -409,7 +424,9 @@ fn LandingScreenshot(
                         img { src: COOK_THREE, alt: "", aria_hidden: "true", width: "390", height: "780", loading: "lazy", decoding: "async" }
                     }
                 } else {
-                    img { src: source, alt: caption, width: "{size.0}", height: "{size.1}", loading: "lazy", decoding: "async" }
+                    ScreenshotPicture { mobile,
+                        img { src: source, alt: caption, width: "{size.0}", height: "{size.1}", loading: "lazy", decoding: "async" }
+                    }
                 }
             }
             if !phone { figcaption { "{caption}" span { "View larger →" } } }
@@ -422,7 +439,9 @@ fn LandingScreenshot(
                         button { id: close_id, class: "btn btn-secondary", r#type: "button", onclick: move |_| open.set(false), "Close screenshot" }
                     }
                     div { class: "landing-screenshot-scroll",
-                        img { class: if phone { "landing-enlarged-phone" } else { "landing-enlarged-desktop" }, src: source, alt: caption }
+                        ScreenshotPicture { mobile,
+                            img { class: if phone { "landing-enlarged-phone" } else { "landing-enlarged-desktop" }, src: source, alt: caption }
+                        }
                     }
                 }
             }
