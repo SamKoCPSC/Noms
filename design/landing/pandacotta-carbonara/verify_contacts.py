@@ -388,6 +388,58 @@ def verify_skillet_plating():
     print("The chef tips and returns the skillet. Spaghetti folds over the rim with the sauce and guanciale.")
 
 
+def verify_stirring():
+    pan = objects["Carbon steel skillet"]
+    pasta = objects["Spaghetti • twelve continuous strands"]
+    sauce = objects["Skillet • carbonara sauce"]
+    spoon = objects["Server • spoon"]
+    cubes = [obj for obj in objects if obj.name.startswith("Guanciale • cube")]
+    frames = chapter_frames("Toss until glossy", "Pour the carbonara onto the plate")
+
+    def pan_vertices(obj):
+        evaluated = obj.evaluated_get(depsgraph)
+        vertices = evaluated.data.vertices
+        coordinates = np.empty(len(vertices) * 3, dtype=np.float32)
+        vertices.foreach_get("co", coordinates)
+        transform = np.asarray(pan.matrix_world.inverted() @ evaluated.matrix_world)
+        return coordinates.reshape(-1, 3) @ transform[:3, :3].T + transform[:3, 3]
+
+    scene.frame_set(frames.start)
+    # Each of the twelve strands has six vertices around each cross section.
+    rest = pan_vertices(pasta).reshape(12, -1, 6, 3).mean(axis=2)
+    rest_lengths = np.linalg.norm(np.diff(rest, axis=1), axis=2).sum(axis=1)
+    rest_sauce = pan_vertices(sauce)[:, 2]
+    rest_cubes = np.asarray([pan_vertices(cube).mean(axis=0) for cube in cubes])
+    cube_travel = np.zeros(len(cubes))
+    strongest_wake = 0
+    folds = 0
+    for frame in frames[::2]:
+        scene.frame_set(frame)
+        head = (pan.matrix_world.inverted() @ spoon.matrix_world).translation
+        if np.hypot(head.x, head.y) > 0.25 or head.z > 0.25:
+            continue
+        paths = pan_vertices(pasta).reshape(rest.shape[0], -1, 6, 3).mean(axis=2)
+        lengths = np.linalg.norm(np.diff(paths, axis=1), axis=2).sum(axis=1)
+        assert np.allclose(lengths, rest_lengths, rtol=0.065), f"Spaghetti stretches during stirring at {frame}"
+        distance = np.linalg.norm(paths[:, :, :2] - np.array([head.x, head.y]), axis=2)
+        lift = paths[:, :, 2] - rest[:, :, 2]
+        near, far = lift[distance < 0.15], lift[distance > 0.24]
+        if near.size and far.size and near.max() > far.max() + 0.018:
+            folds += 1
+        pasta_surface = world_surface(pasta)[1]
+        assert not pasta_surface.overlap(world_surface(spoon)[1]), f"Spaghetti crosses the spoon at {frame}"
+        centers = np.asarray([pan_vertices(cube).mean(axis=0) for cube in cubes])
+        cube_travel = np.maximum(cube_travel, np.linalg.norm(centers - rest_cubes, axis=1))
+        strongest_wake = max(strongest_wake, np.max(np.abs(pan_vertices(sauce)[:, 2] - rest_sauce)))
+
+    assert folds >= 12, "The server needs to lift nearby strands through several strokes"
+    assert np.count_nonzero(cube_travel > 0.15) >= 6, "The guanciale stays behind during the stir"
+    assert strongest_wake > 0.012, "The sauce stays flat under the server"
+    scene.frame_set(frames.stop)
+    assert np.max(np.abs(pan_vertices(sauce)[:, 2] - rest_sauce)) < 0.003, "The sauce never settles"
+    print("Spaghetti folds near the stirring server, guanciale circulates and the sauce settles before plating.")
+
+
 def verify_finished_pasta():
     markers = scene.timeline_markers
     pasta = objects["Spaghetti • twelve continuous strands"]
@@ -596,6 +648,7 @@ verify_eggs()
 verify_elbows()
 verify_pour()
 verify_bowl_contents()
+verify_stirring()
 verify_finished_pasta()
 verify_dipper()
 verify_skillet_plating()
