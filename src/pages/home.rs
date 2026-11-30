@@ -211,6 +211,7 @@ pub fn Home() -> Element {
                         div { class: "landing-chapter-copy",
                             h3 { id: "landing-discussion-title", "Community discussions" }
                             p { "Ask a question on a public recipe, reply to another cook, or like a tip that helped." }
+                            HomeScene { scene: Scene::FarmhouseConversation }
                         }
                         LandingScreenshot {
                             source: asset!("/assets/landing/features/discussions.webp"),
