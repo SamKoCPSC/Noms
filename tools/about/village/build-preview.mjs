@@ -2,7 +2,6 @@
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
-import { addReadingRoomDetails } from './library/fittings.mjs';
 import { buildTreeWorld } from './build-tree-world.mjs';
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
@@ -24,18 +23,11 @@ const poses=layout.shared_lighting?JSON.parse(await readFile('assets/models/terr
 for (const stop of layout.stops) {
   const source=stop.shared_model||stop.model;
   const before = await readFile(source);
-  const doc = await io.readBinary(before);
+  const doc = await io.read(source);
   const count = () => doc.getRoot().listMeshes().flatMap(m => m.listPrimitives()).reduce((n,p) => n+(p.getIndices()?.getCount()||p.getAttribute('POSITION').getCount())/3,0);
-  let bytes = before;
-  if (stop.id === 'library' && stop.shared_model && anchors) {
-    await addReadingRoomDetails(doc, anchors.library);
-    bytes = await io.writeBinary(doc);
-  }
-  await writeFile(`${out}/models/${stop.id}.glb`, bytes);
   const triangles = count();
-  const receipt = {id:stop.id,source,sha256:createHash('sha256').update(bytes).digest('hex'),triangles};
-  if (bytes !== before) receipt.source_sha256 = createHash('sha256').update(before).digest('hex');
-  receipts.push(receipt);
+  await copyFile(source,`${out}/models/${stop.id}.glb`);
+  receipts.push({id:stop.id,source,sha256:createHash('sha256').update(before).digest('hex'),triangles});
   if(anchors){stop.reference_bounds=anchors[stop.id];stop.reference_box=poses.find(p=>p.id===stop.id).bounds;}
   stop.lighting = JSON.parse(await readFile(stop.lighting));
   stop.model = `models/${stop.id}.glb`;

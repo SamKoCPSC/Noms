@@ -20,9 +20,9 @@
   },
   {
     "id": "library",
-    "source_sha256": "de1fc21ce2be74aae192d0e85235664773e172799debdbf1dbe927b957471b12",
-    "original_bytes": 23024516,
-    "preview_bytes": 14577544,
+    "source_sha256": "34666184ce81ab036f4f4434ce7b4aa929cefd4f56961272962d4a1f7e142335",
+    "original_bytes": 18836828,
+    "preview_bytes": 13016888,
     "texture_dimensions": [
       [
         2048,
@@ -37,9 +37,9 @@
         2048
       ]
     ],
-    "geometry_views_verified": 45,
+    "geometry_views_verified": 60,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "4b3e851290289f96aeac3eb3e907fe1f36499136b95010f144fdadb3f5323018"
+    "sha256": "fb6492c74e4dd8291dfe97773baf18b3a276634f4555178564bf7ed417241f9b"
   },
   {
     "id": "bedroom",

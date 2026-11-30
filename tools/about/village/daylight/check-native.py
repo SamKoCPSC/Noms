@@ -20,8 +20,11 @@ instances = [o for o in scene.objects if o.instance_type == 'COLLECTION' and 'st
 assert sorted(o['stop'] for o in instances) == list(range(1, 13))
 receipts = json.loads((ASSET/'models/terraced-village-blockout.sources.json').read_text())
 for source in receipts:
-    assert hashlib.sha256((REPO/source['source']).read_bytes()).hexdigest() == source['sha256']
-    assert len(bpy.data.collections[source['collection']].all_objects) == source['objects']
+    collection = bpy.data.collections[source['collection']]
+    expected = hashlib.sha256((REPO/source['source']).read_bytes()).hexdigest()
+    assert collection['source_sha256'] == expected, f"Rebuild daylight world for {source['id']}"
+    expected_count = source['objects'] if expected == source['sha256'] else collection['assembled_objects']
+    assert len(collection.all_objects) == expected_count
 for obj in instances:
     key = LAYOUT['stops'][obj['stop']-1]['id']
     expected = anchor(key) @ Matrix.Translation(obj.instance_collection.instance_offset)

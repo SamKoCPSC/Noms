@@ -27,7 +27,7 @@ for o in objects:
  # Some authored parametric spheres/lathes have inward winding. Cycles
  # renders both sides, but bake rays otherwise start inside their dark interior.
  # Repair only the derivative; retain source geometry and the archived master.
- if 'master' in config:
+ if 'master' in config and not all(m and m.get('preserve_artwork') for m in mesh.materials):
   bm=bmesh.new();bm.from_mesh(mesh);bm.normal_update()
   lo=Vector(tuple(min(v.co[i] for v in bm.verts) for i in range(3)))
   hi=Vector(tuple(max(v.co[i] for v in bm.verts) for i in range(3)))
@@ -82,7 +82,7 @@ for o in objects:
  kinds=[]
  for mat in o.data.materials:
   p=next((n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)if mat and mat.use_nodes else None
-  kinds.append(bool(p and (p.inputs['Metallic'].default_value>.3 or p.inputs['Transmission Weight'].default_value>.1)))
+  kinds.append(bool(mat and mat.get('preserve_artwork')) or bool(p and (p.inputs['Metallic'].default_value>.3 or p.inputs['Transmission Weight'].default_value>.1)))
  flags={kinds[p.material_index] for p in o.data.polygons}
  if len(flags)==1:(dynamic if next(iter(flags)) else opaque).append(o);continue
  for flag in (False,True):

@@ -13,6 +13,8 @@ const layout = JSON.parse(await readFile('assets/models/terraced-village/layout.
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const reports = [];
+const archivedRooms = JSON.parse(await readFile('assets/models/terraced-village/models/terraced-village-blockout.sources.json'));
+const archivedHashes = new Map(archivedRooms.map(room => [room.source, room.sha256]));
 const wayside = JSON.parse(await readFile('assets/models/terraced-village/source/wayside-cottages.json'));
 const glassRevision=createHash('sha256').update(await readFile('tools/about/village/daylight/glass.py')).digest('hex');
 for (const id of [...layout.stops.map(s => s.id), 'world']) {
@@ -51,7 +53,12 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert.equal(receipt.ground.tree_casters_sha256, casterHash, 'Stale ground tree shadows');
     assert.equal(receipt.landscape.tree_casters_sha256, casterHash, 'Stale landscape tree shadows');
   }
-  const unlit = root.listMaterials().filter(m => m.getExtension('KHR_materials_unlit'));
+  const unlit = root.listMaterials().filter(m => m.getExtension('KHR_materials_unlit') && !m.getExtras().preserve_artwork);
+  if (id === 'library') {
+    const screen = root.listMaterials().find(m => m.getName().includes('Nook luminous artwork'));
+    assert(screen?.getExtension('KHR_materials_unlit'), 'The homework displays must retain their unlit artwork');
+    assert.deepEqual(screen.getBaseColorTexture().getSize(), [2048, 2048]);
+  }
   assert.equal(unlit.length, id === 'world' ? 5 : 2, id);
   const textures = unlit.map(m => m.getBaseColorTexture()).filter(Boolean);
   assert.equal(textures.length, id === 'world' ? 4 : 2);
@@ -94,7 +101,12 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
   } else {
     assert.deepEqual(receipt.lighting, config, id);
     assert(receipt.world_coordinates && receipt.penguini, id);
+    const master = layout.stops.find(stop => stop.id === id).master;
+    assert(receipt.source_hashes[master], id);
     for (const [path, hash] of Object.entries(receipt.source_hashes)) {
+      // An unchanged room may have been lit with a neighbor from the archived
+      // world. The room itself must always match its current editable master.
+      if (path !== master && archivedHashes.get(path) === hash) continue;
       assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'), hash, path);
     }
   }

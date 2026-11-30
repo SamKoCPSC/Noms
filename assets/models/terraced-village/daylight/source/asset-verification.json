@@ -26,8 +26,8 @@
     },
     {
       "id": "library",
-      "bytes": 22962984,
-      "triangles": 1243534,
+      "bytes": 18836828,
+      "triangles": 1083445,
       "baked_materials": 2,
       "clear_glass_materials": 5,
       "texture_dimensions": [
@@ -40,7 +40,7 @@
           2048
         ]
       ],
-      "sha256": "3e0487b85e8474677921ff2d0b4c797170c2bbc8778716d9c6b4625d9346fc0d"
+      "sha256": "34666184ce81ab036f4f4434ce7b4aa929cefd4f56961272962d4a1f7e142335"
     },
     {
       "id": "bedroom",
