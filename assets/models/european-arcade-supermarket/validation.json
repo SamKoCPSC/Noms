@@ -1,18 +1,19 @@
 {
   "status": "PASS",
   "assemblies": 17,
-  "objects": 3782,
+  "objects": 3801,
   "arches": 3,
   "aisles": 3,
   "checkouts": 2,
+  "deli_price_cards": 8,
   "shopping_carts": 2,
   "aisle_clearance_m": [
     1.4600000977516174,
     1.4600000977516174
   ],
   "deli_staff_clearance_m": 0.9550001621246338,
-  "glb_bytes": 15490668,
-  "triangles": 710365,
+  "glb_bytes": 15617192,
+  "triangles": 710294,
   "external_textures": 0,
   "checks": [
     "finite geometry inside platform footprint",

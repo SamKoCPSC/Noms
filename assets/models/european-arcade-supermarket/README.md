@@ -12,16 +12,17 @@ a preparation counter and bread baskets. Seventeen named assembly roots allow
 future entrance animation. The scene is static for design review.
 
 - [Reference concept sheet — selected design 03](previews/approved-concepts.png)
-- [Rendered preview](previews/european-arcade-supermarket.png)
+- [Rendered preview](previews/european-arcade-supermarket.png) · [Deli counter close-ups](previews/deli-counter.jpg)
 - [Editable Blender master](models/european-arcade-supermarket.blend)
 - [Standard review GLB](models/european-arcade-supermarket.glb)
 - [Assembly metadata](models/european-arcade-supermarket-assemblies.json)
 - [Validation report](validation.json)
 
-This is a review asset; it has not been connected to the About tour. The GLB
-uses standard PBR materials and geometry and requires lighting from its viewer.
-The Blender master retains editable text, curves, modifiers, procedural wood,
-and studio lighting. All artwork is geometry; there are no external textures.
+This supermarket appears as **The Noms Pantry** at the fourth About-tour stop,
+“The inconveniences of a cooking hobby.” In the Blender master, open
+`09 Glazed European deli service counter` to edit the food or the eight price
+cards. Each card lists a price per 100 g. The review GLB uses the viewer’s
+lighting, and the village uses the daylight bake for the guided tour and Explore.
 
 ## Rebuild
 

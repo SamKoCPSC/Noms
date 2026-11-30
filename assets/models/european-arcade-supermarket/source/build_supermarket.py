@@ -185,28 +185,133 @@ for x in [DX-2.70,DX+2.70]:
     rod('Deli rear glass support',(x,DY+.50,1.06),(x,DY+.50,1.80),.021,'steel')
 rod('Deli front top rail',(DX-2.70,DY-.39,1.80),(DX+2.70,DY-.39,1.80),.016,'steel')
 box('Deli staff service ledge',(DX,DY+.59,1.11),(5.5,.25,.06),'stone',.012)
-for i in range(8):
-    x=DX-2.32+i*.66
-    box('Deli individual display tray',(x,DY,1.105),(.57,.72,.035),'steel',.008)
-    if i<3:
-        cyl('Whole cheese wheel',(x,DY+.10,1.24),.23,.23,'cheese',40)
-        cyl('Cheese cut top',(x,DY+.10,1.358),.218,.008,'cheeseCut',40)
-        # Triangular cut cheese wedge at front of each tray.
-        verts=[(x-.20,DY-.32,z) for z in [1.13,1.27]]+[(x+.18,DY-.32,z) for z in [1.13,1.27]]+[(x,DY-.08,z) for z in [1.13,1.27]]
-        mesh('Cut triangular cheese wedge',verts,[(0,2,4),(1,5,3),(0,1,3,2),(2,3,5,4),(4,5,1,0)],'cheeseCut')
-    elif i<6:
+# Price tickets are editable type. Keep their ink crisp in the village light bake.
+M['ticketInk'] = material('Deli price card • forest ink', '#203C32', .9)
+M['ticketInk']['preserve_artwork'] = True
+M['wax'] = material('Gouda • oxblood wax', '#963C38', .62)
+M['brieRind'] = material('Brie • bloomy rind', '#F0E8D8', .95)
+M['briePaste'] = material('Brie • buttercream paste', '#E1C882', .78)
+M['cheddar'] = material('Clothbound cheddar • ochre paste', '#DFA54F', .83)
+M['lean'] = material('Soppressata • peppered lean', '#9B4846', .8)
+M['prosciutto'] = material('Prosciutto • rose lean', '#C97771', .8)
+M['mortadella'] = material('Mortadella • blush pink', '#DB9890', .82)
+M['marble'] = material('Charcuterie • ivory fat', '#E8CCAF', .86)
+
+
+def wheel_sector(name, x, y, z, radius, height, start, sweep, rind, paste, scallop=0):
+    # Each cap has its own center, so wide wheels retain an actual missing wedge.
+    steps = max(7, round(40 * sweep / 360))
+    ring = []
+    for j in range(steps + 1):
+        angle = math.radians(start + sweep * j / steps)
+        r = radius * (1 + scallop * cos(11 * angle))
+        ring.append((x + r*cos(angle), y + r*sin(angle)))
+    outline = [(x, y), *ring]
+    count = len(outline)
+    verts = [(px, py, zz) for zz in [z, z + height] for px, py in outline]
+    faces = []
+    for j in range(1, count - 1):
+        faces.extend([(0, j + 1, j), (count, count + j, count + j + 1)])
+    for j in range(count):
+        k = (j + 1) % count
+        faces.append((j, k, count + k, count + j))
+    obj = mesh(name, verts, faces, rind)
+    obj.data.materials.append(M[paste])
+    for i in (len(faces) - count, len(faces) - 1):
+        obj.data.polygons[i].material_index = 1
+    bevel(obj, .006, 2)
+
+
+def folded_slice(name, x, y, z, width, length, phase, lean, fat_edge):
+    # A thin ribbon lifted into two loose folds, with a continuous band of fat.
+    def surface(t, f):
+        taper = .06 + .94 * sin(pi*t)**.57
+        xx = (f - .5) * width * taper
+        ripple = .5 + .5 * cos(2.8*pi*t + phase + 1.65*f)
+        return (x + xx + .014*sin(2*pi*t + phase),
+                y + length*(t - .5) + .012*cos(pi*f),
+                z + .006 + .087*ripple + .014*(2*f-1)**2)
+
+    fractions = [0, .13, .42, .74, 1]
+    verts = [surface(j/16, f) for j in range(17) for f in fractions]
+    faces = []
+    for j in range(16):
+        for col in range(4):
+            i = 5*j + col
+            faces.append((i, i + 1, i + 6, i + 5))
+    obj = mesh(name, verts, faces, lean)
+    obj.data.materials.append(M[fat_edge])
+    for poly in obj.data.polygons:
+        poly.material_index = int(poly.index % 4 == 0)
+        poly.use_smooth = True
+    obj.modifiers.new('Paper-thin folded edge', 'SOLIDIFY').thickness = .003
+    if lean == 'mortadella':
+        # Press the pistachios into the same wavy surface as the slice.
+        for t, f in [(.18, .63), (.37, .38), (.55, .70), (.73, .51), (.84, .26)]:
+            px, py, pz = surface(t, f)
+            uv('Mortadella • pistachio', (px, py, pz+.001), (.012, .009, .004), 'avocado', 8, 5)
+
+
+def deli_ticket(x, y, title, price):
+    # The brass backplate mounts to the front lip of the refrigerated case.
+    box('Deli ticket brass backplate', (x, y, 1.014), (.607, .042, .190), 'brass', .008)
+    box('Deli ticket cream card', (x, y - .025, 1.014), (.589, .010, .174), 'paper', .006)
+    box('Deli ticket vermilion rule', (x - .264, y - .032, 1.014), (.010, .002, .125), 'clay', 0)
+    text('Deli ticket • ' + title, title, (x - .237, y - .033, 1.037), .057, 'ticketInk', align='LEFT')
+    text('Deli price • ' + title, price + ' / 100 g', (x - .237, y - .033, .969), .052, 'ticketInk', align='LEFT')
+
+
+products = [('WAXED GOUDA', '$3.40'), ('DOUBLE BRIE', '$4.60'), ('AGED CHEDDAR', '$3.80'),
+            ('PROSCIUTTO', '$5.20'), ('SOPPRESSATA', '$4.10'), ('MORTADELLA', '$3.30'),
+            ('GREEN OLIVES', '$2.40'), ('ANTIPASTI', '$2.80')]
+for i, (title, price) in enumerate(products):
+    x = DX - 2.32 + i*.66
+    box('Deli individual display tray', (x, DY, 1.105), (.57, .72, .035), 'steel', .008)
+    if i < 2:
+        rind, paste = ('wax', 'cheeseCut') if i == 0 else ('brieRind', 'briePaste')
+        height = .18 if i == 0 else .104
+        scallop = .017 if i == 1 else 0
+        wheel_sector(title + ' opened wheel', x, DY + .095, 1.124, .228, height, -44, 280, rind, paste, scallop)
+        wheel_sector(title + ' tasting wedge', x - .044, DY - .108, 1.124, .205, height,
+                     -118, 48, rind, paste, scallop)
+    elif i == 2:
+        box('Cheddar • heel', (x, DY + .12, 1.233), (.406, .330, .217), 'cheddar', .012)
+        box('Cheddar • clothbound rind', (x, DY + .12, 1.347), (.404, .328, .014), 'cheese', .006)
+        for j in range(4):
+            obj = box('Cheddar • fanned cut', (x - .02 + j*.011, DY - .22 + j*.047, 1.138 + j*.014),
+                      (.360, .170, .024), 'cheddar', .006)
+            obj.rotation_euler.z = -.12 + .075*j
+    elif i == 3 or i == 5:
+        lean = 'prosciutto' if i == 3 else 'mortadella'
+        for j in range(4):
+            xx = x - .058 + (j % 2)*.118
+            yy = DY - .186 + .123*j
+            folded_slice(title + ' • deli fold', xx, yy, 1.125 + j*.014, .31, .31,
+                         j*.8 + i*.33, lean, 'marble')
+    elif i == 4:
         for j in range(6):
-            yy=DY-.25+j*.10
-            o=cyl('Layered charcuterie slice',(x,yy,1.15+j*.006),.17,.025,'ham' if i%2 else 'salami',32)
-            for k in range(5):
-                a=k*2*pi/5
-                uv('Salami fat speck',(x+.105*cos(a),yy+.105*sin(a),1.168+j*.006),(.014,.011,.003),'fat',10,6)
+            xx, yy, zz = x + .023*sin(j), DY - .211 + j*.080, 1.137 + j*.014
+            cyl('Soppressata • casing', (xx, yy, zz), .142, .022, 'beefCrust', 28)
+            cyl('Soppressata • cut', (xx, yy, zz + .012), .135, .004, 'lean', 28)
+            for k in range(8):
+                a = 2.40*k + j*.77
+                r = .114*((k+.5)/8)**.5
+                uv('Soppressata • marbling', (xx+r*cos(a), yy+r*sin(a), zz+.015),
+                   (.010 + .004*(k%3), .007, .003), 'marble', 8, 5)
     else:
-        bowl('Deli olive serving bowl',x,DY,1.13,.23,'ivory')
-        for j in range(13):
-            a=j*2.4;r=.15*(j/13)**.5
-            uv('Deli marinated olive',(x+r*cos(a),DY+r*sin(a),1.24),(.033,.045,.029),'sageDark' if j%2 else 'grape',12,8)
-    board('Deli food label',['GOUDA','BRIE','CHEDDAR','PROSCIUTTO','SALAMI','HAM','OLIVES','ANTIPASTI'][i],x,DY-.50,1.14,.53,.105,'ivory',.035)
+        bowl('Deli olive serving bowl', x, DY, 1.125, .246, 'ivory')
+        for j in range(24):
+            a, r = j*2.4, .182*((j+.5)/24)**.5
+            xx, yy = x + r*cos(a), DY + r*sin(a)
+            zz = 1.230 + .052*(1 - (r/.182)**2)
+            if i == 7 and j % 3 == 0:
+                obj = torus('Antipasti • sweet pepper ring', (xx, yy, zz), .033, .009, 'red', steps=14)
+                obj.scale.y = .75
+            else:
+                color = ('avocado' if j % 4 else 'sage') if i == 6 else ('grape' if j % 2 else 'sageDark')
+                obj = uv('Deli • marinated olive', (xx, yy, zz), (.031, .042, .029), color, 12, 8)
+                obj.rotation_euler.z = a
+    deli_ticket(x, DY - .582, title, price)
 
 collection('10 Bakery baskets beside deli',start=68,end=105)
 for z in [.42,1.16,1.90]:

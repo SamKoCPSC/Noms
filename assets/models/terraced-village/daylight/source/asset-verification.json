@@ -62,8 +62,8 @@
     },
     {
       "id": "supermarket",
-      "bytes": 17694068,
-      "triangles": 713206,
+      "bytes": 17771204,
+      "triangles": 713135,
       "baked_materials": 2,
       "clear_glass_materials": 1,
       "texture_dimensions": [
@@ -76,7 +76,7 @@
           2048
         ]
       ],
-      "sha256": "447fd8dbfa199cf7c593d1e77af574ab1b9a951c3451d3f476567a607a456abc"
+      "sha256": "8c51d943f3a9a12080ea375465fb3a707706226b18066080a9da253ae4a86870"
     },
     {
       "id": "office",

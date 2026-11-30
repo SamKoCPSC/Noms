@@ -62,9 +62,9 @@
   },
   {
     "id": "supermarket",
-    "source_sha256": "447fd8dbfa199cf7c593d1e77af574ab1b9a951c3451d3f476567a607a456abc",
-    "original_bytes": 17694068,
-    "preview_bytes": 9958480,
+    "source_sha256": "8c51d943f3a9a12080ea375465fb3a707706226b18066080a9da253ae4a86870",
+    "original_bytes": 17771204,
+    "preview_bytes": 10021792,
     "texture_dimensions": [
       [
         2048,
@@ -75,9 +75,9 @@
         2048
       ]
     ],
-    "geometry_views_verified": 20,
+    "geometry_views_verified": 23,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "5ea4caf86c5c3765927c80c73ad74351c976e22411354cf8074304bdb423347f"
+    "sha256": "2334f940f67a656b9489110764299d8cce5c0910063d97b97d3bae048871e587"
   },
   {
     "id": "office",

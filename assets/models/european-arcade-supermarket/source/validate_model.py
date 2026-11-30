@@ -31,6 +31,19 @@ ledge=bounds([bpy.data.objects['Deli staff service ledge']])
 prep=bounds([bpy.data.objects['Deli preparation stone top']])
 service_gap=prep[0][1]-ledge[1][1]
 assert service_gap>.90,service_gap
+deli = next(g for g in groups if g.name.startswith('09 '))
+cards = [o for o in deli.children_recursive if o.type == 'FONT' and o.name.startswith('Deli ticket • ')]
+prices = [o for o in deli.children_recursive if o.type == 'FONT' and o.name.startswith('Deli price • ')]
+trays = [o for o in deli.children_recursive if o.name.startswith('Deli individual display tray')]
+assert len(cards) == len(prices) == len(trays) == 8
+for row in (trays, cards, prices):
+    row.sort(key=lambda o: o.matrix_world.translation.x)
+for tray, card, price in zip(trays, cards, prices):
+    center = tray.matrix_world.translation
+    for field in (card, price):
+        assert field.location.y < center.y and abs(field.location.x - center.x) < .3
+        assert field.data.materials[0].get('preserve_artwork')
+    assert price.name.endswith(card.data.body) and price.data.body.endswith(' / 100 g')
 assert not [im for im in bpy.data.images if im.source=='FILE' and im.users and not im.packed_file]
 raw=(root/'models/european-arcade-supermarket.glb').read_bytes()
 magic,ver,length=struct.unpack_from('<4sII',raw)
@@ -40,7 +53,7 @@ assert len(doc['scenes'][0]['nodes'])==17
 assert not doc.get('cameras') and not doc.get('animations') and not doc.get('images')
 assert not any('Studio' in o.get('name','') for o in doc['nodes'])
 tri=sum(doc['accessors'][p['indices']]['count']//3 for m in doc['meshes'] for p in m['primitives'])
-report=dict(status='PASS',assemblies=17,objects=len(members),arches=3,aisles=3,checkouts=2,
+report=dict(status='PASS',assemblies=17,objects=len(members),arches=3,aisles=3,checkouts=2,deli_price_cards=len(cards),
             shopping_carts=2,aisle_clearance_m=clearances,deli_staff_clearance_m=service_gap,
             glb_bytes=len(raw),triangles=tri,external_textures=0,
             checks=['finite geometry inside platform footprint','one assembly per object',
