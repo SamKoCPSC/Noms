@@ -94,6 +94,78 @@ text('Asian pantry large wall lettering','ASIAN PANTRY',(-6.355,.90,4.25),.40,'p
 text('Asian pantry subheading','RICE  /  NOODLES  /  TEA',(-6.351,.90,3.88),.13,'paper',rot=(pi/2,0,pi/2))
 
 # Fittings use local front=-Y; rotating +90 degrees faces them into the room.
+# Artwork stays as editable curves and type, including in the daylight export.
+M['labelInk'] = material('Pantry print • pine ink', '#203E35', .9)
+M['lightPrint'] = material('Pantry print • warm ivory', '#FAF2DA', .9)
+for key in ('labelInk', 'lightPrint'):
+    M[key]['preserve_artwork'] = True
+
+
+def rice_sack(x, z, title, color):
+    # Broad shoulders pinch into a flat folded seam above an oval belly.
+    profile = [(0, .105, .09), (.036, .146, .139), (.21, .155, .149),
+               (.34, .142, .12), (.396, .127, .025), (.416, .132, .009)]
+    sides = 20
+    verts = [(x + rx*cos(a), ry*sin(a), z+h)
+             for h, rx, ry in profile for a in (i*2*pi/sides for i in range(sides))]
+    faces = [(j*sides+i, j*sides+(i+1)%sides, (j+1)*sides+(i+1)%sides, (j+1)*sides+i)
+             for j in range(len(profile)-1) for i in range(sides)]
+    faces += [tuple(reversed(range(sides))), tuple(range(len(verts)-sides, len(verts)))]
+    smooth(mesh('Canvas rice sack', verts, faces, 'riceBag'))
+    box('Rice sack folded binding', (x, 0, z+.409), (.274, .025, .031), color, .005)
+    stitches = [(x-.123+i*.017, -.014 if i%2 else -.017, z+.408+(.004 if i%2 else -.004))
+                for i in range(15)]
+    curve('Chain stitch across rice sack', stitches, .0027, 'paper', poly=True)
+    box('Rice sack sewn patch', (x, -.143, z+.21), (.197, .011, .132), color, .008)
+    text('Rice variety', title, (x, -.150, z+.219), .034, 'lightPrint')
+    text('Rice sack weight', 'RICE  /  1 kg', (x, -.151, z+.17), .022, 'lightPrint')
+
+
+def noodle_carton(x, z):
+    # A recessed pocket shows actual noodle folds through a clear front panel.
+    w, depth, height = .285, .25, .42
+    box('Udon carton back', (x, .06, z+height/2), (w, .13, height), 'bookCream', .007)
+    for sign in (-1, 1):
+        box('Udon carton side', (x+sign*.131, -.057, z+.21), (.023, .134, height), 'clay', .003)
+    box('Udon printed header', (x, -.059, z+.352), (w, .134, .136), 'clay', .004)
+    box('Udon folded carton foot', (x, -.059, z+.043), (w, .134, .086), 'clay', .004)
+    box('Udon clear window', (x, -.122, z+.185), (.24, .002, .205), 'glass', 0)
+    for layer in range(2):
+        for row in range(4):
+            points = [(x-.103+j*.017, -.035-layer*.042, z+.108+row*.040+.013*sin(j*.86+row+layer))
+                      for j in range(13)]
+            curve('Udon folded noodle', points, .0105, 'dough', poly=True)
+    text('Udon header', 'UDON', (x, -.128, z+.342), .061, 'lightPrint')
+    text('Udon noodle weight', 'WHEAT   /   250 g', (x, -.128, z+.033), .022, 'lightPrint')
+
+
+def tea_caddy(x, z, title, color):
+    box('Tea caddy enamel body', (x, 0, z+.16), (.268, .234, .319), color, .026)
+    box('Tea caddy slip lid', (x, 0, z+.326), (.280, .245, .033), 'brass', .012)
+    text('Tea caddy blend', title, (x, -.119, z+.082), .041, 'lightPrint')
+    # A sprig with paired, pointed leaves is printed above the blend name.
+    curve('Tea caddy sprig', [(x-.047,-.120,z+.15),(x,-.120,z+.207),(x+.048,-.120,z+.259)],
+          .003, 'lightPrint', poly=True)
+    for i in range(3):
+        xx, zz = x-.031+i*.026, z+.172+i*.028
+        for side in (-1, 1):
+            leaf = [(xx,-.121,zz), (xx+.022*side,-.121,zz+.008),
+                    (xx+.044*side,-.121,zz+.035),(xx+.013*side,-.121,zz+.027)]
+            mesh('Tea caddy botanical print', leaf, [(0,1,2,3)], 'lightPrint')
+
+
+def soy_bottle(x, z, light):
+    r, h = (.087, .415) if light else (.110, .345)
+    label, cap = ('SHOYU', 'red') if light else ('TAMARI', 'sageDark')
+    profile = [(0,0),(.84*r,0),(r,.016),(r,h*.64),(.79*r,h*.72),(.45*r,h*.78),
+               (.42*r,h*.92),(0,h*.92)]
+    lathe('Soy cruet • '+label, (x,0,z), profile, 'beefCrust', 24)
+    cyl('Soy cruet cap', (x,0,z+h*.954), r*.51, h*.10, cap, 20)
+    box('Soy vertical label', (x,-r,z+h*.39), (r*1.47,.006,h*.40), 'paper', .007)
+    text('Soy variety', label, (x,-r-.004,z+h*.43), .026, 'labelInk')
+    text('Soy brew style', 'LIGHT' if light else 'DARK', (x,-r-.005,z+h*.30), .019, 'labelInk')
+
+
 def asian_shelves():
     width=6.6
     box('Asian shelving solid back',(0,.31,1.75),(width,.06,3.2),'oak2',.012)
@@ -105,12 +177,16 @@ def asian_shelves():
     for row,z in enumerate([.215,.895,1.575,2.255]):
         for i in range(18):
             x=-3.10+i*.363
-            if row==0:
-                pill('Small rice sack',(x,0,z+.22),(.28,.34,.44),'riceBag')
-                text('Rice sack label','RICE',(x,-.174,z+.23),.06,'ink')
-            elif row==1:
-                bottle('Soy sauce and sesame oil',x,0,z,'beefCrust' if i%2 else 'honey',.43,.09,'SOY' if i%2 else 'SESAME')
-            else:pack('Asian noodle and tea box',x,0,z,.28,.32,.45,['clay','teal','honey','sageLight'][i%4],['NOODLES','GREEN TEA','UDON','MISO'][i%4])
+            if row == 0:
+                title, color = (('JASMINE','teal'),('BROWN','rust'),('SUSHI','sageDark'))[i//6]
+                rice_sack(x, z, title, color)
+            elif row == 1:
+                soy_bottle(x, z, i//3%2 == 0)
+            elif (row == 2 and i < 12) or (row == 3 and i < 6):
+                noodle_carton(x, z)
+            else:
+                title, color = ('SENCHA','teal') if i//3%2 else ('OOLONG','plum')
+                tea_caddy(x, z, title, color)
     for i in range(9):
         x=-3+i*.74
         pack('Top shelf Asian biscuits',x,0,2.935,.38,.30,.38,['clay','sageLight','honey'][i%3],['MOCHI','RICE CRACKERS','TEA'][i%3])
@@ -169,33 +245,7 @@ for i in range(5):
 text('Large deli wall lettering','DELI',(-2.65,5.755,4.83),.45,'ink')
 text('Deli wall subheading','CHEESE  /  CHARCUTERIE  /  OLIVES',(-2.65,5.75,4.59),.115,'ink')
 
-collection('09 Glazed European deli service counter',start=50,end=95)
-DX,DY=-2.6,3.23
-box('Deli recessed plinth',(DX,DY,.20),(5.25,1.06,.25),'walnut2',.02)
-box('Deli oak cabinet',(DX,DY,.62),(5.45,1.15,.72),'oak3',.025)
-for i in range(45):box('Deli cabinet fluted front',(DX-2.62+i*.119,DY-.585,.65),(.065,.025,.65),'oak2',.009)
-box('Deli chilled display bed',(DX,DY,1.04),(5.40,1.10,.10),'ivory',.014)
-# Sloped glazing: constant-thickness solid panel, joined to transparent end cheeks.
-angle=-.22
-o=box('Sloping deli front glass',(DX,DY-.47,1.43),(5.36,.014,.76),'glass',.002);o.rotation_euler.x=angle
-box('Deli glass top',(DX,DY+.03,1.80),(5.38,.95,.014),'glass',.002)
-for x in [DX-2.70,DX+2.70]:
-    pts=[(x,DY-.55,1.06),(x,DY-.39,1.80),(x,DY+.50,1.80),(x,DY+.50,1.06)]
-    o=mesh('Deli transparent end cheek',pts,[(0,1,2,3)],'glass');o.modifiers.new('Glass thickness','SOLIDIFY').thickness=.012
-    rod('Deli rear glass support',(x,DY+.50,1.06),(x,DY+.50,1.80),.021,'steel')
-rod('Deli front top rail',(DX-2.70,DY-.39,1.80),(DX+2.70,DY-.39,1.80),.016,'steel')
-box('Deli staff service ledge',(DX,DY+.59,1.11),(5.5,.25,.06),'stone',.012)
-# Price tickets are editable type. Keep their ink crisp in the village light bake.
-M['ticketInk'] = material('Deli price card • forest ink', '#203C32', .9)
-M['ticketInk']['preserve_artwork'] = True
 M['wax'] = material('Gouda • oxblood wax', '#963C38', .62)
-M['brieRind'] = material('Brie • bloomy rind', '#F0E8D8', .95)
-M['briePaste'] = material('Brie • buttercream paste', '#E1C882', .78)
-M['cheddar'] = material('Clothbound cheddar • ochre paste', '#DFA54F', .83)
-M['lean'] = material('Soppressata • peppered lean', '#9B4846', .8)
-M['prosciutto'] = material('Prosciutto • rose lean', '#C97771', .8)
-M['mortadella'] = material('Mortadella • blush pink', '#DB9890', .82)
-M['marble'] = material('Charcuterie • ivory fat', '#E8CCAF', .86)
 
 
 def wheel_sector(name, x, y, z, radius, height, start, sweep, rind, paste, scallop=0):
@@ -220,6 +270,92 @@ def wheel_sector(name, x, y, z, radius, height, start, sweep, rind, paste, scall
     for i in (len(faces) - count, len(faces) - 1):
         obj.data.polygons[i].material_index = 1
     bevel(obj, .006, 2)
+
+
+def deli_prep_station():
+    # All equipment sits on the stone top at 1.24 m, behind the serving case.
+    x, y, z = -3.74, 5.25, 1.24
+    rounded_slab('Scale enamel foot', (x,y,z+.043), .59,.43,.086,.06,'sageDark')
+    box('Scale pedestal', (x,y,z+.288), (.223,.205,.436), 'sageDark', .031)
+    dial = cyl('Scale brass housing', (x,y-.082,z+.295), .202,.143,'brass', 48)
+    dial.rotation_euler.x = pi/2
+    dial = cyl('Scale ivory dial', (x,y-.159,z+.295), .182,.012,'paper', 48)
+    dial.rotation_euler.x = pi/2
+    torus('Scale rolled brass bezel', (x,y-.169,z+.295), .182,.009,'brass', rot=(pi/2,0,0))
+    for i in range(25):
+        a = (225-i*270/24)*pi/180
+        inner = .138 if i%4==0 else .154
+        def mark(r):
+            return (x+r*cos(a), y-.169, z+.295+r*sin(a))
+        curve('Scale dial graduation', [mark(inner), mark(.166)], .0025, 'labelInk', poly=True)
+        if i%4==0:
+            xx, yy, zz = mark(.116)
+            text('Scale dial number', str(i//4), (xx,yy-.001,zz-.010), .027, 'labelInk')
+    curve('Scale vermilion pointer', [(x+.016,y-.177,z+.31),(x-.096,y-.177,z+.194)], .004, 'clay', poly=True)
+    hub = cyl('Scale needle pin', (x,y-.18,z+.295), .014,.010,'brass',16)
+    hub.rotation_euler.x = pi/2
+    text('Scale dial units', 'kg', (x,y-.169,z+.239), .027, 'labelInk')
+    lathe('Scale shallow weighing pan', (x,y,z+.512), [(0,0),(.13,0),(.24,.033),(.283,.066),
+          (.281,.075),(.27,.074),(.232,.045),(.127,.013),(0,.013)], 'steel', 40, (1,.76,1))
+
+    x, y = -2.58, 5.24
+    rounded_slab('Deli maple wrapping board', (x,y,z+.017), .83,.50,.034,.035,'oak3')
+    sheet_z = z+.038
+    paper = mesh('Opened sheet of butcher paper',
+                 [(x+dx,y+dy,sheet_z+dz) for dx,dy,dz in
+                  [(-.28,-.18,.015),(.18,-.204,.008),(.31,-.10,.02),(.264,.16,.012),
+                   (.11,.197,.036),(-.245,.18,.044),(-.31,.04,.016),(0,0,0)]],
+                 [(7,i,(i+1)%7) for i in range(7)], 'paper')
+    paper.modifiers.new('Paper edge','SOLIDIFY').thickness = .002
+    wheel_sector('Prep Gouda • partly wrapped wedge', x+.025,y-.105,sheet_z+.003,.251,.122,56,69,'wax','cheeseCut')
+    folds = [(x-.091,y+.126,sheet_z+.003),(x+.175,y+.14,sheet_z+.010),
+             (x+.109,y+.086,sheet_z+.143),(x+.038,y+.037,sheet_z+.139),
+             (x-.037,y+.068,sheet_z+.136)]
+    flap = mesh('Gouda folded paper flap',folds,[(0,1,2),(0,2,4),(4,2,3)],'paper')
+    flap.modifiers.new('Folded wrapper edge','SOLIDIFY').thickness=.002
+    x = -1.48
+    for sign in (-1,1):
+        box('Paper dispenser foot',(x+sign*.348,y,z+.028),(.07,.33,.056),'sageDark',.012)
+        box('Paper dispenser upright',(x+sign*.348,y+.045,z+.153),(.045,.056,.255),'sageDark',.010)
+    def spindle(name, radius, length, mat):
+        obj=cyl(name,(x,y+.045,z+.257),radius,length,mat,36)
+        obj.rotation_euler.y=pi/2
+    spindle('Butcher paper steel spindle',.017,.766,'steel')
+    spindle('Butcher paper kraft core',.047,.665,'oak2')
+    spindle('Butcher paper roll',.132,.625,'paper')
+    verts=[(x+dx,y+dy,z+h) for dy,h in [(-.083,.280),(-.097,.229),(-.142,.115),(-.187,.061)]
+           for dx in (-.31,.31)]
+    mesh('Butcher paper unrolled end',verts,[(i,i+1,i+3,i+2) for i in (0,2,4)],'paper')
+
+
+deli_prep_station()
+
+collection('09 Glazed European deli service counter',start=50,end=95)
+DX,DY=-2.6,3.23
+box('Deli recessed plinth',(DX,DY,.20),(5.25,1.06,.25),'walnut2',.02)
+box('Deli oak cabinet',(DX,DY,.62),(5.45,1.15,.72),'oak3',.025)
+for i in range(45):box('Deli cabinet fluted front',(DX-2.62+i*.119,DY-.585,.65),(.065,.025,.65),'oak2',.009)
+box('Deli chilled display bed',(DX,DY,1.04),(5.40,1.10,.10),'ivory',.014)
+# Sloped glazing: constant-thickness solid panel, joined to transparent end cheeks.
+angle=-.22
+o=box('Sloping deli front glass',(DX,DY-.47,1.43),(5.36,.014,.76),'glass',.002);o.rotation_euler.x=angle
+box('Deli glass top',(DX,DY+.03,1.80),(5.38,.95,.014),'glass',.002)
+for x in [DX-2.70,DX+2.70]:
+    pts=[(x,DY-.55,1.06),(x,DY-.39,1.80),(x,DY+.50,1.80),(x,DY+.50,1.06)]
+    o=mesh('Deli transparent end cheek',pts,[(0,1,2,3)],'glass');o.modifiers.new('Glass thickness','SOLIDIFY').thickness=.012
+    rod('Deli rear glass support',(x,DY+.50,1.06),(x,DY+.50,1.80),.021,'steel')
+rod('Deli front top rail',(DX-2.70,DY-.39,1.80),(DX+2.70,DY-.39,1.80),.016,'steel')
+box('Deli staff service ledge',(DX,DY+.59,1.11),(5.5,.25,.06),'stone',.012)
+# Price tickets are editable type. Keep their ink crisp in the village light bake.
+M['ticketInk'] = material('Deli price card • forest ink', '#203C32', .9)
+M['ticketInk']['preserve_artwork'] = True
+M['brieRind'] = material('Brie • bloomy rind', '#F0E8D8', .95)
+M['briePaste'] = material('Brie • buttercream paste', '#E1C882', .78)
+M['cheddar'] = material('Clothbound cheddar • ochre paste', '#DFA54F', .83)
+M['lean'] = material('Soppressata • peppered lean', '#9B4846', .8)
+M['prosciutto'] = material('Prosciutto • rose lean', '#C97771', .8)
+M['mortadella'] = material('Mortadella • blush pink', '#DB9890', .82)
+M['marble'] = material('Charcuterie • ivory fat', '#E8CCAF', .86)
 
 
 def folded_slice(name, x, y, z, width, length, phase, lean, fat_edge):
@@ -348,33 +484,174 @@ for i,x in enumerate([-2.55,0,2.55]):
     collection(f'{11+i:02} Grocery aisle {i+1}',start=54+i*6,end=95+i*6)
     local_group('Grocery gondola '+str(i+1),(x,-.65,0),0,lambda i=i:aisle(i))
 
+def butter_lettuce(x, y, z, angle):
+    uv('Butter lettuce heart', (x,y,z+.088), (.092,.094,.089), 'avocado', 14, 8)
+    # Each cupped leaf opens outwards, then rolls back slightly at the rim.
+    for k in range(8):
+        a = angle + k*2.40
+        inner = k >= 5
+        verts = []
+        for j in range(7):
+            t = j/6
+            for i in range(7):
+                u = (i-3)/3
+                r = .024 + (.076 if inner else .104)*sin(t*1.85) - .017*u*u
+                side = u*(.012+.065*sin(t*1.70))
+                h = .023 + (.161 if inner else .132)*t + .017*(1-u*u)*sin(pi*t)
+                h += t**3*(.014*cos(8*u+k) - .012*u*u)
+                verts.append((x+r*cos(a)-side*sin(a), y+r*sin(a)+side*cos(a), z+h))
+        faces = [(j*7+i,j*7+i+1,(j+1)*7+i+1,(j+1)*7+i) for j in range(6) for i in range(6)]
+        leaf = smooth(mesh('Butter lettuce curled leaf', verts, faces, 'sageLight' if inner else 'leaf'))
+        leaf.modifiers.new('Folded leaf edge', 'SOLIDIFY').thickness = .0018
+
+
+def loose_pear(x, y, z, rng):
+    profile = [(0,0),(.054,.005),(.083,.031),(.094,.08),(.085,.129),(.055,.169),
+               (.040,.208),(.023,.222),(0,.219)]
+    def pear():
+        lathe('Market pear', (0,0,0), profile, rng.choice(('cucumber','avocado')), 18)
+        curve('Pear bent stem', [(0,0,.216),(.003,0,.231),(.015,.005,.252)], .005, 'walnut')
+    obj = local_group('Loose pear', (x,y,z+.008), rng.uniform(-pi,pi), pear)
+    obj.rotation_euler.y = rng.uniform(-.43,.43)
+
+
+def tomato_truss(x, y, z, angle):
+    def truss():
+        spine = [(-.11,-.181,.174),(-.04,-.08,.194),(.012,.025,.174),(.071,.15,.19),(.11,.225,.201)]
+        curve('Tomato truss main vine', spine, .006, 'basil')
+        for i, (xx,yy) in enumerate([(-.108,-.111),(.061,-.05),(-.044,.084),(.114,.16)]):
+            r = (.089,.081,.085,.072)[i]
+            uv('Vine tomato', (xx,yy,r*.87), (r,r*.96,r*.87), 'red' if i%3 else 'tomato', 18,10)
+            top = r*1.72
+            curve('Tomato fruit stalk', [spine[i],(xx+.008,yy+.009,top+.020),(xx,yy,top)], .004, 'basil')
+            star = [(xx,yy,top+.003)]
+            for j in range(10):
+                a = j*pi/5+i
+                reach = r*(.54 if j%2==0 else .13)
+                star.append((xx+reach*cos(a), yy+reach*sin(a), top-(.013 if j%2==0 else .002)))
+            mesh('Tomato star calyx', star, [(0,j+1,(j+1)%10+1) for j in range(10)], 'basil')
+    local_group('Vine tomato cluster', (x,y,z), angle, truss)
+
+
+def stock_produce(kind, x, y, z, row, rng):
+    if kind == 'TOMATOES':
+        tomato_truss(x-.145,y-.025,z,.12+row*.17)
+        tomato_truss(x+.139,y+.026,z,-.19-row*.10)
+        return
+    spots = [(a,b) for a in (-1,0,1) for b in (-1,0,1)]
+    rng.shuffle(spots)
+    if kind == 'LETTUCE':
+        for a,b in [(-1,-1),(1,-1),(0,0),(-1,1),(1,1)][:5-row]:
+            butter_lettuce(x+a*.179+rng.uniform(-.015,.015), y+b*.166, z, rng.uniform(-pi,pi))
+        return
+    for a,b in spots[:rng.choice((6,7,8))]:
+        xx, yy = x+a*.207+rng.uniform(-.022,.022), y+b*.198+rng.uniform(-.022,.022)
+        if kind == 'PEARS':
+            loose_pear(xx,yy,z,rng)
+        else:
+            fruit('Loose '+kind.lower(), xx, yy, z, {'APPLES':'apple','ORANGES':'orange','LEMONS':'lemon'}[kind],
+                  rng.uniform(.082,.102))
+
+
 collection('14 Fresh produce island',start=59,end=100)
 PX,PY=-2.65,-4.75
 box('Produce island base',(PX,PY,.48),(4.80,1.52,.80),'sageDark',.025)
 box('Produce island oak rim',(PX,PY,.91),(4.92,1.64,.08),'oak3',.012)
-for i in range(6):
-    x=PX-2+i*.80
-    for j in range(2):
-        y=PY-.39+j*.78;z=.95+j*.12
-        crate('Individual produce crate',x,y,z,.74,.70,.22)
-        for a in range(3):
-            for b in range(3):
-                xx=x-.23+a*.23;yy=y-.22+b*.22
-                if i==0:
-                    uv('Lettuce heart',(xx,yy,z+.12),(.12,.12,.13),'sageLight',16,10)
-                    for k in range(4):
-                        ang=k*pi/2
-                        uv('Lettuce outer leaf',(xx+.06*cos(ang),yy+.06*sin(ang),z+.16),(.09,.07,.12),'leaf',12,8)
-                else:fruit('Fresh market produce',xx,yy,z+.04,['apple','orange','lemon','pear','tomato'][i-1],.10)
-    board('Produce price label',['LETTUCE','APPLES','ORANGES','LEMONS','PEARS','TOMATOES'][i],x,PY-.825,1.06,.69,.14,'ivory',.05)
-# Reuse the detailed checkout assembly from the original grocery master at a compact scale.
-original=(SHARED/'grocery_store.py').read_text()
-checkout_code=original[original.index('CX,CY=-2.20,-2.36'):original.index("collection('09 Bread")]
-checkout_code=checkout_code.replace('CX,CY=-2.20,-2.36','CX,CY=0,0').replace('NOMS / CORNER GROCER','NOMS MARKET')
-for i,x in enumerate([2.00,4.15]):
+produce_rng = random.Random(142)
+for i, kind in enumerate(('LETTUCE','APPLES','ORANGES','LEMONS','PEARS','TOMATOES')):
+    x = PX-2+i*.80
+    for row in range(2):
+        y, z = PY-.39+row*.78, .95+row*.12
+        crate('Individual produce crate', x,y,z,.74,.70,.22)
+        stock_produce(kind, x,y,z+.050,row,produce_rng)
+    box('Produce ticket frame', (x,PY-.825,1.06), (.69,.065,.142), 'walnut2', .012)
+    box('Produce ticket card', (x,PY-.862,1.06), (.651,.009,.109), 'paper', .004)
+    text('Produce ticket • '+kind, kind, (x,PY-.868,1.039), .060, 'labelInk')
+
+# Reuse the original grocer's fixtures. Stock and screen contents are authored
+# per lane at real-world scale, after the narrow counter has been installed.
+original = (SHARED/'grocery_store.py').read_text()
+checkout_source = original[original.index('CX,CY=-2.20,-2.36'):original.index("collection('09 Bread")]
+checkout_parts = (checkout_source[:checkout_source.index("text('Register Noms heading'")],
+                  checkout_source[checkout_source.index("box('Contactless card reader'"):checkout_source.index("pack('Shopping cereal carton'")],
+                  checkout_source[checkout_source.index("box('Receipt printer'"):checkout_source.index("box('Receipt paper'")],
+                  checkout_source[checkout_source.index("text('Grocer front counter branding'"):])
+checkout_code = ''.join(checkout_parts).replace('CX,CY=-2.20,-2.36','CX,CY=0,0').replace('NOMS / CORNER GROCER','NOMS MARKET')
+
+
+def shopping_list(x, y, z):
+    def note():
+        box('Folded shopping list', (0,0,.001), (.178,.178,.002), 'paper', .002)
+        text('Shopping list title', 'For dinner', (-.073,.053,.0025), .029, 'labelInk', rot=(0,0,-.030), align='LEFT')
+        for i, word in enumerate(('tomatoes','udon','tea')):
+            item = text('Shopping list item', word, (-.057,.011-.034*i,.0025), .025, 'labelInk',
+                 rot=(0,0,(i-1)*.029), align='LEFT')
+            item.data.shear = .19
+        curve('Shopping list crossed-off tomatoes', [(-.059,.013,.004),(-.009,.021,.004),(.042,.018,.004)],
+              .0018,'labelInk',poly=True)
+    local_group('Shopper dinner list', (x,y,z), -.14, note)
+
+
+def packed_bag(x, y, z):
+    # Side gussets fold inward around an open mouth; both handles attach to its lips.
+    sections = [(.115,.083,.082,0),(.137,.098,.097,.225),(.14,.10,.054,.319)]
+    verts = []
+    for w,d,inner,h in sections:
+        for dx,dy in [(-w,-d),(w,-d),(inner,0),(w,d),(-w,d),(-inner,0)]:
+            verts.append((x+dx,y+dy,z+h))
+    faces = [(5,4,3,2,1,0)] + [(j*6+i,j*6+(i+1)%6,(j+1)*6+(i+1)%6,(j+1)*6+i)
+                                  for j in range(2) for i in range(6)]
+    bag = mesh('Packed kraft bag • folded gussets', verts, faces, 'oak2')
+    bag.modifiers.new('Kraft paper thickness','SOLIDIFY').thickness=.002
+    for side in (-1,1):
+        curve('Twisted paper handle',[(x-.080,y+side*.099,z+.302),(x-.073,y+side*.099,z+.420),
+              (x,y+side*.091,z+.457),(x+.073,y+side*.099,z+.420),(x+.080,y+side*.099,z+.302)],.005,'walnut2')
+    text('Kraft bag stamp','NOMS',(x,y-.101,z+.143),.046,'labelInk')
+    loaf = local_group('Bread above bag rim', (x,y+.055,z+.319), -.2,
+                       lambda:baguette('Baguette in packed bag',0,0,0,.46,0))
+    loaf.rotation_euler.x = 1.34
+    loaf.rotation_euler.y = .22
+
+
+def checkout_scene(lane, x, y):
+    fixture = local_group('Compact checkout '+str(lane), (x,y,0), 0,
+                          lambda:exec(compile(checkout_code,'original_grocer_checkout','exec'),globals()))
+    fixture.scale = (.55,.90,1)
+    screen_x = x-1.05*.55
+    screen_y = y+.077*.90
+    def line(body, dx, z, size, align='LEFT'):
+        text('Lane '+str(lane)+' screen • '+body, body, (screen_x+dx,screen_y,z), size, 'labelInk', align=align)
+    line('NOMS  /  0'+str(lane),-.116,1.737,.035)
+    box('Register screen divider',(screen_x,screen_y+.001,1.717),(.230,.001,.004),'sageDark',0)
+    if lane == 1:
+        for i,(item,price) in enumerate((('Tomatoes','2.40'),('Udon','3.20'),('Sencha','4.50'))):
+            line(item,-.115,1.672-i*.043,.031)
+            line(price,.115,1.672-i*.043,.031,'RIGHT')
+        line('TOTAL',-.115,1.487,.031)
+        line('$10.10',.115,1.487,.036,'RIGHT')
+        top = 1.211
+        truss = local_group('Checkout tomatoes', (x+.11,y-.01,top), -.9, lambda:tomato_truss(0,0,0,0))
+        truss.scale = (.71,)*3
+        local_group('Checkout udon', (x+.377,y+.034,top), -.18, lambda:noodle_carton(0,0))
+        local_group('Checkout sencha', (x+.633,y-.037,top), .11, lambda:tea_caddy(0,0,'SENCHA','teal'))
+        shopping_list(x-.168,y-.327,1.193)
+    else:
+        line('Welcome!',-.115,1.625,.046)
+        line('Ready to scan',-.115,1.548,.032)
+        packed_bag(x+.36,y,1.210)
+        # Receipt feeds from the printer and droops onto the scanner housing.
+        rx, ry = x-.42*.55, y+.30*.90
+        path = [(ry-.100,1.365),(ry-.135,1.365),(ry-.166,1.344),(ry-.181,1.301),(ry-.204,1.290)]
+        verts = [(rx+dx,yy,zz) for yy,zz in path for dx in (-.046,.046)]
+        mesh('Printed receipt curling from printer',verts,[(i,i+2,i+3,i+1) for i in (0,2,4,6)],'paper')
+        for i in range(3):
+            yy = ry-.108-i*.010
+            box('Receipt printed line',(rx,yy,1.3658),(.059-i*.004,.002,.001),'labelInk',0)
+
+
+for i,x in enumerate((2.00,4.15)):
     collection(f'{15+i:02} Checkout lane {i+1}',start=63+i*7,end=109+i*7)
-    o=local_group('Compact checkout '+str(i+1),(x,-4.77,0),0,lambda:exec(compile(checkout_code,'original_grocer_checkout','exec'),globals()))
-    o.scale=(.55,.90,1)
+    checkout_scene(i+1, x, -4.77)
 collection('17 Shopping carts and hand baskets',start=84,end=125)
 cartcode=original[original.index('TX,TY=2.99,-2.32'):original.index("pack('Groceries in trolley'")]
 cartcode=cartcode.replace('TX,TY=2.99,-2.32','TX,TY=0,0')

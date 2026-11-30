@@ -12,7 +12,7 @@ a preparation counter and bread baskets. Seventeen named assembly roots allow
 future entrance animation. The scene is static for design review.
 
 - [Reference concept sheet — selected design 03](previews/approved-concepts.png)
-- [Rendered preview](previews/european-arcade-supermarket.png) · [Deli counter close-ups](previews/deli-counter.jpg)
+- [Rendered preview](previews/european-arcade-supermarket.png) · [Deli counter close-ups](previews/deli-counter.jpg) · [Produce, pantry, checkouts and prep counter](previews/pantry-details.jpg)
 - [Editable Blender master](models/european-arcade-supermarket.blend)
 - [Standard review GLB](models/european-arcade-supermarket.glb)
 - [Assembly metadata](models/european-arcade-supermarket-assemblies.json)
@@ -21,7 +21,12 @@ future entrance animation. The scene is static for design review.
 This supermarket appears as **The Noms Pantry** at the fourth About-tour stop,
 “The inconveniences of a cooking hobby.” In the Blender master, open
 `09 Glazed European deli service counter` to edit the food or the eight price
-cards. Each card lists a price per 100 g. The review GLB uses the viewer’s
+cards. Each card lists a price per 100 g.
+The produce crates in assembly 14 hold loose pears, vine tomatoes and butter
+lettuce. Assembly 04 contains the rice sacks, windowed udon cartons, tea tins
+and soy bottles. The deli scale, wrapping board and butcher-paper roll are in
+assembly 08. Checkout 15 has the dinner groceries and itemized register.
+Checkout 16 has the packed bag and printed receipt. The review GLB uses the viewer’s
 lighting, and the village uses the daylight bake for the guided tour and Explore.
 
 ## Rebuild

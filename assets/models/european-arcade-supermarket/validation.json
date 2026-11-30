@@ -1,7 +1,7 @@
 {
   "status": "PASS",
   "assemblies": 17,
-  "objects": 3801,
+  "objects": 4185,
   "arches": 3,
   "aisles": 3,
   "checkouts": 2,
@@ -12,14 +12,16 @@
     1.4600000977516174
   ],
   "deli_staff_clearance_m": 0.9550001621246338,
-  "glb_bytes": 15617192,
-  "triangles": 710294,
+  "glb_bytes": 16286372,
+  "triangles": 693967,
   "external_textures": 0,
   "checks": [
     "finite geometry inside platform footprint",
     "one assembly per object",
     "grocery aisle and deli staff clearances",
     "native assets are portable",
+    "produce, pantry windows and deli prep details",
+    "checkout contents match register states",
     "standard GLB excludes studio and retains seventeen assembly roots"
   ]
 }

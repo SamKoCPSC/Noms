@@ -2,6 +2,7 @@
 import bpy, json, math, struct
 from pathlib import Path
 from mathutils import Vector
+from decimal import Decimal
 root=Path(__file__).resolve().parent.parent
 scene=bpy.context.scene
 bpy.context.view_layer.update()
@@ -44,6 +45,31 @@ for tray, card, price in zip(trays, cards, prices):
         assert field.location.y < center.y and abs(field.location.x - center.x) < .3
         assert field.data.materials[0].get('preserve_artwork')
     assert price.name.endswith(card.data.body) and price.data.body.endswith(' / 100 g')
+# Check the editable stock as well as register/merchandise agreement.
+def pieces(assembly, prefix):
+    group = next(g for g in groups if g.name.startswith(assembly+' '))
+    return [o for o in group.children_recursive if o.name.startswith(prefix)]
+
+assert all(pieces('14',name) for name in ('Tomato truss main vine','Butter lettuce curled leaf','Loose pear'))
+assert len(pieces('14','Produce ticket • ')) == 6
+windows = pieces('04','Udon clear window')
+assert windows and len(pieces('04','Udon folded noodle')) >= len(windows)
+assert all(o.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value > .95
+           for o in windows)
+assert len(pieces('04','Canvas rice sack')) == len(pieces('04','Chain stitch across rice sack')) > 0
+assert {o.data.body for o in pieces('04','Tea caddy blend')} == {'OOLONG','SENCHA'}
+assert {o.data.body for o in pieces('04','Soy variety')} == {'SHOYU','TAMARI'}
+assert pieces('08','Scale dial graduation') and pieces('08','Scale vermilion pointer')
+assert pieces('08','Gouda folded paper flap') and pieces('08','Butcher paper roll')
+rows = [o.data.body for o in pieces('15','Lane 1 screen')]
+assert {'Tomatoes','Udon','Sencha'} <= set(rows)
+prices = [Decimal(body) for body in rows if body[0].isdigit()]
+total, = [Decimal(body[1:]) for body in rows if body.startswith('$')]
+assert len(prices) == 3 and sum(prices) == total
+assert all(pieces('15',name) for name in ('Checkout tomatoes','Checkout udon','Checkout sencha',
+                                          'Shopping list crossed-off tomatoes'))
+assert 'Ready to scan' in {o.data.body for o in pieces('16','Lane 2 screen')}
+assert pieces('16','Packed kraft bag') and pieces('16','Printed receipt curling')
 assert not [im for im in bpy.data.images if im.source=='FILE' and im.users and not im.packed_file]
 raw=(root/'models/european-arcade-supermarket.glb').read_bytes()
 magic,ver,length=struct.unpack_from('<4sII',raw)
@@ -58,6 +84,7 @@ report=dict(status='PASS',assemblies=17,objects=len(members),arches=3,aisles=3,c
             glb_bytes=len(raw),triangles=tri,external_textures=0,
             checks=['finite geometry inside platform footprint','one assembly per object',
                     'grocery aisle and deli staff clearances','native assets are portable',
+                    'produce, pantry windows and deli prep details','checkout contents match register states',
                     'standard GLB excludes studio and retains seventeen assembly roots'])
 (root/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))
