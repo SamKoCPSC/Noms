@@ -43,6 +43,16 @@ const CARBONARA_POSTER: Asset = asset!(
 );
 const CARBONARA_MODEL: Asset =
     asset!("/assets/landing/pandacotta-carbonara/pandacotta-carbonara.glb");
+const FARMHOUSE_POSTER: Asset = asset!(
+    "/assets/landing/farmhouse-conversation/poster.webp",
+    manganis::AssetOptions::builder()
+);
+const FARMHOUSE_SHADOW: Asset = asset!(
+    "/assets/landing/farmhouse-conversation/contact-shadow.webp",
+    manganis::AssetOptions::builder()
+);
+const FARMHOUSE_MODEL: Asset =
+    asset!("/assets/landing/farmhouse-conversation/farmhouse-conversation.glb");
 const LIGHTING: Asset = asset!("/assets/landing/kitchen/lighting.json");
 const RENDERER: Asset = asset!(
     "/assets/home-kitchen.js",
@@ -62,6 +72,7 @@ pub(super) enum Scene {
     Picnic,
     Pantry,
     Carbonara,
+    FarmhouseConversation,
 }
 
 #[component]
@@ -85,6 +96,8 @@ pub(super) fn HomeScene(scene: Scene, caption: Option<&'static str>) -> Element 
             "Owlfredo unpacks a paper grocery bag, passes each item from wing to wing, and places it on a pantry shelf. He jumps for joy when the bag is empty."),
         Scene::Carbonara => ("pandacotta-carbonara", "carbonara animation", CARBONARA_MODEL, CARBONARA_POSTER, 919, 720,
             "Pandacotta checks a recipe on his laptop, boils spaghetti, and stirs it with guanciale and sauce in a skillet. He plates the carbonara, takes a bite, and jumps for joy."),
+        Scene::FarmhouseConversation => ("farmhouse-conversation", "dinner conversation", FARMHOUSE_MODEL, FARMHOUSE_POSTER, 960, 576,
+            "Penguini hosts Cattatouille, Owlfredo, Terrimisu, and Pandacotta around a wooden dinner table. They take turns telling stories, pause to think, and share a laugh."),
         Scene::MarketStand => ("pandacotta-market-stand", "bakery stand animation", MARKET_MODEL, MARKET_POSTER, 1152, 800,
             "Pandacotta and Penguini wave hello at the bakery stand. Penguini studies the pastries, picks a berry swirl, takes a bite, and jumps with delight. Pandacotta hands him the recipe card, and Penguini jumps again with the card and bun in his flippers."),
     };
@@ -145,7 +158,7 @@ pub(super) fn HomeScene(scene: Scene, caption: Option<&'static str>) -> Element 
                     let reduced = window.match_media("(prefers-reduced-motion: reduce)")
                         .ok().flatten().is_some_and(|m| m.matches());
                     paused.set(reduced);
-                    if reduced && matches!(scene, Scene::Plating | Scene::CookieStudy | Scene::MarketStand | Scene::Picnic | Scene::Pantry | Scene::Carbonara) {
+                    if reduced && matches!(scene, Scene::Plating | Scene::CookieStudy | Scene::MarketStand | Scene::Picnic | Scene::Pantry | Scene::Carbonara | Scene::FarmhouseConversation) {
                         manual_start.set(true);
                     } else {
                         load_requested.set(true);
@@ -154,6 +167,7 @@ pub(super) fn HomeScene(scene: Scene, caption: Option<&'static str>) -> Element 
             },
             div { class: "landing-model__viewer",
                 div { role: "img", aria_label: description,
+                    style: (scene == Scene::FarmhouseConversation).then(|| format!("background-image:url('{FARMHOUSE_SHADOW}')")),
                     img { class: "landing-model__poster", src: poster, alt: "", width: "{width}", height: "{height}",
                         loading: if is_hero { "eager" } else { "lazy" }, fetchpriority: if is_hero { "high" } else { "low" }
                     }

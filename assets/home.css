@@ -109,7 +109,9 @@
 .landing-community { padding-top: 48px; border-top: 1px solid var(--landing-line); }
 .landing-community > .landing-section-head { margin-bottom: 28px; }
 .landing-community > .landing-chapter:first-of-type { border-top: 0; padding-top: 12px; }
-.landing-feature-section, .landing-discussion { align-items: start; }
+.landing-feature-section { align-items: start; }
+.landing-discussion .landing-model__viewer { aspect-ratio: 5 / 3; }
+.landing-discussion .landing-model__viewer > [role="img"] { background-position: center; background-size: contain; background-repeat: no-repeat; }
 .landing-feature-descriptions { display: grid; gap: 18px; margin-top: 22px; }
 .landing-page .landing-feature-descriptions h3 { font-size: 20px; margin-bottom: 4px; }
 .landing-feature-previews { display: grid; align-items: start; gap: 20px; }

@@ -354,6 +354,9 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
             .unwrap();
         assert!(copy.contains("class=\"landing-chapter-copy\""));
         assert!(copy.contains("Ask a question on a public recipe"));
+        assert!(copy.contains("data-scene=\"farmhouse-conversation\""));
+        assert!(copy.contains("Penguini hosts Cattatouille"));
+        assert!(copy.contains("loading=\"lazy\""));
         assert!(preview.contains("replaced every ingredient with applesauce"));
         assert!(preview.contains("media=\"(max-width: 760px)\""));
         assert!(preview.contains("srcset="));
