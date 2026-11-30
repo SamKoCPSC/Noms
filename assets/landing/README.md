@@ -31,9 +31,9 @@ steps in the real mobile cooking view for miso mushroom ramen. CSS animates thes
 three frames; a pause control and reduced-motion fallback are provided.
 
 The desktop and mobile discussion images show five comments on a public skillet
-hot dog recipe in the local app. Four successive replies follow Juniper’s
-question in a single expanded thread. Juniper, Olive, and Robin are sample
-cooks. The thumbnail and enlarged view use the capture for the visitor’s screen.
+hot dog recipe in the local app. Juniper’s review about replacing every
+ingredient with applesauce has two direct replies, each with a nested response.
+Juniper, Olive, Sage, and Robin are sample cooks. The thumbnail and enlarged view use the capture for the visitor’s screen.
 
 These are static illustrations, independent of a visitor's account or database.
 They contain no real user data or authentication state. Local fonts and hashed

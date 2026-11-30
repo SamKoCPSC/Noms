@@ -214,10 +214,10 @@ pub fn Home() -> Element {
                         }
                         LandingScreenshot {
                             source: asset!("/assets/landing/features/discussions.webp"),
-                            mobile: (asset!("/assets/landing/features/discussions-mobile.webp"), 740, 3268),
+                            mobile: (asset!("/assets/landing/features/discussions-mobile.webp"), 740, 3094),
                             title: "Community discussions",
-                            caption: "Juniper asks if the hot dogs contain any dogs. Four replies later, Frank the dachshund gives the recipe five stars.",
-                            size: (1960, 1888),
+                            caption: "Juniper says they followed the recipe exactly. Robin asks if they really replaced every ingredient with applesauce.",
+                            size: (1960, 1766),
                         }
                     }
                 }
