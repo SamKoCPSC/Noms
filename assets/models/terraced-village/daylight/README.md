@@ -24,7 +24,13 @@ model, edit `Test Kitchen island` for the laptop and island props,
 `Test Kitchen cooking station` for the range and prep counter, and
 `Test Kitchen appliances` for the baking counter, toaster oven, bread knife and board, quartz worktops,
 espresso machine, fridge, and shelf with the French press and pour-over set.
-The native world build and room export load these three collections.
+The `Test Kitchen perimeter` collection contains the hood, onion, potted basil,
+cabinetry, backsplash, and wash station. The satin stainless-steel basin fits through openings in
+the right quartz worktop and cabinet. The ceramic soap pump sits beside the faucet,
+and a short cord connects the espresso machine to a backsplash outlet. These fittings,
+the drain basket, and the striped towel are editable meshes. The same collection holds
+the profiled sills, glazing beads, and brass latches for both windows. The native world build and room export
+load all four collections.
 To rebake this room, pass `--only kitchen` to the room
 runner, then run `node tools/about/village/build-app-assets.mjs`.
 
@@ -42,6 +48,9 @@ The browser assets are derivatives of this native scene:
   share a 1024 × 1024 texture with padded strips for the rounded edges, separate
   from the top surfaces and shadowed undersides. The walnut bread board has a
   768 × 768 atlas for its long grain, end grain and scored surface.
+  The hood, cabinet fronts and backsplash share a 2048 × 2048 atlas. The soap
+  bottle glaze and outlet plastics use `village_live_material` so their highlights
+  follow the Explore camera. The onion and basil share the cooking station's atlas.
   Nearby rooms and landscape within 45 world units provide shadow and bounce
   context. Every room uses the same sun, sky and display settings.
 - Four 2048 × 2048 ground tiles cover the village and receive shadows from the

@@ -109,21 +109,21 @@
     "bakery"
   ],
   "context_radius": 45,
-  "objects": 1287,
+  "objects": 1601,
   "kitchen_worktops_revision": "35619800e3a9220fe837495e6050c5783c676a4dee903f00baaa91ddff187783",
-  "island_revision": "286449b4f8cbc81610484e03a26a111223c648ac7e4a7a928081dcb7095eb616",
+  "island_revision": "525403bf4718b3def6411d4769f8b35f390e84051b8e03a1b957342223bf0292",
   "outward_winding_repairs": [
     "kitchen::Pot \u00b7 domed lid::fcee1ea6"
   ],
-  "triangles": 447850,
-  "atlases": 11,
+  "triangles": 537676,
+  "atlases": 12,
   "atlas_size": 2048,
   "bake_samples": 64,
   "animations": false,
   "penguini": true,
   "world_coordinates": true,
-  "glb_bytes": 26432780,
-  "uncompressed_bytes": 79155852,
+  "glb_bytes": 28494988,
+  "uncompressed_bytes": 85840532,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
     "extension": "EXT_meshopt_compression",
@@ -132,5 +132,21 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "2c7c98bfdde77007fd833691f83876320b48c7cbee28e8b6c5ec1d2eb9d0922d"
+  "packed_sha256": "d7b7aaac10a93d95874f1ca22b14c177149924815dcca5b1cb4f23572479048d",
+  "reused_atlases": {
+    "source_packed_sha256": "5942cf7649f1a03df61081180d8b0cbad368bffd8cdc75631f87fa5bdac7c2dc",
+    "labels": [
+      "architecture",
+      "details",
+      "island",
+      "cookbook",
+      "screen",
+      "pastry",
+      "keyboard",
+      "station",
+      "appliances",
+      "worktops",
+      "breadboard"
+    ]
+  }
 }

@@ -25,6 +25,7 @@ const kitchenAtlasSizes = {
   appliances: [2048, 2048],
   worktops: [1024, 1024],
   breadboard: [768, 768],
+  perimeter: [2048, 2048],
 };
 const wayside = JSON.parse(await readFile('assets/models/terraced-village/source/wayside-cottages.json'));
 const glassRevision=createHash('sha256').update(await readFile('tools/about/village/daylight/glass.py')).digest('hex');
