@@ -381,6 +381,9 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         let (copy, previews) = tools
             .split_once("class=\"landing-feature-previews\"")
             .unwrap();
+        assert!(copy.contains("data-scene=\"pandacotta-carbonara\""));
+        assert!(copy.contains("Pandacotta checks a recipe on his laptop"));
+        assert!(copy.contains("loading=\"lazy\""));
         for feature in [
             "Built-in recipe image editor",
             "Scale your servings",

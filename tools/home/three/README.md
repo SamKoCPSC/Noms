@@ -3,8 +3,9 @@
 `HomeScene` owns each model's poster, pause control, reduced-motion preference
 and route cleanup. All scenes share one locally bundled Three.js renderer.
 The kitchen loads in the hero. The recipe desk, Pandacotta’s banquet, the plating
-scene, Owlfredo’s soup island, Terrimisu’s cookie study, the bakery stand, Cattatouille’s picnic, and Owlfredo’s pantry load
-as their sections approach the viewport.
+scene, Owlfredo’s soup island, Terrimisu’s cookie study, the bakery stand,
+Cattatouille’s picnic, Owlfredo’s pantry, and Pandacotta’s carbonara kitchen
+load as their sections approach the viewport.
 
 The kitchen plays the full recipe and fades as the tray and bowl reset. The desk
 loops its 25.5-second collaboration clip. In “Discover new recipes,” Pandacotta
@@ -30,6 +31,13 @@ The 45-second scene fades when the bag refills. Visitors who prefer reduced moti
 see the celebration poster until they press Play. The editable scene is in
 `design/landing/owlfredo-pantry/owlfredo-pantry.blend`, with the Meshopt-packed
 GLB and transparent poster in `assets/landing/owlfredo-pantry/`.
+
+Under “Recipe tools,” Pandacotta checks his laptop and cooks spaghetti carbonara
+in a 135-second loop. The kitchen sits below the descriptions and waits for Play
+when reduced motion is enabled. The editable scene is in
+`design/landing/pandacotta-carbonara/pandacotta-carbonara.blend`. Pack its GLB
+export with `tools/home/three/pack.mjs` before updating the web asset in
+`assets/landing/pandacotta-carbonara/`.
 
 Each scene has its own pause control, suspends playback offscreen and in
 background tabs, and starts paused for reduced motion. Its poster is visible

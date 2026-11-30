@@ -114,6 +114,8 @@
 .landing-page .landing-feature-descriptions h3 { font-size: 20px; margin-bottom: 4px; }
 .landing-feature-previews { display: grid; align-items: start; gap: 20px; }
 .landing-recipe-tools { scroll-margin-top: 110px; }
+.landing-recipe-tools .landing-model { width: min(100%, 28rem); margin-inline: auto; }
+.landing-recipe-tools .landing-model__viewer { aspect-ratio: 919 / 720; }
 .landing-recipe-tools .landing-feature-previews { grid-template-columns: repeat(2,minmax(0,1fr)); }
 @media (min-width: 761px) {
     .landing-chapter.landing-pantry { grid-template-columns: repeat(2,minmax(0,1fr)); }

@@ -273,6 +273,7 @@ pub fn Home() -> Element {
                     div { class: "landing-chapter-copy",
                         h2 { id: "landing-features-title", "Recipe tools" }
                         FeatureDescriptions { features: RECIPE_TOOLS }
+                        HomeScene { scene: Scene::Carbonara }
                     }
                     FeaturePreviews { features: RECIPE_TOOLS }
                 }

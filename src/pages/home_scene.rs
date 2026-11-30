@@ -37,6 +37,12 @@ const PANTRY_POSTER: Asset = asset!(
     manganis::AssetOptions::builder()
 );
 const PANTRY_MODEL: Asset = asset!("/assets/landing/owlfredo-pantry/owlfredo-pantry.glb");
+const CARBONARA_POSTER: Asset = asset!(
+    "/assets/landing/pandacotta-carbonara/poster.webp",
+    manganis::AssetOptions::builder()
+);
+const CARBONARA_MODEL: Asset =
+    asset!("/assets/landing/pandacotta-carbonara/pandacotta-carbonara.glb");
 const LIGHTING: Asset = asset!("/assets/landing/kitchen/lighting.json");
 const RENDERER: Asset = asset!(
     "/assets/home-kitchen.js",
@@ -55,6 +61,7 @@ pub(super) enum Scene {
     MarketStand,
     Picnic,
     Pantry,
+    Carbonara,
 }
 
 #[component]
@@ -76,6 +83,8 @@ pub(super) fn HomeScene(scene: Scene, caption: Option<&'static str>) -> Element 
             "Cattatouille checks a recipe on his phone, builds a sandwich at a picnic table, photographs it, and takes a bite before packing his basket."),
         Scene::Pantry => ("owlfredo-pantry", "pantry animation", PANTRY_MODEL, PANTRY_POSTER, 800, 600,
             "Owlfredo unpacks a paper grocery bag, passes each item from wing to wing, and places it on a pantry shelf. He jumps for joy when the bag is empty."),
+        Scene::Carbonara => ("pandacotta-carbonara", "carbonara animation", CARBONARA_MODEL, CARBONARA_POSTER, 919, 720,
+            "Pandacotta checks a recipe on his laptop, boils spaghetti, and stirs it with guanciale and sauce in a skillet. He plates the carbonara, takes a bite, and jumps for joy."),
         Scene::MarketStand => ("pandacotta-market-stand", "bakery stand animation", MARKET_MODEL, MARKET_POSTER, 1152, 800,
             "Pandacotta and Penguini wave hello at the bakery stand. Penguini studies the pastries, picks a berry swirl, takes a bite, and jumps with delight. Pandacotta hands him the recipe card, and Penguini jumps again with the card and bun in his flippers."),
     };
@@ -136,7 +145,7 @@ pub(super) fn HomeScene(scene: Scene, caption: Option<&'static str>) -> Element 
                     let reduced = window.match_media("(prefers-reduced-motion: reduce)")
                         .ok().flatten().is_some_and(|m| m.matches());
                     paused.set(reduced);
-                    if reduced && matches!(scene, Scene::Plating | Scene::CookieStudy | Scene::MarketStand | Scene::Picnic | Scene::Pantry) {
+                    if reduced && matches!(scene, Scene::Plating | Scene::CookieStudy | Scene::MarketStand | Scene::Picnic | Scene::Pantry | Scene::Carbonara) {
                         manual_start.set(true);
                     } else {
                         load_requested.set(true);
