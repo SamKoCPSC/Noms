@@ -2818,6 +2818,13 @@ fn RecipeDetailContents(id: String) -> Element {
                 }
             }
 
+            if recipe.visibility == "public" && auth.is_authenticated {
+                super::recipe_reports::ReportForm {
+                    key: "{recipe.id}-{auth.current_user_id:?}-{recipe.updated_at}",
+                    recipe: recipe.id, observed_update: recipe.updated_at,
+                    version: versions.iter().find(|version| version.is_current).map(|v|v.version_number),
+                }
+            }
             if recipe.visibility == "public" {
                 super::recipe_discussion::RecipeDiscussionScope { key: "{recipe.id}-{auth.current_user_id:?}", recipe: recipe.id }
             }

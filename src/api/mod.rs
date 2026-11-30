@@ -5,6 +5,7 @@ pub mod grocery_list;
 pub mod moderation;
 pub mod pantry;
 pub mod recipe;
+pub mod recipe_reports;
 
 pub mod search;
 
