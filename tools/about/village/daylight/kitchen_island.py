@@ -13,11 +13,17 @@ APPLIANCES = 'Test Kitchen appliances'
 APPLIANCE_PREFIXES = ('Mixer ·', 'Blender ·', 'Sourdough ·', 'Espresso ·',
                       'Fridge ·', 'Shelf ·', 'Shelf trailing pothos ·', 'Toaster oven ·', 'Continuous ',
                       'Bread ·', 'Bread board ·', 'Bread knife ·', 'French press ·', 'Pour-over ·')
+PERIMETER = 'Test Kitchen perimeter'
+PERIMETER_PREFIXES = ('Hood ·', 'Onion ·', 'Counter herb plant ·', 'Backsplash ·',
+                      'Back corner cabinet ·', 'Corner join ·', 'Left oven cabinet ·',
+                      'Mixer cabinet ·', 'Blender cabinet ·', 'Left wall window · rounded sill',
+                      'Right wall window · rounded sill')
 ROOM_ATLASES = {'architecture': (2048, 2048), 'details': (2048, 2048)}
 KITCHEN_ATLASES = {
     'island': (2048, 2048), 'cookbook': (1320, 840), 'screen': (1120, 700),
     'pastry': (2048, 1024), 'keyboard': (1536, 576), 'station': (1536, 1536),
     'appliances': (2048, 2048), 'worktops': (1024, 1024), 'breadboard': (768, 768),
+    'perimeter': (2048, 2048),
 }
 AUTHORED_UV_ATLASES = ('cookbook', 'screen', 'pastry', 'keyboard', 'worktops', 'breadboard')
 
@@ -30,8 +36,9 @@ def install_kitchen_sections(kitchen):
     import bpy
     from glass import label
 
-    sections = {COLLECTION: STOCK_PREFIXES, COOKING_STATION: STATION_PREFIXES, APPLIANCES: APPLIANCE_PREFIXES}
-    section_atlases = {COOKING_STATION: 'station', APPLIANCES: 'appliances'}
+    sections = {COLLECTION: STOCK_PREFIXES, COOKING_STATION: STATION_PREFIXES,
+                APPLIANCES: APPLIANCE_PREFIXES, PERIMETER: PERIMETER_PREFIXES}
+    section_atlases = {COOKING_STATION: 'station', APPLIANCES: 'appliances', PERIMETER: 'perimeter'}
     originals = {}
     for name, prefixes in sections.items():
         stock = [obj for obj in kitchen.objects if label(obj.name).startswith(prefixes)]

@@ -76,14 +76,15 @@ for o in objects:
    if node.type=='TEX_IMAGE' and uv and not node.inputs['Vector'].is_linked:
     u=tree.nodes.new('ShaderNodeUVMap');u.uv_map=uv;tree.links.new(u.outputs['UV'],node.inputs['Vector'])
    if node.type=='NORMAL_MAP' and uv and not node.uv_map:node.uv_map=uv
-# Split reflective/transmitting polygons out; all original geometry is retained.
+# Keep glass, metal and authored live finishes available to the tour renderer.
 opaque=[];dynamic=[]
 for o in objects:
  if not o.data.polygons:continue
  kinds=[]
  for mat in o.data.materials:
   p=next((n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)if mat and mat.use_nodes else None
-  kinds.append(bool(p and (p.inputs['Metallic'].default_value>.3 or p.inputs['Transmission Weight'].default_value>.1)))
+  kinds.append(bool(p and (mat.get('village_live_material') or
+                           p.inputs['Metallic'].default_value>.3 or p.inputs['Transmission Weight'].default_value>.1)))
  flags={kinds[p.material_index] for p in o.data.polygons}
  if len(flags)==1:(dynamic if next(iter(flags)) else opaque).append(o);continue
  for flag in (False,True):

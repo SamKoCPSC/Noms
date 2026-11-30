@@ -1,11 +1,12 @@
 """Reopen the complete shared-daylight world and verify source preservation."""
 import bpy, hashlib, json, sys
 from pathlib import Path
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import *
 from glass import glass_revision, bounds, label
-from kitchen_island import COLLECTION, COOKING_STATION, APPLIANCES, island_revision
+from kitchen_island import COLLECTION, COOKING_STATION, APPLIANCES, PERIMETER, island_revision
 
 path = DAY/'models/terraced-village-daylight.blend'
 bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
@@ -24,9 +25,26 @@ kitchen = bpy.data.collections['WORLD_SOURCE_kitchen']
 island = kitchen.children[COLLECTION]
 station = kitchen.children[COOKING_STATION]
 appliances = kitchen.children[APPLIANCES]
-sections = (island, station, appliances)
+perimeter = kitchen.children[PERIMETER]
+sections = (island, station, appliances, perimeter)
 for section in sections:
     assert len(section.objects) == section['source_object_count'] + section['detail_objects']
+for prefix, count in [('Hood · recessed task light', 2), ('Hood · expanded metal grease filter', 1),
+                      ('Hood · folding pull tab', 1), ('Onion · lifted papery scale', 3),
+                      ('Basil · arching stem', 8), ('Cabinet · stepped Shaker front', 11),
+                      ('Cabinet · turned handle mount', 22), ('Backsplash · row', 60)]:
+    assert sum(label(o.name).startswith(prefix) for o in perimeter.objects) == count, prefix
+# The lights and filter must be visible through actual openings from below.
+apron = perimeter.objects['Hood · pierced rolled apron']
+apron_tree = BVHTree.FromPolygons([v.co for v in apron.data.vertices], [p.vertices[:] for p in apron.data.polygons])
+inverse = apron.matrix_world.inverted()
+up = Vector((0, 0, 1))
+for part in perimeter.objects:
+    if not part.name.startswith(('Hood · recessed task light', 'Hood · expanded metal grease filter')):
+        continue
+    lo, hi = bounds(part)
+    origin = (lo + hi) / 2 - up * .15
+    assert apron_tree.ray_cast(inverse @ origin, inverse.to_3x3() @ up, .3)[0] is None, part.name
 for prefix, count in [('Mixer · balloon whisk loop', 8), ('Blender · jug graduation', 9),
                       ('Sourdough · hand-scored country loaf', 1), ('Espresso · split extraction spout', 4),
                       ('Fridge · handle escutcheon', 4), ('Shelf · gilt spine title', 3),
@@ -45,6 +63,51 @@ for top in worktops:
     for tri in mesh.loop_triangles:
         a, b, c = [uv[loop].uv for loop in tri.loops]
         assert abs((b - a).cross(c - a)) > 1e-10, (top.name, tri.index)
+
+def surface_tree(obj):
+    return BVHTree.FromPolygons([obj.matrix_world @ vertex.co for vertex in obj.data.vertices],
+                                [face.vertices[:] for face in obj.data.polygons])
+
+# From above, the inset bowl and drain must be visible through both the quartz
+# and the supporting cabinet. A solid slab would otherwise render over the sink.
+bowl = perimeter.objects['Sink · inset basin']
+quartz = next(o for o in worktops if label(o.name).startswith('Continuous right'))
+cabinet = next(o for o in perimeter.objects if label(o.name) == 'Mixer cabinet · body')
+lo, hi = bounds(bowl)
+sample = (lo + hi) / 2
+sample.x += .16
+sample.z = hi.z + .05
+down = Vector((0, 0, -1))
+for obj in (quartz, cabinet):
+    assert surface_tree(obj).ray_cast(sample, down, .30)[0] is None, obj.name
+inner = surface_tree(bowl).ray_cast(sample, down, .30)[0]
+assert inner is not None and hi.z - inner.z > .16
+button = perimeter.objects['Drain · lift button']
+center = sum(bounds(button), Vector()) / 2
+center.z = sample.z
+assert surface_tree(bowl).ray_cast(center, down, .30)[0] is None
+assert perimeter.objects.get('Faucet · swept gooseneck spout')
+foot_lo, foot_hi = bounds(perimeter.objects['Soap · exposed stoneware foot'])
+counter_hit = surface_tree(quartz).ray_cast((foot_lo + foot_hi) / 2, down, .025)[0]
+assert counter_hit is not None and abs(counter_hit.z - foot_lo.z) < .001
+# The first and last rings of the lead terminate inside the molded connector boots.
+cord = perimeter.objects['Espresso lead · flexible cord']
+for cap, part in zip(cord.data.polygons[-2:], ('Espresso lead · plug strain relief', 'Espresso lead · rear cable gland')):
+    end = cord.matrix_world @ cap.center
+    lo, hi = bounds(perimeter.objects[part])
+    assert all(lo[i] <= end[i] <= hi[i] for i in range(3)), part
+towel_lo, towel_hi = bounds(perimeter.objects['Towel · draped striped linen'])
+assert any(lo.x < towel_lo.x < towel_hi.x < hi.x and towel_lo.y < lo.y < towel_hi.y
+           and 0 < towel_hi.z - hi.z < .012
+           for lo, hi in (bounds(o) for o in perimeter.objects if o.name.startswith('Cabinet · arched brass pull')))
+for side, direction in [('Left', Vector((-1, 0, 0))), ('Right', Vector((0, 1, 0)))]:
+    stops = [o for o in perimeter.objects if o.name.startswith(side + ' window · beveled glazing stop')]
+    assert len(stops) == 4
+    for stop in stops:
+        center = sum(bounds(stop), Vector()) / 2
+        assert surface_tree(stop).ray_cast(center - direction * .1, direction, .2)[0] is None
+    assert perimeter.objects.get(side + ' window · deep profiled sill')
+    assert perimeter.objects.get(side + ' window · swept latch lever')
 board = appliances.objects['Bread board · oiled walnut slab']
 assert board.get('bake_group') == 'breadboard' and board.data.uv_layers.get('UVMap')
 assert all(o.get('bake_group') == 'appliances' for o in set(appliances.objects) - {*worktops, board})
@@ -112,8 +175,6 @@ for obj in terrain.objects:
 # Independently ray-check wall backing at the center of every new room window.
 # This catches glass placed over an opaque wall or a failed boolean operation.
 import bmesh
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 glass_report=json.loads((DAY/'source/glass-native.json').read_text())
 assert glass_report['revision']==glass_revision()
 opening_rays=0;trees={}
@@ -161,6 +222,7 @@ report['island_revision'] = island_revision()
 report['island_objects'] = len(island.objects)
 report['cooking_station_objects'] = len(station.objects)
 report['appliance_objects'] = len(appliances.objects)
+report['perimeter_objects'] = len(perimeter.objects)
 report['stone_path_geometry_sha256']=path_revision()
 report['vegetation_geometry_sha256']=vegetation_revision()
 report['signage_geometry_sha256']=signage_revision()
