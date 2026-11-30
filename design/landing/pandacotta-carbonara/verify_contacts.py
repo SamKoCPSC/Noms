@@ -270,12 +270,21 @@ def verify_skillet_plating():
     grip = objects["Skillet • walnut grip"]
     paw = objects["Rounded mitten • L"]
     pasta = objects["Spaghetti • twelve continuous strands"]
+    stream = objects["Carbonara • sauce over the skillet rim"]
+    pool = objects["Skillet • carbonara sauce"]
     cubes = [obj for obj in objects if obj.name.startswith("Guanciale • cube")]
     scene.frame_set(scene.frame_start)
     start = pan.matrix_world.copy()
     raised = 0
     steepest = 0
-    for frame in chapter_frames("Pour the carbonara onto the plate", "Taste and celebrate"):
+    frames = chapter_frames("Pour the carbonara onto the plate", "Taste and celebrate")
+    scene.frame_set(frames.start)
+    # Each ring of six vertices is a cross section of one spaghetti strand.
+    rest = np.asarray(world_surface(pasta)[0]).reshape(12, -1, 6, 3).mean(axis=2)
+    rest_lengths = np.linalg.norm(np.diff(rest, axis=1), axis=2).sum(axis=1)
+    first_exit = np.full(rest.shape[:2], np.inf)
+    mixed_frames = set()
+    for frame in frames:
         scene.frame_set(frame)
         tilt = pan.matrix_world.to_3x3().col[2].angle(Vector((0, 0, 1)))
         steepest = max(steepest, tilt)
@@ -289,12 +298,36 @@ def verify_skillet_plating():
             for subframe in (0.0, 0.5):
                 scene.frame_set(frame, subframe=subframe)
                 walls = [world_surface(wall)[1] for wall in (lip, shell)]
-                for item in [pasta, *cubes]:
-                    _, food = world_surface(item)
+                surfaces = {
+                    item: world_surface(item)
+                    for item in [pasta, *cubes, stream, pool]
+                    if max(item.scale) > 0.002
+                }
+                for item, (_, food) in surfaces.items():
                     assert not any(food.overlap(wall) for wall in walls), (item.name, frame, subframe)
+                inverse = np.asarray(pan.matrix_world.inverted())
+                centers = np.asarray(surfaces[pasta][0]).reshape(rest.shape[0], -1, 6, 3).mean(axis=2)
+                lengths = np.linalg.norm(np.diff(centers, axis=1), axis=2).sum(axis=1)
+                assert np.allclose(lengths, rest_lengths, rtol=0.17), "A strand stretches during plating"
+                local = centers @ inverse[:3, :3].T + inverse[:3, 3]
+                outside = np.linalg.norm(local[:, :, :2], axis=2) > 0.507
+                first_exit[outside] = np.minimum(first_exit[outside], frame + subframe)
+
+                if stream in surfaces and outside.any() and not outside.all():
+                    meat = np.array([np.mean(surfaces[cube][0], axis=0) for cube in cubes])
+                    local = meat @ inverse[:3, :3].T + inverse[:3, 3]
+                    served = np.linalg.norm(local[:, :2], axis=1) > 0.507
+                    stream_height = np.ptp(np.asarray(surfaces[stream][0])[:, 2])
+                    if served.any() and not served.all() and stream_height > 0.10:
+                        mixed_frames.add(frame)
+    assert np.isfinite(first_exit).all(), "Spaghetti stays behind in the skillet"
+    assert len(mixed_frames) >= scene.render.fps / 4, "The ingredients leave in separate batches"
+    # A wet nest folds over the edge. Several strands should cross in the middle first.
+    leading = np.argmin(first_exit, axis=1)
+    assert np.count_nonzero((leading > 3) & (leading < first_exit.shape[1] - 4)) >= 3
     assert raised > scene.render.fps * 3 and steepest > np.deg2rad(60)
     assert np.allclose(np.array(pan.matrix_world), np.array(start), atol=0.001)
-    print("The chef grips, carries, tips and returns the skillet; the spaghetti clears its rim.")
+    print("The chef tips and returns the skillet. Spaghetti folds over the rim with the sauce and guanciale.")
 
 
 def verify_finished_pasta():
