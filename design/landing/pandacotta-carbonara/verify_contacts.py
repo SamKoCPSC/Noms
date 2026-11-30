@@ -219,6 +219,84 @@ def verify_bowl_contents():
     print("Eggs, seasoning and whisked sauce settle visibly in the mixing bowl.")
 
 
+def verify_dipper():
+    cup = objects["Pasta water • measuring cup"]
+    shell = objects["Little cup • enamel"]
+    rest = objects["Water dipper • stoneware rest"]
+    liquid = objects["Water dipper • reserved water"]
+    scene.frame_set(scene.frame_start)
+    _, rest_surface = world_surface(rest)
+    probe = rest.matrix_world @ Vector((0.03, 0, 0.2))
+    seat, *_ = rest_surface.ray_cast(probe, Vector((0, 0, -1)))
+    assert seat is not None
+
+    def check_seated():
+        points, surface = world_surface(shell)
+        assert (cup.matrix_world.translation.xy - rest.matrix_world.translation.xy).length < 0.005
+        assert 0 <= min(p.z for p in points) - seat.z < 0.005, "Dipper floats above its seat"
+        assert not surface.overlap(rest_surface)
+
+    check_seated()
+    assert max(liquid.scale) < 0.001
+    water = max(p.z for p in world_surface(objects["Starchy water"])[0])
+    obstacles = [world_surface(objects[name])[1] for name in (
+        "Stockpot • shell", "Stockpot • lip", "Colander • punched stainless steel",
+        "Colander • loop handle", "Colander • loop handle.001",
+    )]
+    wet_frames = 0
+    for frame in chapter_frames("Reserve cooking water", "Drain and tip the spaghetti"):
+        scene.frame_set(frame)
+        points, surface = world_surface(shell)
+        lip = [p for p in points if (cup.matrix_world.inverted() @ p).z > 0.177]
+        if min(p.z for p in lip) < water and cup.location.z > rest.location.z + 0.18:
+            wet_frames += 1
+        for utensil in (surface, world_surface(objects["Cup • long brass handle"])[1],
+                        world_surface(objects["Cup • wooden grip"])[1]):
+            assert not any(utensil.overlap(other) for other in [rest_surface, *obstacles]), frame
+    assert wet_frames >= 4 and min(liquid.scale) > 0.98
+    scene.frame_set(scene.timeline_markers["Finish the sauce off heat"].frame)
+    check_seated()
+    assert min(liquid.scale) > 0.98
+    scene.frame_set(scene.timeline_markers["Toss until glossy"].frame)
+    check_seated()
+    assert max(liquid.scale) < 0.001
+    print("The dipper seats in its rest, submerges its rim and returns after pouring the water.")
+
+
+def verify_skillet_plating():
+    pan = objects["Carbon steel skillet"]
+    lip = objects["Skillet • rolled lip"]
+    shell = objects["Skillet • dark bowl"]
+    grip = objects["Skillet • walnut grip"]
+    paw = objects["Rounded mitten • L"]
+    pasta = objects["Spaghetti • twelve continuous strands"]
+    cubes = [obj for obj in objects if obj.name.startswith("Guanciale • cube")]
+    scene.frame_set(scene.frame_start)
+    start = pan.matrix_world.copy()
+    raised = 0
+    steepest = 0
+    for frame in chapter_frames("Pour the carbonara onto the plate", "Taste and celebrate"):
+        scene.frame_set(frame)
+        tilt = pan.matrix_world.to_3x3().col[2].angle(Vector((0, 0, 1)))
+        steepest = max(steepest, tilt)
+        if pan.location.z > start.translation.z + 0.12:
+            raised += 1
+            points, handle = world_surface(grip)
+            _, hand = world_surface(paw)
+            assert handle.overlap(hand) or min(hand.find_nearest(p)[3] for p in points) < 0.018, frame
+        if tilt > np.deg2rad(55):
+            # A tumbling cube or fast strand can catch the lip between two clear keyframes.
+            for subframe in (0.0, 0.5):
+                scene.frame_set(frame, subframe=subframe)
+                walls = [world_surface(wall)[1] for wall in (lip, shell)]
+                for item in [pasta, *cubes]:
+                    _, food = world_surface(item)
+                    assert not any(food.overlap(wall) for wall in walls), (item.name, frame, subframe)
+    assert raised > scene.render.fps * 3 and steepest > np.deg2rad(60)
+    assert np.allclose(np.array(pan.matrix_world), np.array(start), atol=0.001)
+    print("The chef grips, carries, tips and returns the skillet; the spaghetti clears its rim.")
+
+
 def verify_finished_pasta():
     markers = scene.timeline_markers
     pasta = objects["Spaghetti • twelve continuous strands"]
@@ -228,7 +306,7 @@ def verify_finished_pasta():
     floor = max(p.z for p in world_surface(objects["Island • honed limestone"])[0])
     occluders = [world_surface(objects[n])[1] for n in ("Skillet • dark bowl", "Skillet • rolled lip")]
     # The basket returns to the stockpot during this interval. Its motion must leave the food in place.
-    for frame in range(markers["Finish the sauce off heat"].frame - 90, markers["Plate a nest"].frame, 11):
+    for frame in range(markers["Finish the sauce off heat"].frame - 90, markers["Pour the carbonara onto the plate"].frame, 11):
         scene.frame_set(frame)
         points, _ = world_surface(pasta)
         local = np.array([pan.matrix_world.inverted() @ p for p in points])
@@ -246,19 +324,20 @@ def verify_finished_pasta():
     strands = np.array([plate.matrix_world.inverted() @ p for p in points]).reshape(12, -1, 3)
     radius = np.linalg.norm(strands[:, :, :2], axis=2)
     plated = strands[radius.max(axis=1) < 0.4]
-    assert len(plated) == 8 and plated[:, :, 2].min() > 0.04, "Served portion misses the plate"
+    assert len(plated) == 12 and plated[:, :, 2].min() > 0.04, "Served portion misses the plate"
     served_points = [plate.matrix_world @ Vector(p) for p in plated.reshape(-1, 3)]
     assert visible_fraction(served_points, [world_surface(objects["Plate • ivory glaze"])[1]]) > 0.8
     served_cubes = [
         o for o in objects if o.name.startswith("Guanciale • cube")
         and (o.matrix_world.translation - plate.matrix_world.translation).length < 0.5
     ]
-    assert len(served_cubes) == 9
+    assert len(served_cubes) == 18
+    supports = [noodle_surface, world_surface(objects["Serving • carbonara glaze"])[1]]
     for cube in served_cubes:
         vertices, surface = world_surface(cube)
-        assert surface.overlap(noodle_surface) or min(
-            noodle_surface.find_nearest(p)[3] for p in vertices
-        ) < 0.01, f"{cube.name} floats above the plated spaghetti"
+        assert any(surface.overlap(other) for other in supports) or min(
+            other.find_nearest(p)[3] for p in vertices for other in supports
+        ) < 0.012, f"{cube.name} floats above the plated carbonara"
     print("Spaghetti stays in the skillet and the served guanciale rests on the plated nest.")
 
 
@@ -378,5 +457,7 @@ verify_elbows()
 verify_pour()
 verify_bowl_contents()
 verify_finished_pasta()
+verify_dipper()
+verify_skillet_plating()
 verify_walk()
 verify_greeting_and_taste()
