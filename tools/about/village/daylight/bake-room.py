@@ -6,6 +6,8 @@ from pathlib import Path
 from mathutils import Vector, Matrix
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from common import *
+from bedroom_collection import soften_plaster_bake
+from bedroom_details import BEDROOM_ATLASES, unwrap_curtain
 from kitchen_island import ROOM_ATLASES, KITCHEN_ATLASES, AUTHORED_UV_ATLASES
 sys.path.insert(0,str(REPO/'assets/models/terracotta-recipe-kitchen/source'))
 from finalize_baked_glb import finalize
@@ -25,6 +27,7 @@ for o in objects:
  mx=o.matrix_world.copy();o.parent=None;o.matrix_world=mx;o.animation_data_clear()
  o.data=o.data.copy();mesh=o.data
  if not mesh.polygons:continue
+ if MODEL == 'bedroom' and o['bake_group'] == 'curtains':unwrap_curtain(o)
  # Some authored parametric spheres/lathes have inward winding. Cycles
  # renders both sides, but bake rays otherwise start inside their dark interior.
  # Repair only the derivative; retain source geometry and the archived master.
@@ -92,7 +95,7 @@ for o in objects:
   bm=bmesh.new();bm.from_mesh(copy.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if kinds[f.material_index]!=flag],context='FACES');bm.to_mesh(copy.data);bm.free()
   (dynamic if flag else opaque).append(copy)
  bpy.data.objects.remove(o,do_unlink=True)
-atlas_sizes = ROOM_ATLASES | KITCHEN_ATLASES if MODEL == 'kitchen' else ROOM_ATLASES
+atlas_sizes = ROOM_ATLASES | {'kitchen': KITCHEN_ATLASES, 'bedroom': BEDROOM_ATLASES}.get(MODEL, {})
 # Joining consumes the individual Blender objects. Partition every group
 # before joining the first one so subsequent passes keep valid references.
 groups = {label: [] for label in atlas_sizes}
@@ -107,7 +110,7 @@ for label,(width,height) in atlas_sizes.items():
  bpy.context.view_layer.objects.active=members[0];bpy.ops.object.join();o=bpy.context.object;o.name='Baked '+MODEL+' '+label
  bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
  # Keep source UV layers intact; use a new UV layer only for the lighting bake.
- if label in AUTHORED_UV_ATLASES:
+ if label in AUTHORED_UV_ATLASES or (MODEL == 'bedroom' and label in ('curtains', 'prints')):
   # Keep printed artwork and the padded strips on pastry and quartz edges.
   uv=o.data.uv_layers['UVMap']
   uv.name='BakedLighting'
@@ -130,7 +133,9 @@ for label,(width,height) in atlas_sizes.items():
  # shadows; view-dependent reflective surfaces are exported separately below.
  scene.render.bake.use_pass_diffuse=True;scene.render.bake.use_pass_glossy=False;scene.render.bake.use_pass_transmission=False;scene.render.bake.use_pass_emit=True
  print('REUSE_LIGHTING' if reuse_lighting else 'BAKE_START',label,flush=True)
- if not reuse_lighting:bpy.ops.object.bake(type='COMBINED',uv_layer='BakedLighting')
+ if not reuse_lighting:
+  bpy.ops.object.bake(type='COMBINED',uv_layer='BakedLighting')
+  if MODEL == 'bedroom' and label == 'plaster':soften_plaster_bake(image)
  # Preserve linear HDR pixels and apply the master's AgX look only to the PNG.
  scene.render.image_settings.file_format='OPEN_EXR'
  if not reuse_lighting:image.save_render(str(OUT/(label+'-linear.exr')),scene=scene)

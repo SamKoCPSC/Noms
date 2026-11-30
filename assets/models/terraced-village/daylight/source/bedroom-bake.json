@@ -105,7 +105,8 @@
     "riverside-campsite"
   ],
   "context_radius": 45,
-  "objects": 3495,
+  "objects": 3333,
+  "bedroom_revision": "0708a65409181920c0d51da6ca19a57869d7ecca789a7b985f50848d78e5da58",
   "front_facing_relief_repairs": [
     "bedroom::Left shoe Yonex logo triangle.00::de7da1c1",
     "bedroom::Left shoe Yonex logo triangle.00::44d2a7f1",
@@ -115,15 +116,15 @@
     "bedroom::Right shoe Yonex logo triangle.0::f1b76940",
     "bedroom::Latte heart milk foam art::9cfd18cf"
   ],
-  "triangles": 1676174,
-  "atlases": 2,
+  "triangles": 1712618,
+  "atlases": 8,
   "atlas_size": 2048,
   "bake_samples": 64,
   "animations": false,
   "penguini": true,
   "world_coordinates": true,
-  "glb_bytes": 22601032,
-  "uncompressed_bytes": 104253328,
+  "glb_bytes": 34921488,
+  "uncompressed_bytes": 133696364,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
     "extension": "EXT_meshopt_compression",
@@ -132,5 +133,5 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "b58897f3b02752eda35b649eaf2655ceb27f52b81c605005bef86e68e4200762"
+  "packed_sha256": "63dff455bb742930b6b02987fd8f0941b2864117eca7e5846dc3df527ced6029"
 }

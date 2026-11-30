@@ -6,6 +6,8 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import *
 from glass import glass_revision, bounds, label
+from bedroom_watches import DESIGNS
+from bedroom_details import bedroom_revision
 from kitchen_island import COLLECTION, COOKING_STATION, APPLIANCES, PERIMETER, island_revision
 
 path = DAY/'models/terraced-village-daylight.blend'
@@ -119,11 +121,106 @@ for prefix, count in [('Range · cast pan support', 16), ('Range · selector dia
 for prefix, count in [('Island · turned brass pull foot', 18), ('Stool · end-grain peg', 12),
                       ('Recipe book · fanned', 6), ('Laptop · port interior', 2)]:
     assert sum(label(o.name).startswith(prefix) for o in island.objects) == count, prefix
+bedroom = bpy.data.collections['WORLD_SOURCE_bedroom']
+assert bedroom['bedroom_revision'] == bedroom_revision()
+plate = bedroom.objects['Keyboard · punched aluminium switch plate']
+assert plate.modifiers.get('Deburred edges') and plate.active_material
+bank = bedroom.objects['Keyboard · part-populated switch bank']
+assert bank.get('bake_group') == 'workbench'
+# Verify the caps and exposed switches actually line up with the 65 original sockets.
+keys_tree = surface_tree(bank)
+sockets = [o for o in bedroom.objects if label(o.name).startswith('PCB hot swap socket')]
+assert len(sockets) == 65
+tops = []
+for socket in sockets:
+    center = sum(bounds(socket), Vector()) / 2
+    hit = keys_tree.ray_cast(center + Vector((0, 0, .04)), down, .045)[0]
+    if hit is not None:
+        tops.append(hit.z - center.z)
+assert len(tops) == 36 and sum(z > .014 for z in tops) == 30
+throw = next(o for o in bedroom.objects if label(o.name).startswith('Taupe throw'))
+assert throw.get('bake_group') == 'textiles' and len({p.material_index for p in throw.data.polygons}) == 2
+graph = bpy.context.evaluated_depsgraph_get()
+
+# Check each face from a reachable standing position in front of the shelf.
+parts = {label(o.name): o for o in bedroom.objects}
+eye = Vector((1.48, 2.05, 1.703))
+case_parts = [surface_tree(o.evaluated_get(graph)) for o in bedroom.objects
+              if label(o.name).startswith(('Watch box front or back', 'Watch box side', 'Watch box lid',
+                                           'Watch box brass latch', 'Watch box individual compartment'))
+              and o.type == 'MESH']
+for i in range(1, 7):
+    dial = parts[f'Watch box collector watch {i} dial']
+    design = DESIGNS[i-1][0]
+    body = bedroom.objects['Watch · ' + design]
+    assert body.matrix_world == dial.matrix_world and body.data.polygons
+    uv = dial.data.uv_layers['UVMap'].data
+    tiles = {(int(p.uv.x*3), 1-int(p.uv.y*2)) for p in uv}
+    assert tiles == {((i-1)%3, (i-1)//3)}, design
+    direction = dial.matrix_world.translation - eye
+    normal = dial.matrix_world.to_quaternion() @ Vector((0, 0, 1))
+    assert normal.dot(-direction.normalized()) > .7, dial.name
+    assert all(tree.ray_cast(eye, direction.normalized(), direction.length)[0] is None
+               for tree in case_parts), dial.name
+for title in ('League of Legends', 'Overwatch'):
+    backing = parts[f'{title} walnut backing']
+    gap = bounds(parts['Back solid plaster wall'])[0].y - bounds(backing)[1].y
+    assert 0 <= gap < .002, (title, gap)
+    print_panel, = [o for o in bedroom.objects if label(o.name).startswith(title + ' printed')]
+    assert print_panel.get('bake_group') == 'prints' and print_panel.data.uv_layers.get('UVMap')
+
+def equipment_surface(obj):
+    # The carbon hoop and the sewn welts are beveled curves in the native model.
+    evaluated = obj.evaluated_get(graph)
+    mesh = evaluated.to_mesh()
+    vertices = [evaluated.matrix_world @ v.co for v in mesh.vertices]
+    tree = BVHTree.FromPolygons(vertices, [p.vertices[:] for p in mesh.polygons])
+    evaluated.to_mesh_clear()
+    return tree, vertices
+
+blockers = [equipment_surface(o)[0] for o in bedroom.objects if o.type != 'EMPTY' and
+            label(o.name).startswith(('Yonex ', 'Bag rubber protective foot', 'Finished open wall end post'))]
+for obj in bedroom.objects:
+    if obj.type == 'EMPTY' or not label(obj.name).startswith(('Badminton racket ', 'Badminton grip spiral', 'Badminton shaft silver')):
+        continue
+    tree, vertices = equipment_surface(obj)
+    assert not any(tree.overlap(blocker) for blocker in blockers), obj.name
+    if obj == parts['Badminton racket oval carbon rim']:
+        contact = min(vertices, key=lambda v: v.x)
+        assert surface_tree(parts['Left solid plaster wall']).find_nearest(contact)[3] < .003
+    elif obj == parts['Badminton racket butt cap']:
+        contact = min(vertices, key=lambda v: v.z)
+        assert any(surface_tree(o).ray_cast(contact + Vector((0, 0, .001)), down, .004)[0] is not None
+                   for o in bedroom.objects if label(o.name).startswith('Walnut plank '))
+
+# A pleat may look fine in silhouette while the mattress pokes through its face.
+duvet = next(o for o in bedroom.objects if label(o.name).startswith('Ivory duvet')).evaluated_get(graph)
+mattress = next(o for o in bedroom.objects if label(o.name) == 'Pillowy mattress').evaluated_get(graph)
+for face, _ in surface_tree(duvet).overlap(surface_tree(mattress)):
+    assert (duvet.matrix_world @ duvet.data.polygons[face].center).y > .65, 'Mattress visible at duvet foot'
+# The two plush toys settle into the fabric. Check the lowest sole-to-cloth
+# distance over each foot, since a stuffed foot does not have a flat bottom.
+for surface, feet in [('Ivory duvet', 'Penguin plush felt foot'), ('Lounge chair deep seat', 'Foot.')]:
+    cushion = surface_tree(next(o for o in bedroom.objects if label(o.name).startswith(surface)))
+    pair = [o for o in bedroom.objects if label(o.name).startswith(feet)]
+    assert len(pair) == 2
+    for foot in pair:
+        gaps = []
+        for vertex in foot.data.vertices:
+            sole = foot.matrix_world @ vertex.co
+            hit = cushion.ray_cast(sole - down * .1, down, .3)[0]
+            if hit is not None:
+                gaps.append(sole.z - hit.z)
+        assert -.018 < min(gaps) < .004, (foot.name, min(gaps))
 for source in receipts:
     assert hashlib.sha256((REPO/source['source']).read_bytes()).hexdigest() == source['sha256']
     collection = bpy.data.collections[source['collection']]
     additions = sum(s['detail_objects'] for s in sections) if collection == kitchen else 0
-    assert len(collection.all_objects) == source['objects'] + additions
+    if collection == bedroom:
+        # Twenty loose lattice rails became one punched plate and one populated switch bank.
+        # Each original watch had 22 meshes, four curves and an empty. The replacement has a body and dial.
+        additions = 2 - 20 + len(DESIGNS) * (2 - 27)
+    assert len(collection.all_objects) == source['objects'] + additions, collection.name
 for obj in instances:
     key = LAYOUT['stops'][obj['stop']-1]['id']
     expected = anchor(key) @ Matrix.Translation(obj.instance_collection.instance_offset)
@@ -218,6 +315,7 @@ report = dict(glass_revision=glass_revision(),clear_cottage_window_openings=terr
     world_meshes=len(terrain.objects), matte_world_materials=True, preserved_edge_normals=True,
     portable_images=True, external_libraries=0, walking_camera_preserved=True,
     sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size)
+report['bedroom_revision'] = bedroom_revision()
 report['island_revision'] = island_revision()
 report['island_objects'] = len(island.objects)
 report['cooking_station_objects'] = len(station.objects)
