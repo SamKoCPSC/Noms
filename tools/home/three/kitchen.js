@@ -66,6 +66,7 @@ function lightStudio(renderer, scene, root, sceneName) {
   if (sceneName === 'pandacotta-market-stand') key = lightMarket(renderer, scene);
   else if (sceneName === 'cattatouille-picnic') key = lightWarmStudio(renderer, scene, .66);
   else if (sceneName === 'owlfredo-pantry') key = lightWarmStudio(renderer, scene, .25);
+  else if (sceneName === 'pandacotta-carbonara') key = lightWarmStudio(renderer, scene, .4);
   else if (sceneName === 'signature-recipe') key = lightPlating(renderer, scene);
   else key = lightDeskOrBanquet(renderer, scene, sceneName === 'pandacotta-banquet');
   return {dispose() {key.shadow.dispose(); environment.dispose();}};
@@ -217,6 +218,7 @@ export async function createScene(canvas, sceneName, modelUrl, lightingUrl, sign
     else if (sceneName === 'terrimisu-cookie-study') view = studioCamera([1.13, 5.6, 10.9], [0, 2.19, .47], 5.79, 5.06);
     else if (sceneName === 'cattatouille-picnic') view = studioCamera([-2.4, 7.4, 11.7], [0, 1.68, 0], 7.4, 5.55);
     else if (isPantry) view = studioCamera([4.3, 5.85, 16], [-.48, 1.83, .77], 9.54, 7.155);
+    else if (sceneName === 'pandacotta-carbonara') view = studioCamera([3.9, 7, 13], [0, 1.92, .04], 8.98, 8.98 * 720 / 919);
     else if (isMarket) view = studioCamera([.41, 5.13, 13.25], [.16, 2.05, .56], 7.36, 7.36 * 800 / 1152);
     else if (isBanquet) view = studioCamera([.13, 5.02, 14], [0, 2.57, -.3], 10.675, 6.1);
     else if (sceneName === 'owlfredo-kitchen-island') view = studioCamera([3.75, 5.66, 11.4], [0, 2.51, .72], 7.0, 6.45);
