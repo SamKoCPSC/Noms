@@ -266,9 +266,6 @@ async fn build_application_router() -> axum::Router {
 
     oauth_router
         .merge(dioxus_router)
-        .layer(axum::Extension(auth::staging_context::StagingEnvironment(
-            runtime_config.staging_environment(),
-        )))
         .layer(axum::Extension(auth::local_origin::LocalCanonicalOrigin(
             runtime_config.local_loopback_origin(),
         )))
@@ -626,8 +623,6 @@ fn main() {
 fn App() -> Element {
     // dx serve rewrites Host before proxying to Axum. Hydrate the configured
     // local origin, not a forwarded header, so the browser can converge too.
-    let staging_environment = use_server_cached(auth::staging_context::from_fullstack);
-    provide_context(staging_environment);
     let local_origin = use_server_cached(auth::local_origin::from_fullstack);
     provide_context(local_origin.clone());
     use_effect(move || {

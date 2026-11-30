@@ -23,7 +23,6 @@ pub(crate) struct RuntimeConfig {
     base_url: String,
     cookie_domain: Option<String>,
     staging_login: Option<crate::auth::staging::StagingLoginConfig>,
-    staging_environment: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -137,7 +136,6 @@ impl RuntimeConfig {
                 base_url: base_url.trim_end_matches('/').to_string(),
                 cookie_domain: normalized_cookie_domain(lookup("COOKIE_DOMAIN"))?,
                 staging_login,
-                staging_environment,
             });
         }
 
@@ -207,16 +205,11 @@ impl RuntimeConfig {
             base_url: base_url.trim_end_matches('/').to_string(),
             cookie_domain: normalized_cookie_domain(lookup("COOKIE_DOMAIN"))?,
             staging_login,
-            staging_environment,
         })
     }
 
     pub(crate) fn staging_login(&self) -> Option<&crate::auth::staging::StagingLoginConfig> {
         self.staging_login.as_ref()
-    }
-
-    pub(crate) fn staging_environment(&self) -> bool {
-        self.staging_environment
     }
 
     pub(crate) fn mode(&self) -> DeploymentMode {
@@ -516,7 +509,6 @@ mod tests {
     fn staging_login_requires_exact_deployment_and_secret_and_is_redacted() {
         let valid = staging_environment();
         let config = load(&valid).unwrap();
-        assert!(config.staging_environment());
         assert!(config.staging_login().is_some());
         assert!(!format!("{config:?}").contains(&valid["NOMS_STAGING_LOGIN_SECRET"]));
         assert!(config.hsts_enabled());
@@ -603,7 +595,6 @@ mod tests {
     #[test]
     fn staging_login_defaults_off_in_all_deployments_and_disabled_flag_needs_no_secret() {
         let production = load(&valid_production_environment()).unwrap();
-        assert!(!production.staging_environment());
         assert!(production.staging_login().is_none());
         let local = load(&HashMap::from([("NOMS_ENV".into(), "local".into())])).unwrap();
         assert!(local.staging_login().is_none());
@@ -615,7 +606,6 @@ mod tests {
                 environment.insert("NOMS_STAGING_LOGIN_ENABLED".into(), flag.into());
             }
             let config = load(&environment).unwrap();
-            assert!(config.staging_environment());
             assert!(config.staging_login().is_none());
         }
     }

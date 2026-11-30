@@ -217,10 +217,7 @@ async fn staging_login_issues_real_scoped_sessions_and_logout_revocation_works()
             format!("{}/assets", env!("CARGO_MANIFEST_DIR")),
         );
         let full_app =
-            crate::build_dioxus_router(pool.clone(), crate::storage::StorageClient::for_test())
-                .layer(Extension(crate::auth::staging_context::StagingEnvironment(
-                    true,
-                )));
+            crate::build_dioxus_router(pool.clone(), crate::storage::StorageClient::for_test());
         let rendered = full_app
             .oneshot(
                 Request::builder()
@@ -242,7 +239,7 @@ async fn staging_login_issues_real_scoped_sessions_and_logout_revocation_works()
                 .to_vec(),
         )
         .unwrap();
-        assert!(html.contains("Staging environment — test data only"));
+        assert!(!html.contains("Staging environment — test data only"));
         assert!(html.contains("Codex staging tester"));
         assert!(!html.contains(SECRET));
         super::super::session::revoke_session(&pool, cookie.value())

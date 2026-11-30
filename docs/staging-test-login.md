@@ -31,9 +31,8 @@ a secret equal to `SESSION_SECRET`, or a configured `COOKIE_DOMAIN` rejects
 startup before the application's database/storage connections. Set the flag only on the staging
 service, never as a shared project variable.
 
-A public "Staging environment — test data only" banner identifies the approved
-staging deployment even while the login feature is disabled. Only this boolean
-marker is hydrated into the client; the login credential/digest is server-only.
+Use the staging hostname to identify the deployment when testing in a browser.
+The login credential and digest stay on the server.
 
 The operator confirmed separate staging databases and media storage. The app
 cannot prove data-store isolation from URLs alone: keep staging database/R2
@@ -128,8 +127,7 @@ regressions. Five Python helper tests cover exact destination/cookie scope,
 redirect refusal, proxy placeholders, rejecting repository-local credential files,
 and private atomic output. The helper tests are wired into CI. Configuration and
 handler tests use synthetic credentials and disposable PostgreSQL databases; a
-cookie issued by the staging handler was exercised against the actual SSR router and its
-public banner, without serializing the login secret. The credential scanner also
+cookie issued by the staging handler was exercised against the actual SSR router, without serializing the login secret. The credential scanner also
 recognizes the new secret key and reports filenames without values.
 
 Server and WebAssembly checks, formatting and the dependency audit passed. Local
