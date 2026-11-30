@@ -1,50 +1,44 @@
-# UBC-inspired reading hall — revision 4
+# UBC-inspired reading hall — revision 5
 
 Remodeled from the two user-supplied photographs of the UBC reading hall. This replaces the first reconstruction's dominant bookcase wall with the reference's double-height architecture, portrait gallery and window-facing seats. It is a stylized interpretation, not a measured architectural replica.
 
 Features:
 
 - Honey-coloured timber wall panels and a grey academic portrait wall.
-- Tall divided windows filled with simple opaque matte blue panels; no exterior trees or garden.
+- Tall divided windows with eighteen clear panes, stepped glazing beads and a projecting oak sill.
 - Eleven suspended coloured-glass ribbons, with faceted colour and etched patterns.
 - Eleven original stylized academic portraits in varied frames. These do not claim to depict the actual people in the reference photos.
 - A 24-tread spiral staircase with a measured 360-degree turn, continuous stringers and connected handrails. It leads to an open L-shaped second-floor section; there is no doorway.
 - Two long reading tables, twelve wooden spindle chairs and six domed brass lamps.
 - Four upholstered chairs facing the windows, each with a small reading table.
-- Four small laptops with varied code screens, five open computer-science textbooks with curved pages, printed lines and bookmarks, closed books, notes and a return trolley. The CS collection now occupies low shelving beneath the portraits.
+- Four small laptops with different homework screens, five open computer-science textbooks with curved pages, printed lines and bookmarks, closed books, notes and a return trolley. The CS collection now occupies low shelving beneath the portraits.
 
-The matte material style and live shadows match the other Noms dioramas. The suspended art glass remains translucent; the window panels are opaque. There are no baked object shadows or external texture/font dependencies.
+The matte material style and live shadows match the other Noms dioramas. The master has live studio lights and shadows. Its artwork, parquet texture and quotation typeface are packed inside the file.
 
-## Files
 
-- `models/university-library.blend`: editable Blender master, geometry, text, lighting and camera.
-- `models/university-library.glb`: evaluated geometry/materials for review; not a production About-tour derivative.
-- `models/university-library-assemblies.json`: thirteen independent assembly groups. Suggested offsets use Blender coordinates; animations are not baked.
-- `source/`: deterministic rebuild scripts, adapted from the Noms community-scene primitives.
-- `previews/`: actual Blender renders, including the full room and a closer view.
-- `native-validation.json` / `import-validation.json`: native geometry and GLB round-trip checks.
-- `source-checksums.json`: integrity hashes for the editable master, export and scripts.
+## Editing the reading hall
 
-## Rebuild
+Open `models/university-library.blend` in Blender. All thirteen assemblies are editable. Each homework display is parented to its laptop hinge, each carved chair to its chair frame, and the seven parts of the student backpack to a single empty beside the pulled-back chair. The portrait mounts, returns cart, shelf exhibits, lamps, stair fittings and window seats belong to their respective assemblies. Edit **Upper gallery quotation** in Text Edit Mode to change the inscription.
 
-Run from this directory with Blender 4.3 or compatible:
+The screens, key legends, book pages, portrait illustrations and textiles use the packed **The Noms Nook • coursework, textiles and exhibits** atlas. The parquet has its own packed texture. Both images are available in Blender’s Image Editor. For type or illustration changes, edit the labeled groups in `source/nook-artwork.svg`, export it at 2048 × 2048, replace the atlas in Blender and pack the image before saving.
+
+## Export and verify
+
+From this directory, using Blender 4.3:
 
 ```sh
-blender -b -t 4 --python source/build_library.py
-blender -b -t 4 --python source/render_review.py
-blender -b -t 4 --python source/validate_export.py
+blender -b --python-exit-code 1 --python source/build_library.py
+blender -b --python-exit-code 1 --python source/validate_export.py
+blender -b --python-exit-code 1 --python source/render_review.py
 ```
 
-Append `-- --proof` to the build command for a faster draft render. Final review renders use 64 Cycles samples without requiring OpenImageDenoise.
+The first command reads the saved master and writes the review GLB and assembly manifest. The next two reopen the export and master, check the room features, and produce the native review renders in `previews/`. The historical procedural builder in `source/build_revision4.py` reconstructs the earlier room in a temporary directory.
 
-Earlier revisions were preserved separately before remodeling. This approved revision is integrated into the About tour’s origin-story card. The optimized derivative and its geometry audit live in `assets/about/`; the master remains unchanged. See [web reproduction instructions](../../about/README.md#library-and-supermarket).
+For the guided village and first-person Explore mode, run these commands from the repository root after saving the master:
 
-## First-person village edition
+```sh
+python tools/about/village/daylight/run.py /tmp/noms-daylight --only library
+node tools/about/village/build-app-assets.mjs
+```
 
-The About village uses `assets/about/village/library.glb` for both the guided stop and Explore. The village build adds the portrait prints, card catalogue, featured books and study-desk details to the shared daylight export. Edit the fittings in `tools/about/village/library/fittings.mjs` using the Blender master’s Z-up coordinates. The four laptops share a compact keyboard layout with individually labeled keycaps, hinge barrels and club decals in `tools/about/village/library/laptops.mjs`. Their code editors use an unlit display material. The original illustrations, key legends, book covers and screen content share one texture generated by `tools/about/village/library/prints.mjs`.
-
-The stair nosings, timber rails, recessed window frames, upholstered nook and curved textbook pages are built in `tools/about/village/library/reading-room.mjs`. Their diagrams and the four homework exercises are authored in `tools/about/village/library/coursework.mjs`. The stairwell uses a local 6.25 cm collision grid so the player can climb between both rails.
-
-The return cart, carved study chairs, suspended glass ribbons and quotation plaque are authored in `tools/about/village/library/gallery.mjs`. The floor finish in `parquet.mjs` follows each board in the existing daylight texture, including the contact shadows beneath the pulled-back chair. The plaque is on the timber wall at the upper landing.
-
-Run `node tools/about/village/build-app-assets.mjs` from the repository root to regenerate the app models and their walking collision data.
+The daylight bake refreshes the library collection from the saved Blender file, adds the village Penguini, and keeps the small printed details at their authored UV resolution. The app packages that bake and builds walking collision from the same geometry.
