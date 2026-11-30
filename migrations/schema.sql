@@ -587,6 +587,14 @@ CREATE TABLE IF NOT EXISTS recipe_report_versions (
     UNIQUE (recipe_id, version_number)
 );
 
+CREATE TABLE IF NOT EXISTS recipe_report_media_refs (
+    evidence_id BIGINT NOT NULL REFERENCES recipe_report_versions(id) ON DELETE CASCADE,
+    asset_id UUID NOT NULL REFERENCES media_assets(id) ON DELETE RESTRICT,
+    PRIMARY KEY (evidence_id, asset_id)
+);
+CREATE INDEX IF NOT EXISTS idx_recipe_report_media_refs_asset
+    ON recipe_report_media_refs(asset_id);
+
 CREATE TABLE IF NOT EXISTS recipe_reports (
     id BIGSERIAL PRIMARY KEY,
     evidence_id BIGINT NOT NULL REFERENCES recipe_report_versions(id),

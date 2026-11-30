@@ -80,7 +80,7 @@ pub async fn submit_recipe_report(
 }
 
 #[cfg(feature = "server")]
-async fn submit(
+pub(crate) async fn submit(
     pool: &sqlx::PgPool,
     actor: Uuid,
     recipe: Uuid,
@@ -118,6 +118,20 @@ async fn submit(
         SELECT recipe_id,$3,version_number,snapshot FROM recipe_versions WHERE recipe_id=$1 AND version_number=$2
         ON CONFLICT (recipe_id,version_number) DO NOTHING")
         .bind(recipe).bind(version).bind(author).execute(&mut *tx).await.map_err(db_error)?;
+    // Pin only assets registered to this immutable publication, including nested step photos.
+    sqlx::query(
+        "INSERT INTO recipe_report_media_refs(evidence_id,asset_id)
+         SELECT e.id,m.asset_id FROM recipe_report_versions e
+         JOIN recipe_versions v ON v.recipe_id=e.recipe_id AND v.version_number=e.version_number
+         JOIN recipe_version_media_refs m ON m.recipe_version_id=v.id
+         WHERE e.recipe_id=$1 AND e.version_number=$2
+         ON CONFLICT (evidence_id,asset_id) DO NOTHING",
+    )
+    .bind(recipe)
+    .bind(version)
+    .execute(&mut *tx)
+    .await
+    .map_err(db_error)?;
     sqlx::query(
         "INSERT INTO recipe_reports(evidence_id,reporter_id,reason)
         SELECT id,$3,$4 FROM recipe_report_versions WHERE recipe_id=$1 AND version_number=$2
