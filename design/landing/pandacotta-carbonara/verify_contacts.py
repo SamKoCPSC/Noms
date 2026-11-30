@@ -451,6 +451,54 @@ def verify_elbows():
     assert np.rad2deg(upper.vector.angle(forearm.vector)) > 30, "Egg grip lacks flexion"
 
 
+def verify_forkful():
+    fork = objects["Tasting fork"]
+    food = objects["Forkful • wound and hanging strands"]
+    mouth = objects["Mouth • tasting and delight"]
+    tines = [child for child in fork.children if child.name.startswith("Fork • tine")]
+    start = scene.timeline_markers["Taste and celebrate"].frame
+    scene.frame_set(start)
+    plate = objects["Serving plate"].matrix_world.translation
+    obstacles = [world_surface(objects[name])[1] for name in
+                 ("Plate • ivory glaze", "Bowl • ivory lip", "Sauce bowl • celadon")]
+    lifted = []
+    finished = np.full(3, -1)
+    touched_lips = False
+    for frame in range(start, scene.frame_end + 1):
+        scene.frame_set(frame)
+        vertices, surface = world_surface(food)
+        # Follow the centers of the eight-sided tubes from the wrapped ends to the free tips.
+        rings = np.asarray(vertices).reshape(3, -1, 8, 3)
+        paths = rings.mean(axis=2)
+        lengths = np.linalg.norm(np.diff(paths, axis=1), axis=2).sum(axis=1)
+        assert not any(surface.overlap(obstacle) for obstacle in obstacles), f"Forkful crosses crockery at {frame}"
+        if food.parent.matrix_world.translation.z < plate.z + 0.32:
+            continue
+        if not touched_lips:
+            touched_lips = bool(surface.overlap(world_surface(mouth)[1]))
+        if not touched_lips:
+            tine_surfaces = [world_surface(tine)[1] for tine in tines]
+            for path in paths:
+                distance = min(tine.find_nearest(Vector(p))[3] for tine in tine_surfaces for p in path[:20:2])
+                assert distance < 0.015, f"A strand detaches from the tines at {frame}"
+            lifted.append((paths[:, 0, 2] - paths[:, -1, 2], lengths))
+            continue
+        just_finished = (lengths < 0.015) & (finished == -1)
+        if just_finished.any():
+            tips = paths[just_finished, -1]
+            assert np.all(np.linalg.norm(tips - mouth.matrix_world.translation, axis=1) < 0.08)
+            finished[just_finished] = frame
+        if (finished != -1).all():
+            break
+
+    assert lifted and (finished != -1).all(), "Expected a lift, mouth contact and three swallowed ends"
+    drops, lengths = map(np.asarray, zip(*lifted))
+    assert np.all(drops.max(axis=0) > 0.14) and drops.max() > 0.30, "Free ends fail to hang below the fork"
+    assert np.all(np.ptp(lengths, axis=0) < 0.01), "Spaghetti stretches on the way to the mouth"
+    assert np.ptp(finished) >= 3, "All three ends disappear together"
+    print("Three strands hang from the tines, clear the crockery and draw into the lips in succession.")
+
+
 def verify_greeting_and_taste():
     head = objects["Head • rotate here"]
     rig = objects["Pandacotta • elbow rig"]
@@ -552,4 +600,5 @@ verify_finished_pasta()
 verify_dipper()
 verify_skillet_plating()
 verify_walk()
+verify_forkful()
 verify_greeting_and_taste()
