@@ -2,6 +2,7 @@
 import bpy, json, math, struct
 from pathlib import Path
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from decimal import Decimal
 root=Path(__file__).resolve().parent.parent
 scene=bpy.context.scene
@@ -70,6 +71,28 @@ assert all(pieces('15',name) for name in ('Checkout tomatoes','Checkout udon','C
                                           'Shopping list crossed-off tomatoes'))
 assert 'Ready to scan' in {o.data.body for o in pieces('16','Lane 2 screen')}
 assert pieces('16','Packed kraft bag') and pieces('16','Printed receipt curling')
+# Check the actual loaf, scoring, folded paper and handles, including modifiers.
+def world_surface(obj):
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    data = evaluated.to_mesh()
+    try:
+        verts = [evaluated.matrix_world @ v.co for v in data.vertices]
+        return BVHTree.FromPolygons(verts, [p.vertices[:] for p in data.polygons]), verts
+    finally:
+        evaluated.to_mesh_clear()
+
+bag, = pieces('16','Packed kraft bag')
+paper, paper_verts = world_surface(bag)
+barriers = [(bag.name,paper)] + [(o.name,world_surface(o)[0]) for o in pieces('16','Twisted paper handle')]
+body, = pieces('16','Baguette in packed bag baked body')
+for part in [body, *pieces('16','Baguette in packed bag diagonal scoring')]:
+    crust, verts = world_surface(part)
+    for name, barrier in barriers:
+        assert not crust.overlap(barrier), f'{part.name} intersects {name}'
+    if part == body:
+        bottom = min(verts, key=lambda v:v.z)
+        assert paper.ray_cast(bottom,(0,0,-1),.012)[0] is not None, 'Loaf must rest inside the bag'
+        assert max(v.z for v in verts) > max(v.z for v in paper_verts), 'Loaf must peek out of the bag'
 assert not [im for im in bpy.data.images if im.source=='FILE' and im.users and not im.packed_file]
 raw=(root/'models/european-arcade-supermarket.glb').read_bytes()
 magic,ver,length=struct.unpack_from('<4sII',raw)
@@ -85,6 +108,7 @@ report=dict(status='PASS',assemblies=17,objects=len(members),arches=3,aisles=3,c
             checks=['finite geometry inside platform footprint','one assembly per object',
                     'grocery aisle and deli staff clearances','native assets are portable',
                     'produce, pantry windows and deli prep details','checkout contents match register states',
+                    'bagged baguette clears folded paper and handles',
                     'standard GLB excludes studio and retains seventeen assembly roots'])
 (root/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

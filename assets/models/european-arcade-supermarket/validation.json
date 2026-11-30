@@ -12,7 +12,7 @@
     1.4600000977516174
   ],
   "deli_staff_clearance_m": 0.9550001621246338,
-  "glb_bytes": 16286372,
+  "glb_bytes": 16286608,
   "triangles": 693967,
   "external_textures": 0,
   "checks": [
@@ -22,6 +22,7 @@
     "native assets are portable",
     "produce, pantry windows and deli prep details",
     "checkout contents match register states",
+    "bagged baguette clears folded paper and handles",
     "standard GLB excludes studio and retains seventeen assembly roots"
   ]
 }

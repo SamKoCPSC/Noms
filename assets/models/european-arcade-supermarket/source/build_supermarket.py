@@ -594,7 +594,7 @@ def shopping_list(x, y, z):
 
 def packed_bag(x, y, z):
     # Side gussets fold inward around an open mouth; both handles attach to its lips.
-    sections = [(.115,.083,.082,0),(.137,.098,.097,.225),(.14,.10,.054,.319)]
+    sections = [(.115,.083,.082,0),(.137,.098,.097,.225),(.14,.10,.078,.319)]
     verts = []
     for w,d,inner,h in sections:
         for dx,dy in [(-w,-d),(w,-d),(inner,0),(w,d),(-w,d),(-inner,0)]:
@@ -607,10 +607,12 @@ def packed_bag(x, y, z):
         curve('Twisted paper handle',[(x-.080,y+side*.099,z+.302),(x-.073,y+side*.099,z+.420),
               (x,y+side*.091,z+.457),(x+.073,y+side*.099,z+.420),(x+.080,y+side*.099,z+.302)],.005,'walnut2')
     text('Kraft bag stamp','NOMS',(x,y-.101,z+.143),.046,'labelInk')
-    loaf = local_group('Bread above bag rim', (x,y+.055,z+.319), -.2,
-                       lambda:baguette('Baguette in packed bag',0,0,0,.46,0))
-    loaf.rotation_euler.x = 1.34
-    loaf.rotation_euler.y = .22
+    # The shared loaf is built flat, with its center .075 m above its origin.
+    # Center it before standing it on end so its lower tip sits on the bag floor.
+    loaf = local_group('Bread above bag rim', (x,y,z+.269), 0,
+                       lambda:baguette('Baguette in packed bag',0,0,-.075,.535,0))
+    loaf.scale = (.53,1,.53)
+    loaf.rotation_euler = (math.radians(88),math.radians(7),0)
 
 
 def checkout_scene(lane, x, y):
