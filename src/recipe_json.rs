@@ -269,6 +269,7 @@ mod server {
                 updated_at: chrono::Utc::now(),
                 author_username: "cook".into(),
                 author_avatar_url: None,
+                engagement: None,
             }
         }
 

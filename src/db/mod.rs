@@ -534,6 +534,7 @@ impl sqlx::FromRow<'_, sqlx::postgres::PgRow> for Recipe {
             updated_at: row.try_get("updated_at")?,
             author_username: row.try_get("author_username")?,
             author_avatar_url: row.try_get("author_avatar_url")?,
+            engagement: None,
         })
     }
 }
@@ -646,10 +647,32 @@ fn resolve_collection_image_from_row(
     })
 }
 
+pub(crate) fn recipe_count_columns(recipe: &str) -> String {
+    format!(
+        "CASE WHEN {recipe}.visibility='public' THEN
+        (SELECT count(*) FROM recipe_likes WHERE recipe_id={recipe}.id) END AS likes,
+        CASE WHEN {recipe}.visibility='public' THEN
+        (SELECT count(*) FROM recipe_comments WHERE recipe_id={recipe}.id
+            AND body IS NOT NULL AND NOT moderation_hidden) END AS comments"
+    )
+}
+
+fn recipe_counts_from_row(
+    row: &sqlx::postgres::PgRow,
+) -> Result<Option<crate::types::RecipeCounts>, sqlx::Error> {
+    let Some(likes) = row.try_get::<Option<i64>, _>("likes")? else {
+        return Ok(None);
+    };
+    Ok(Some(crate::types::RecipeCounts {
+        likes,
+        comments: row.try_get("comments")?,
+    }))
+}
+
 /// Project only card fields; full ingredient, instruction and media arrays never leave PostgreSQL.
 pub(super) fn recipe_card_read_columns(recipe_alias: &str, user_alias: &str) -> String {
     format!(
-        "{recipe_alias}.id, {recipe_alias}.title,
+        "{recipe_alias}.id, {recipe_alias}.title, {counts},
                 LEFT({recipe_alias}.description, {description_chars}) AS description,
                 {recipe_alias}.prep_time_minutes, {recipe_alias}.cook_time_minutes, {recipe_alias}.servings,
                 CASE WHEN {recipe_alias}.images -> 0 ? 'asset_id' THEN asset.id ELSE NULL END AS image_asset_id,
@@ -690,6 +713,7 @@ pub(super) fn recipe_card_read_columns(recipe_alias: &str, user_alias: &str) -> 
                 {user_alias}.username AS author_username,
                 CASE WHEN char_length(COALESCE(avatar_asset.full_url, {user_alias}.avatar_url)) <= {avatar_chars}
                      THEN COALESCE(avatar_asset.full_url, {user_alias}.avatar_url) END AS author_avatar_url",
+        counts = recipe_count_columns(recipe_alias),
         description_chars = MAX_COLLECTION_RECIPE_CARD_DESCRIPTION_CHARS,
         image_bytes = MAX_IMAGE_METADATA_BYTES,
         avatar_chars = MAX_COLLECTION_RECIPE_CARD_AUTHOR_AVATAR_URL_CHARS,
@@ -743,6 +767,7 @@ fn collection_recipe_card_from_row(
         visibility: row.try_get("visibility")?,
         author_username: row.try_get("author_username")?,
         author_avatar_url: row.try_get("author_avatar_url")?,
+        engagement: recipe_counts_from_row(row)?,
     })
 }
 
@@ -1841,70 +1866,23 @@ pub async fn get_collection_recipes(
     .map_err(DbError::Query)?;
     let bounded_limit = limit.clamp(0, MAX_COLLECTION_RECIPE_CARDS_PER_PAGE as i64);
     let bounded_offset = offset.max(0);
-    let rows = sqlx::query(
-        "SELECT r.id, r.title,
-                LEFT(r.description, $5::INTEGER) AS description,
-                r.prep_time_minutes, r.cook_time_minutes, r.servings,
-                CASE WHEN r.images -> 0 ? 'asset_id' THEN asset.id ELSE NULL END AS image_asset_id,
-                CASE
-                    WHEN r.images -> 0 ? 'asset_id' THEN asset.full_url
-                    WHEN octet_length((r.images -> 0)::TEXT) <= $6
-                    THEN CASE
-                        WHEN jsonb_typeof(r.images -> 0) = 'string'
-                        THEN r.images -> 0 #>> '{}'
-                        WHEN jsonb_typeof(r.images -> 0) = 'object'
-                        THEN r.images -> 0 ->> 'url'
-                    END
-                END AS image_url,
-                CASE
-                    WHEN r.images -> 0 ? 'asset_id' THEN asset.thumbnail_url
-                    WHEN jsonb_typeof(r.images -> 0) = 'object'
-                     AND octet_length((r.images -> 0)::TEXT) <= $6
-                    THEN r.images -> 0 ->> 'thumb_url'
-                END AS image_thumb_url,
-                CASE
-                    WHEN jsonb_typeof(r.images -> 0) = 'object'
-                     AND octet_length((r.images -> 0)::TEXT) <= $6
-                    THEN (
-                        SELECT edit.value
-                        FROM jsonb_array_elements(
-                            CASE
-                                WHEN jsonb_typeof((r.images -> 0) -> 'edits') = 'array'
-                                THEN (r.images -> 0) -> 'edits'
-                                ELSE '[]'::JSONB
-                            END
-                        ) WITH ORDINALITY AS edit(value, ordinal)
-                        WHERE edit.value ->> 'name' = 'rectangle:16:9'
-                        ORDER BY edit.ordinal
-                        LIMIT 1
-                    )
-                END AS image_edit,
-                r.visibility,
-                u.username AS author_username,
-                CASE WHEN char_length(COALESCE(avatar_asset.full_url, u.avatar_url)) <= $7
-                     THEN COALESCE(avatar_asset.full_url, u.avatar_url) END AS author_avatar_url
+    let rows = sqlx::query(&format!(
+        "SELECT {}
          FROM collection_recipes cr
          INNER JOIN collections c ON c.id = cr.collection_id AND c.owner_id = $2
          INNER JOIN recipes r ON r.id = cr.recipe_id
-         LEFT JOIN recipe_media_refs image_ref
-           ON image_ref.recipe_id = r.id
-          AND image_ref.asset_id::text = r.images -> 0 ->> 'asset_id'
-         LEFT JOIN media_assets asset ON asset.id = image_ref.asset_id
-         LEFT JOIN users u ON u.id = r.user_id
-         LEFT JOIN avatar_media_refs avatar_ref ON avatar_ref.user_id = u.id
-         LEFT JOIN media_assets avatar_asset ON avatar_asset.id = avatar_ref.asset_id
+         {}
          WHERE cr.collection_id = $1
            AND (r.user_id = $2 OR r.visibility IN ('public', 'unlisted'))
          ORDER BY cr.sort_order, cr.created_at, cr.recipe_id
          LIMIT $3 OFFSET $4",
-    )
+        recipe_card_read_columns("r", "u"),
+        recipe_card_read_joins("r", "u")
+    ))
     .bind(collection_id)
     .bind(owner_id)
     .bind(bounded_limit)
     .bind(bounded_offset)
-    .bind(MAX_COLLECTION_RECIPE_CARD_DESCRIPTION_CHARS as i64)
-    .bind(MAX_IMAGE_METADATA_BYTES as i64)
-    .bind(MAX_COLLECTION_RECIPE_CARD_AUTHOR_AVATAR_URL_CHARS as i64)
     .fetch_all(pool)
     .await
     .map_err(DbError::Query)?;
@@ -2179,72 +2157,25 @@ pub async fn get_collection_contents_for_viewer(
     .map_err(DbError::Query)?;
     let bounded_limit = limit.clamp(0, MAX_COLLECTION_RECIPE_CARDS_PER_PAGE as i64);
     let bounded_offset = offset.max(0);
-    let recipe_rows = sqlx::query(
-        "SELECT r.id, r.title,
-                LEFT(r.description, $6::INTEGER) AS description,
-                r.prep_time_minutes, r.cook_time_minutes, r.servings,
-                CASE WHEN r.images -> 0 ? 'asset_id' THEN asset.id ELSE NULL END AS image_asset_id,
-                CASE
-                    WHEN r.images -> 0 ? 'asset_id' THEN asset.full_url
-                    WHEN octet_length((r.images -> 0)::TEXT) <= $7
-                    THEN CASE
-                        WHEN jsonb_typeof(r.images -> 0) = 'string'
-                        THEN r.images -> 0 #>> '{}'
-                        WHEN jsonb_typeof(r.images -> 0) = 'object'
-                        THEN r.images -> 0 ->> 'url'
-                    END
-                END AS image_url,
-                CASE
-                    WHEN r.images -> 0 ? 'asset_id' THEN asset.thumbnail_url
-                    WHEN jsonb_typeof(r.images -> 0) = 'object'
-                     AND octet_length((r.images -> 0)::TEXT) <= $7
-                    THEN r.images -> 0 ->> 'thumb_url'
-                END AS image_thumb_url,
-                CASE
-                    WHEN jsonb_typeof(r.images -> 0) = 'object'
-                     AND octet_length((r.images -> 0)::TEXT) <= $7
-                    THEN (
-                        SELECT edit.value
-                        FROM jsonb_array_elements(
-                            CASE
-                                WHEN jsonb_typeof((r.images -> 0) -> 'edits') = 'array'
-                                THEN (r.images -> 0) -> 'edits'
-                                ELSE '[]'::JSONB
-                            END
-                        ) WITH ORDINALITY AS edit(value, ordinal)
-                        WHERE edit.value ->> 'name' = 'rectangle:16:9'
-                        ORDER BY edit.ordinal
-                        LIMIT 1
-                    )
-                END AS image_edit,
-                r.visibility,
-                u.username AS author_username,
-                CASE WHEN char_length(COALESCE(avatar_asset.full_url, u.avatar_url)) <= $8
-                     THEN COALESCE(avatar_asset.full_url, u.avatar_url) END AS author_avatar_url
+    let recipe_rows = sqlx::query(&format!(
+        "SELECT {}
          FROM collection_recipes cr
          INNER JOIN collections c ON c.id = cr.collection_id AND c.owner_id = $2
          INNER JOIN recipes r ON r.id = cr.recipe_id
-         LEFT JOIN recipe_media_refs image_ref
-           ON image_ref.recipe_id = r.id
-          AND image_ref.asset_id::text = r.images -> 0 ->> 'asset_id'
-         LEFT JOIN media_assets asset ON asset.id = image_ref.asset_id
-         LEFT JOIN users u ON u.id = r.user_id
-         LEFT JOIN avatar_media_refs avatar_ref ON avatar_ref.user_id = u.id
-         LEFT JOIN media_assets avatar_asset ON avatar_asset.id = avatar_ref.asset_id
+         {}
          WHERE cr.collection_id = $1
            AND (c.visibility = 'public' OR ($3 AND c.visibility = 'unlisted'))
            AND (r.visibility = 'public' OR ($3 AND r.visibility = 'unlisted'))
          ORDER BY cr.sort_order, cr.created_at, cr.recipe_id
          LIMIT $4 OFFSET $5",
-    )
+        recipe_card_read_columns("r", "u"),
+        recipe_card_read_joins("r", "u")
+    ))
     .bind(collection_id)
     .bind(owner_id)
     .bind(include_unlisted)
     .bind(bounded_limit)
     .bind(bounded_offset)
-    .bind(MAX_COLLECTION_RECIPE_CARD_DESCRIPTION_CHARS as i64)
-    .bind(MAX_IMAGE_METADATA_BYTES as i64)
-    .bind(MAX_COLLECTION_RECIPE_CARD_AUTHOR_AVATAR_URL_CHARS as i64)
     .fetch_all(&mut *tx)
     .await
     .map_err(DbError::Query)?;
@@ -3575,9 +3506,10 @@ pub async fn get_recipes_by_owner_paginated(
     offset: i64,
 ) -> Result<Vec<Recipe>, DbError> {
     let rows = sqlx::query(&format!(
-        "SELECT {} FROM recipes r LEFT JOIN users u ON u.id = r.user_id \
+        "SELECT {}, {} FROM recipes r LEFT JOIN users u ON u.id = r.user_id \
          WHERE r.user_id = $1 ORDER BY r.created_at DESC LIMIT $2 OFFSET $3",
-        recipe_read_columns("r", "u")
+        recipe_read_columns("r", "u"),
+        recipe_count_columns("r")
     ))
     .bind(user_id)
     .bind(limit)
@@ -3587,7 +3519,11 @@ pub async fn get_recipes_by_owner_paginated(
     .map_err(DbError::Query)?;
 
     rows.into_iter()
-        .map(|r| Recipe::from_row(&r))
+        .map(|row| {
+            let mut recipe = Recipe::from_row(&row)?;
+            recipe.engagement = recipe_counts_from_row(&row)?;
+            Ok(recipe)
+        })
         .collect::<Result<_, _>>()
         .map_err(DbError::Query)
 }
