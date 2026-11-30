@@ -141,6 +141,64 @@ def verify_boil():
     print("The water covers the pasta and rolled rim while the basket is seated.")
 
 
+def verify_spaghetti_drop():
+    strands = objects["Dry spaghetti • feeding strands"]
+    water = objects["Starchy water"]
+    frames = chapter_frames("Salted water and spaghetti", "Dice the guanciale")
+    scene.frame_set(frames.start)
+    water_at_rest = np.array(world_surface(water)[0])[:, 2]
+    level = water_at_rest.max()
+    center = np.array(objects["Perforated colander"].matrix_world.translation)[:2]
+    walls = [world_surface(objects[name])[1] for name in (
+        "Stockpot • shell", "Stockpot • lip", "Colander • punched stainless steel",
+        "Colander • rolled rim", "Colander • loop handle", "Colander • loop handle.001",
+    )]
+
+    # Each group of eight vertices is one cross section of a dry strand.
+    def centerlines(points):
+        return np.asarray(points).reshape(19, -1, 8, 3).mean(axis=2)
+
+    rest = centerlines(world_surface(strands)[0])
+    lengths = np.linalg.norm(np.diff(rest, axis=1), axis=2).sum(axis=1)
+    entered = np.full(len(rest), np.inf)
+    submerged = np.full(len(rest), np.inf)
+    first_ripple = np.inf
+    fan_width = 0
+    for frame in frames:
+        scene.frame_set(frame)
+        points, geometry = world_surface(strands)
+        paths = centerlines(points)
+        # The canister is beside the stockpot, with its base below the water level.
+        if np.linalg.norm(paths[:, 0, :2].mean(axis=0) - center) > 0.34:
+            continue
+        wet = paths[:, :, 2] < level
+        if wet.all() and np.isfinite(submerged).all():
+            break
+        current_lengths = np.linalg.norm(np.diff(paths, axis=1), axis=2).sum(axis=1)
+        assert np.allclose(current_lengths, lengths, rtol=0.045), f"Spaghetti changes length at {frame}"
+        assert not any(geometry.overlap(wall) for wall in walls), f"Spaghetti crosses a wall at {frame}"
+        entered[wet[:, 0]] = np.minimum(entered[wet[:, 0]], frame)
+        submerged[wet.all(axis=1)] = np.minimum(submerged[wet.all(axis=1)], frame)
+        exposed_tips = paths[~wet[:, -1], -1, 0]
+        if wet.any() and len(exposed_tips) > 1:
+            fan_width = max(fan_width, np.ptp(exposed_tips))
+        wave = np.asarray(world_surface(water)[0])[:, 2] - water_at_rest
+        if np.max(np.abs(wave)) > 0.002:
+            first_ripple = min(first_ripple, frame)
+
+    assert np.isfinite(submerged).all(), "Some tips never settle beneath the water"
+    assert np.ptp(entered) >= 4 and np.ptp(submerged) >= 8, "The bundle enters as a single block"
+    assert fan_width > 2 * np.ptp(rest[:, -1, 0]), "The exposed ends never fan apart"
+    assert entered.min() - 1 <= first_ripple <= entered.max() + 2, "Ripple misses the entry"
+    scene.frame_set(frames.stop)
+    assert np.allclose(np.asarray(world_surface(water)[0])[:, 2], water_at_rest, atol=0.0001)
+    scene.frame_set(scene.frame_start)
+    in_canister = np.asarray(world_surface(strands)[0])
+    scene.frame_set(scene.frame_end)
+    assert np.allclose(world_surface(strands)[0], in_canister, atol=0.0001), "The dry bundle jumps at the loop boundary"
+    print("Dry spaghetti fans out at full length, displaces the water and settles inside the insert.")
+
+
 def verify_eggs():
     start = scene.timeline_markers["Crack the eggs"].frame
     stop = scene.timeline_markers["Crack black pepper"].frame
@@ -485,6 +543,7 @@ def verify_walk():
 
 verify_cuts()
 verify_boil()
+verify_spaghetti_drop()
 verify_eggs()
 verify_elbows()
 verify_pour()
