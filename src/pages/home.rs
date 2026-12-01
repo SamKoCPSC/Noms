@@ -297,12 +297,17 @@ pub fn Home() -> Element {
                 }
             }
             section { class: "landing-closing landing-wrap", aria_labelledby: "landing-closing-title",
-                p { class: "landing-eyebrow", "You can start with one recipe." }
-                h2 { id: "landing-closing-title", "Begin your kitchen journal." }
-                LandingActions { signed_in: auth.is_authenticated, hero: false }
-                div { class: "landing-more-links",
-                    Link { to: Route::About {}, "About Noms" }
-                    Link { to: Route::HowTo {}, "How to use Noms" }
+                div { class: "landing-journal-invite",
+                    div {
+                        p { class: "landing-eyebrow", "You can start with one recipe." }
+                        h2 { id: "landing-closing-title", "Begin your kitchen journal." }
+                        LandingActions { signed_in: auth.is_authenticated, hero: false }
+                        div { class: "landing-more-links",
+                            Link { to: Route::About {}, "About Noms" }
+                            Link { to: Route::HowTo {}, "How to use Noms" }
+                        }
+                    }
+                    HomeScene { scene: Scene::KitchenJournal }
                 }
                 p { class: "landing-tiny",
                     "Photo credits · "

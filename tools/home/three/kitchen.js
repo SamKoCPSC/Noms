@@ -56,17 +56,18 @@ function kitchenCamera(root) {
 }
 
 function lightStudio(renderer, scene, root, sceneName) {
+  const softDaylight = sceneName === 'farmhouse-conversation' || sceneName === 'kitchen-journal';
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   root.traverse(mesh => {
     // The animated flippers can travel beyond the bounds of the resting skin.
-    if (mesh.isSkinnedMesh && (sceneName === 'pandacotta-market-stand' || sceneName === 'farmhouse-conversation')) {
+    if (mesh.isSkinnedMesh && (sceneName === 'pandacotta-market-stand' || softDaylight)) {
       mesh.frustumCulled = false;
     }
     if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
   });
-  if (sceneName === 'farmhouse-conversation') {
-    const key = lightFarmhouse(renderer, scene);
+  if (softDaylight) {
+    const key = lightSoftDaylight(renderer, scene);
     return {dispose() {key.shadow.dispose();}};
   }
   // Studio reflections give polished props visible highlights.
@@ -122,7 +123,7 @@ function aimedLight(scene, targetY, color, intensity, x, y, z) {
   return source;
 }
 
-function lightFarmhouse(renderer, scene) {
+function lightSoftDaylight(renderer, scene) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.03;
   scene.add(new THREE.HemisphereLight(0xfff7e9, 0xe6caaa, 1.67));
@@ -255,6 +256,7 @@ export async function createScene(canvas, sceneName, modelUrl, lightingUrl, sign
     else if (isPantry) view = studioCamera([4.3, 5.85, 16], [-.48, 1.83, .77], 9.54, 7.155);
     else if (sceneName === 'pandacotta-carbonara') view = studioCamera([3.9, 7, 13], [0, 1.92, .04], 8.98, 8.98 * 720 / 919);
     else if (isMarket) view = studioCamera([.41, 5.13, 13.25], [.16, 2.05, .56], 7.36, 7.36 * 800 / 1152);
+    else if (sceneName === 'kitchen-journal') view = studioCamera([1.05, 5.72, 11.3], [.02, 2.13, .38], 5.95, 5.95 * 8 / 9);
     else if (sceneName === 'farmhouse-conversation') view = farmhouseCamera();
     else if (isBanquet) view = studioCamera([.13, 5.02, 14], [0, 2.57, -.3], 10.675, 6.1);
     else if (sceneName === 'owlfredo-kitchen-island') view = studioCamera([3.75, 5.66, 11.4], [0, 2.51, .72], 7.0, 6.45);
