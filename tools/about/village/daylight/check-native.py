@@ -142,6 +142,138 @@ throw = next(o for o in bedroom.objects if label(o.name).startswith('Taupe throw
 assert throw.get('bake_group') == 'textiles' and len({p.material_index for p in throw.data.polygons}) == 2
 graph = bpy.context.evaluated_depsgraph_get()
 
+# Check the rebuilt fittings in native room coordinates before opening the packed world.
+for prefix, count in [('Nightstand · overhanging walnut top', 2), ('Lamp · shade support', 6),
+                      ('Book · rounded cloth spine', 8), ('Shuttle · sixteen feather vanes', 1),
+                      ('Iron · spring cradle', 1), ('Solder · wound silver wire', 1)]:
+    assert sum(o.name.startswith(prefix) for o in bedroom.objects)==count, prefix
+for prefix,count in [('Pitcher · formed stainless handle',1), ('French press · woven plunger screen',1),
+                     ('Card carton · folded dust flaps',5), ('Card carton · glued side seam',5),
+                     ('Dumbbell · diamond-cut grip',4), ('Jump rope · swivel ferrule',2),
+                     ('Extractor · formed wire guard',1), ('Keycap puller · sprung jaws',2),
+                     ('Lubricant · lid print',4)]:
+    matches=[o for o in bedroom.objects if o.name.startswith(prefix) and not o.hide_render]
+    assert len(matches)==count and all(len(o.data.polygons)>0 for o in matches), prefix
+# Sample the closed rug mesh at its supports. The unweighted pile should rise around each foot.
+rug = next(o for o in bedroom.objects if label(o.name).startswith('Lounge rounded oatmeal'))
+rug_tree = surface_tree(rug)
+feet = [o for o in bedroom.objects if label(o.name).startswith(
+    ('Lounge felt foot pad', 'Lounge table felt foot', 'Raincoat penguin felt foot'))]
+assert len(feet) == 13
+for foot in feet:
+    lo, hi = bounds(foot)
+    middle = (lo + hi) / 2
+    surface = rug_tree.ray_cast(middle + Vector((0, 0, .2)), Vector((0, 0, -1)), .3)[0]
+    assert surface is not None and abs(surface.z - lo.z) < .002, foot.name
+free = rug_tree.ray_cast(rug.matrix_world @ Vector((0, 0, .4)), Vector((0, 0, -1)), .5)[0]
+assert free is not None and free.z - surface.z > .009
+boards = [o for o in bedroom.objects if label(o.name).startswith('Walnut plank ')]
+assert len(boards) == len({tuple(o.data.attributes['BoardCut'].data[0].vector) for o in boards}) == 95
+trim = [o for o in bedroom.objects if label(o.name).startswith('Walnut skirting with joined corn')]
+assert len(trim) == 2
+# Both profile cuts must meet on the diagonal, without coplanar end caps.
+ends = [[o.matrix_world @ v.co for v in o.data.vertices if (o.matrix_world @ v.co).x < -3.0
+         and (o.matrix_world @ v.co).y > 3.0] for o in trim]
+assert len(ends[0]) == len(ends[1]) > 8
+assert all(.0005 < min((a-b).length for b in ends[1]) < .001 for a in ends[0])
+mounts = [o for o in bedroom.objects if o.name.startswith('Nightstand · spun pull backplate')]
+drawers = [o for o in bedroom.objects if 'bedside chest inset drawer' in label(o.name)]
+assert len(drawers) == 6 and len(mounts) == 12
+for front in drawers:
+    lo, hi = bounds(front)
+    pair = [o for o in mounts if lo.x < o.location.x < hi.x and lo.z < o.location.z < hi.z]
+    assert len(pair) == 2 and all(abs(bounds(o)[1].y - lo.y) < .001 for o in pair), front.name
+
+# Inspect the assembled notebook, articulated chair, plush grips and sash hardware.
+book = next(o for o in bedroom.objects if label(o.name)=='Recipe notebook linen cover')
+pages = bedroom.objects['Notebook · gathered pages']
+lower = bedroom.objects['Notebook · lower cover board']
+assert abs(bounds(lower)[1].z-bounds(pages)[0].z)<.0004 and abs(bounds(pages)[1].z-bounds(book)[0].z)<.0004
+assert any(abs(bounds(top)[1].z-bounds(lower)[0].z)<.0004
+           and all(bounds(top)[0][axis]<=bounds(lower)[0][axis]<bounds(lower)[1][axis]<=bounds(top)[1][axis]
+                   for axis in (0,1))
+           for top in bedroom.objects if top.name.startswith('Nightstand · overhanging walnut top'))
+assert len([o for o in bedroom.objects if o.name.startswith('Desk chair · pivot bearing')])==2
+pillow_shells=[o for o in bedroom.objects if label(o.name).startswith(('Front cream cushion','Large sleeping pillow')) and o.type=='MESH']
+assert len(pillow_shells)==4 and all(o.active_material.name.startswith('Pillow · ivory percale') for o in pillow_shells)
+assert len([o for o in bedroom.objects if o.name.startswith('Flipper · running stitch')])==4
+for wing_prefix,prop_prefix in [('Desk penguin keycap holding','Desk penguin tiny purple keycap'),
+                               ('Baker plush rolling-pin-holding','Baker miniature rolling pin hand')]:
+    wings=[o for o in bedroom.objects if label(o.name).startswith(wing_prefix)]
+    props=[surface_tree(o) for o in bedroom.objects if label(o.name).startswith(prop_prefix)]
+    assert len(wings)==2 and all(any(surface_tree(w).overlap(prop) for prop in props) for w in wings), wing_prefix
+cuffs=[o for o in bedroom.objects if label(o.name).startswith('Raincoat penguin soft sleeve')]
+assert len(cuffs)==2 and all({p.material_index for p in o.data.polygons}=={0,1} for o in cuffs)
+mount=next(o for o in bedroom.objects if label(o.name)=='Window latch mounting plate')
+plate_tree=surface_tree(mount)
+fixings=[o for o in bedroom.objects if o.name.startswith('Window · countersunk fixing')]
+assert len(fixings)==2
+for screw in fixings:
+    into_sash = screw.matrix_world.to_3x3() @ Vector((0,0,-1))
+    eye = screw.matrix_world @ Vector((0,0,.012))
+    assert plate_tree.ray_cast(eye,into_sash,.03)[0] is None, 'The countersink must pass through the plate'
+    drive = surface_tree(screw)
+    at_center = drive.ray_cast(eye,into_sash,.03)[3]
+    at_rim = drive.ray_cast(eye+screw.matrix_world.to_3x3()@Vector((.0024,0,0)),into_sash,.03)[3]
+    assert at_center > at_rim+.0005, 'The screw drive must be recessed'
+
+# Probe the vessel in its own axes. The opening reaches the floor, the heel is
+# wider than the shoulder, and both ends of the strap terminate in the sheet.
+jug = next(o for o in bedroom.objects if label(o.name) == 'Stainless milk steaming jug')
+shell = surface_tree(jug)
+mouth = jug.matrix_world @ Vector((.600, .025, .760))
+floor_hit = shell.ray_cast(mouth, down, .15)[0]
+assert floor_hit is not None and .618 < floor_hit.z < .621, 'Open milk pitcher'
+widths = []
+for z in (.633, .745):
+    probe = jug.matrix_world @ Vector((.600, -.065, z))
+    widths.append(shell.ray_cast(probe, Vector((0, 1, 0)), .08)[3])
+assert widths[1] - widths[0] > .006, 'Tapered pitcher wall'
+strap = bedroom.objects['Pitcher · formed stainless handle']
+for cap in strap.data.polygons[-2:]:
+    for vertex in cap.vertices:
+        tip = strap.matrix_world @ strap.data.vertices[vertex].co
+        surface, normal, _, distance = shell.find_nearest(tip)
+        assert distance < .001 and (tip - surface).dot(normal) <= .00005, 'Pitcher handle attachment'
+basket_floor=bedroom.objects['Basket · perforated steel floor']
+sieve=surface_tree(basket_floor)
+hole_center=basket_floor.matrix_world @ Vector((.870,.046,.632))
+assert sieve.ray_cast(hole_center,down,.01)[0] is None, 'Basket perforations must pass through the plate'
+assert sieve.ray_cast(hole_center+Vector((.0011,0,0)),down,.01)[0] is not None
+guard=bedroom.objects['Extractor · formed wire guard']
+cartridge=bedroom.objects['Extractor · open honeycomb cartridge']
+assert bounds(guard)[0].x > bounds(cartridge)[1].x, 'Guard must stand clear of the recessed filter'
+rope=bedroom.objects['Jump rope · six braided strands']
+assert {face.material_index for face in rope.data.polygons}=={0,1}
+phone = next(o for o in bedroom.objects if label(o.name)=='Nightstand smartphone rounded ca')
+top = max((o for o in bedroom.objects if o.name.startswith('Nightstand · overhanging walnut top')),
+          key=lambda o:o.matrix_world.translation.x)
+assert abs(bounds(phone)[0].z-bounds(top)[1].z)<.001 and bounds(top)[0].x<bounds(phone)[0].x
+assert all(o.hide_render for o in bedroom.objects if label(o.name).startswith('Laptop Rust code token'))
+cord = next(o for o in bedroom.objects if label(o.name)=='Connected bedside charging cable')
+points = cord.data.splines[0].bezier_points
+for point, connector in ((points[0], 'Phone ivory charging plug'), (points[-1], 'Charger cable plug shell')):
+    tip = cord.matrix_world @ point.co
+    lo, hi = bounds(next(o for o in bedroom.objects if label(o.name)==connector))
+    assert all(lo[i] <= tip[i] <= hi[i] for i in range(3)), connector
+tubes = [o for o in bedroom.objects if label(o.name).startswith('Badminton shuttle tube cardboard')]
+assert len(tubes)==3
+assert all(o.hide_render for o in bedroom.objects if label(o.name).startswith('Shuttle tube printed band'))
+for prefix, count in [('Subaxia · rubber outsole and tread',2), ('Subaxia · fused quarter ribs',4),
+                      ('Subaxia · yellow double-arrow badge',4), ('Subaxia · scalloped toe guard',2),
+                      ('Subaxia · heel pull',2), ('Subaxia · quarter transfer',4),
+                      ('Subaxia · crossed black lace',18), ('Subaxia · tongue binding',2)]:
+    assert sum(o.name.startswith(prefix) and not o.hide_render and len(o.data.polygons)>0 for o in bedroom.objects)==count, prefix
+for foot in ('Left shoe', 'Right shoe'):
+    midsole = next(o for o in bedroom.objects if label(o.name).startswith(foot+' sculpted white cush'))
+    assert {midsole.data.materials[p.material_index].name for p in midsole.data.polygons} == {
+        'Subaxia · carbon grip rubber', 'Subaxia · fluorescent yellow', 'Subaxia · hot pink heel foam'}
+for tube in tubes:
+    lip = tube.matrix_world @ Vector((0,0,.188))
+    assert surface_tree(tube).ray_cast(lip, down, .04)[0] is None, 'Closed shuttle tube mouth'
+assert sum(o.get('bake_group')=='smallprops' and label(o.name).startswith('Display case additional ivory')
+           for o in bedroom.objects) >= 60
+
 # Check each face from a reachable standing position in front of the shelf.
 parts = {label(o.name): o for o in bedroom.objects}
 eye = Vector((1.48, 2.05, 1.703))
@@ -219,7 +351,7 @@ for source in receipts:
     if collection == bedroom:
         # Twenty loose lattice rails became one punched plate and one populated switch bank.
         # Each original watch had 22 meshes, four curves and an empty. The replacement has a body and dial.
-        additions = 2 - 20 + len(DESIGNS) * (2 - 27)
+        additions = 2 - 20 + len(DESIGNS) * (2 - 27) + sum(bool(o.get('bedroom_prop_detail')) for o in bedroom.objects)
     assert len(collection.all_objects) == source['objects'] + additions, collection.name
 for obj in instances:
     key = LAYOUT['stops'][obj['stop']-1]['id']

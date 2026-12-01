@@ -36,6 +36,8 @@ const bedroomAtlasSizes = {
   collection: [1024, 1024],
   prints: [1448, 1086],
   plaster: [1024, 1024],
+  smallprops: [1024, 1024],
+  flooring: [2048, 2048],
 };
 const wayside = JSON.parse(await readFile('assets/models/terraced-village/source/wayside-cottages.json'));
 const glassRevision=createHash('sha256').update(await readFile('tools/about/village/daylight/glass.py')).digest('hex');
@@ -139,7 +141,31 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
       assert.equal(receipt.bedroom_revision, createHash('sha256').update(source)
         .update(await readFile('tools/about/village/daylight/bedroom_collection.py'))
         .update(await readFile('tools/about/village/daylight/bedroom_watches.py'))
-        .update(await readFile(base + '/source/watch-dials.png')).digest('hex'), id);
+        .update(await readFile(base + '/source/watch-dials.png'))
+        .update(await readFile('tools/about/village/daylight/bedroom_props.py'))
+        .update(await readFile('tools/about/village/daylight/bedroom_shoes.py'))
+        .update(await readFile('tools/about/village/daylight/bedroom_shelf.py'))
+        .update(await readFile('tools/about/village/daylight/bedroom_furnishings.py'))
+        .update(await readFile('tools/about/village/daylight/bedroom_joinery.py'))
+        .update(await readFile(base + '/source/bedroom-props.png')).digest('hex'), id);
+      for (const prefix of ['Room · printed surfaces', 'Latte · poured milk and crema']) {
+        const ink = root.listMaterials().find(m => m.getName().startsWith(prefix));
+        assert.deepEqual(ink?.getBaseColorTexture()?.getSize(), [1536, 1024], prefix);
+      }
+      const finishes = root.listMeshes().flatMap(mesh => mesh.listPrimitives())
+        .map(primitive => primitive.getMaterial()?.getName());
+      for (const finish of ['Subaxia · black microfibre', 'Subaxia · fluorescent yellow', 'Subaxia · hot pink heel foam',
+                            'Cabinet · satin stainless steel', 'Rope · flax tracer', 'Bench · warm ivory lid ink',
+                            'Notebook · cream signatures', 'Notebook · mulberry grosgrain',
+                            'Desk chair · heather topstitch', 'Window · satin nickel', 'Nightstand · satin brass pulls']) {
+        assert(finishes.some(name => name?.startsWith(finish)), finish);
+      }
+      const pitcherInterior = root.listMaterials().find(m => m.getName().startsWith('Pitcher · brushed stainless interior'));
+      assert.deepEqual(pitcherInterior?.getBaseColorTexture()?.getSize(), [96, 256], 'brushed pitcher wall');
+      const pitcherExterior = root.listMaterials().find(m => m.getName().startsWith('Pitcher · polished stainless sheet'));
+      assert(pitcherInterior.getExtras().village_coffee_shelf_reflection < pitcherExterior.getExtras().village_coffee_shelf_reflection, 'sheltered interior finish');
+      const satin = root.listMaterials().find(m => m.getName().startsWith('Cabinet · satin stainless steel'));
+      assert(!satin.getExtension('KHR_materials_anisotropy'), 'satin needs an isotropic browser finish');
       const dial = root.listMaterials().find(m => m.getName().startsWith('Watch · six printed dials'));
       assert.deepEqual(dial?.getBaseColorTexture()?.getSize(), [1536, 1024], 'six watch faces');
       const tiles = new Set();
