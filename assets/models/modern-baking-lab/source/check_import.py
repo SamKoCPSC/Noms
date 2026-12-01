@@ -47,6 +47,28 @@ def surface(obj):
 mixing_bowl=surface(bpy.data.objects['Spare ceramic mixing bowl'])
 for o in bpy.data.objects['Open croissant recipe'].children:
  if o.type=='MESH':assert not mixing_bowl.overlap(surface(o)),o.name
+# Check actual support points on both jaws and the heel of the checkout tongs.
+tongs=bpy.data.objects['Checkout pastry tongs'].evaluated_get(bpy.context.evaluated_depsgraph_get())
+mat_lo,mat_hi=bounds('Service mat')
+assert abs(mat_lo[2]-bounds('Checkout pale countertop')[1][2])<.0001
+vertices=[(v.co,tongs.matrix_world@v.co) for v in tongs.data.vertices]
+assert all(mat_lo[i]<p[i]<mat_hi[i] for _,p in vertices for i in (0,1))
+assert min(p.z for _,p in vertices)>=mat_hi[2]-.0001
+contacts=[local for local,p in vertices if abs(p.z-mat_hi[2])<.0003]
+assert any(p.x<-.10 for p in contacts)
+assert all(any(p.x>.09 and p.y*side>0 for p in contacts) for side in (-1,1))
+shelves=sorted(o.name for o in bpy.data.objects if o.name.startswith('Chilled cake glass shelf'))
+edges=sorted(o.name for o in bpy.data.objects if o.name.startswith('Cake shelf front trim'))
+assert len(shelves)==len(edges)==4
+for shelf,edge in zip(shelves,edges):
+ lo,hi=bounds(shelf);elo,ehi=bounds(edge)
+ assert abs(lo[1]-ehi[1])<.0001 and elo[2]<lo[2]<hi[2]<ehi[2]
+ assert elo[0]<=lo[0] and ehi[0]>=hi[0]
+for name in [*shelves,'Retail fridge clear door']:
+ pane=bpy.data.objects[name]
+ shader=pane.active_material.node_tree.nodes.get('Principled BSDF')
+ assert shader.inputs['Transmission Weight'].default_value==1 and shader.inputs['Roughness'].default_value==0
+ assert not pane.visible_shadow
 front_case=bounds('Chilled display metal worktop');service_aisle=island[0][1]-front_case[1][1];assert service_aisle>.95,service_aisle
 wall_shelves=[o for o in bpy.data.objects if o.name.startswith('Retail wall oak shelf')]
 for o in wall_shelves:assert bounds(o.name)[0][2]>bounds('Display clear glass roof')[1][2]+.09

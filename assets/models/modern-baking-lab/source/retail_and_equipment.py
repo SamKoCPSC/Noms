@@ -60,17 +60,34 @@ box('Retail fridge back',(GX,GY+.49,1.43),(1.26,.08,2.46),'ivory',.015)
 for z in [.26,2.65]:box('Retail fridge cap',(GX,GY,z),(1.30,1.10,.12),'ivory',.02)
 for x in [GX-.49,GX+.49]:
  for y in [GY-.35,GY+.35]:cyl('Retail fridge adjustable foot',(x,y,.14),.045,.14,'black',24)
+# Broad opal diffusers light the stock from both sides and fill the back of the
+# cabinet. Their matte ivory face stays softly lit in the shared daylight bake.
+diffuser = material('Cake case • opal ivory diffuser','#C4BCAB',.78)
+lamp = diffuser.node_tree.nodes.get('Principled BSDF')
+lamp.inputs['Emission Color'].default_value = rgb('#FFF3DC')
+lamp.inputs['Emission Strength'].default_value = .58
+box('Cake case back diffuser',(GX,GY+.442,1.446),(1.13,.016,2.238),diffuser,.007)
+for side in (-1,1):
+ box('Cake case side diffuser',(GX+side*.564,GY-.015,1.446),(.012,.89,2.238),diffuser,.005)
+for z in (.326,2.584):
+ box('Cake case end diffuser',(GX,GY-.015,z),(1.122,.89,.012),diffuser,.005)
+
+case_glass = material('Cake case • clear glass','#FFFFFF',0,trans=1)
+case_glass.node_tree.nodes.get('Principled BSDF').inputs['IOR'].default_value=1.45
 for z in [.53,1.02,1.51,2.0]:
- box('Chilled cake glass shelf',(GX,GY-.02,z),(1.09,.89,.012),'glass',.002)
+ shelf=box('Chilled cake glass shelf',(GX,GY-.02,z),(1.09,.89,.012),case_glass,.002)
+ shelf.visible_shadow=False
+ # A slim satin-steel edge caps the front of the clear pane.
+ box('Cake shelf front trim',(GX,GY-.469,z),(1.092,.008,.018),'steelSoft',.002)
  for x in [GX-.54,GX+.54]:rod('Cake shelf support',(x,GY-.40,z-.02),(x,GY+.36,z-.02),.008,'steelSoft',12)
 for x in [GX-.58,GX+.58]:box('Retail fridge vertical frame',(x,1.842,1.45),(.045,.05,2.24),'steelSoft',.008)
 for z in [.33,2.56]:box('Retail fridge door rail',(GX,1.842,z),(1.20,.05,.05),'steelSoft',.008)
-box('Retail fridge clear door',(GX,1.851,1.45),(1.12,.009,2.18),'glass',.002)
+door=box('Retail fridge clear door',(GX,1.851,1.45),(1.12,.009,2.18),case_glass,.002)
+door.visible_shadow=False
 rod('Retail fridge pull',(GX+.46,1.76,1.11),(GX+.46,1.76,1.72),.018,'steelInside')
 for z in [1.11,1.72]:rod('Retail fridge pull bracket',(GX+.46,1.76,z),(GX+.46,1.85,z),.014,'steelInside')
 box('Cake fridge branding strip',(GX,1.832,2.66),(.89,.025,.11),'sageDark',.008)
 text('Cake fridge label','CAKES  /  COLD DRINKS',(GX,1.813,2.64),.042,'paper')
-for x in [GX-.51,GX+.51]:box('Refrigerator interior light',(x,1.91,1.48),(.009,.018,2.0),'led',.003)
 
 def layer_cake(n,x,y,z,r=.21):
  plate(n+' serving board',x,y,z,r*1.17)
@@ -183,8 +200,47 @@ def open_shop_bag():
  text('Open bag bakery stamp','NOMS', (0,-.0748,.177),.041,'pastryPencil',rot=(pi/2+.045,0,0))
 local_group('Takeaway bag ready to fill',(bag_x,bag_y,counter_top+.008),.033,open_shop_bag)
 # Tongs have their own space in front of the stack.
-rounded_slab('Service mat',(CX-.36,CY-.31,1.137),.46,.30,.008,.02,'sageDark')
-curve('Serving tongs',[(CX-.17,CY-.42,1.16),(CX-.11,CY-.20,1.16),(CX-.05,CY-.42,1.16)],.009,'steelSoft')
+mat_thickness=.008
+mat_center=(CX-.36,CY-.31,counter_top+mat_thickness/2)
+rounded_slab('Service mat',mat_center,.46,.30,mat_thickness,.02,'sageDark')
+
+# Sweep a single folded strip of brushed steel from one scalloped jaw, around
+# the spring at the heel, and back to the other jaw. The heel and jaws rest flat.
+# Each row gives x, arm spread, half-width, and clearance above the mat.
+def checkout_tongs():
+    arm=[(-.094,.017,.005,0),(-.070,.020,.006,.004),
+         (.030,.036,.007,.011),(.065,.044,.007,.006),(.084,.048,.014,.002),
+         (.092,.049,.017,0),(.100,.050,.0145,0),(.108,.051,.017,0),
+         (.116,.052,.0145,0),(.124,.053,.016,0),(.132,.054,.014,0),
+         (.139,.054,.009,.001),(.142,.054,.003,.002)]
+    heel=[(-.094-.017*cos(a),.017*sin(a),.005,0)
+          for a in (-pi/2+i*pi/12 for i in range(1,12))]
+    strip=[(x,-y,w,h) for x,y,w,h in reversed(arm)]+heel+arm
+    verts=[]
+    faces=[]
+    for i, (x, y, width, height) in enumerate(strip):
+        first = strip[max(0, i-1)]
+        last = strip[min(len(strip)-1, i+1)]
+        dx, dy = last[0]-first[0], last[1]-first[1]
+        length = math.hypot(dx, dy)
+        nx, ny = -dy/length, dx/length
+        lip = max(0, width-.007)*.24  # gentle cupping across each flattened jaw
+        section = ((-1, lip), (0, 0), (1, lip), (1, lip+.003), (0, .003), (-1, lip+.003))
+        for side, z in section:
+            verts.append((x+nx*width*side, y+ny*width*side, height+z))
+        if i:
+            for corner in range(6):
+                a = 6*(i-1) + corner
+                b = 6*(i-1) + (corner+1)%6
+                faces.append((a, b, b+6, a+6))
+    faces.extend((tuple(reversed(range(6))), tuple(range(len(verts)-6, len(verts)))))
+    tongs=mesh('Checkout pastry tongs',verts,faces,'steelSoft')
+    bevel(tongs,.0006,2)
+    return tongs
+
+tongs=checkout_tongs()
+tongs.location=(mat_center[0],mat_center[1],mat_center[2]+mat_thickness/2)
+tongs.rotation_euler.z=math.radians(16)
 
 collection('23 Refrigerated pastry counter',offset=(.5,-.8,.2))
 TX,TY=1.52,-2.74
