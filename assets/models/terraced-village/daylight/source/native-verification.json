@@ -4,7 +4,7 @@
   "clear_backing_rays": 91,
   "native_world_reopened": true,
   "model_instances": 12,
-  "native_objects": 24964,
+  "native_objects": 24933,
   "shared_suns": 1,
   "lighting": {
     "sun_direction_y_up": [
@@ -47,8 +47,9 @@
   "portable_images": true,
   "external_libraries": 0,
   "walking_camera_preserved": true,
-  "sha256": "3f4d34231c2b529533c25d8ea14f576ca007678387d7e1594bbc4d7a0ff0e39a",
-  "bytes": 85642345,
+  "sha256": "82ef025a50e9172aa08f5dbc9ae266f82cc2cb6a7778594d06e67e2131f16432",
+  "bytes": 91165168,
+  "bedroom_revision": "c12d867b06204c8be0d0621b881f4e9cee3de10e73f9971e46db6058d1ae0572",
   "island_revision": "525403bf4718b3def6411d4769f8b35f390e84051b8e03a1b957342223bf0292",
   "island_objects": 305,
   "cooking_station_objects": 215,

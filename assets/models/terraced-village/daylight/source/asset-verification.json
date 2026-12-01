@@ -84,9 +84,9 @@
     },
     {
       "id": "bedroom",
-      "bytes": 22601032,
-      "triangles": 1676174,
-      "baked_materials": 2,
+      "bytes": 36897080,
+      "triangles": 1832688,
+      "baked_materials": 10,
       "clear_glass_materials": 1,
       "texture_dimensions": [
         [
@@ -94,11 +94,43 @@
           2048
         ],
         [
+          1024,
+          1024
+        ],
+        [
           2048,
           2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          1448,
+          1086
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          1024,
+          1024
         ]
       ],
-      "sha256": "b58897f3b02752eda35b649eaf2655ceb27f52b81c605005bef86e68e4200762"
+      "sha256": "e71ec19f79c284eef97121c165c6a5b2e367b5cd401ea53caa2418e2466bef3d"
     },
     {
       "id": "supermarket",

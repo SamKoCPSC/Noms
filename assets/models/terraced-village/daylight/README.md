@@ -34,6 +34,34 @@ load all four collections.
 To rebake this room, pass `--only kitchen` to the room
 runner, then run `node tools/about/village/build-app-assets.mjs`.
 
+Crumb & Cozy uses a dedicated 2048 × 2048 textile atlas for the sculpted bedding
+and reading chair. The keyboard build and the pleated curtains each use a
+1024 × 1024 atlas. The loose switch plate and cap positions follow the original
+PCB socket layout. The watch box and badminton equipment share a separate prop
+atlas. Each watch has a fitted case, layered hands and an articulated bracelet
+or stitched leather strap. The six dials and bezel inserts share one 1536 × 1024
+texture. To redraw their markings after an artwork edit, run
+`python tools/about/village/daylight/paint-watch-dials.py` with Pillow, NumPy
+and DejaVu fonts before rebaking. The two framed posters keep the original
+artwork UVs on a 1448 × 1086 atlas, and the wall behind them has its own
+filtered lightmap for the contact shadows. The room export and native world
+both apply `bedroom_details.py` and `bedroom_collection.py`, with the watches
+built by `bedroom_watches.py`. The side table, bedside fixtures, display
+cabinet, soldering equipment and court gear are refined in `bedroom_props.py`.
+The black, yellow and pink Yonex Subaxia GT uppers, welded ribs and split soles
+are built by `bedroom_shoes.py`. The three Victor Champion No. 1 sleeves share
+the small print atlas with the recipe editor, charging screen and book spines. Run `paint-bedroom-props.py`
+from the same tool directory after editing the artwork. To rebake the third
+stop, pass `--only bedroom` to the room runner.
+
+`bedroom_shelf.py` builds the coffee service, folded card cartons, exercise grips and
+braided skipping rope, and the desk extractor, keycap pullers and lubricant jars.
+The five card fronts use their original ink geometry in the tour. The bedside notebook, pillows and headboard,
+mesh desk chair, penguin grips and raincoat cuffs, and sash and curtain hardware are detailed
+in `bedroom_furnishings.py`.
+`bedroom_joinery.py` fits the rug pile around the furniture feet, cuts the walnut boards and mitered skirting,
+and builds the inset bedside drawers and brass pulls. Their opaque finishes share a dedicated 2048 × 2048 atlas.
+
 The browser assets are derivatives of this native scene:
 
 - Each room has two 2048 × 2048 display-baked atlases, sampled at 64 rays per texel.

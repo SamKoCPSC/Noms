@@ -79,10 +79,30 @@
   },
   {
     "id": "bedroom",
-    "source_sha256": "b58897f3b02752eda35b649eaf2655ceb27f52b81c605005bef86e68e4200762",
-    "original_bytes": 22601032,
-    "preview_bytes": 17669968,
+    "source_sha256": "e71ec19f79c284eef97121c165c6a5b2e367b5cd401ea53caa2418e2466bef3d",
+    "original_bytes": 36897080,
+    "preview_bytes": 19145644,
     "texture_dimensions": [
+      [
+        1536,
+        1024
+      ],
+      [
+        1536,
+        1024
+      ],
+      [
+        96,
+        256
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        1024,
+        1024
+      ],
       [
         2048,
         2048
@@ -90,11 +110,35 @@
       [
         2048,
         2048
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        1448,
+        1086
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        1024,
+        1024
       ]
     ],
-    "geometry_views_verified": 45,
+    "geometry_views_verified": 261,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "d6d7ae6896f8290bff6e2f47d8fc496bcf86c888a598e3269047c6822fc31988"
+    "sha256": "147e7673f4636e573c3172045c8708b7a5911e0ea8e4b65c5ab6757c3f554c79"
   },
   {
     "id": "supermarket",
