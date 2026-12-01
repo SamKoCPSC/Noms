@@ -299,8 +299,7 @@ pub fn Home() -> Element {
             section { class: "landing-closing landing-wrap", aria_labelledby: "landing-closing-title",
                 div { class: "landing-journal-invite",
                     div {
-                        p { class: "landing-eyebrow", "You can start with one recipe." }
-                        h2 { id: "landing-closing-title", "Begin your kitchen journal." }
+                        h2 { id: "landing-closing-title", "Join the Noms community and get started on your next signature recipe." }
                         LandingActions { signed_in: auth.is_authenticated, hero: false }
                         div { class: "landing-more-links",
                             Link { to: Route::About {}, "About Noms" }

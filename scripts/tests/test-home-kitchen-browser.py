@@ -297,7 +297,7 @@ async def main(args):
         assert abs(float(await supper_canvas.get_attribute('data-time')) - start) < .005
         await supper.get_by_role('button', name='Pause dinner conversation').click()
         await check_chapter_layout(page, discussion, supper, 5/3, args.output, 'farmhouse-conversation')
-        journal = page.get_by_role('region', name='Begin your kitchen journal.').locator('#landing-kitchen-journal')
+        journal = page.get_by_role('region', name='Join the Noms community and get started on your next signature recipe.').locator('#landing-kitchen-journal')
         await journal.scroll_into_view_if_needed()
         await expect(journal.locator('img')).to_be_visible()
         assert not any('kitchen-journal' in url for url in model_requests[loads_before_return:])
