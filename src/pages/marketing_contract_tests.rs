@@ -411,6 +411,16 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
             html.contains("href=\"/login?redirect_uri=/recipes/new\""),
             !signed_in
         );
+        let closing = html
+            .split_once("class=\"landing-closing landing-wrap\"")
+            .unwrap()
+            .1
+            .split_once("</section>")
+            .unwrap()
+            .0;
+        assert!(closing.contains("data-scene=\"kitchen-journal\""));
+        assert!(closing.contains("offers you a pencil"));
+        assert!(closing.contains("loading=\"lazy\""));
         assert_eq!(html.contains("Open dashboard"), signed_in);
         assert_eq!(html.contains("Create a recipe →"), signed_in);
         assert!(html.contains("Free to use."));
