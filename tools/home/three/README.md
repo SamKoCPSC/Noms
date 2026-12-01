@@ -4,7 +4,7 @@
 and route cleanup. All scenes share one locally bundled Three.js renderer.
 The kitchen loads in the hero. The recipe desk, Pandacotta’s banquet, the plating
 scene, Owlfredo’s soup island, Terrimisu’s cookie study, the bakery stand,
-Cattatouille’s picnic, Owlfredo’s pantry, and Pandacotta’s carbonara kitchen
+Cattatouille’s picnic, Owlfredo’s pantry, Pandacotta’s carbonara kitchen, the farmhouse conversation, and Penguini’s kitchen journal
 load as their sections approach the viewport.
 
 The kitchen plays the full recipe and fades as the tray and bowl reset. The desk
@@ -38,6 +38,18 @@ when reduced motion is enabled. The editable scene is in
 `design/landing/pandacotta-carbonara/pandacotta-carbonara.blend`. Pack its GLB
 export with `tools/home/three/pack.mjs` before updating the web asset in
 `assets/landing/pandacotta-carbonara/`.
+
+In “Community discussions,” Penguini hosts the five mascots at a farmhouse table.
+The 60-second conversation loops beneath the introduction. Its poster waits for
+Play when reduced motion is enabled. The editable scene is in
+`design/landing/farmhouse-conversation/farmhouse-conversation.blend` and the
+packed model, transparent poster, and baked contact shadows are in
+`assets/landing/farmhouse-conversation/`.
+
+In the closing invitation, Penguini waves hello, turns the open Noms journal
+toward the visitor, points to a blank page, and offers a pencil. The 16-second
+loop has a reduced-motion poster showing the pencil offer. The editable source is
+`design/landing/kitchen-journal/kitchen-journal.blend`.
 
 Each scene has its own pause control, suspends playback offscreen and in
 background tabs, and starts paused for reduced motion. Its poster is visible

@@ -8,9 +8,9 @@
   "assets": [
     {
       "id": "kitchen",
-      "bytes": 12265364,
-      "triangles": 447823,
-      "baked_materials": 2,
+      "bytes": 28655496,
+      "triangles": 537676,
+      "baked_materials": 12,
       "clear_glass_materials": 1,
       "texture_dimensions": [
         [
@@ -20,9 +20,49 @@
         [
           2048,
           2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          1320,
+          840
+        ],
+        [
+          2048,
+          1024
+        ],
+        [
+          1120,
+          700
+        ],
+        [
+          1536,
+          576
+        ],
+        [
+          1536,
+          1536
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          768,
+          768
+        ],
+        [
+          2048,
+          2048
         ]
       ],
-      "sha256": "ca2b144ee9e6e62c0aaf9cb47cbe11061366076562f6c382ac9aa6a0ec6fe482"
+      "sha256": "b801b9d263982a3141064de301f46ac1eab4849b6ceff9bfee9e27ff51fb4605"
     },
     {
       "id": "library",
@@ -44,9 +84,9 @@
     },
     {
       "id": "bedroom",
-      "bytes": 22601032,
-      "triangles": 1676174,
-      "baked_materials": 2,
+      "bytes": 36897080,
+      "triangles": 1832688,
+      "baked_materials": 10,
       "clear_glass_materials": 1,
       "texture_dimensions": [
         [
@@ -54,11 +94,43 @@
           2048
         ],
         [
+          1024,
+          1024
+        ],
+        [
           2048,
           2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          1448,
+          1086
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          1024,
+          1024
         ]
       ],
-      "sha256": "b58897f3b02752eda35b649eaf2655ceb27f52b81c605005bef86e68e4200762"
+      "sha256": "e71ec19f79c284eef97121c165c6a5b2e367b5cd401ea53caa2418e2466bef3d"
     },
     {
       "id": "supermarket",

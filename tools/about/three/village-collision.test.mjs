@@ -76,6 +76,22 @@ test('the shipped kitchen furniture and cottage exterior block forward travel',(
  }
 });
 
+test('the Test Kitchen worktops and seats meet the standing player at kitchen scale', () => {
+  const {scale} = layout.walk.stops[0];
+  // Sample the island, the exposed quartz between the sink and espresso machine,
+  // the opposite wall counter, and the front stool.
+  for (const [x, z, height] of [
+    [-33.990, 31.891, .91], [-33.000, 27.235, .91], [-40.405, 24.993, .91],
+    [-39.071, 33.082, .65],
+  ]) {
+    const {floor, eyeHeight} = surface.sample(x, z);
+    const gap = village.gap(x, z, floor, floor + eyeHeight, .04);
+    assert.ok(gap, 'the standing sightline clears the furniture');
+    // The collision raster rounds the top of each solid up to the next height unit.
+    assert.ok(Math.abs(gap.bottom - floor - height * scale) <= .125, [x, z, gap.bottom]);
+  }
+});
+
 test('the meadow grass east of the kitchen is walkable at terrain height',()=>{
  const walk=createWalkBody(surface,village),z=40;
  const body=walk.spawn(-17,z);
