@@ -78,9 +78,10 @@ test('the shipped kitchen furniture and cottage exterior block forward travel',(
 
 test('the Test Kitchen worktops and seats meet the standing player at kitchen scale', () => {
   const {scale} = layout.walk.stops[0];
-  // Bare patches of the island, the two wall counters, and the front stool.
+  // Sample the island, the exposed quartz between the sink and espresso machine,
+  // the opposite wall counter, and the front stool.
   for (const [x, z, height] of [
-    [-33.990, 31.891, .91], [-34.722, 26.449, .91], [-40.405, 24.993, .91],
+    [-33.990, 31.891, .91], [-33.000, 27.235, .91], [-40.405, 24.993, .91],
     [-39.071, 33.082, .65],
   ]) {
     const {floor, eyeHeight} = surface.sample(x, z);

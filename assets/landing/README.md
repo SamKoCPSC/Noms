@@ -14,7 +14,7 @@ cropped and composited into the original screenshots.
 | Mushroom burger | [Gourmet cheeseburger with mushrooms](https://www.pexels.com/photo/delicious-gourmet-cheeseburger-with-mushrooms-31138240/), Pexels |
 | Chili garlic oil noodles | [You Po Mian by syctown](https://commons.wikimedia.org/wiki/File:You_Po_Mian%EF%BC%88_Oil_poured_noodles%EF%BC%89.webp), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped |
 | Mushroom ramen | [Japanese ramen noodle bowl with toppings](https://www.pexels.com/photo/delicious-japanese-ramen-noodle-bowl-with-toppings-29519810/), Pexels |
-| Cookies in Explore and version 1 | [Close-up of chocolate chip cookies](https://www.pexels.com/photo/a-close-up-shot-of-chocolate-chip-cookies-14133096/), Pexels |
+| Cookies in Explore, version 1, and the Test Kitchen laptop | [Close-up of chocolate chip cookies](https://www.pexels.com/photo/a-close-up-shot-of-chocolate-chip-cookies-14133096/), Pexels |
 | Cookies in version 2 | [Cookies on a white ceramic plate](https://www.pexels.com/photo/brown-cookies-on-white-ceramic-plate-14133098/), Pexels |
 | Fish tacos | [Fish tacos with herbs and pickled onions by Betsai Ekmeiro](https://www.pexels.com/photo/filling-of-tacos-with-herbs-15434303/), Pexels |
 

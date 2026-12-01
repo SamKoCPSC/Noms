@@ -3,6 +3,8 @@ import argparse, concurrent.futures, hashlib, json, subprocess, time
 from pathlib import Path
 from PIL import Image
 from glass import glass_revision
+from bedroom_details import BEDROOM_ATLASES, bedroom_revision
+from kitchen_island import ROOM_ATLASES, KITCHEN_ATLASES, island_revision
 from kitchen_worktops import worktop_revision
 ROOT=Path(__file__).resolve().parents[4]
 parser=argparse.ArgumentParser();parser.add_argument('directory',type=Path);parser.add_argument('--workers',type=int,default=1);parser.add_argument('--threads',type=int,default=4);parser.add_argument('--only',nargs='+');args=parser.parse_args()
@@ -11,6 +13,8 @@ stops=json.loads((ROOT/'assets/models/terraced-village/layout.json').read_text()
 anchors=json.loads((ROOT/'assets/models/terraced-village/daylight/source/anchors.json').read_text())
 if args.only:stops=[s for s in stops if s['id'] in args.only]
 def inputs_match(metadata,key):
+    if key == 'bedroom' and metadata.get('bedroom_revision') != bedroom_revision():return False
+    if key == 'kitchen' and metadata.get('island_revision') != island_revision():return False
     if 'kitchen' in metadata.get('context',[]) and metadata.get('kitchen_worktops_revision')!=worktop_revision():return False
     return metadata.get('glass_revision')==glass_revision() and metadata.get('lighting')==config and metadata.get('anchor')==anchors[key] and all(
         hashlib.sha256((ROOT/path).read_bytes()).hexdigest()==sha
@@ -40,8 +44,9 @@ def work(stop):
         with (out/(script+'.log')).open('w') as log:
             subprocess.run(['blender','-b','-t',str(args.threads),'--disable-autoexec','--python-exit-code','1','--python',str(Path(__file__).parent/script),'--',key,str(out),'--glass-source',str(source)],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True)
     assert (out/(key+'-baked.glb')).stat().st_size>10000
-    for label in ('architecture','details'):
-        with Image.open(out/(label+'-baked.png')) as image:assert image.size==(2048,2048) and max(hi for lo,hi in image.convert('RGB').getextrema())>20
+    sizes = ROOM_ATLASES | {'kitchen': KITCHEN_ATLASES, 'bedroom': BEDROOM_ATLASES}.get(key, {})
+    for label, size in sizes.items():
+        with Image.open(out/(label+'-baked.png')) as image:assert image.size==size and max(hi for lo,hi in image.convert('RGB').getextrema())>20
     packed=target.with_suffix('.tmp.glb')
     subprocess.run(['node','tools/about/baked/pack.mjs',str(out/(key+'-baked.glb')),str(packed),str(result)],cwd=ROOT,check=True)
     packed.replace(target);meta=json.loads(result.read_text());meta['packed_sha256']=hashlib.sha256(target.read_bytes()).hexdigest();result.write_text(json.dumps(meta,indent=2)+'\n')

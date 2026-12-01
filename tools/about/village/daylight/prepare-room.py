@@ -4,6 +4,8 @@ from pathlib import Path
 from mathutils import Matrix, Vector
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from common import *
+from kitchen_island import install_kitchen_sections, island_revision
+from bedroom_details import refine_bedroom, bedroom_revision
 from kitchen_worktops import fit_worktops, worktop_revision
 from glass import apply_room_glass, glass_revision
 key,out=sys.argv[sys.argv.index('--')+1:sys.argv.index('--')+3];out=Path(out);out.mkdir(parents=True,exist_ok=True)
@@ -22,6 +24,10 @@ near=[s['id'] for s in LAYOUT['stops'] if max(abs(s['position'][0]-x),abs(s['pos
 if 'kitchen' in near:
     fit_worktops(bpy.data.collections['WORLD_SOURCE_kitchen'])
     bpy.context.view_layer.update()
+if key == 'bedroom':
+    refine_bedroom(bpy.data.collections['WORLD_SOURCE_bedroom'])
+if key == 'kitchen':
+    install_kitchen_sections(bpy.data.collections['WORLD_SOURCE_kitchen'])
 print('SELECT_CONTEXT',key,near,flush=True)
 # Opening the packed world once avoids repeatedly appending thousands of
 # interdependent datablocks. Only the selected neighborhood survives below.
@@ -36,7 +42,7 @@ for col in [bpy.data.collections['WORLD_SOURCE_'+k] for k in near]:
             bpy.ops.object.convert(target='MESH');objects=list(bpy.context.selected_objects)
         # Reading dimensions after every transform forces thousands of global
         # dependency-graph updates. Snapshot them before changing any object.
-        prepared=[(o,'architecture' if max(o.dimensions)>.85 else 'details',o.matrix_world.copy()) for o in objects]
+        prepared=[(o, o.get('bake_group') or ('architecture' if max(o.dimensions)>.85 else 'details'), o.matrix_world.copy()) for o in objects]
         placement=anchor(k)
         print('PLACE_OBJECTS',key,len(prepared),flush=True)
         for o,group,matrix in prepared:
@@ -55,6 +61,8 @@ scene['scope']='Full village daylight bake: '+key
 bpy.context.preferences.filepaths.save_version=0;bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(out/'scene.blend'),compress=True)
 meta=dict(glass_revision=glass_revision(),glass=glass_report['rooms'][key],model=key,lighting=CONFIG,anchor=ANCHORS[key],source_hashes=originals(),context=near,context_radius=r,objects=len(objects))
 if 'kitchen' in near:meta['kitchen_worktops_revision']=worktop_revision()
+if key == 'bedroom':meta['bedroom_revision']=bedroom_revision()
+if key == 'kitchen':meta['island_revision']=island_revision()
 (out/'metadata.json').write_text(json.dumps(meta,indent=2)+'\n')
 if '--reference' in sys.argv:
     scene.cycles.samples=32;scene.render.filepath=str(out/'reference.png');bpy.ops.render.render(write_still=True)

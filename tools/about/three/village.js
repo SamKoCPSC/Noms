@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
+import { createCoffeeShelfReflection } from '../village/coffee-shelf-reflection.js';
 import { configureClearGlass } from '../village/clear-glass.js';
 import { createWalkingTurn, frameCamera } from './village-camera.js';
 
@@ -18,6 +19,7 @@ export function createVillage(canvas,catalog) {
  const camera=new THREE.PerspectiveCamera(60,1,.08,650),scene=new THREE.Scene();scene.background=new THREE.Color('#c6e0ed');scene.fog=new THREE.Fog('#c6e0ed',100,300);
  const sky=new THREE.Mesh(new THREE.SphereGeometry(480,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,toneMapped:false,uniforms:{top:{value:new THREE.Color('#70b6e1')},bottom:{value:new THREE.Color('#e4edcf')}},vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;uniform vec3 top;uniform vec3 bottom;void main(){float h=smoothstep(-.05,.65,normalize(v).y);gl_FragColor=vec4(mix(bottom,top,h),1.);\n#include <colorspace_fragment>\n}'}));scene.add(sky);
  let disposed=false,layout=null,loaded=0,environment=null;
+ const shelfReflection=createCoffeeShelfReflection(renderer);
  const controllers=new Set(),roots=[];
  const notify=()=>{canvas.dataset.loadedModels=String(loaded);canvas.dispatchEvent(new Event('villageassetready'));};
  async function fetchAsset(url,json=false){
@@ -27,7 +29,7 @@ export function createVillage(canvas,catalog) {
   finally{clearTimeout(timer);controllers.delete(controller);}
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
- function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
+ function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
  let firstPerson,cat,solids,catWalk;
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
@@ -68,7 +70,7 @@ export function createVillage(canvas,catalog) {
    canvas.dataset.modelBounds=JSON.stringify([Math.min(...projected.map(p=>p[0])),Math.min(...projected.map(p=>p[1])),Math.max(...projected.map(p=>p[0])),Math.max(...projected.map(p=>p[1]))]);
    return true;
   },
-  dispose(){if(disposed)return;disposed=true;cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.length=0;disposeRoot(sky);environment?.dispose();renderer.dispose();canvas.dataset.ready='false';}
+  dispose(){if(disposed)return;disposed=true;cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.length=0;disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}
  };
  canvas.dataset.renderer='three-village';canvas.dataset.animations='0';canvas.dataset.bakedShadows='true';canvas.dataset.totalModels=String(catalog.models.length+1);canvas.dataset.ready='false';notify();
  api.ready=(async()=>{
@@ -89,7 +91,7 @@ export function createVillage(canvas,catalog) {
    const generator=new THREE.PMREMGenerator(renderer);environment=generator.fromScene(outdoor,.04);scene.environment=environment.texture;generator.dispose();disposeRoot(ground);
    const urls=[catalog.world,...catalog.models];let next=0;
    await Promise.all([0,1].map(async()=>{while(next<urls.length){const url=urls[next++],bytes=await fetchAsset(url);if(disposed)return;const gltf=await loader.parseAsync(bytes,new URL('.',new URL(url,document.baseURI)).href);if(disposed){disposeRoot(gltf.scene);return;}
-    gltf.scene.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);}});
+    gltf.scene.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);shelfReflection.apply(m);}});
     roots.push(gltf.scene);scene.add(gltf.scene);loaded++;notify();
    }}));
    if(disposed)throw new DOMException('Disposed','AbortError');
