@@ -7,7 +7,7 @@ magic,version,length=struct.unpack_from('<4sII',raw)
 assert magic==b'glTF' and version==2 and length==len(raw)
 n,kind=struct.unpack_from('<II',raw,12);assert kind==0x4e4f534a
 g=json.loads(raw[20:20+n]);scene=g['scenes'][g.get('scene',0)]
-assert scene.get('extras',{}).get('revision')==4
+assert scene.get('extras',{}).get('revision')==5
 roots=scene['nodes'];assert len(roots)==24
 names=[n.get('name','')for n in g['nodes']]
 for expected in ['Hollow inset stainless sink','Oven insulated side','Proofer full door glass','Angled clear front pane','Mixer beater shaft','Laminated butter croissant','Cinnamon spiral','Cooling rack square upright','Sheeter cream woven conveyor','Sheeter safety grille','Ingredient fridge upper door','Retail fridge clear door','Retail wall oak shelf','POS tablet body','Patisserie clear front','Front-of-shop chalk menu']:
@@ -18,6 +18,9 @@ for expected in ('Sold tart • crumb','Patisserie serving tongs','Letter-fold d
  assert any(name.startswith(expected) for name in names),expected
 for flavor in ('Blueberry','Strawberry','Lemon','Ganache'):
  assert any(name.startswith('Hand-lettered '+flavor) for name in names),flavor
+for detail in ('Open gusseted kraft bag','Recipe • Butter croissants','Recipe folding sketch',
+               'Whole strawberry cake golden sponge','Cut chocolate cake • layer','Boxed cake order'):
+ assert any(name.startswith(detail) for name in names),detail
 assert not any('Temporary basin aperture' in name or 'Studio ground' in name for name in names)
 assert not g.get('cameras') and not g.get('animations')
 triangles=0
@@ -31,5 +34,5 @@ for m in g['meshes']:
 for i in roots:
  node=g['nodes'][i];assert 'assembly' in node.get('extras',{}) and node.get('children')
 for img in g.get('images',[]):assert 'uri' not in img or img['uri'].startswith('data:')
-report=dict(model='Noms Modern Baking Lab',revision=4,concept=10,format='glTF 2.0',glb_bytes=len(raw),triangles=triangles,meshes=len(g['meshes']),assembly_roots=len(roots),externally_referenced_images=False,studio_excluded=True,animation='Static review model with separate assembly roots',geometry='Evaluated Blender geometry, no decimation')
+report=dict(model='Noms Modern Baking Lab',revision=5,concept=10,format='glTF 2.0',glb_bytes=len(raw),triangles=triangles,meshes=len(g['meshes']),assembly_roots=len(roots),externally_referenced_images=False,studio_excluded=True,animation='Static review model with separate assembly roots',geometry='Evaluated Blender geometry, no decimation')
 (root/'validation.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))

@@ -74,14 +74,52 @@ for x in [GX-.51,GX+.51]:box('Refrigerator interior light',(x,1.91,1.48),(.009,.
 
 def layer_cake(n,x,y,z,r=.21):
  plate(n+' serving board',x,y,z,r*1.17)
- cyl(n+' golden sponge',(x,y,z+.12),r,.19,'crustLight',48)
+ cyl(n+' golden sponge',(x,y,z+.1165),r,.197,'crustLight',48)
  for zz in [z+.08,z+.15,z+.223]:cyl(n+' cream layer',(x,y,zz),r+.003,.021,'paper',48)
  for j in range(7):
   a=j*2*pi/7
   uv(n+' strawberry',(x+r*.72*cos(a),y+r*.72*sin(a),z+.252),(.027,.025,.035),'red',16,10)
   uv(n+' berry leaf',(x+r*.72*cos(a),y+r*.72*sin(a),z+.28),(.025,.015,.003),'leaf',12,6)
-for z in [1.04,1.53,2.02]:
- for dx in [-.28,.28]:layer_cake('Chilled strawberry cake',GX+dx,GY-.12,z,.19)
+layer_cake('Whole strawberry cake',GX,GY-.095,2.006,.238)
+
+# Leave a real wedge open to the aisle, including both freshly cut faces.
+def chocolate_cake(x,y,z):
+ r=.237
+ cyl('Gold cake board',(x,y,z+.005),r+.031,.010,'cakeFoil',72)
+ steps=60
+ arc=[(x+r*cos(a),y+r*sin(a)) for a in
+      (math.radians(-53+286*i/steps) for i in range(steps+1))]
+ outline=[(x,y),*arc]
+ n=len(outline)
+ height=z+.010
+ for i,(thickness,mat) in enumerate(((.043,'chocolate'),(.012,'dough'),(.043,'chocolate'),
+                                     (.012,'dough'),(.043,'chocolate'),(.012,'beefCrust'))):
+  verts=[(xx,yy,h) for h in (height,height+thickness) for xx,yy in outline]
+  faces=[(0,j+1,j) for j in range(1,n-1)]+[(n,n+j,n+j+1) for j in range(1,n-1)]
+  faces.extend((j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n))
+  mesh('Cut chocolate cake • layer '+str(i+1),verts,faces,mat)
+  height+=thickness
+ for i in range(7):
+  a=math.radians(-42+i*43)
+  xx,yy=x+.183*cos(a),y+.183*sin(a)
+  uv('Ganache rosette',(xx,yy,height+.015),(.029,.028,.018),'chocolate',16,8)
+  shard=mesh('Dark chocolate shard',[(-.017,0,0),(.018,0,0),(.006,.012,.052)],[(0,1,2)],'beefCrust')
+  shard.location=(xx,yy,height+.023)
+  shard.rotation_euler.z=a
+  shard.modifiers.new('Thin chocolate','SOLIDIFY').thickness=.002
+M['cakeFoil']=material('Cake board • brushed gold','#BD985A',.48,.47)
+chocolate_cake(GX,GY-.08,1.516)
+
+px,py,pz=GX,GY-.10,1.026
+box('Bakery pickup carton',(px,py,pz+.105),(.46,.35,.210),'bookCream',.009)
+box('Pickup carton lid',(px,py,pz+.228),(.477,.367,.038),'paper',.006)
+box('Pickup ribbon across lid',(px-.139,py,pz+.248),(.036,.366,.002),'sage',.0005)
+for side in (-1,1):
+ box('Pickup ribbon around lid',(px-.139,py+side*.184,pz+.228),(.036,.002,.038),'sage',.0005)
+ box('Pickup ribbon on carton',(px-.139,py+side*.1755,pz+.105),(.036,.002,.210),'sage',.0005)
+box('Pickup order ticket',(px+.051,py-.177,pz+.111),(.246,.003,.117),'paper',.003)
+text('Boxed cake order','PICKUP  /  12',(px+.051,py-.1795,pz+.110),.031,'pastryPencil')
+text('Boxed cake time','NOMS   •   2 PM',(px+.051,py-.1795,pz+.077),.018,'pastryPencil')
 for j in range(6):
  x=GX-.43+j*.17
  lathe('Cold milk bottle',(x,GY-.17,.545),[(0,0),(.047,0),(.05,.035),(.048,.18),(.029,.23),(.027,.26),(0,.26)],'ivory',32)
@@ -119,15 +157,33 @@ o=box('POS luminous screen',(CX+.28,CY+.201,1.47),(.35,.006,.23),'screen',.008);
 text('Till screen text','NOMS\nBAKERY',(CX+.28,CY+.186,1.49),.043,'paper')
 box('Card reader',(CX+.38,CY-.30,1.17),(.14,.21,.065),'steelInside',.016)
 box('Card reader screen',(CX+.38,CY-.30,1.207),(.095,.12,.003),'digit',.005)
-# Paper takeaway bags with folded gussets and attached twisted handles.
-for i in range(3):
- x=CX-.47+i*.13;y=CY+.15+i*.025
- box('Kraft bakery bag',(x,y,1.30),(.23,.10,.33),'crustLight',.008)
- for yy in [y-.045,y+.045]:curve('Attached paper bag handle',[(x+.065,yy,1.46),(x+.065,yy,1.56),(x-.065,yy,1.56),(x-.065,yy,1.46)],.004,'walnut2')
- text('Bakery bag print','NOMS',(x,y-.057,1.31),.038,'paper')
-# Tongs and flat paper bags sit on a dedicated service mat.
+# Stack two collapsed bags, then seat the open bag on the upper spare.
+bag_x,bag_y=CX-.215,CY+.079
+counter_top=1.130
+for i in range(2):
+ xx,yy=bag_x-.022*i,bag_y+.012*i
+ base=counter_top+i*.004
+ box('Folded kraft spare',(xx,yy,base+.002),(.345,.25,.004),'bookRust',.001)
+ curve('Flat bag bottom fold',[(xx-.162,yy-.117,base+.0045),(xx-.112,yy-.075,base+.0045),
+       (xx+.112,yy-.075,base+.0045),(xx+.162,yy-.117,base+.0045)],.0009,'crustDark',poly=True)
+ curve('Flat loop on spare',[(xx-.062,yy+.122,base+.002),(xx-.057,yy+.172,base+.002),
+       (xx+.057,yy+.172,base+.002),(xx+.062,yy+.122,base+.002)],.002,'walnut2')
+def open_shop_bag():
+ verts=[]
+ for w,d,fold,height in ((.112,.059,.003,0),(.125,.068,.013,.062),(.134,.079,.026,.303)):
+  verts.extend([(xx,yy,height-(.009 if height>.3 and index in (2,5) else 0))
+               for index,(xx,yy) in enumerate(((-w,-d),(w,-d),(w-fold,0),(w,d),(-w,d),(-w+fold,0)))])
+ faces=[tuple(reversed(range(6)))]+[(j+i,j+(i+1)%6,j+(i+1)%6+6,j+i+6) for j in (0,6) for i in range(6)]
+ paper=mesh('Open gusseted kraft bag',verts,faces,'bookRust')
+ paper.modifiers.new('Kraft paper thickness','SOLIDIFY').thickness=.001
+ for side in (-1,1):
+  yy=side*.077
+  curve('Checkout bag paper handle',[(-.061,yy,.295),(-.060,yy,.353),(-.039,yy,.383),
+        (.04,yy,.383),(.060,yy,.353),(.061,yy,.295)],.0034,'walnut2')
+ text('Open bag bakery stamp','NOMS', (0,-.0748,.177),.041,'pastryPencil',rot=(pi/2+.045,0,0))
+local_group('Takeaway bag ready to fill',(bag_x,bag_y,counter_top+.008),.033,open_shop_bag)
+# Tongs have their own space in front of the stack.
 rounded_slab('Service mat',(CX-.36,CY-.31,1.137),.46,.30,.008,.02,'sageDark')
-for i in range(3):box('Flat takeaway paper bag',(CX-.39,CY-.30,1.15+i*.004),(.29,.23,.003),'paper',.002)
 curve('Serving tongs',[(CX-.17,CY-.42,1.16),(CX-.11,CY-.20,1.16),(CX-.05,CY-.42,1.16)],.009,'steelSoft')
 
 collection('23 Refrigerated pastry counter',offset=(.5,-.8,.2))

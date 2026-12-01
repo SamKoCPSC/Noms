@@ -104,6 +104,15 @@ for wrap in wraps:
         assert not world_surface(part)[0].overlap(wrapper), f'{part.name} pierces the bread sleeve'
 crumb, = pieces('10','Country sourdough • exposed crumb')
 assert len(crumb.data.polygons) > 0 and pieces('10','Sourdough crumb • recessed air pockets')
+# From the shopper's side, the first visible surface should be the cut loaf.
+basket, = pieces('10','Aisle-facing sourdough basket')
+eye=Vector((-3.81,2.06,1.80))
+target=basket.matrix_world@Vector((0,-.205,.360))
+direction=(target-eye).normalized()
+front=basket.matrix_world.to_quaternion()@Vector((0,-1,0))
+assert front.dot(-direction)>.96
+hit,_,_,_,obj,_=scene.ray_cast(bpy.context.evaluated_depsgraph_get(),eye,direction,distance=(target-eye).length+.03)
+assert hit and obj.name.startswith(('Country sourdough','Sourdough crumb')), 'Cut face hidden from the shopping aisle'
 assert not [im for im in bpy.data.images if im.source=='FILE' and im.users and not im.packed_file]
 raw=(root/'models/european-arcade-supermarket.glb').read_bytes()
 magic,ver,length=struct.unpack_from('<4sII',raw)
@@ -121,6 +130,7 @@ report=dict(status='PASS',assemblies=17,objects=len(members),arches=3,aisles=3,c
                     'produce, pantry windows and deli prep details','checkout contents match register states',
                     'bagged baguette clears folded paper and handles',
                     'four basket baguettes clear their sleeves and the cut loaf has recessed crumb',
+                    'sourdough cut face visible from the shopping aisle',
                     'standard GLB excludes studio and retains seventeen assembly roots'])
 (root/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

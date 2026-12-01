@@ -4,6 +4,13 @@ Original Blender model based on selected artisan-bakery concept **10**.
 A clean contemporary bakery with warm oak joinery, matte cream walls, stainless-steel
 work surfaces, tiled flooring and detailed bread and pastry displays.
 
+## Revision 5
+
+The rolling pin rests on the shaping board. The open recipe notebook contains
+the butter croissant formula and a letter-fold sketch. At checkout an open
+gusseted bag sits on folded spares. The chilled shelves hold a whole strawberry
+cake, a chocolate layer cake with a wedge cut out, and a ribboned pickup order.
+
 ## Revision 4
 
 The refrigerated case has four hand-lettered flavor cards, fluted blueberry,

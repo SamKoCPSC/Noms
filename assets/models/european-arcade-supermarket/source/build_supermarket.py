@@ -525,19 +525,26 @@ def sliced_country_loaf(x, y, z):
 
 collection('10 Bakery baskets beside deli',start=68,end=105)
 M['breadPore'] = material('Sourdough • toasted crumb shadow','#B98C63',.94)
-for tier,z in enumerate((.42,1.16,1.90)):
-    cx, cy = -5.95, 5.12
+cx, cy = -5.95, 5.12
+for tier,z in enumerate((.42,1.16)):
     crate('Deli bread basket',cx,cy,z,.68,.90,.30)
     box('Bread basket raised display insert',(cx,cy,z+.132),(.59,.81,.169),'oak2',.009)
     box('Bakery basket liner',(cx,cy,z+.218),(.59,.81,.003),'paper',.001)
-    if tier == 2:
-        sliced_country_loaf(cx, cy-.18, z+.220)
-    else:
-        for side in (-1,1):
-            sleeved_baguette(cx+side*.143,cy+side*.021,z+.220,side*(.049+.017*tier))
+    for side in (-1,1):
+        sleeved_baguette(cx+side*.143,cy+side*.021,z+.220,side*(.049+.017*tier))
+# The rack remains square. Its four posts carry a shelf for the angled top crate.
 for dx in (-.329,.329):
     for dy in (-.437,.437):
-        rod('Bread rack corner upright',(cx+dx,cy+dy,.10),(cx+dx,cy+dy,2.16),.021,'oak2')
+        rod('Bread rack corner upright',(cx+dx,cy+dy,.10),(cx+dx,cy+dy,1.86),.021,'oak2')
+box('Bread rack top shelf',(cx,cy,1.88),(.72,.92,.040),'oak2',.007)
+
+def tasting_basket():
+    crate('Country loaf display basket',0,0,0,.65,.65,.26)
+    box('Country loaf display insert',(0,0,.146),(.57,.57,.200),'oak2',.006)
+    box('Country loaf paper liner',(0,0,.248),(.57,.57,.004),'paper',.001)
+    sliced_country_loaf(0,-.205,.250)
+
+local_group('Aisle-facing sourdough basket',(cx+.06,cy-.06,1.90),math.radians(35),tasting_basket)
 
 # Long double-sided gondolas reuse the existing grocer's pantry product designs.
 def aisle(index):

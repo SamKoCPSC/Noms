@@ -3,7 +3,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 for d in ['models','previews']:(HERE.parent/d).mkdir(exist_ok=True)
 exec(compile((HERE/'diorama_common.py').read_text(),str(HERE/'diorama_common.py'),'exec'))
-code=(HERE/'scene_details.py').read_text().replace('scene.render.threads=2','scene.render.threads=6').replace('scene.cycles.samples=64','scene.cycles.samples=48').replace("scene['revision']=1","scene['revision']=4")
+code=(HERE/'scene_details.py').read_text().replace('scene.render.threads=2','scene.render.threads=6').replace('scene.cycles.samples=64','scene.cycles.samples=48').replace("scene['revision']=1","scene['revision']=5")
 exec(compile(code,str(HERE/'scene_details.py'),'exec'))
 exec(compile((HERE/'pastry.py').read_text(),str(HERE/'pastry.py'),'exec'))
 for key,h,rough,metal in [('plaster','#E9E3D7',.93,0),('tile','#DDD9CF',.88,0),('grout','#B6B4AA',.95,0),('steelSoft','#AEB6B5',.48,.72),('steelLight','#CBD0CA',.45,.62),('steelInside','#5A6566',.54,.65),('screen','#253F42',.72,0),('digit','#B5D3C0',.65,0),('crustDark','#9C6034',.9,0)]:M[key]=material(key,h,rough,metal)
@@ -225,8 +225,10 @@ rounded_slab('Maple kneading board',(IX+.08,IY-.14,1.143),.92,.67,.034,.055,'oak
 shaping_triangle(IX-.235,IY-.12,1.161,-.10)
 shaping_triangle(IX-.043,IY-.095,1.161,.10)
 half_rolled_croissant(IX+.188,IY-.085,1.161)
-rod('Rolling pin barrel',(IX-.25,IY+.26,1.21),(IX+.30,IY+.26,1.21),.041,'oak3',32)
-for a,b in [(-.37,-.25),(.30,.42)]:rod('Rolling pin turned handle',(IX+a,IY+.26,1.21),(IX+b,IY+.26,1.21),.018,'walnut2',16)
+pin_y = IY+.124
+pin_z = 1.143 + .034/2 + .041  # board surface plus the barrel radius
+rod('Rolling pin barrel',(IX-.25,pin_y,pin_z),(IX+.30,pin_y,pin_z),.041,'oak3',32)
+for a,b in [(-.37,-.25),(.30,.42)]:rod('Rolling pin turned handle',(IX+a,pin_y,pin_z),(IX+b,pin_y,pin_z),.018,'walnut2',16)
 box('Bench scraper blade',(IX+.39,IY-.36,1.17),(.16,.10,.004),'steelSoft',.003)
 rod('Bench scraper grip',(IX+.31,IY-.31,1.184),(IX+.47,IY-.31,1.184),.015,'oak2',12)
 for i in range(26):
@@ -237,10 +239,35 @@ rounded_slab('Digital kitchen scale',(-1.05,2.40,1.04),.43,.34,.055,.04,'steelSo
 box('Scale black display',(-1.05,2.225,1.043),(.16,.009,.029),'screen',.004)
 text('Scale grams','250 g',(-1.05,2.218,1.032),.025,'digit')
 plate('Scale bowl',-1.05,2.40,1.077,.15)
-rounded_slab('Recipe notebook cover',(-1.86,2.37,1.025),.48,.32,.019,.02,'sageDark')
-for x in [-1.975,-1.745]:
- box('Open notebook page',(x,2.37,1.038),(.22,.29,.009),'paper',.004)
- for j in range(7):box('Handwritten recipe line',(x,2.45-j*.027,1.044),(.16 if j%2 else .12,.002,.001),'sageDark',0)
+def croissant_notebook():
+ rounded_slab('Recipe notebook cover',(0,0,.0095),.608,.40,.019,.015,'sageDark')
+ for side in (-1,1):
+  rounded_slab('Open notebook page',(side*.147,0,.025),.284,.378,.012,.009,'paper')
+ def ink(words,x,y,size):
+  obj=text('Recipe • '+words,words,(x,y,.0315),size,'pastryPencil',rot=(0,0,0),align='LEFT')
+  obj.data.extrude=0
+  obj.data.bevel_depth=0
+ def stroke(points):
+  curve('Recipe folding sketch',[(x,y,.032) for x,y in points],.0009,'pastryPencil',poly=True)
+ ink('NOMS BAKEHOUSE',-.274,.153,.017)
+ ink('Butter croissants',-.274,.100,.033)
+ ink('Makes 12',-.274,.060,.021)
+ for row,words in enumerate(('500 g bread flour','250 g milk   /   50 g sugar','10 g salt   /   7 g yeast','250 g cold folding butter')):
+  ink(words,-.274,.012-row*.041,.021)
+ ink('Three letter folds',.021,.146,.030)
+ ink('Enclose butter. Roll long.',.021,.097,.021)
+ ink('Fold in thirds. Chill. Repeat.',.021,.063,.021)
+ # A strip marked in thirds, followed by the profile of the folded packet.
+ stroke([(.024,-.014),(.137,-.014),(.137,.034),(.024,.034),(.024,-.014)])
+ for x in (.062,.099):
+  for y in (-.010,.008,.026):stroke([(x,y),(x,y+.006)])
+ stroke([(.146,.009),(.173,.009),(.166,.016)])
+ stroke([(.173,.009),(.166,.002)])
+ stroke([(.188,.028),(.258,.028),(.265,.023),(.258,.015),(.194,.015),
+         (.185,.009),(.194,.001),(.267,.001)])
+ for row,words in enumerate(('Cut triangles. Roll up.','Proof until puffy.','Bake 200 C  /  18-22 min.')):
+  ink(words,.021,-.059-row*.043,.021)
+local_group('Open croissant recipe',(-1.86,2.29,1.0125),-.035,croissant_notebook)
 
 collection('12 Unbaked rolls on tray',offset=(.5,-.8,.3))
 tray('Rolls prep tray',IX+.97,IY-.05,1.14,.57,.92)
@@ -317,6 +344,6 @@ scene['no_ceiling_pendant']=True
 scene['staff_aisle_m']=.80
 scene['display_to_island_clearance_m']=1.53
 scene['front_service_aisle_m']=1.0
-scene['revision_notes']='First-person pastry assortment, hand-lettered cards, croissant shaping and varied proofing/cooling batches'
+scene['revision_notes']='Grounded rolling pin, illustrated croissant recipe, open checkout bag and three distinct cake orders'
 scene['original_model']='Modern baking lab; separate from the existing artisan bakery'
 finish('modern-baking-lab','Noms — Modern Baking Lab',13.8,(.65,-.55,1.25))

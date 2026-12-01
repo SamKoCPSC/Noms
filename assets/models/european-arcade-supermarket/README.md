@@ -27,7 +27,8 @@ lettuce. Assembly 04 contains the rice sacks, windowed udon cartons, tea tins
 and soy bottles. The deli scale, wrapping board and butcher-paper roll are in
 assembly 08. Checkout 15 has the dinner groceries and itemized register.
 Checkout 16 has the packed bag and printed receipt. The bread baskets in
-assembly 10 hold paper-sleeved baguettes and a cut sourdough heel with modeled air pockets. The review GLB uses the viewer’s
+assembly 10 hold paper-sleeved baguettes. The top crate turns toward the shopping
+aisle to show the sourdough’s cut face and modeled air pockets. The review GLB uses the viewer’s
 lighting, and the village uses the daylight bake for the guided tour and Explore.
 
 ## Rebuild
