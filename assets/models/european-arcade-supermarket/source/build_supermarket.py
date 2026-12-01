@@ -199,6 +199,142 @@ for i in range(3):
 for x,y in [(-5.95,-1.4),(-5.95,-.7)]:
     for j in range(3):steamer('Bamboo steamer merchandise',x,y,3.43+j*.14,.23,False)
 
+def shelf_package(product):
+    title, kind, color, size, _ = product
+    if kind in ('tin', 'tub', 'jar', 'bottle'):
+        radius, height = {'tin':(.119,.28), 'tub':(.138,.33),
+                          'jar':(.117,.23), 'bottle':(.104,.39)}[kind]
+        shoulder = height*(.68 if kind == 'bottle' else .83)
+        neck = radius*{'tin':1, 'tub':1, 'bottle':.44, 'jar':.85}[kind]
+        profile = [(0,0),(radius*.94,0),(radius,.012),(radius,shoulder),
+                   (neck,height-.046),(neck,height-.026),(0,height-.026)]
+        lathe(title+' body',(0,0,0),profile,color,24)
+        metal = 'steel' if kind in ('tin','bottle') else 'bookCream'
+        cyl(title+' rimmed lid',(0,0,height-.024),neck+.004,.048,metal,24)
+        if kind == 'tin':
+            cyl(title+' rolled foot',(0,0,.009),radius+.001,.018,'steel',24)
+        # Wrap the paper band around the jar and bend the front type to match.
+        label_z = shoulder*.53
+        band_r = radius+.001
+        lathe(title+' paper band',(0,0,label_z),[(band_r,-.051),(band_r,.051)],'lightPrint',24)
+        label_r = band_r+.001
+        type_size = min(.045,.27/len(title.upper())*1.5)
+        label = text('Shelf pack • '+title,title.upper(),(0,-label_r,label_z-.008),type_size,'labelInk')
+        # A tangent plane floats off a curved jar at the ends of long words.
+        # Wrap the evaluated lettering to the polygonal band and keep the
+        # shelf ticket itself as editable type.
+        dg = bpy.context.evaluated_depsgraph_get()
+        lettering = bpy.data.meshes.new_from_object(label.evaluated_get(dg),depsgraph=dg)
+        for v in lettering.vertices:
+            a = v.co.x / label_r
+            sector = 2*pi/24
+            surface = band_r*cos(sector/2)/cos(a % sector-sector/2)+.001
+            v.co.x, v.co.y, v.co.z = surface*sin(a), -surface*cos(a), label_z-.008+v.co.y
+        obj = bpy.data.objects.new('Curved pack print • '+title,lettering)
+        COL.objects.link(obj)
+        obj.parent = ROOT
+        bpy.data.objects.remove(label,do_unlink=True)
+        return
+
+    height = {'sack':.354,'pouch':.325,'carton':.387}[kind]
+    if kind == 'carton':
+        front = .109
+        box(title+' paperboard carton',(0,0,height/2),(.307,2*front,height),color,.007)
+        box(title+' folded top flap',(0,.012,height+.001),(.289,.082,.002),'bookCream',.001)
+    else:
+        # Eight-sided gussets hold a broad printable face below the folded seal.
+        front = .104 if kind == 'sack' else .091
+        width = .151 if kind == 'sack' else .163
+        layers = [(0,.86,.72),(.036,1,1),(.218,1,1),
+                  (height-.042,.93,.36),(height-.018,1,.075)]
+        verts = []
+        for z,sw,sd in layers:
+            w,d = width*sw,front*sd
+            verts.extend((a*w,b*d,z) for a,b in
+                         ((-.85,-1),(.85,-1),(1,-.57),(1,.57),(.85,1),(-.85,1),(-1,.57),(-1,-.57)))
+        faces = [tuple(reversed(range(8))),tuple(range(len(verts)-8,len(verts)))]
+        faces += [(k+i,k+(i+1)%8,k+8+(i+1)%8,k+8+i)
+                  for k in range(0,len(verts)-8,8) for i in range(8)]
+        mesh(title+' gusseted pack',verts,faces,color)
+        box(title+' top seal',(0,0,height-.009),(2*width,.018,.018),'bookCream',.002)
+    box(title+' printed panel',(0,-front-.001,.137),(.251,.002,.137),'lightPrint',0)
+    box(title+' label rule',(0,-front-.0024,.109),(.184,.0006,.003),color,0)
+    text('Shelf pack • '+title,title.upper(),(0,-front-.003,.146),
+         min(.047,.38/len(title)), 'labelInk')
+    text('Shelf pack size',size,(0,-front-.003,.089),.026,'labelInk')
+
+
+# Door bays, ordered from the bottom shelf upwards. A single item record feeds
+# both the package artwork and its shelf-edge ticket.
+CHILLED_STOCK = (
+    (('Whole milk','gable','teal','1 L','3.60'), ('Two percent','gable','sky','1 L','3.40'),
+     ('Oat milk','gable','honey','1 L','4.20'), ('Buttermilk','gable','sageDark','1 L','3.90')),
+    (('Greek yogurt','jar','mist','500 g','4.80'), ('Plain kefir','bottle','teal','500 ml','3.70'),
+     ('Berry yogurt','jar','grape','350 g','4.10'), ('Whipping cream','gable','plum','500 ml','4.50')),
+    (('Orange juice','bottle','orange','750 ml','4.60'), ('Apple juice','bottle','honey','750 ml','4.20'),
+     ('Grape juice','bottle','grape','750 ml','4.90'), ('Pear nectar','bottle','sageLight','500 ml','4.40')),
+    (('Ginger ale','tin','honey','355 ml','1.80'), ('Cherry soda','bottle','clay','330 ml','2.30'),
+     ('Lime soda','tin','sageLight','355 ml','1.90'), ('Cola','bottle','bookRust','330 ml','2.20')),
+)
+FROZEN_STOCK = (
+    (('Pork bao','pouch','clay','6 buns','6.40'), ('Sesame bao','pouch','plum','6 buns','5.90'),
+     ('Veggie bao','pouch','sageLight','6 buns','6.10'), ('Custard bao','pouch','honey','4 buns','5.40')),
+    (('Pork gyoza','tray','clay','12 pcs','7.50'), ('Prawn gyoza','tray','teal','10 pcs','8.20'),
+     ('Veggie gyoza','tray','sageDark','12 pcs','6.60'), ('Chicken gyoza','tray','honey','12 pcs','7.10')),
+)
+
+
+def gable_carton(title, color, size):
+    w,d = .107,.092
+    shoulder, peak = (.243,.310) if size=='500 ml' else (.306,.390)
+    outline = [(-w,-d),(w,-d),(w,d),(-w,d)]
+    verts = [(x,y,z) for z in (0,shoulder) for x,y in outline]
+    verts += [(-w,0,peak),(w,0,peak),(-w+.021,0,shoulder+.017),(w-.021,0,shoulder+.017)]
+    faces = [(3,2,1,0)]+[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)]
+    faces += [(4,5,9,8),(6,7,8,9),(5,6,11),(6,9,11),(9,5,11),
+              (7,4,10),(4,8,10),(8,7,10)]
+    mesh('Gable carton • '+title,verts,faces,'paper')
+    box('Pinched carton seam',(0,0,peak+.008),(w*2,.010,.017),color,.002)
+    box('Dairy printed band',(0,-d-.001,shoulder*.55),(w*1.94,.002,shoulder*.53),color,.001)
+    ink = 'lightPrint' if color in ('sageDark', 'plum') else 'labelInk'
+    text('Dairy variety',title.upper(),(0,-d-.0027,shoulder*.55),min(.037,.296/len(title)),ink)
+    text('Dairy measure',size,(0,-d-.0027,shoulder*.35),.028,ink)
+
+
+def gyoza_carton(title, color, size):
+    box('Frozen gyoza tray sleeve',(0,0,.087),(.338,.208,.174),color,.010)
+    box('Gyoza cream panel',(0,-.104,.086),(.304,.004,.142),'lightPrint',.004)
+    # Half-moon dumpling and forked pleats printed on the sleeve.
+    front = -.107
+    cx = -.097
+    arc = [(cx+.045*cos(a*pi/12),front,.084+.043*sin(a*pi/12)) for a in range(13)]
+    curve('Dumpling outline',arc+[(cx,front,.073),arc[0]],.0026,color,poly=True)
+    for j in (3,5,7,9):
+        x,_,z = arc[j]
+        curve('Gyoza printed pleat',[(x,front,z),(x-.007,front,z-.015)],.0017,color,poly=True)
+    text('Gyoza variety',title.upper(),(.049,front,.092),.026,'labelInk')
+    text('Gyoza count',size,(.049,front,.049),.025,'labelInk')
+
+
+def stock_cold_shelf(x, width, level, product, row):
+    title,kind,color,size,price = product
+    count = 2 if kind in ('pouch','tray') else 3
+    def package():
+        if kind=='gable':
+            gable_carton(title,color,size)
+        elif kind=='tray':
+            gyoza_carton(title,color,size)
+        else:
+            shelf_package(product)
+    for facing in range(count):
+        xx = x+(facing-(count-1)/2)*width/(count+.45)
+        local_group('Chilled facing • '+title,(xx,-.065+.025*((facing+row)%3),level+.0175),0,package)
+    box('Cold shelf label rail',(x,-.301,level-.013),(width-.096,.016,.066),'sageDark',.003)
+    box('Cold price ticket',(x,-.311,level-.013),(.60,.004,.065),'lightPrint',.002)
+    text('Cold ticket • '+title,title.upper(),(x-.282,-.314,level-.026),.035,'labelInk',align='LEFT')
+    text('Cold price • '+title,'$'+price,(x+.282,-.314,level-.027),.042,'labelInk',align='RIGHT')
+
+
 def refrigerator(width,doors,kind):
     box('Cold case insulated backing',(0,.32,1.53),(width,.08,2.92),'sageDark',.016)
     box('Cold case interior',(0,.265,1.50),(width-.12,.025,2.66),'ivory',.008)
@@ -209,16 +345,16 @@ def refrigerator(width,doors,kind):
     for i in range(doors):
         x=-width/2+(i+.5)*dw
         box('Transparent refrigerator door',(x,-.410,1.55),(dw-.07,.012,2.52),'glass',.002)
-        for xx in [x-dw/2+.015,x+dw/2-.015]:box('Refrigerator door stile',(xx,-.43,1.55),(.035,.045,2.60),'steelDark',.006)
+        for xx in [x-dw/2+.029,x+dw/2-.029]:box('Refrigerator door stile',(xx,-.43,1.55),(.056,.045,2.60),'steelDark',.006)
         for z in [.25,2.85]:box('Refrigerator door rail',(x,-.43,z),(dw,.045,.035),'steelDark',.006)
-        rod('Refrigerator door attached handle',(x+dw*.34,-.49,1.02),(x+dw*.34,-.49,2.02),.017,'steel')
-        for row,z in enumerate([.30,.88,1.46,2.04]):
-            for j in range(3):
-                xx=x+(j-1)*dw*.25
-                if kind=='DUMPLINGS':pack('Frozen dumpling pack',xx,0,z,.22,.31,.33,'paper' if row%2 else 'sageLight','GYOZA' if i%2 else 'BAO')
-                elif i==0:pack('Milk carton',xx,0,z,.23,.25,.40,'paper','MILK')
-                elif i==1:bottle('Fresh juice',xx,0,z,'orange' if row%2 else 'sageLight',.40,.09,'JUICE')
-                else:bottle('Chilled beverage',xx,0,z,'teal' if j%2 else 'clay',.39,.085,'SODA')
+        handle_x = x+dw/2-.029
+        for z in (1.045,1.995):
+            box('Handle mounting shoe',(handle_x,-.454,z),(.049,.014,.066),'steelDark',.004)
+            rod('Handle mounting post',(handle_x,-.457,z),(handle_x,-.530,z),.014,'steel',16)
+        rod('Refrigerator door attached handle',(handle_x,-.530,1.02),(handle_x,-.530,2.02),.017,'steel')
+        stock = FROZEN_STOCK if kind=='DUMPLINGS' else CHILLED_STOCK
+        for row,(level,product) in enumerate(zip((.28,.86,1.44,2.02),stock[i])):
+            stock_cold_shelf(x,dw,level,product,row)
     box('Cold case department header',(0,-.37,3.10),(width+.10,.16,.30),'sageDark',.015)
     text('Cold department title',kind,(0,-.457,3.07),.17,'paper')
 collection('06 Dairy and beverages refrigerator bank',start=42,end=90)
@@ -546,30 +682,69 @@ def tasting_basket():
 
 local_group('Aisle-facing sourdough basket',(cx+.06,cy-.06,1.90),math.radians(35),tasting_basket)
 
-# Long double-sided gondolas reuse the existing grocer's pantry product designs.
+# Each half-shelf is a run of one product, with its ticket centred below it.
+# Title, pack type, colour, pack size and price are shared by package and rail.
+AISLE_STOCK = (
+    ('PANTRY', 'clay', (
+        (('Bread flour','sack','bookCream','1 kg','3.40'), ('Polenta','sack','honey','500 g','2.80')),
+        (('Cannellini','tin','sageLight','400 g','2.20'), ('Passata','bottle','tomato','680 ml','4.10')),
+        (('Rigatoni','carton','clay','500 g','3.60'), ('Orzo','carton','honey','450 g','3.10')))),
+    ('EVERYDAY', 'teal', (
+        (('Rolled oats','tub','teal','750 g','5.20'), ('Muesli','carton','sageLight','500 g','4.80')),
+        (('Berry jam','jar','grape','250 g','4.60'), ('Clover honey','jar','honey','350 g','6.50')),
+        (('House coffee','sack','bookRust','340 g','8.90'), ('Earl Grey','carton','teal','24 bags','4.20')))),
+    ('SNACKS', 'grape', (
+        (('Sea salt chips','pouch','teal','150 g','3.30'), ('Pretzel bites','pouch','clay','180 g','3.80')),
+        (('Roast almonds','tub','grape','200 g','5.40'), ('Cocoa wafers','carton','bookRust','170 g','3.90')),
+        (('Sesame crisps','carton','honey','160 g','3.50'), ('Kettle corn','pouch','sageLight','120 g','2.90')))),
+)
+
+
 def aisle(index):
-    length=4.2;width=.98
-    box('Aisle recessed base',(0,0,.18),(width-.06,length-.06,.20),'walnut2',.014)
+    department, accent, rows = AISLE_STOCK[index]
+    length = 4.2
+    box('Aisle recessed base',(0,0,.18),(.92,length-.06,.20),'walnut2',.014)
     box('Aisle center divider',(0,0,1.00),(.045,length,1.60),'sageDark',.01)
-    for yy in [-length/2,length/2]:box('Aisle rounded oak end',(0,yy,1.0),(width,.075,1.62),'oak3',.018)
-    for z in [.30,.83,1.36]:
-        box('Aisle double sided shelf',(0,0,z),(width+.05,length,.045),'oak3',.008)
-        for side in [-1,1]:
-            box('Aisle shelf edge strip',(side*.53,0,z),(.022,length,.060),'sageDark',.004)
-            for k in range(7):
-                yy=-1.85+k*.61
-                box('Aisle small price ticket',(side*.544,yy,z),(.002,.23,.037),'paper',0)
-    for side in [-1,1]:
-        for row,z in enumerate([.325,.855,1.385]):
-            for j in range(11):
-                yy=-1.80+j*.36
-                labels=[['PASTA','FLOUR','OATS'],['BEANS','TOMATO','SOUP'],['CRACKERS','CEREAL','GRANOLA']]
-                ma=['clay','teal','honey','sageLight','bookCream'][(j+row+index)%5]
-                def item():
-                    if row==1:tin('Grocery canned food',0,0,0,ma,labels[row][j%3],.10,.30)
-                    else:pack('Grocery packaged food',0,0,0,.28,.30,.36,ma,labels[row][j%3])
-                local_group('Individually faced grocery item',(side*.28,yy,z),side*pi/2,item)
-    text('Aisle end category',['PANTRY','EVERYDAY','SNACKS'][index],(0,-2.143,1.53),.115,'paper')
+    for side in (-1,1):
+        box('Aisle rounded oak end',(0,side*2.10,1.0),(.98,.075,1.62),'oak3',.018)
+        def end_marker():
+            box('Department enamel panel',(0,0,0),(.80,.012,.27),accent,.006)
+            text('Department • '+department,department,(0,-.007,-.029),.109,'lightPrint')
+        local_group('Department sign',(0,side*2.145,1.50),0 if side==-1 else pi,end_marker)
+    for row,(level,pair) in enumerate(zip((.30,.83,1.36),rows)):
+        box('Aisle double sided shelf',(0,0,level),(1.03,length,.045),'oak3',.008)
+        for side in (-1,1):
+            box('Aisle shelf edge strip',(side*.526,0,level-.016),(.030,length,.088),'sageDark',.004)
+        for bay,product in enumerate(pair):
+            title, price = product[0], product[-1]
+            center_y = -1 if bay==0 else 1
+            for side in (-1,1):
+                def ticket():
+                    box('Shelf ticket card',(0,0,0),(.77,.003,.085),'lightPrint',.001)
+                    box('Department ticket tab',(-.354,-.002,0),(.058,.001,.081),accent,0)
+                    text('Shelf ticket • '+title,title.upper(),(-.31,-.0026,-.013),.048,'labelInk',align='LEFT')
+                    text('Shelf price • '+title,'$'+price,(.368,-.0026,-.017),.058,'labelInk',align='RIGHT')
+                local_group('Shelf rail ticket',(side*.544,center_y,level-.016),side*pi/2,ticket)
+            # Link the repeated pack meshes and letterforms in the editable master.
+            sample = local_group('Stock • '+title,(0,0,0),0,lambda:shelf_package(product))
+            for side in (-1,1):
+                for facing in range(5):
+                    if facing==0 and (index+bay+row+side)%4==0:
+                        continue
+                    inset = .026 if (row+facing+bay)%4==0 else 0
+                    anchor = bpy.data.objects.new('Facing • '+title,None)
+                    COL.objects.link(anchor)
+                    anchor.parent = ROOT
+                    anchor.location = (side*(.330-inset),center_y+(facing-2)*.357,level+.0225)
+                    anchor.rotation_euler.z = side*pi/2
+                    for part in sample.children:
+                        copy = part.copy()
+                        COL.objects.link(copy)
+                        copy.parent = anchor
+            for part in list(sample.children):
+                bpy.data.objects.remove(part,do_unlink=True)
+            bpy.data.objects.remove(sample,do_unlink=True)
+
 for i,x in enumerate([-2.55,0,2.55]):
     collection(f'{11+i:02} Grocery aisle {i+1}',start=54+i*6,end=95+i*6)
     local_group('Grocery gondola '+str(i+1),(x,-.65,0),0,lambda i=i:aisle(i))
@@ -744,13 +919,70 @@ def checkout_scene(lane, x, y):
 for i,x in enumerate((2.00,4.15)):
     collection(f'{15+i:02} Checkout lane {i+1}',start=63+i*7,end=109+i*7)
     checkout_scene(i+1, x, -4.77)
+def carry_basket():
+    # The wide lip and the four shoulders set the spacing of a nested stack.
+    def outline(z):
+        t = z/.276
+        x,y = .238+.090*t,.151+.079*t
+        c = .027
+        return [(-x+c,-y),(x-c,-y),(x,-y+c),(x,y-c),
+                (x-c,y),(-x+c,y),(-x,y-c),(-x,-y+c)]
+
+    verts,faces = [],[]
+    levels = (.013,.049,.126,.143,.223,.253,.276)
+    for edge in range(8):
+        # Alternate openings and narrow ribs on the four faces.
+        spans = 9 if edge in (0,4) else 6
+        holes = edge%2==0
+        stops = [0]
+        if holes:
+            for j in range(spans):
+                stops.extend(((j+.14)/spans,(j+.86)/spans))
+        stops.append(1)
+        base = len(verts)
+        for z in levels:
+            ring = outline(z)
+            x,y = ring[edge]
+            dx,dy = ring[(edge+1)%8][0]-x,ring[(edge+1)%8][1]-y
+            for u in stops:
+                verts.append((x+dx*u,y+dy*u,z))
+        stride = len(stops)
+        for layer in range(len(levels)-1):
+            for j in range(stride-1):
+                if holes and layer in (1,3) and j%2==1:
+                    continue
+                k = base+layer*stride+j
+                faces.append((k,k+1,k+stride+1,k+stride))
+    # Weld shared corners so the shell gets one continuous thickness.
+    import bmesh
+    shell = mesh('Vented carry basket shell',verts,faces,'teal')
+    bm=bmesh.new();bm.from_mesh(shell.data)
+    bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=.00001)
+    bm.to_mesh(shell.data);bm.free()
+    shell.modifiers.new('Moulded wall thickness','SOLIDIFY').thickness=.005
+    bevel(shell,.002,2)
+    rounded_slab('Carry basket floor',(0,0,.008),.487,.310,.016,.024,'teal')
+    curve('Reinforced basket lip',[(x,y,.276) for x,y in outline(.276)],.010,'teal',True,True)
+    for sx in (-1,1):
+        for sy in (-1,1):
+            box('Basket nesting shoulder',(sx*.314,sy*.104,.232),(.030,.045,.028),'teal',.003)
+    for side in (-1,1):
+        path=[(-.332,side*.029,.269),(-.332,side*.184,.287),(-.311,side*.224,.292),
+              (-.285,side*.228,.292),(.285,side*.228,.292),(.311,side*.224,.292),
+              (.332,side*.184,.287),(.332,side*.029,.269)]
+        curve('Folded carry handle',path,.007,'steelDark',poly=True)
+        rod('Carry basket grip',(-.103,side*.228,.292),(.103,side*.228,.292),.012,'charcoal',16)
+        for sx in (-1,1):
+            rod('Basket handle pivot',(sx*.317,side*.029,.269),(sx*.340,side*.029,.269),.012,'steel',16)
+
+
 collection('17 Shopping carts and hand baskets',start=84,end=125)
 cartcode=original[original.index('TX,TY=2.99,-2.32'):original.index("pack('Groceries in trolley'")]
 cartcode=cartcode.replace('TX,TY=2.99,-2.32','TX,TY=0,0')
 for i in range(2):
     local_group('Open wire shopping cart '+str(i+1),(5.85,-4.85+i*1.25,0),0,lambda:exec(compile(cartcode,'original_grocer_cart','exec'),globals()))
 for j in range(3):
-    crate('Stacked hand shopping basket',5.65,-2.78,.10+j*.16,.65,.48,.27)
+    local_group('Nested shopper basket',(5.65,-2.78,.075+j*.068),0,carry_basket)
 
 # Uniform matte surfaces, preserving transmissive glazing and metal hardware.
 for key,m in M.items():

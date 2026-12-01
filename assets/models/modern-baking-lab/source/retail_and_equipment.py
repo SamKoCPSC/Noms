@@ -154,8 +154,13 @@ def bread_wall():
   for x in [-1.37,1.37]:rod('Bread shelf rail attachment',(x,-.48,z+.03),(x,-.48,z+.11),.009,'steelInside',12)
   for i in range(6):
    x=-1.16+i*.46
-   if z>2.3:loaf('Wall sourdough loaf',x,-.24,z+.033,.38,.1)
-   else:baguette('Wall artisan baguette',x,-.24,z+.033,.39,pi/2)
+   if z>2.3:
+    pattern=('leaf','slashes','window')[i%3]
+    display_bread('Bread wall sourdough • '+pattern,(x,-.24,z+.030),-.18+.11*(i%4),
+                  (.182,.147),.188,pattern,i)
+   else:
+    display_bread('Bread wall baguette',(x,-.24,z+.030),pi/2+.065*((i%3)-1),
+                  (.060,.201-.009*(i%3)),.110,'baton',i)
  for x,label in [(-.85,'SOURDOUGH'),(.85,'BAKED TODAY')]:
   box('Wall shelf bread ticket',(x,-.505,2.08),(.62,.01,.12),'paper',.005)
   text('Wall shelf ticket '+label,label,(x,-.513,2.064),.048,'ink')

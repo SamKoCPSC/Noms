@@ -51,6 +51,84 @@ def pieces(assembly, prefix):
     group = next(g for g in groups if g.name.startswith(assembly+' '))
     return [o for o in group.children_recursive if o.name.startswith(prefix)]
 
+# Measure each mounting joint in fixture space, including the rotated freezer.
+def fixture_bounds(obj):
+    corners = [obj.matrix_local @ Vector(c) for c in obj.bound_box]
+    return tuple(tuple(fn(v[k] for v in corners) for k in range(3)) for fn in (min,max))
+
+def touches(a,b):
+    return all(min(a[1][k],b[1][k])>=max(a[0][k],b[0][k])-.0001 for k in range(3))
+
+for fixture,doors in [('Rear dairy refrigerator',4),('Asian freezer fixture',2)]:
+    parts = bpy.data.objects[fixture].children
+    def boxes(prefix):
+        return [fixture_bounds(o) for o in parts if o.name.startswith(prefix)]
+    bars,posts,shoes,stiles = [boxes(prefix) for prefix in ('Refrigerator door attached handle',
+        'Handle mounting post','Handle mounting shoe','Refrigerator door stile')]
+    assert len(bars)==doors and len(posts)==len(shoes)==doors*2
+    for bar in bars:
+        mates=[p for p in posts if touches(bar,p)]
+        assert len(mates)==2
+        for post in mates:
+            shoe, = [s for s in shoes if touches(post,s)]
+            assert any(touches(shoe,stile) for stile in stiles)
+    tags = [o for o in parts if o.name.startswith('Cold ticket • ')]
+    facings = [o for o in parts if o.name.startswith('Chilled facing • ')]
+    assert len(tags)==doors*4
+    for ticket in tags:
+        name=ticket.data.body
+        run = [obj for obj in facings if obj.name.split(' • ')[1].split('.')[0].upper()==name]
+        assert len(run)>=2
+        assert all(abs(obj.location.x-(ticket.location.x+.282))<.38 and
+                   abs(obj.location.z-ticket.location.z-.0435)<.0001 for obj in run)
+        price, = [o for o in parts if o.name.startswith('Cold price • ') and
+                  abs(o.location.x-ticket.location.x-.564)<.0001 and abs(o.location.z-ticket.location.z)<.002]
+        assert Decimal(price.data.body[1:])>0 and price.data.body.startswith('$')
+assert len(pieces('06','Gable carton • '))==len(pieces('06','Pinched carton seam'))==15
+varieties = pieces('06','Dairy variety')
+assert len(varieties) == 15
+for variety in varieties:
+    measure, = [o for o in variety.parent.children if o.name.startswith('Dairy measure')]
+    ink = 'warm ivory' if variety.data.body in ('BUTTERMILK','WHIPPING CREAM') else 'pine ink'
+    assert variety.active_material.name == 'Pantry print • '+ink
+    assert measure.active_material == variety.active_material
+assert pieces('07','Frozen gyoza tray sleeve') and pieces('07','Pork bao gusseted pack')
+baskets = sorted(pieces('17','Nested shopper basket'),key=lambda o:o.location.z)
+assert len(baskets)==3 and len(pieces('17','Folded carry handle'))==6
+for lower,upper in zip(baskets,baskets[1:]):
+    lip, = [o for o in lower.children if o.name.startswith('Reinforced basket lip')]
+    shoulder = next(o for o in upper.children if o.name.startswith('Basket nesting shoulder'))
+    assert abs(bounds([lip])[1][2]-bounds([shoulder])[0][2])<.002
+
+# A ticket serves one product run on one side of one shelf.
+assortment = set()
+ticket_count = 0
+for number in range(1,4):
+    gondola = bpy.data.objects['Grocery gondola '+str(number)]
+    tickets = [o for o in gondola.children if o.name.startswith('Shelf rail ticket')]
+    stock = [o for o in gondola.children if o.name.startswith('Facing • ')]
+    assert len(tickets) == 12
+    covered = set()
+    for ticket in tickets:
+        product, = [o for o in ticket.children if o.name.startswith('Shelf ticket • ')]
+        price, = [o for o in ticket.children if o.name.startswith('Shelf price • ')]
+        assert price.data.body.startswith('$') and Decimal(price.data.body[1:])>0
+        assert all(o.data.materials[0].get('preserve_artwork') for o in (price,product))
+        facing = [p for p in stock if p.location.x*ticket.location.x>0
+                  and abs(p.location.y-ticket.location.y)<.95
+                  and abs(p.location.z-ticket.location.z-.0385)<.0001]
+        assert len(facing) >= 4
+        assert all(p.name.split(' • ')[1].split('.')[0].upper()==product.data.body for p in facing)
+        for p in facing:
+            lo,hi = bounds(list(p.children))
+            assert abs(lo[2]-p.matrix_world.translation.z)<.0002, p.name
+            assert hi[2]-lo[2] < .51
+        covered.update(facing)
+        assortment.add(product.data.body)
+    assert covered == set(stock)
+    ticket_count += len(tickets)
+assert len(assortment) == 18
+
 assert all(pieces('14',name) for name in ('Tomato truss main vine','Butter lettuce curled leaf','Loose pear'))
 assert len(pieces('14','Produce ticket • ')) == 6
 windows = pieces('04','Udon clear window')
@@ -123,10 +201,16 @@ assert not doc.get('cameras') and not doc.get('animations') and not doc.get('ima
 assert not any('Studio' in o.get('name','') for o in doc['nodes'])
 tri=sum(doc['accessors'][p['indices']]['count']//3 for m in doc['meshes'] for p in m['primitives'])
 report=dict(status='PASS',assemblies=17,objects=len(members),arches=3,aisles=3,checkouts=2,deli_price_cards=len(cards),
+            gondola_products=len(assortment),gondola_price_tickets=ticket_count,
             shopping_carts=2,aisle_clearance_m=clearances,deli_staff_clearance_m=service_gap,
             glb_bytes=len(raw),triangles=tri,external_textures=0,
             checks=['finite geometry inside platform footprint','one assembly per object',
                     'grocery aisle and deli staff clearances','native assets are portable',
+                    'six refrigerator pulls have two frame-mounted posts each',
+                    'cold case ticket names and prices follow the product facings',
+                    'carton names and volumes use contrasting ink on each dairy band',
+                    'three nested carry baskets rest on their stacking shoulders',
+                    'both sides of the grocery aisles have matching stock, labels and price tickets',
                     'produce, pantry windows and deli prep details','checkout contents match register states',
                     'bagged baguette clears folded paper and handles',
                     'four basket baguettes clear their sleeves and the cut loaf has recessed crumb',

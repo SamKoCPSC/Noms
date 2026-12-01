@@ -3,6 +3,7 @@ import argparse, concurrent.futures, hashlib, json, subprocess, time
 from pathlib import Path
 from PIL import Image
 from glass import glass_revision
+from shelf_lighting import shelf_revision
 ROOT=Path(__file__).resolve().parents[4]
 parser=argparse.ArgumentParser();parser.add_argument('directory',type=Path);parser.add_argument('--workers',type=int,default=1);parser.add_argument('--threads',type=int,default=4);parser.add_argument('--only',nargs='+');args=parser.parse_args()
 config=json.loads((ROOT/'assets/models/terraced-village/daylight/lighting.json').read_text())
@@ -27,7 +28,9 @@ def work(stop):
     key=stop['id'];out=args.directory/key;out.mkdir(parents=True,exist_ok=True)
     result=out/'bake.json'
     target=ROOT/'assets/models/terraced-village/daylight/models'/f'{key}.glb'
-    if result.exists() and target.exists() and inputs_match(json.loads(result.read_text()),key) and json.loads(result.read_text()).get('packed_sha256')==hashlib.sha256(target.read_bytes()).hexdigest():
+    previous=json.loads(result.read_text()) if result.exists() else {}
+    shelves_current=key!='supermarket' or previous.get('shelf_lighting_revision')==shelf_revision()
+    if previous and target.exists() and shelves_current and inputs_match(previous,key) and previous.get('packed_sha256')==hashlib.sha256(target.read_bytes()).hexdigest():
         print('CACHED',key,flush=True);return
     prepared=out/'metadata.json'
     commands=[]

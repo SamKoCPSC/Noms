@@ -62,9 +62,9 @@
   },
   {
     "id": "supermarket",
-    "source_sha256": "9228be5ff5024be651445c33ba7fb6418523c0a12f404ecd3101e3b3a6a2fe05",
-    "original_bytes": 17832008,
-    "preview_bytes": 10171864,
+    "source_sha256": "44cdb31e48cbaac92e136ee59e1ef32c54ada217bd81da630f1b047ebfa7268f",
+    "original_bytes": 17163952,
+    "preview_bytes": 10069292,
     "texture_dimensions": [
       [
         2048,
@@ -77,7 +77,7 @@
     ],
     "geometry_views_verified": 29,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "500bf0f9b01f5d5a2779e9f74cabeb9d2fc787c5b2d6cea545cf104f84682ba6"
+    "sha256": "c638c55f7a7d0e97c2ef40b8d6cf88bdf6e3b193f8a267fc0ec99ca9dc8fdd82"
   },
   {
     "id": "office",
@@ -138,9 +138,9 @@
   },
   {
     "id": "bakery",
-    "source_sha256": "411d23ff1b056df911eb6dd383305f58faca7b11239b95895313263cd55d1638",
-    "original_bytes": 18050284,
-    "preview_bytes": 10802460,
+    "source_sha256": "81b9fb2f415c0661113eb16ce40d664e75132bf104f3fff268e333b24f144792",
+    "original_bytes": 17748404,
+    "preview_bytes": 10536056,
     "texture_dimensions": [
       [
         2048,
@@ -153,7 +153,7 @@
     ],
     "geometry_views_verified": 39,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "389db62eef74d7e7b032f1d00209aa9647b5dc35134da4558a5a67a279cfe9b5"
+    "sha256": "e78ae189b513f5dc76a7ffa0cd5449df402e4235964d1f15da5f73171ee792f1"
   },
   {
     "id": "farmers-market",

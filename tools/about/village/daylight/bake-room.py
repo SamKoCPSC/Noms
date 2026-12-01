@@ -6,6 +6,7 @@ from pathlib import Path
 from mathutils import Vector, Matrix
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from common import *
+from shelf_lighting import prepare_shelf_lighting, shelf_revision, smooth_shelf_faces
 sys.path.insert(0,str(REPO/'assets/models/terracotta-recipe-kitchen/source'))
 from finalize_baked_glb import finalize
 MODEL,directory=sys.argv[sys.argv.index('--')+1:sys.argv.index('--')+3];OUT=Path(directory)
@@ -92,6 +93,8 @@ for o in objects:
  bpy.data.objects.remove(o,do_unlink=True)
 large=[o for o in opaque if o['bake_group']=='architecture']
 small=[o for o in opaque if o['bake_group']=='details']
+if MODEL == 'supermarket':
+ meta['shelf_lighting_panels'] = prepare_shelf_lighting(large, dynamic)
 baked=[]
 for label,members in [('architecture',large),('details',small)]:
  bpy.ops.object.select_all(action='DESELECT')
@@ -114,6 +117,10 @@ for label,members in [('architecture',large),('details',small)]:
  scene.render.bake.use_pass_diffuse=True;scene.render.bake.use_pass_glossy=False;scene.render.bake.use_pass_transmission=False;scene.render.bake.use_pass_emit=True
  print('REUSE_LIGHTING' if reuse_lighting else 'BAKE_START',label,flush=True)
  if not reuse_lighting:bpy.ops.object.bake(type='COMBINED',uv_layer='BakedLighting')
+ if MODEL == 'supermarket' and label == 'architecture':
+  faces = smooth_shelf_faces(o.data, image)
+  assert faces > 0, 'Pantry shelf panels missing from the lighting atlas'
+  meta.update(shelf_lighting_revision=shelf_revision(), smoothed_shelf_faces=faces)
  # Preserve linear HDR pixels and apply the master's AgX look only to the PNG.
  scene.render.image_settings.file_format='OPEN_EXR'
  if not reuse_lighting:image.save_render(str(OUT/(label+'-linear.exr')),scene=scene)

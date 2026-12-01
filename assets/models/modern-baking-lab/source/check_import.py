@@ -17,6 +17,28 @@ rack=bounds('Cooling sheet baking sheet');rack_clearance=rack[0][0]-island[1][0]
 print('RACK_CLEARANCE',round(rack_clearance,3),flush=True)
 left=bounds('Left oak cap');back=bounds('Rear oak cap');assert left[1][1]<=back[0][1]+.0001
 assert not any('Temporary' in o.name for o in bpy.data.objects)
+# The display loaves are continuous closed shells, including the lips and floors of the cuts.
+import bmesh
+breads = [o for o in bpy.data.objects if 'open_cuts' in o]
+assert len(breads)==18
+for o in breads:
+ bm=bmesh.new();bm.from_mesh(o.data)
+ assert all(e.is_manifold for e in bm.edges) and bm.calc_volume(signed=True)>0,o.name
+ bm.free()
+ lo,hi = bounds(o.name)
+ if o.name.startswith('Case'):
+  assert abs(lo[2]-bounds(('Baguette' if 'baguette' in o.name else 'Bread')+' display pan parchment')[1][2])<.0001
+ else:
+  assert min(abs(lo[2]-bounds(s.name)[1][2]) for s in bpy.data.objects if s.name.startswith('Retail wall oak shelf'))<.0001
+ assert o.get('open_cuts')>=3 and {p.material_index for p in o.data.polygons}=={0,1,2,3}
+shelf_lo,shelf_hi = bounds('Raised rear pastry shelf')
+buns = sorted([o for o in bpy.data.objects if o.name.startswith('Hand-rolled cinnamon bun')],key=lambda o:bounds(o.name)[0][0])
+assert len(buns)==2
+for bun in buns:
+ lo,hi = bounds(bun.name)
+ assert abs(lo[2]-shelf_hi[2]) < .0001 and hi[2] < bounds('Display clear glass roof')[0][2]
+ assert all(shelf_lo[i]<lo[i]<hi[i]<shelf_hi[i] for i in (0,1))
+assert bounds(buns[0].name)[1][0]<bounds(buns[1].name)[0][0]
 board_lo,board_hi=bounds('Maple kneading board')
 pin_lo,pin_hi=bounds('Rolling pin barrel')
 assert abs(pin_lo[2]-board_hi[2])<.001, 'Rolling pin must rest on the board'

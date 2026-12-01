@@ -2,13 +2,13 @@
   "glass_revision": "73ebbf5781d94203aad9738c8fd795b791f19295c0d00d31bccd4e3a047d3a6f",
   "glass": {
     "materials": {
-      "bakery::glass::170fd7e8.001": {
+      "bakery::glass::170fd7e8": {
         "transmission": 1,
         "roughness": 0,
         "ior": 1.45,
         "tinted": false
       },
-      "bakery::Cake case \u2022 clear glass::abe3c64d.001": {
+      "bakery::Cake case \u2022 clear glass::abe3c64d": {
         "transmission": 1,
         "roughness": 0,
         "ior": 1.45,
@@ -81,11 +81,11 @@
     "assets/models/terracotta-recipe-kitchen/models/sams-kitchen-recipe-manager.blend": "66d4df5a5c6d353ef2b86a6aed78bb1a75f3dfe6d79d23b83c9a94d55af8f4b9",
     "assets/models/university-library/models/university-library.blend": "bde2c1b0b6c7c994dba925e05317a891cdb6a7fb80e6b7d251b5257223b71aaf",
     "assets/models/corner-cocoon-bedroom/models/sams-corner-cocoon.blend": "1f97b7b32ef46d39406c3e9ae228989ae8b85928d2fb4ddf97d3268e7be2d092",
-    "assets/models/european-arcade-supermarket/models/european-arcade-supermarket.blend": "e8c3e7199bc1f4230138cb881cbf7f40089bb7438b8a7bf702e61b2db8280dd3",
+    "assets/models/european-arcade-supermarket/models/european-arcade-supermarket.blend": "96136d3b16da9f92936b886485c5c20b3105e2952ef2ae0ab1eb0ed22cc61a93",
     "assets/models/home-office/models/sams-project-room.blend": "c4d0c73fbe9ce797dabd6b103db8d69ab57a2773f9d35afe84d3c222d25ce080",
     "assets/models/corporate-workspace-pantry/models/corporate-workspace-pantry.blend": "639717d8e787f0e2a37c30a9ef6ab56f6eb8289b98e239241bacaa96946551de",
     "assets/models/brick-loft-kitchen/models/brick-loft-kitchen.blend": "0142dd90be54d5243e83be083c9112b9479a19e6b2373fedae62542e9381ef87",
-    "assets/models/modern-baking-lab/models/modern-baking-lab.blend": "b29f5a64bf0eaa48900fd79daf73fdee57baa13b5c41bc90d6b932936217c1d8",
+    "assets/models/modern-baking-lab/models/modern-baking-lab.blend": "893056b7b59b0733d9b4e487fc33328982cd4d5e0c261cd7e481f842b9cc58a2",
     "assets/models/community-spaces/models/farmers-market.blend": "a22d8f4fcbecafdb0956de2c506c5dbc66808281c017bccf8e0bc1424a064e84",
     "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "a3a52438bc2662b14b55b21e7d9f2495b38983791776a55a04300e39e82e4196",
     "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "f5581f0d3f8d3204fa76b69456f1bf5fa0487d319378e07588935cf27bcf3ffd",
@@ -101,16 +101,16 @@
     "farmers-market"
   ],
   "context_radius": 45,
-  "objects": 1397,
-  "triangles": 861359,
+  "objects": 1320,
+  "triangles": 829593,
   "atlases": 2,
   "atlas_size": 2048,
   "bake_samples": 64,
   "animations": false,
   "penguini": true,
   "world_coordinates": true,
-  "glb_bytes": 18050284,
-  "uncompressed_bytes": 59436128,
+  "glb_bytes": 17748404,
+  "uncompressed_bytes": 58105276,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
     "extension": "EXT_meshopt_compression",
@@ -119,5 +119,5 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "411d23ff1b056df911eb6dd383305f58faca7b11239b95895313263cd55d1638"
+  "packed_sha256": "81b9fb2f415c0661113eb16ce40d664e75132bf104f3fff268e333b24f144792"
 }

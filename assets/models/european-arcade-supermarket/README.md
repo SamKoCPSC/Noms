@@ -22,6 +22,14 @@ This supermarket appears as **The Noms Pantry** at the fourth About-tour stop,
 “The inconveniences of a cooking hobby.” In the Blender master, open
 `09 Glazed European deli service counter` to edit the food or the eight price
 cards. Each card lists a price per 100 g.
+
+Assemblies 11–13 hold the Pantry, Everyday and Snacks ranges. Each side has six shelf tickets with the item name and price. Repeat facings share editable pack geometry, including the gusseted bags and wraparound jar labels.
+
+The cold cases in assemblies 06 and 07 have pulls mounted to the door frames.
+The shelf tickets match the dairy cartons, bao bags and gyoza trays behind the glass.
+Beside the carts in assembly 17, three tapered hand baskets nest on moulded stops
+with both handles folded.
+
 The produce crates in assembly 14 hold loose pears, vine tomatoes and butter
 lettuce. Assembly 04 contains the rice sacks, windowed udon cartons, tea tins
 and soy bottles. The deli scale, wrapping board and butcher-paper roll are in
@@ -30,6 +38,8 @@ Checkout 16 has the packed bag and printed receipt. The bread baskets in
 assembly 10 hold paper-sleeved baguettes. The top crate turns toward the shopping
 aisle to show the sourdough’s cut face and modeled air pockets. The review GLB uses the viewer’s
 lighting, and the village uses the daylight bake for the guided tour and Explore.
+The village bake smooths indirect-light noise on the shelf panels face by face.
+Products and shelf labels keep their original detail.
 
 ## Rebuild
 

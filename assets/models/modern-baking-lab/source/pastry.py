@@ -28,6 +28,157 @@ def braided_roll(x, y, z, baked, phase=0):
             point.radius = .34+.66*sin(pi*j/36)**.45
 
 
+def cinnamon_bun(x, y, shelf, variant):
+    # Sweep a single strip from the tucked centre out to the exposed tail.
+    # The broad foot touches the shelf; the rounded shoulders leave a real
+    # valley for the cinnamon filling between successive turns.
+    turns, pitch, height, phase = ((2.42, .047, .105, -.68),
+                                   (2.26, .050, .094, -2.17))[variant]
+    profile = [(-.82,0), (.82,0), (.98,.15), (1,.60), (.95,.76), (.77,.88),
+               (.42,.97), (0,1), (-.45,.97), (-.81,.87), (-.98,.75), (-1,.40)]
+    steps, stride = 144, len(profile)
+    verts, faces, slots = [], [], []
+    for j in range(steps+1):
+        t = j/steps
+        a = phase + 2*pi*turns*t
+        r = .005 + pitch*turns*t
+        # The strip narrows into the core and softens at its free end.
+        half = min(r*.91, pitch*.498) * (1-.16*t**14)
+        dome = height*(1-.22*t+.043*cos(3*a+variant)+.014*sin(8*a)-.12*t**15)
+        for u,h in profile:
+            radius = (r+half*u)*(1+.024*cos(3*a+.4)+.017*sin(5*a+variant))
+            verts.append((x+radius*cos(a), y+radius*sin(a)*(.94+.055*variant), shelf+h*dome))
+    for j in range(steps):
+        for k in range(stride):
+            i = j*stride+k
+            n = j*stride+(k+1)%stride
+            faces.append((i,i+stride,n+stride,n))
+            # Filling follows the tucked edge. The exposed last turn has baked crust.
+            filled = k in (3,4) and j/steps < 1-1/turns
+            slots.append(1 if filled or k==9 else 2 if k in (5,6,7,8) else 0)
+    faces.extend((tuple(range(stride)), tuple(reversed(range(steps*stride,(steps+1)*stride)))))
+    slots.extend((0,0))
+    bun = smooth(mesh('Hand-rolled cinnamon bun', verts, faces, 'bunCrust'))
+    bun.data.materials.append(M['cinnamonSugar'])
+    bun.data.materials.append(M['bunToast' if variant else 'bunHoney'])
+    for face, slot in zip(bun.data.polygons,slots):
+        face.material_index = slot
+    for face in list(bun.data.polygons)[-2:]:
+        face.use_smooth = False
+
+
+def display_bread(name, location, angle, radii, height, pattern, batch):
+    """A closed loaf whose scored crown opens into a raised ear and exposed crumb."""
+    from mathutils.geometry import delaunay_2d_cdt
+    baguette = pattern == 'baton'
+    if baguette:
+        count = 3 + batch % 3
+        cuts = [(-.49, v-.16, .45, v+.16, .12)
+                for v in (-.66+1.32*(i+.18)/(count-.63) for i in range(count))]
+    elif pattern == 'leaf':
+        cuts = [(-.30,-.70,-.23,.72,.066), (-.10,-.49,.47,-.16,.079),
+                (-.11,-.09,.52,.25,.079), (-.12,.32,.29,.59,.071)]
+    elif pattern == 'window':
+        cuts = [(-.54,-.44,.36,-.44,.077), (.52,-.38,.51,.36,.075),
+                (.38,.49,-.38,.49,.070), (-.53,.39,-.53,-.25,.073)]
+    else:
+        cuts = [(-.70,-.23,.22,-.66,.092), (-.60,.21,.56,-.30,.102),
+                (-.25,.58,.68,.17,.086)]
+
+    # Constrain the top triangulation to the actual outline of every cut.
+    segments = 48
+    points = [Vector((cos(i*2*pi/segments),sin(i*2*pi/segments))) for i in range(segments)]
+    loops = [list(range(segments))]
+    for ring in range(1,8):
+        n = 6*ring
+        points.extend(Vector((ring/8*cos((j+.32*ring)*2*pi/n),
+                              ring/8*sin((j+.32*ring)*2*pi/n))) for j in range(n))
+    scores = []
+    for ax,ay,bx,by,width in cuts:
+        start = Vector((ax,ay))
+        direction = Vector((bx-ax,by-ay))
+        normal = Vector((-direction.y,direction.x)).normalized()
+        strips = []
+        for j in range(13):
+            t = j/12
+            bulge = sin(pi*t)
+            mid = start+t*direction+.026*bulge*normal
+            across = (0,) if j in (0,12) else (-1,-.70,-.18,.55,1)
+            strip = [(mid+normal*(w*width*bulge**.72), w, bulge) for w in across]
+            strips.append(strip)
+        boundary = [row[0] for row in strips]+[row[-1] for row in strips[-2:0:-1]]
+        loops.append(list(range(len(points),len(points)+len(boundary))))
+        points.extend(p for p,_,_ in boundary)
+        scores.append(strips)
+    plane,_,tri,orig,_,inside = delaunay_2d_cdt(points,[],loops,1,1e-7)
+    lookup = {source:i for i,ids in enumerate(orig) for source in ids}
+
+    def crown(p):
+        u,v = p
+        r2 = min(1,u*u+v*v)
+        taper = 1-.38*v*v if baguette else 1
+        x = radii[0]*(u*taper*(1+.026*sin(v*8+batch))+.038*(1-v*v)*cos(v*4+batch))
+        y = radii[1]*v*(1+.018*sin(3*u+batch))
+        z = height*(.24+.76*math.sqrt(1-r2))*(1+.025*sin(6*u+batch)*cos(7*v))
+        return (x,y,z)
+
+    verts = [crown(p) for p in plane]
+    faces = [tuple(f) for f,owners in zip(tri,inside) if owners==[0]]
+    slots = [0]*len(faces)
+    for loop,strip in zip(loops[1:],scores):
+        boundary = iter(lookup[i] for i in loop)
+        left = [next(boundary) for row in strip]
+        right = [left[0],*reversed(list(boundary)),left[-1]]
+        rows = []
+        for j,row in enumerate(strip):
+            indices = [left[j]]
+            for p,w,bulge in row[1:-1]:
+                x,y,z = crown(p)
+                relief = {.55:-.052,-.18:-.145,-.70:.056}[w]
+                indices.append(len(verts))
+                verts.append((x,y,z+height*relief*bulge))
+            if len(row)>1:
+                indices.append(right[j])
+            rows.append(indices)
+        for a,b in zip(rows,rows[1:]):
+            for k,slot in enumerate((1,2,3,2)):
+                if len(a)==1:
+                    face = (a[0],b[k],b[k+1])
+                elif len(b)==1:
+                    face = (a[k],b[0],a[k+1])
+                else:
+                    face = (a[k],b[k],b[k+1],a[k+1])
+                faces.append(face)
+                slots.append(slot)
+
+    rim = [lookup[i] for i in loops[0]]
+    for scale,level in ((.985,.12),(.91,.037),(.79,0)):
+        lower = []
+        for i in loops[0]:
+            x,y,_ = crown(points[i])
+            lower.append(len(verts))
+            verts.append((x*scale,y*scale,height*level))
+        for i in range(segments):
+            k = (i+1)%segments
+            faces.append((rim[k],rim[i],lower[i],lower[k]))
+            slots.append(0)
+        rim = lower
+    faces.append(tuple(reversed(rim)))
+    slots.append(0)
+    # Discard sample points inside the cutouts; their surface was replaced above.
+    used = sorted({i for face in faces for i in face})
+    remap = {i:j for j,i in enumerate(used)}
+    bread = smooth(mesh(name,[verts[i] for i in used],[tuple(remap[i] for i in f) for f in faces],'loafCrust'))
+    for key in ('loafEar','loafCrumb','loafHoney'):
+        bread.data.materials.append(M[key])
+    for poly,slot in zip(bread.data.polygons,slots):
+        poly.material_index = slot
+    bread.location = location
+    bread.rotation_euler.z = angle
+    bread['scoring'] = pattern
+    bread['open_cuts'] = len(cuts)
+
+
 def scored_loaf(x, y, z, pattern):
     rx,ry,rz = .15,.227,.096
     uv('Country batard • oven crust',(x,y,z+rz),(rx,ry,rz),'crustLight',32,16)

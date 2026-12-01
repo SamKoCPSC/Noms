@@ -4,6 +4,17 @@ Original Blender model based on selected artisan-bakery concept **10**.
 A clean contemporary bakery with warm oak joinery, matte cream walls, stainless-steel
 work surfaces, tiled flooring and detailed bread and pastry displays.
 
+## Revision 9
+
+The front case carries three tapered baguettes with different lengths and scores,
+alongside sourdough with window, leaf and slash patterns. Each cut in the loaf
+surface has a raised crust and a recessed strip of exposed crumb. The two
+bread-wall shelves carry smaller loaves from the same batches.
+
+## Revision 8
+
+The two cinnamon buns on the front case’s raised shelf are each one continuous coil of dough. The cinnamon filling follows the recessed shoulder of each turn. The buns have different rises, toasted crowns and exposed tails.
+
 ## Revision 7
 
 Each arm of the checkout tongs twists through a quarter turn so the cupped,

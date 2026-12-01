@@ -99,6 +99,14 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert(receipt.ground.full_world_occluders && receipt.landscape.full_world_occluders);
     assert(root.listMeshes().some(m => m.listPrimitives().some(p => p.getAttribute('COLOR_0'))));
   } else {
+    if (id === 'supermarket') {
+      const filter = await readFile('tools/about/village/daylight/shelf_lighting.py');
+      assert.equal(receipt.shelf_lighting_revision, createHash('sha256').update(filter).digest('hex'));
+      assert(receipt.smoothed_shelf_faces > 0, 'Missing Pantry shelf lighting');
+      for (const panel of ['Aisle center divider', 'Asian shelving solid back', 'Cold case interior']) {
+        assert(receipt.shelf_lighting_panels.includes(panel), panel);
+      }
+    }
     assert.deepEqual(receipt.lighting, config, id);
     assert(receipt.world_coordinates && receipt.penguini, id);
     const master = layout.stops.find(stop => stop.id === id).master;
