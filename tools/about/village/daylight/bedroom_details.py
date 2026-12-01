@@ -8,13 +8,17 @@ from bedroom_collection import badminton_corner, display_watches, fit_poster_fra
 
 BEDROOM_ATLASES = {'textiles': (2048, 2048), 'workbench': (1024, 1024),
                    'curtains': (1024, 1024), 'collection': (1024, 1024),
-                   'prints': (1448, 1086), 'plaster': (1024, 1024)}
+                   'prints': (1448, 1086), 'plaster': (1024, 1024), 'smallprops': (1024, 1024),
+                   'flooring': (2048, 2048)}
 
 
 def bedroom_revision():
     source = Path(__file__)
     digest = hashlib.sha256()
-    for path in (source, source.with_name('bedroom_collection.py'), source.with_name('bedroom_watches.py'), ARTWORK):
+    for path in (source, source.with_name('bedroom_collection.py'), source.with_name('bedroom_watches.py'), ARTWORK,
+                 source.with_name('bedroom_props.py'), source.with_name('bedroom_shoes.py'), source.with_name('bedroom_shelf.py'),
+                 source.with_name('bedroom_furnishings.py'), source.with_name('bedroom_joinery.py'),
+                 ARTWORK.with_name('bedroom-props.png')):
         digest.update(path.read_bytes())
     return digest.hexdigest()
 
@@ -312,11 +316,19 @@ def workbench(room, parts):
 
 
 def refine_bedroom(room):
+    from bedroom_furnishings import finish_furnishings
+    from bedroom_joinery import finish_joinery
+    from bedroom_props import upgrade_room_props
+    from bedroom_shelf import upgrade_shelf_props
     from glass import label
     parts = [(label(obj.name), obj) for obj in room.objects]
     bed_and_chair(parts)
     fit_poster_frames(parts)
     badminton_corner(parts, weave, finish)
+    upgrade_room_props(room, parts, finish, weave)
+    upgrade_shelf_props(room, parts, finish)
+    finish_furnishings(room, parts, finish, weave)
+    finish_joinery(room, parts, finish, weave)
     workbench(room, parts)
     display_watches(room, parts, finish)
     room['bedroom_revision'] = bedroom_revision()

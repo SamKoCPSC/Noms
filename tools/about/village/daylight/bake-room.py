@@ -168,6 +168,10 @@ for i,m in enumerate(list(live.data.materials)):
  copy=m.copy();live.data.materials[i]=copy
  for n in copy.node_tree.nodes:
   if n.type=='BSDF_PRINCIPLED':
+   # The satin fittings are modeled without a brushed-direction UV map. Keep their
+   # native anisotropic highlights in Cycles and export isotropic satin to WebGL.
+   if m.name.startswith('Cabinet · satin stainless steel'):
+    n.inputs['Anisotropic'].default_value=0
    for key in ('Base Color','Roughness','Normal'):
     for link in list(n.inputs[key].links):
      # glTF supports image textures and vertex colors. Recovered glass/metal

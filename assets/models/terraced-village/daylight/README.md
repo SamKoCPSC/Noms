@@ -46,8 +46,21 @@ and DejaVu fonts before rebaking. The two framed posters keep the original
 artwork UVs on a 1448 × 1086 atlas, and the wall behind them has its own
 filtered lightmap for the contact shadows. The room export and native world
 both apply `bedroom_details.py` and `bedroom_collection.py`, with the watches
-built by `bedroom_watches.py`. To rebake the third stop, pass `--only bedroom`
-to the room runner.
+built by `bedroom_watches.py`. The side table, bedside fixtures, display
+cabinet, soldering equipment and court gear are refined in `bedroom_props.py`.
+The black, yellow and pink Yonex Subaxia GT uppers, welded ribs and split soles
+are built by `bedroom_shoes.py`. The three Victor Champion No. 1 sleeves share
+the small print atlas with the recipe editor, charging screen and book spines. Run `paint-bedroom-props.py`
+from the same tool directory after editing the artwork. To rebake the third
+stop, pass `--only bedroom` to the room runner.
+
+`bedroom_shelf.py` builds the coffee service, folded card cartons, exercise grips and
+braided skipping rope, and the desk extractor, keycap pullers and lubricant jars.
+The five card fronts use their original ink geometry in the tour. The bedside notebook, pillows and headboard,
+mesh desk chair, penguin grips and raincoat cuffs, and sash and curtain hardware are detailed
+in `bedroom_furnishings.py`.
+`bedroom_joinery.py` fits the rug pile around the furniture feet, cuts the walnut boards and mitered skirting,
+and builds the inset bedside drawers and brass pulls. Their opaque finishes share a dedicated 2048 × 2048 atlas.
 
 The browser assets are derivatives of this native scene:
 
