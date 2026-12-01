@@ -303,7 +303,7 @@ async def main(args):
         assert not any('kitchen-journal' in url for url in model_requests[loads_before_return:])
         await journal.get_by_role('button', name='Play kitchen journal animation').click()
         await ready(page, '#landing-kitchen-journal')
-        await expect(journal.locator('canvas')).to_have_attribute('data-duration', '14')
+        await expect(journal.locator('canvas')).to_have_attribute('data-duration', '16')
         await journal.get_by_role('button', name='Pause kitchen journal animation').click()
         previous_cookie_loads = sum('terrimisu-cookie-study' in url for url in model_requests)
         await cookies.scroll_into_view_if_needed()

@@ -109,7 +109,7 @@ pub(super) fn HomeScene(scene: Scene, caption: Option<&'static str>) -> Element 
         Scene::FarmhouseConversation => ("farmhouse-conversation", "dinner conversation", FARMHOUSE_MODEL, FARMHOUSE_POSTER, 960, 576,
             "Penguini hosts Cattatouille, Owlfredo, Terrimisu, and Pandacotta around a wooden dinner table. They take turns telling stories, pause to think, and share a laugh."),
         Scene::KitchenJournal => ("kitchen-journal", "kitchen journal animation", JOURNAL_MODEL, JOURNAL_POSTER, 900, 800,
-            "Penguini hops and waves hello, opens the green Noms journal to a blank spread, and turns it toward you. He grins and offers you a pencil with an encouraging nod."),
+            "Penguini hops and waves hello, then opens the green Noms journal and turns it toward you. He points to the blank page and offers you a pencil with a grin."),
         Scene::MarketStand => ("pandacotta-market-stand", "bakery stand animation", MARKET_MODEL, MARKET_POSTER, 1152, 800,
             "Pandacotta and Penguini wave hello at the bakery stand. Penguini studies the pastries, picks a berry swirl, takes a bite, and jumps with delight. Pandacotta hands him the recipe card, and Penguini jumps again with the card and bun in his flippers."),
     };

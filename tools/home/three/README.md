@@ -46,9 +46,9 @@ Play when reduced motion is enabled. The editable scene is in
 packed model, transparent poster, and baked contact shadows are in
 `assets/landing/farmhouse-conversation/`.
 
-In the closing invitation, Penguini hops and waves hello, opens the Noms journal,
-and offers the visitor a pencil with a grin and a nod. The 14-second loop has a
-reduced-motion poster showing the pencil offer. The editable source is
+In the closing invitation, Penguini waves hello, turns the open Noms journal
+toward the visitor, points to a blank page, and offers a pencil. The 16-second
+loop has a reduced-motion poster showing the pencil offer. The editable source is
 `design/landing/kitchen-journal/kitchen-journal.blend`.
 
 Each scene has its own pause control, suspends playback offscreen and in
