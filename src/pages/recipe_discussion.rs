@@ -1,4 +1,4 @@
-use crate::api::comments::{change, thread, Change, Comment};
+use crate::api::comments::{change, recipe_engagement, thread, Change, Comment};
 use crate::components::base::{Avatar, AvatarSize, PageIcon, PageIconKind};
 use dioxus::prelude::*;
 use std::collections::{HashMap, HashSet};
@@ -79,10 +79,72 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
                     a { class: "btn btn-secondary", href: "/login?redirect_uri=/recipes/{recipe}", "Sign in to comment" }
                 }
             }
+            RecipeEngagementBar { recipe }
             if auth.is_authenticated {
                 Composer { recipe, parent: None }
             }
             ThreadPage { recipe, parent: None, depth: 0, after: 0 }
+        }
+    }
+}
+
+#[component]
+fn RecipeEngagementBar(recipe: Uuid) -> Element {
+    let auth = crate::auth::context::use_auth();
+    let account = crate::auth::account_binding::use_form_account();
+    let discussion_revision = use_context::<Signal<u64>>();
+    let mut like_revision = use_signal(|| 0_u64);
+    let mut pending = use_signal(|| false);
+    let mut failed = use_signal(|| false);
+    let mut summary = use_resource(move || {
+        let revisions = (discussion_revision(), like_revision());
+        async move {
+            recipe_engagement(recipe)
+                .await
+                .map(|data| (revisions, data))
+        }
+    });
+    let result = summary.read();
+    let (loaded, data) = match result.as_ref() {
+        Some(Ok(value)) => *value,
+        Some(Err(_)) => {
+            return rsx! {
+                button { class: "discussion-action", onclick: move |_| summary.restart(), "Retry loading likes and comment count" }
+            }
+        }
+        None => return rsx! { p { role: "status", "Loading likes and comments…" } },
+    };
+    let comments = if data.comments == 1 {
+        "comment"
+    } else {
+        "comments"
+    };
+    let likes = if data.likes == 1 { "like" } else { "likes" };
+    rsx! {
+        div { class: "discussion-actions recipe-engagement", aria_label: "Recipe engagement", role: "group",
+            if auth.is_authenticated {
+                button { class: "discussion-action discussion-like", aria_pressed: data.liked,
+                    aria_label: "Like recipe, {data.likes} {likes}",
+                    disabled: pending() || loaded != (discussion_revision(), like_revision()),
+                    onclick: move |_| async move {
+                        if pending() || loaded != (discussion_revision(), like_revision()) { return; }
+                        pending.set(true);
+                        failed.set(false);
+                        if change(account(), recipe, Change::SetRecipeLike { liked: !data.liked }).await.is_ok() {
+                            like_revision += 1;
+                        } else {
+                            failed.set(true);
+                        }
+                        pending.set(false);
+                    },
+                    if data.liked { "♥ Liked recipe" } else { "♡ Like recipe" }
+                    " · {data.likes}"
+                }
+            } else {
+                span { class: "discussion-like-count", "{data.likes} recipe {likes}" }
+            }
+            span { class: "discussion-like-count", "{data.comments} {comments}" }
+            if failed() { span { role: "alert", "Could not update your recipe like. Try again." } }
         }
     }
 }
@@ -168,7 +230,7 @@ fn CommentRow(
                         time { datetime: item.created_at.to_rfc3339(), "{date}" }
                     }
                 } else {
-                    span { class: "discussion-deleted", "Comment deleted" }
+                    span { class: "discussion-deleted", if item.moderation_hidden { "Comment hidden by moderation" } else { "Comment deleted" } }
                 }
                 button {
                     class: "discussion-action discussion-toggle discussion-thread-toggle",
@@ -506,6 +568,7 @@ mod tests {
                 body: Some("Cooking note".into()),
                 version_number: 1,
                 created_at: chrono::Utc::now(),
+                moderation_hidden: false,
                 has_replies: false,
                 like_count: i64::from(liked),
                 liked_by_viewer: liked,
@@ -554,6 +617,7 @@ mod tests {
                 body: Some("Used oat milk.".into()),
                 version_number: 3,
                 created_at: chrono::Utc::now(),
+                moderation_hidden: false,
                 has_replies: true,
                 like_count: 3,
                 liked_by_viewer: false,

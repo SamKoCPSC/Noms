@@ -1,18 +1,21 @@
 {
-  "glb_bytes": 30022544,
+  "glb_bytes": 28337548,
   "round_trip_import": "passed",
-  "mesh_objects": 2117,
+  "mesh_objects": 1601,
   "assembly_groups": 13,
   "self_contained": true,
   "features": {
-    "wooden_chairs": 12,
     "window_chairs": 4,
     "portraits": 11,
     "art_glass_ribbons": 11,
     "stair_treads": 24,
-    "blue_window_panels": 18,
+    "window_panes": 18,
     "study_laptops": 4,
-    "open_study_books": 5
+    "open_study_books": 5,
+    "wooden_chairs": 12,
+    "homework_displays": 4,
+    "gallery_quote": 1,
+    "backpack_carry_loop": 1
   },
   "animation": "static, assembly metadata only"
 }

@@ -353,8 +353,13 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
             .split_once("class=\"landing-app-window\"")
             .unwrap();
         assert!(copy.contains("class=\"landing-chapter-copy\""));
-        assert!(copy.contains("In progress."));
-        assert!(preview.contains("Concept preview"));
+        assert!(copy.contains("Ask a question on a public recipe"));
+        assert!(copy.contains("data-scene=\"farmhouse-conversation\""));
+        assert!(copy.contains("Penguini hosts Cattatouille"));
+        assert!(copy.contains("loading=\"lazy\""));
+        assert!(preview.contains("replaced every ingredient with applesauce"));
+        assert!(preview.contains("media=\"(max-width: 760px)\""));
+        assert!(preview.contains("srcset="));
         let pantry = stories
             .split("id=\"landing-pantry-title\"")
             .nth(1)
@@ -381,6 +386,9 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         let (copy, previews) = tools
             .split_once("class=\"landing-feature-previews\"")
             .unwrap();
+        assert!(copy.contains("data-scene=\"pandacotta-carbonara\""));
+        assert!(copy.contains("Pandacotta checks a recipe on his laptop"));
+        assert!(copy.contains("loading=\"lazy\""));
         for feature in [
             "Built-in recipe image editor",
             "Scale your servings",

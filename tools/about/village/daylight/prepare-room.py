@@ -16,7 +16,7 @@ if '--glass-source' in sys.argv:
     assert glass_report['cached_blend_sha256']==hashlib.sha256(source.read_bytes()).hexdigest()
     bpy.ops.wm.open_mainfile(filepath=str(source),load_ui=False,use_scripts=False)
 else:
-    bpy.ops.wm.open_mainfile(filepath=str(ASSET/'models/terraced-village-blockout.blend'),load_ui=False,use_scripts=False)
+    open_world_with_current_rooms()
     glass_report=apply_room_glass()
 scene=bpy.data.scenes.new('Daylight room');bpy.context.window.scene=scene
 entry=next(s for s in LAYOUT['stops'] if s['id']==key);x,_,z=entry['position'];r=CONFIG['context_radius']

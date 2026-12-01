@@ -211,6 +211,7 @@ mod tests {
             visibility: visibility.into(),
             author_username: format!("cook-{index}"),
             author_avatar_url: None,
+            engagement: None,
         }
     }
 

@@ -1,0 +1,1429 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048">
+  <rect width="100%" height="100%" fill="#514b43"/>
+  <svg id="portrait0" x="4" y="4" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#435f59"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform=" translate(0 0)">
+      <path fill="#29454a" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#a4674b" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#a4674b" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#392f2c" d="M87 112Q72 112 75 97Q63 83 79 74Q69 57 90 54Q90 34 111 43Q125 27 137 41Q158 32 163 51Q180 48 176 68Q190 84 167 91L154 81Q141 91 134 78Q120 90 111 78L96 89L94 113Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <g fill="none" stroke="#453930" stroke-width="3">
+        <rect x="103" y="93" width="22" height="13" rx="5"/>
+        <rect x="133" y="92" width="21" height="13" rx="5"/>
+        <path d="M125 98l8 -1m-30 1l-10 -3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#d99e59"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#29454a"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#435f59"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#d99e59"/>
+      </g>
+      <path fill="#a4674b" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait1" x="274" y="4" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#76594c"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform="translate(256 0) scale(-1 1) translate(0 3)">
+      <path fill="#353a50" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#e2b08c" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#e2b08c" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#c6bfb2" d="M89 112Q76 74 97 57Q120 34 154 57Q174 64 163 92Q148 87 144 72Q126 91 96 91L94 114Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#73a9a2"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#353a50"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#76594c"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#73a9a2"/>
+      </g>
+      <path fill="#e2b08c" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait2" x="544" y="4" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#4f6273"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform=" translate(0 6)">
+      <path fill="#693d45" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#c18966" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#c18966" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#3c3338" d="M85 115Q67 101 77 77Q72 52 95 47Q116 33 141 51Q167 53 168 83L153 79L143 67Q121 85 96 89L93 115Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <g fill="none" stroke="#453930" stroke-width="3">
+        <rect x="103" y="93" width="22" height="13" rx="5"/>
+        <rect x="133" y="92" width="21" height="13" rx="5"/>
+        <path d="M125 98l8 -1m-30 1l-10 -3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#e4be75"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#693d45"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#4f6273"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#e4be75"/>
+      </g>
+      <path fill="#c18966" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait3" x="814" y="4" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#665a73"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform="translate(256 0) scale(-1 1) translate(0 0)">
+      <path fill="#304c44" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#9d624a" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#9d624a" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#483730" d="M80 125Q62 107 77 88Q70 62 89 56Q100 32 122 46Q149 32 162 56Q184 59 168 93L152 82Q140 88 133 70Q123 92 99 90L95 123Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#b0c196"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#304c44"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#665a73"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#b0c196"/>
+      </g>
+      <path fill="#9d624a" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait4" x="1084" y="4" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#446570"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform=" translate(0 3)">
+      <path fill="#674a37" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#ddb493" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#ddb493" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#6d4d3b" d="M86 144Q69 150 70 130L73 86Q74 43 117 44Q157 35 169 73Q178 100 171 143L153 151L150 93Q122 94 118 74Q105 89 93 94Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <g fill="none" stroke="#453930" stroke-width="3">
+        <rect x="103" y="93" width="22" height="13" rx="5"/>
+        <rect x="133" y="92" width="21" height="13" rx="5"/>
+        <path d="M125 98l8 -1m-30 1l-10 -3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#aacacf"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#674a37"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#446570"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#aacacf"/>
+      </g>
+      <path fill="#ddb493" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait5" x="1354" y="4" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#88644c"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform="translate(256 0) scale(-1 1) translate(0 6)">
+      <path fill="#484158" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#925d47" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#925d47" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#d1c7ae" d="M87 105Q83 61 105 55Q133 44 154 61L163 76L150 84Q137 72 122 77L96 84L94 108Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#d19f84"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#484158"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#88644c"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#d19f84"/>
+      </g>
+      <path fill="#925d47" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait6" x="1624" y="4" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#56654a"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform=" translate(0 0)">
+      <path fill="#364752" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#d7ab83" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#d7ab83" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#51382c" d="M89 112Q76 74 97 57Q120 34 154 57Q174 64 163 92Q148 87 144 72Q126 91 96 91L94 114Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <g fill="none" stroke="#453930" stroke-width="3">
+        <rect x="103" y="93" width="22" height="13" rx="5"/>
+        <rect x="133" y="92" width="21" height="13" rx="5"/>
+        <path d="M125 98l8 -1m-30 1l-10 -3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#dfbe64"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#364752"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#56654a"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#dfbe64"/>
+      </g>
+      <path fill="#d7ab83" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait7" x="4" y="306" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#81575c"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform="translate(256 0) scale(-1 1) translate(0 3)">
+      <path fill="#354c47" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#ac7657" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#ac7657" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#302c31" d="M85 115Q67 101 77 77Q72 52 95 47Q116 33 141 51Q167 53 168 83L153 79L143 67Q121 85 96 89L93 115Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#d3ac75"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#354c47"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#81575c"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#d3ac75"/>
+      </g>
+      <path fill="#ac7657" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait8" x="274" y="306" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#52697b"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform=" translate(0 6)">
+      <path fill="#69454a" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#d8a480" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#d8a480" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#9b948a" d="M80 125Q62 107 77 88Q70 62 89 56Q100 32 122 46Q149 32 162 56Q184 59 168 93L152 82Q140 88 133 70Q123 92 99 90L95 123Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <g fill="none" stroke="#453930" stroke-width="3">
+        <rect x="103" y="93" width="22" height="13" rx="5"/>
+        <rect x="133" y="92" width="21" height="13" rx="5"/>
+        <path d="M125 98l8 -1m-30 1l-10 -3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#80b1aa"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#69454a"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#52697b"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#80b1aa"/>
+      </g>
+      <path fill="#d8a480" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait9" x="544" y="306" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#756344"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform="translate(256 0) scale(-1 1) translate(0 0)">
+      <path fill="#354657" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#d0a187" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#d0a187" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#493735" d="M86 144Q69 150 70 130L73 86Q74 43 117 44Q157 35 169 73Q178 100 171 143L153 151L150 93Q122 94 118 74Q105 89 93 94Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#d7ad72"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#354657"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#756344"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#d7ad72"/>
+      </g>
+      <path fill="#d0a187" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="portrait10" x="814" y="306" width="256" height="288" viewBox="0 0 256 288">
+    <rect width="256" height="288" fill="#58706c"/>
+    <path fill="#fff2cf" opacity=".11" d="M0 0h184L0 224Z"/>
+    <circle cx="128" cy="112" r="79" fill="none" stroke="#e1c59b" opacity=".43"/>
+    <path d="M-75 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-52 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-29 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M-6 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M17 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M40 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M63 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M86 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M109 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M132 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M155 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M178 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M201 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M224 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <path d="M247 290l104 -136" stroke="#f8deb0" opacity=".15"/>
+    <g transform=" translate(0 3)">
+      <path fill="#67453e" d="M10 291l12 -59q5 -32 45 -47l40 -13h35l44 16q38 14 48 53l14 50Z"/>
+      <path fill="#ac7056" d="M107 140l-2 34 20 17 21 -14 -6 -39Z"/>
+      <path d="M107 145q19 20 35 1v10q-16 19 -36 6Z" fill="#53382d" opacity=".32"/>
+      <path fill="#ac7056" d="M89 82q1 -34 39 -31 36 2 35 42l-2 26q-4 26 -21 34 -11 6 -24 -1 -17 -10 -22 -31 -13 0 -14 -15 -1 -11 9 -8Z"/>
+      <path fill="#cbc1a8" d="M87 112Q72 112 75 97Q63 83 79 74Q69 57 90 54Q90 34 111 43Q125 27 137 41Q158 32 163 51Q180 48 176 68Q190 84 167 91L154 81Q141 91 134 78Q120 90 111 78L96 89L94 113Z"/>
+      <g fill="none" stroke="#4a342e" stroke-linecap="round">
+        <path d="M104 90q9 -5 17 -1m15 -2q9 -4 16 1" stroke-width="3"/>
+        <path d="M130 102l-3 15 7 1M119 130q11 6 20 -2" stroke-width="2"/>
+      </g>
+      <g fill="#302c2a">
+        <ellipse cx="115" cy="99" rx="2.6" ry="3"/>
+        <ellipse cx="145" cy="97" rx="2.5" ry="3"/>
+      </g>
+      <g fill="none" stroke="#453930" stroke-width="3">
+        <rect x="103" y="93" width="22" height="13" rx="5"/>
+        <rect x="133" y="92" width="21" height="13" rx="5"/>
+        <path d="M125 98l8 -1m-30 1l-10 -3"/>
+      </g>
+      <path d="M94 175l30 18 23 -20 12 5 -29 48Z" fill="#f5e6c5"/>
+      <path d="M89 177l22 13 10 98H93l-8 -60 -19 -21Zm69 0l-19 15 -8 96h25l14 -72 16 -13Z" fill="#e2b786"/>
+      <path d="M54 265q24 -30 55 -28l44 10 -4 40H58Z" fill="#67453e"/>
+      <g transform="rotate(-9 141 245)">
+        <rect x="116" y="219" width="51" height="66" rx="2" fill="#3d3634"/>
+        <rect x="119" y="219" width="47" height="62" fill="#58706c"/>
+        <path d="M126 226h32v44h-32z" fill="none" stroke="#e2b786"/>
+      </g>
+      <path fill="#ac7056" d="M99 254q4 -12 17 -14l15 -1q4 2 0 5l-11 5 12 1q4 3 -2 5l-19 6Z"/>
+    </g>
+  </svg>
+  <svg id="galleryPlate" x="6" y="1710" width="676" height="212" viewBox="0 0 676 212">
+    <rect width="676" height="212" fill="#2e4f4e"/>
+    <rect x="5" y="5" width="666" height="202" rx="3" fill="none" stroke="#c5ab78" stroke-width="2"/>
+    <g fill="#f3e6c7" text-anchor="middle">
+      <text x="338" y="35" font-family="DejaVu Sans" font-size="16" letter-spacing="3">THE NOMS NOOK  /  UPPER GALLERY</text>
+      <path d="M42 50H634" stroke="#b4a279"/>
+    </g>
+  </svg>
+  <svg id="returnsPlate" x="695" y="1710" width="413" height="105" viewBox="0 0 413 105">
+    <rect width="413" height="105" fill="#2e4f4e"/>
+    <rect x="5" y="5" width="403" height="95" rx="3" fill="none" stroke="#c5ab78" stroke-width="2"/>
+    <g fill="#f3e6c7" text-anchor="middle">
+      <text x="206" y="30" font-family="DejaVu Sans" font-size="15" letter-spacing="4">NOMS NOOK</text>
+      <text x="206" y="81" font-family="DejaVu Serif" font-size="44">Book Returns</text>
+    </g>
+  </svg>
+  <svg id="returnSlip" x="1120" y="1710" width="150" height="205" viewBox="0 0 150 205">
+    <rect width="150" height="205" fill="#f3dfb5"/>
+    <path d="M9 57H141M10 98H140M10 129H140M10 160H140M10 191H140M86 58V190" fill="none" stroke="#b8a282" stroke-width="1.6"/>
+    <text x="12" y="22" font-family="DejaVu Sans" font-size="12" fill="#5a6957">NOMS NOOK</text>
+    <text x="10" y="47" font-family="DejaVu Serif" font-size="21" fill="#384b47">Date due</text>
+    <g fill="#985339" font-family="DejaVu Sans" font-size="13">
+      <text x="14" y="87">12 NOV</text>
+      <text x="14" y="119">26 NOV</text>
+    </g>
+  </svg>
+  <svg id="railFinish" x="1284" y="1710" width="460" height="100" viewBox="0 0 460 100">
+    <defs>
+      <linearGradient id="rubbedOak" x2="0" y2="1" gradientUnits="objectBoundingBox">
+        <stop stop-color="#b6844e"/>
+        <stop offset=".32" stop-color="#a16b36"/>
+        <stop offset=".76" stop-color="#80502c"/>
+        <stop offset="1" stop-color="#66452d"/>
+      </linearGradient>
+    </defs>
+    <rect width="460" height="100" fill="url(#rubbedOak)"/>
+    <g fill="none" stroke="#786046" opacity=".25" stroke-width="1.4">
+      <path d="M-5 24Q90 18 190 26T465 20M-5 47Q110 54 188 46T465 52M-5 72Q157 60 242 69T465 70"/>
+    </g>
+    <path d="M30 9q57-6 120-2m109 1q66 4 130-3" fill="none" stroke="#ecd2a3" stroke-width="3" opacity=".55"/>
+  </svg>
+  <svg id="seatOak" x="1034" y="1464" width="390" height="220" viewBox="0 0 390 220">
+    <rect width="390" height="220" fill="#976537"/>
+    <g fill="none" stroke-width="1.4">
+      <path d="M-5 6q95 3 155 -1t124 2t117 -2" stroke="#d99d62" opacity="0.34"/>
+      <path d="M-5 16q95 8.165519597769737 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 26q95 9.972167929415757 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 36q95 7.245174663648205 155 -1t124 2t117 -2" stroke="#744729" opacity="0.34"/>
+      <path d="M-5 46q95 1.757763026113979 155 -1t124 2t117 -2" stroke="#d99d62" opacity="0.22"/>
+      <path d="M-5 56q95 -2.9218859075281225 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 66q95 -3.7508375319107152 155 -1t124 2t117 -2" stroke="#744729" opacity="0.34"/>
+      <path d="M-5 76q95 -0.19006731340363858 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 86q95 5.445039326287144 155 -1t124 2t117 -2" stroke="#d99d62" opacity="0.22"/>
+      <path d="M-5 96q95 9.49026286086799 155 -1t124 2t117 -2" stroke="#744729" opacity="0.34"/>
+      <path d="M-5 106q95 9.315202836294059 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 116q95 5.033691767428362 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 126q95 -0.5702242817062695 155 -1t124 2t117 -2" stroke="#d99d62" opacity="0.34"/>
+      <path d="M-5 136q95 -3.8526074189111874 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 146q95 -2.6790929989091117 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 156q95 2.187243010602791 155 -1t124 2t117 -2" stroke="#744729" opacity="0.34"/>
+      <path d="M-5 166q95 7.582073016963759 155 -1t124 2t117 -2" stroke="#d99d62" opacity="0.22"/>
+      <path d="M-5 176q95 9.997417009448132 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 186q95 7.86270122861008 155 -1t124 2t117 -2" stroke="#744729" opacity="0.34"/>
+      <path d="M-5 196q95 2.566021365867293 155 -1t124 2t117 -2" stroke="#744729" opacity="0.22"/>
+      <path d="M-5 206q95 -2.4484645497400734 155 -1t124 2t117 -2" stroke="#d99d62" opacity="0.22"/>
+    </g>
+  </svg>
+  <svg id="spine0" x="1760" y="1710" width="68" height="270" viewBox="0 0 68 270">
+    <rect width="68" height="270" fill="#315b57"/>
+    <path d="M5 12h58m-58 6h58M5 248h58" stroke="#d8bd81" stroke-width="3"/>
+    <text transform="translate(42 230) rotate(-90)" font-family="DejaVu Sans" fill="#f1e1bc" font-size="18" letter-spacing="2">ALGORITHMS</text>
+    <rect x="6" y="23" width="55" height="26" rx="2" fill="#d9caad"/>
+    <text x="33" y="41" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#34433d">QA 1</text>
+  </svg>
+  <svg id="spine1" x="1839" y="1710" width="68" height="270" viewBox="0 0 68 270">
+    <rect width="68" height="270" fill="#934f39"/>
+    <path d="M5 12h58m-58 6h58M5 248h58" stroke="#d8bd81" stroke-width="3"/>
+    <text transform="translate(42 230) rotate(-90)" font-family="DejaVu Sans" fill="#f1e1bc" font-size="18" letter-spacing="2">SYSTEMS</text>
+    <rect x="6" y="23" width="55" height="26" rx="2" fill="#d9caad"/>
+    <text x="33" y="41" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#34433d">QA 2</text>
+  </svg>
+  <svg id="spine2" x="1918" y="1710" width="68" height="270" viewBox="0 0 68 270">
+    <rect width="68" height="270" fill="#465375"/>
+    <path d="M5 12h58m-58 6h58M5 248h58" stroke="#d8bd81" stroke-width="3"/>
+    <text transform="translate(42 230) rotate(-90)" font-family="DejaVu Sans" fill="#f1e1bc" font-size="18" letter-spacing="2">NETWORKS</text>
+    <rect x="6" y="23" width="55" height="26" rx="2" fill="#d9caad"/>
+    <text x="33" y="41" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#34433d">QA 3</text>
+  </svg>
+  <svg id="packCanvas" x="697" y="1828" width="410" height="210" viewBox="0 0 410 210">
+    <defs>
+      <pattern id="pack-weave" width="6" height="4" patternUnits="userSpaceOnUse">
+        <rect width="6" height="4" fill="#2e594e"/>
+        <path d="M0 1h2m1 2h2" stroke="#668274" opacity=".26"/>
+        <path d="M2 0v2m3 0v2" stroke="#173f36" opacity=".35"/>
+      </pattern>
+    </defs>
+    <rect width="410" height="210" fill="url(#pack-weave)"/>
+  </svg>
+  <svg id="packPatch" x="521" y="1936" width="128" height="90" viewBox="0 0 128 90">
+    <rect width="128" height="90" fill="#c9ad78"/>
+    <rect x="4" y="4" width="120" height="82" rx="6" fill="#e3cda2" stroke="#776045" stroke-width="3" stroke-dasharray="4 3"/>
+    <g fill="none" stroke="#496455" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 44q23-7 42 5q18-12 42-5v23q-24-6-42 5q-19-11-42-5zM64 49v22"/>
+      <path d="M56 37q-9-6-2-13m12 11q9-7 2-15" stroke="#aa6140"/>
+    </g>
+  </svg>
+  <svg id="screen0" x="4" y="610" width="486" height="264" viewBox="0 0 486 264">
+    <rect width="486" height="264" fill="#f2e8cc"/>
+    <path d="M12 0v264" stroke="#c69770" stroke-width="2"/>
+    <g font-weight="bold">
+      <text x="25" y="24" fill="#357359" font-size="15" font-family="DejaVu Sans">DATA STRUCTURES</text>
+    </g>
+    <text x="345" y="24" fill="#193e36" font-size="15" font-family="DejaVu Serif">Homework 01</text>
+    <text x="24" y="63" fill="#193e36" font-size="32" font-family="DejaVu Serif">In-order traversal</text>
+    <path d="M25 75h436" stroke="#5b7b65" stroke-width="2"/>
+    <path d="m118 98-52 44m52-44 52 44m-104 0-33 40m33-40 31 40" stroke="#357359" stroke-width="3.5" fill="none"/>
+    <circle cx="118" cy="98" r="13" fill="#e2e9cd" stroke="#357359" stroke-width="2.5"/>
+    <text x="118" y="103" text-anchor="middle" font-family="DejaVu Sans Mono" font-weight="bold" font-size="16" fill="#193e36">7</text>
+    <circle cx="66" cy="142" r="13" fill="#e2e9cd" stroke="#357359" stroke-width="2.5"/>
+    <text x="66" y="147" text-anchor="middle" font-family="DejaVu Sans Mono" font-weight="bold" font-size="16" fill="#193e36">4</text>
+    <circle cx="170" cy="142" r="13" fill="#e2e9cd" stroke="#357359" stroke-width="2.5"/>
+    <text x="170" y="147" text-anchor="middle" font-family="DejaVu Sans Mono" font-weight="bold" font-size="16" fill="#193e36">9</text>
+    <circle cx="33" cy="182" r="13" fill="#e2e9cd" stroke="#357359" stroke-width="2.5"/>
+    <text x="33" y="187" text-anchor="middle" font-family="DejaVu Sans Mono" font-weight="bold" font-size="16" fill="#193e36">2</text>
+    <circle cx="97" cy="182" r="13" fill="#e2e9cd" stroke="#357359" stroke-width="2.5"/>
+    <text x="97" y="187" text-anchor="middle" font-family="DejaVu Sans Mono" font-weight="bold" font-size="16" fill="#193e36">5</text>
+    <text x="219" y="106" fill="#193e36" font-size="18" font-family="DejaVu Serif">Visit left, root, then right.</text>
+    <g font-family="DejaVu Sans Mono" font-size="16" fill="#357359" xml:space="preserve">
+      <text x="222" y="137">walk(node.left);</text>
+      <text x="222" y="160">visit(node.key);</text>
+      <text x="222" y="183">walk(node.right);</text>
+    </g>
+    <rect x="19" y="211" width="451" height="43" rx="3" fill="#d8e2c5"/>
+    <text x="31" y="238" fill="#193e36" font-size="17" font-family="DejaVu Serif">Visit order</text>
+    <text x="148" y="240" fill="#193e36" font-size="23" font-family="DejaVu Sans Mono">2 → 4 → 5 → 7 → 9</text>
+  </svg>
+  <svg id="screen1" x="504" y="610" width="486" height="264" viewBox="0 0 486 264">
+    <defs>
+      <pattern id="route-paper" width="17" height="17" patternUnits="userSpaceOnUse">
+        <path d="M0 17V0h17" stroke="#355572" stroke-width="1" fill="none"/>
+      </pattern>
+    </defs>
+    <rect width="486" height="264" fill="#102e49"/>
+    <rect x="0" y="78" width="241" height="135" fill="url(#route-paper)"/>
+    <rect width="486" height="32" fill="#205470"/>
+    <g font-weight="bold">
+      <text x="16" y="22" fill="#e1f2f5" font-size="15" font-family="DejaVu Sans Mono">ALGORITHMS  /  LAB 02</text>
+      <text x="15" y="64" fill="#e1f2f5" font-size="29" font-family="DejaVu Sans">Breadth-first search</text>
+    </g>
+    <text x="383" y="22" fill="#94d9e6" font-size="15" font-family="DejaVu Sans Mono">route.py</text>
+    <path d="m40 148 79 36 79-36m-79 36v-74" fill="none" stroke="#72a8c0" stroke-width="3" stroke-dasharray="6 3"/>
+    <path d="m40 148 79-38 79 38" fill="none" stroke="#ffcc66" stroke-width="5"/>
+    <circle cx="40" cy="148" r="15" fill="#102e49" stroke="#ffcc66" stroke-width="2.5"/>
+    <text x="40" y="153" text-anchor="middle" font-family="DejaVu Sans Mono" font-weight="bold" font-size="16" fill="#ffcc66">S</text>
+    <circle cx="119" cy="110" r="15" fill="#102e49" stroke="#ffcc66" stroke-width="2.5"/>
+    <text x="119" y="115" text-anchor="middle" font-family="DejaVu Sans Mono" font-weight="bold" font-size="16" fill="#ffcc66">A</text>
+    <circle cx="198" cy="148" r="15" fill="#102e49" stroke="#ffcc66" stroke-width="2.5"/>
+    <text x="198" y="153" text-anchor="middle" font-family="DejaVu Sans Mono" font-weight="bold" font-size="16" fill="#ffcc66">T</text>
+    <circle cx="119" cy="184" r="13" fill="#102e49" stroke="#84adc1" stroke-width="2.5"/>
+    <text x="119" y="189" text-anchor="middle" font-family="DejaVu Sans Mono" font-weight="bold" font-size="16" fill="#e1f2f5">B</text>
+    <text x="252" y="104" fill="#e1f2f5" font-size="19" font-family="DejaVu Sans">Find the fewest hops</text>
+    <text x="252" y="126" fill="#e1f2f5" font-size="19" font-family="DejaVu Sans">from S to T.</text>
+    <g font-family="DejaVu Sans Mono" font-size="15" fill="#94d9e6" xml:space="preserve">
+      <text x="252" y="155">node = q.popleft()</text>
+      <text x="252" y="176">for v in unseen(node):</text>
+      <text x="252" y="197">    q.append(v)</text>
+    </g>
+    <rect x="0" y="218" width="486" height="46" fill="#244961"/>
+    <text x="17" y="247" fill="#e1f2f5" font-size="16" font-family="DejaVu Sans">Shortest path</text>
+    <text x="165" y="248" fill="#ffcc66" font-size="24" font-family="DejaVu Sans Mono">S → A → T</text>
+    <text x="385" y="247" fill="#e1f2f5" font-size="19" font-family="DejaVu Sans Mono">2 hops</text>
+  </svg>
+  <svg id="screen2" x="1004" y="610" width="486" height="264" viewBox="0 0 486 264">
+    <rect width="486" height="264" fill="#e9efed"/>
+    <rect width="105" height="264" fill="#273c51"/>
+    <g fill="none" stroke="#9de0d3" stroke-width="2.4">
+      <ellipse cx="31" cy="23" rx="14" ry="5"/>
+      <path d="M17 23v16c0 7 28 7 28 0V23M17 31c0 7 28 7 28 0"/>
+    </g>
+    <g font-weight="bold">
+      <text x="11" y="69" fill="#eaf5f0" font-size="14" font-family="DejaVu Sans">DATABASES</text>
+    </g>
+    <text x="11" y="90" fill="#a4d6cc" font-size="16" font-family="DejaVu Sans">Lab 03</text>
+    <text x="11" y="146" fill="#ccdadf" font-size="15" font-family="DejaVu Sans">Tables</text>
+    <path d="M17 159v38m0-28h10m-10 26h10" fill="none" stroke="#79a5b4" stroke-width="2"/>
+    <text x="33" y="174" fill="#eaf5f0" font-size="15" font-family="DejaVu Sans Mono">books</text>
+    <text x="33" y="201" fill="#eaf5f0" font-size="15" font-family="DejaVu Sans Mono">loans</text>
+    <g font-weight="bold">
+      <text x="116" y="32" fill="#233842" font-size="25" font-family="DejaVu Sans">Count library loans</text>
+    </g>
+    <text x="117" y="55" fill="#233842" font-size="17" font-family="DejaVu Sans">Include books with zero checkouts.</text>
+    <rect x="116" y="66" width="359" height="94" rx="3" fill="#fcfaf4"/>
+    <g font-family="DejaVu Sans Mono" font-size="15" fill="#20665c" xml:space="preserve">
+      <text x="123" y="86">SELECT b.title, COUNT(l.book_id)</text>
+      <text x="123" y="107">FROM books b LEFT JOIN loans l</text>
+      <text x="123" y="128">ON b.id = l.book_id</text>
+      <text x="123" y="149">GROUP BY b.id, b.title;</text>
+    </g>
+    <rect x="116" y="169" width="359" height="83" fill="#fcfaf4" stroke="#a0b5b5"/>
+    <rect x="116" y="169" width="359" height="27" fill="#c3d9d3"/>
+    <path d="M309 169v82m-193-27h359" fill="none" stroke="#a0b5b5"/>
+    <g font-weight="bold">
+      <text x="126" y="188" fill="#233842" font-size="15" font-family="DejaVu Sans">Book title</text>
+      <text x="321" y="188" fill="#233842" font-size="15" font-family="DejaVu Sans">Loans</text>
+    </g>
+    <text x="126" y="216" fill="#233842" font-size="17" font-family="DejaVu Sans">Atlas</text>
+    <text x="321" y="216" fill="#20665c" font-size="17" font-family="DejaVu Sans Mono">2</text>
+    <text x="126" y="246" fill="#233842" font-size="17" font-family="DejaVu Sans">Birch</text>
+    <text x="321" y="246" fill="#20665c" font-size="17" font-family="DejaVu Sans Mono">0</text>
+  </svg>
+  <svg id="screen3" x="1504" y="610" width="486" height="264" viewBox="0 0 486 264">
+    <rect width="486" height="264" fill="#32283f"/>
+    <rect width="192" height="264" fill="#e6dbed"/>
+    <g font-weight="bold">
+      <text x="13" y="23" fill="#3d2a4c" font-size="15" font-family="DejaVu Sans">PROGRAM DESIGN</text>
+      <text x="12" y="83" fill="#3d2a4c" font-size="34" font-family="DejaVu Sans">Balance</text>
+      <text x="12" y="119" fill="#3d2a4c" font-size="34" font-family="DejaVu Sans">brackets</text>
+    </g>
+    <text x="14" y="45" fill="#64466f" font-size="15" font-family="DejaVu Sans">Homework 04</text>
+    <text x="14" y="151" fill="#3d2a4c" font-size="16" font-family="DejaVu Sans">Use a stack to pair</text>
+    <text x="14" y="172" fill="#3d2a4c" font-size="16" font-family="DejaVu Sans">opening brackets.</text>
+    <path d="M22 185v61h128v-61" fill="none" stroke="#785585" stroke-width="3"/>
+    <rect x="26" y="191" width="120" height="22" rx="3" fill="#b39bc6"/>
+    <rect x="26" y="216" width="120" height="25" rx="3" fill="#79548a"/>
+    <text x="79" y="207" fill="#3d2a4c" font-size="17" font-family="DejaVu Sans Mono">[</text>
+    <text x="79" y="235" fill="#fff2f7" font-size="18" font-family="DejaVu Sans Mono">(</text>
+    <text x="204" y="28" fill="#ffbed1" font-size="18" font-family="DejaVu Sans Mono">stack.ts</text>
+    <path d="M204 40h267" stroke="#806e89"/>
+    <g font-family="DejaVu Sans Mono" font-size="16" fill="#f1e8f2" xml:space="preserve">
+      <text x="204" y="64">if (open.has(ch))</text>
+      <text x="204" y="84">  stack.push(ch);</text>
+      <text x="204" y="104">else if (stack.pop()</text>
+      <text x="204" y="124">         !== mate[ch])</text>
+      <text x="204" y="144">  return false;</text>
+    </g>
+    <text x="205" y="174" fill="#e6dbed" font-size="16" font-family="DejaVu Sans">Test results</text>
+    <rect x="204" y="183" width="267" height="30" rx="4" fill="#32574e"/>
+    <rect x="204" y="218" width="267" height="31" rx="4" fill="#664050"/>
+    <path d="m215 198 4 4 9-11m-12 36 10 11m0-11-10 11" fill="none" stroke="#fff1ed" stroke-width="2.7"/>
+    <text x="241" y="205" fill="#f3fbf3" font-size="20" font-family="DejaVu Sans Mono">([])</text>
+    <text x="392" y="204" fill="#c8f1d9" font-size="16" font-family="DejaVu Sans Mono">PASS</text>
+    <text x="241" y="241" fill="#fff1ed" font-size="20" font-family="DejaVu Sans Mono">([)]</text>
+    <text x="392" y="240" fill="#ffc5cd" font-size="16" font-family="DejaVu Sans Mono">FAIL</text>
+  </svg>
+  <svg id="reflector" x="1490" y="1380" width="64" height="128" viewBox="0 0 64 128">
+    <defs>
+      <linearGradient id="enamel" x2="0%" y2="100%">
+        <stop stop-color="#bfaa82"/>
+        <stop offset=".13" stop-color="#ecdbb5"/>
+        <stop offset=".67" stop-color="#fbefd3"/>
+        <stop offset="1" stop-color="#fff5db"/>
+      </linearGradient>
+    </defs>
+    <rect width="64" height="128" fill="url(#enamel)"/>
+  </svg>
+  <svg id="opal" x="1564" y="1380" width="32" height="64" viewBox="0 0 32 64">
+    <rect width="32" height="64" fill="#fff2d3"/>
+  </svg>
+  <svg id="page0-0" x="6" y="1032" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Tree walks</text>
+    <path d="M123 119l-51 48m51-48 51 48m-102 0-29 42m29-42 30 42" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="123" cy="119" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="118" y="124" fill="#303c3b" font-size="15" font-family="DejaVu Sans">7</text>
+    <circle cx="72" cy="167" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="67" y="172" fill="#303c3b" font-size="15" font-family="DejaVu Sans">4</text>
+    <circle cx="174" cy="167" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="169" y="172" fill="#303c3b" font-size="15" font-family="DejaVu Sans">9</text>
+    <circle cx="43" cy="209" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="38" y="214" fill="#303c3b" font-size="15" font-family="DejaVu Sans">2</text>
+    <circle cx="102" cy="209" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="97" y="214" fill="#303c3b" font-size="15" font-family="DejaVu Sans">5</text>
+    <text x="20" y="257" fill="#303c3b" font-size="15" font-family="DejaVu Sans">2, 4, 5, 7, 9</text>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">24</text>
+  </svg>
+  <svg id="page0-1" x="252" y="1032" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">In-order walk</text>
+    <text x="22" y="132" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">walk(left)</text>
+    <text x="22" y="160" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">visit(key)</text>
+    <text x="22" y="188" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">walk(right)</text>
+    <path d="M20 222q65 4 168-2" stroke="#9d5443" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="rotate(-3 24 246)">
+      <text x="23" y="250" fill="#9d5443" font-size="21" font-family="Z003, DejaVu Serif">left before root</text>
+    </g>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">25</text>
+  </svg>
+  <svg id="page1-0" x="514" y="1032" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Shortest paths</text>
+    <path d="M43 157l66-42 84 42-84 43-66-43Zm66-42v85" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="43" cy="157" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="38" y="162" fill="#303c3b" font-size="15" font-family="DejaVu Sans">S</text>
+    <circle cx="109" cy="115" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="104" y="120" fill="#303c3b" font-size="15" font-family="DejaVu Sans">A</text>
+    <circle cx="109" cy="200" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="104" y="205" fill="#303c3b" font-size="15" font-family="DejaVu Sans">B</text>
+    <circle cx="193" cy="157" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="188" y="162" fill="#303c3b" font-size="15" font-family="DejaVu Sans">T</text>
+    <text x="20" y="257" fill="#303c3b" font-size="15" font-family="DejaVu Sans">Two hops to T.</text>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">32</text>
+  </svg>
+  <svg id="page1-1" x="760" y="1032" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Queue trace</text>
+    <text x="22" y="132" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">start    S</text>
+    <text x="22" y="160" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">visit    A, B</text>
+    <text x="22" y="188" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">reach    T</text>
+    <path d="M20 222q65 4 168-2" stroke="#9d5443" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="rotate(-3 24 246)">
+      <text x="23" y="250" fill="#9d5443" font-size="21" font-family="Z003, DejaVu Serif">mark on enqueue</text>
+    </g>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">33</text>
+  </svg>
+  <svg id="page2-0" x="1022" y="1032" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Outer joins</text>
+    <text x="25" y="123" fill="#517975" font-size="14" font-family="DejaVu Sans">BOOK</text>
+    <text x="136" y="123" fill="#517975" font-size="14" font-family="DejaVu Sans">LOANS</text>
+    <path d="M25 134h73m37 0h74M25 163h73m37 0h74M25 192h73m37 0h74" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="25" y="156" fill="#303c3b" font-size="15" font-family="DejaVu Sans">01  Atlas</text>
+    <text x="25" y="185" fill="#303c3b" font-size="15" font-family="DejaVu Sans">02  Birch</text>
+    <text x="140" y="156" fill="#303c3b" font-size="15" font-family="DejaVu Sans">01  ·  Mo</text>
+    <text x="140" y="185" fill="#303c3b" font-size="15" font-family="DejaVu Sans">01  ·  Lu</text>
+    <path d="M99 152l32 0m-32 0 32 28" stroke="#9d5443" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="257" fill="#303c3b" font-size="15" font-family="DejaVu Sans">Keep every book.</text>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">40</text>
+  </svg>
+  <svg id="page2-1" x="1268" y="1032" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Empty groups</text>
+    <text x="22" y="132" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">Atlas    2 loans</text>
+    <text x="22" y="160" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">Birch    0 loans</text>
+    <text x="22" y="188" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">COUNT(loan_id)</text>
+    <path d="M20 222q65 4 168-2" stroke="#9d5443" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="rotate(-3 24 246)">
+      <text x="23" y="250" fill="#9d5443" font-size="21" font-family="Z003, DejaVu Serif">count the key</text>
+    </g>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">41</text>
+  </svg>
+  <svg id="page3-0" x="1530" y="1032" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Stack frames</text>
+    <rect x="45" y="190" width="147" height="33" rx="4" fill="#e7dbc2"/>
+    <text x="64" y="212" fill="#303c3b" font-size="16" font-family="DejaVu Sans">call main</text>
+    <rect x="45" y="151" width="147" height="33" rx="4" fill="#d2e1d8"/>
+    <text x="64" y="173" fill="#303c3b" font-size="16" font-family="DejaVu Sans">open (</text>
+    <rect x="45" y="112" width="147" height="33" rx="4" fill="#e7dbc2"/>
+    <text x="64" y="134" fill="#303c3b" font-size="16" font-family="DejaVu Sans">open [</text>
+    <text x="20" y="257" fill="#303c3b" font-size="15" font-family="DejaVu Sans">Last in, first out.</text>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">48</text>
+  </svg>
+  <svg id="page3-1" x="1776" y="1032" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Close in order</text>
+    <text x="22" y="132" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">read    ( [</text>
+    <text x="22" y="160" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">close   ] )</text>
+    <text x="22" y="188" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">end     empty</text>
+    <path d="M20 222q65 4 168-2" stroke="#9d5443" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="rotate(-3 24 246)">
+      <text x="23" y="250" fill="#9d5443" font-size="21" font-family="Z003, DejaVu Serif">pop the top</text>
+    </g>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">49</text>
+  </svg>
+  <svg id="page4-0" x="6" y="1366" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Message order</text>
+    <text x="55" y="128" fill="#303c3b" font-size="16" font-family="DejaVu Sans">A  request</text>
+    <text x="55" y="171" fill="#303c3b" font-size="16" font-family="DejaVu Sans">B  receive</text>
+    <text x="55" y="214" fill="#303c3b" font-size="16" font-family="DejaVu Sans">A  reply</text>
+    <path d="M34 103v124m155-124v124m-154-82 150 25m0 18-150 23" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="257" fill="#303c3b" font-size="15" font-family="DejaVu Sans">Follow causality.</text>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">56</text>
+  </svg>
+  <svg id="page4-1" x="252" y="1366" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">NOOK STUDY EDITION</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Trace events</text>
+    <text x="22" y="132" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">send(request)</text>
+    <text x="22" y="160" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">recv(request)</text>
+    <text x="22" y="188" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">send(reply)</text>
+    <path d="M20 222q65 4 168-2" stroke="#9d5443" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="rotate(-3 24 246)">
+      <text x="23" y="250" fill="#9d5443" font-size="21" font-family="Z003, DejaVu Serif">time runs down</text>
+    </g>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">57</text>
+  </svg>
+  <svg id="page5-0" x="514" y="1366" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">TRAIL JOURNAL</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">Field notes</text>
+    <path d="M35 192q32-75 84-65 61 5 80-21M40 203q63-40 130-31" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M55 178q19-45 45-48m21 1q33 14 55 3" stroke="#9d5443" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="47" cy="189" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="42" y="194" fill="#303c3b" font-size="15" font-family="DejaVu Sans">1</text>
+    <circle cx="172" cy="118" r="15" fill="#e1e9dc" stroke="#517975" stroke-width="2"/>
+    <text x="167" y="123" fill="#303c3b" font-size="15" font-family="DejaVu Sans">2</text>
+    <text x="20" y="257" fill="#303c3b" font-size="15" font-family="DejaVu Sans">A seat by the water.</text>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">64</text>
+  </svg>
+  <svg id="page5-1" x="760" y="1366" width="240" height="320" viewBox="0 0 240 320">
+    <rect width="240" height="320" fill="#f3e9d6"/>
+    <text x="20" y="29" fill="#517975" font-size="11" font-family="DejaVu Sans">TRAIL JOURNAL</text>
+    <path d="M20 40h200" stroke="#517975" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="74" fill="#303c3b" font-size="23" font-family="DejaVu Serif">A walk to lunch</text>
+    <text x="22" y="132" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">past the inlet</text>
+    <text x="22" y="160" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">along the cedars</text>
+    <text x="22" y="188" fill="#303c3b" font-size="16" font-family="DejaVu Sans Mono">back before rain</text>
+    <path d="M20 222q65 4 168-2" stroke="#9d5443" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="rotate(-3 24 246)">
+      <text x="23" y="250" fill="#9d5443" font-size="21" font-family="Z003, DejaVu Serif">take the long way</text>
+    </g>
+    <text x="20" y="298" fill="#517975" font-size="12" font-family="DejaVu Sans">65</text>
+  </svg>
+  <svg id="endgrain" x="1032" y="1380" width="416" height="62" viewBox="0 0 416 62">
+    <rect width="416" height="62" fill="#c39f77"/>
+    <g opacity=".43">
+      <path d="M-17 63q18 -44 51 -65m-31 65q11 -29 37 -43" stroke="#9c7651" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M13 63q24 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M43 63q30 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M73 63q18 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M103 63q24 -44 51 -65m-31 65q11 -29 37 -43" stroke="#9c7651" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M133 63q30 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M163 63q18 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M193 63q24 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M223 63q30 -44 51 -65m-31 65q11 -29 37 -43" stroke="#9c7651" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M253 63q18 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M283 63q24 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M313 63q30 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M343 63q18 -44 51 -65m-31 65q11 -29 37 -43" stroke="#9c7651" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M373 63q24 -44 51 -65m-31 65q11 -29 37 -43" stroke="#b18b61" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </svg>
+  <svg id="key-0-0-0" x="738" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Esc</text>
+    </svg>
+  </svg>
+  <svg id="key-0-1-0" x="779" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">1</text>
+    </svg>
+  </svg>
+  <svg id="key-0-2-0" x="820" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">2</text>
+    </svg>
+  </svg>
+  <svg id="key-0-3-0" x="861" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">3</text>
+    </svg>
+  </svg>
+  <svg id="key-0-4-0" x="902" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">4</text>
+    </svg>
+  </svg>
+  <svg id="key-0-5-0" x="943" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">5</text>
+    </svg>
+  </svg>
+  <svg id="key-0-6-0" x="984" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">6</text>
+    </svg>
+  </svg>
+  <svg id="key-0-7-0" x="1025" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">7</text>
+    </svg>
+  </svg>
+  <svg id="key-0-8-0" x="1066" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">8</text>
+    </svg>
+  </svg>
+  <svg id="key-0-9-0" x="1107" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">9</text>
+    </svg>
+  </svg>
+  <svg id="key-0-10-0" x="1148" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">0</text>
+    </svg>
+  </svg>
+  <svg id="key-0-11-0" x="1189" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">-</text>
+    </svg>
+  </svg>
+  <svg id="key-0-12-0" x="1230" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">=</text>
+    </svg>
+  </svg>
+  <svg id="key-0-13-0" x="1271" y="880" width="78" height="42" viewBox="0 0 78 42">
+    <svg width="78" height="42" viewBox="0 0 72.84057971014492 42" preserveAspectRatio="none">
+      <rect width="72.84057971014492" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Back</text>
+    </svg>
+  </svg>
+  <svg id="key-1-0-0" x="1384" y="880" width="58" height="42" viewBox="0 0 58 42">
+    <svg width="58" height="42" viewBox="0 0 53.36231884057971 42" preserveAspectRatio="none">
+      <rect width="53.36231884057971" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Tab</text>
+    </svg>
+  </svg>
+  <svg id="key-1-1-0" x="1446" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">Q</text>
+    </svg>
+  </svg>
+  <svg id="key-1-2-0" x="1487" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">W</text>
+    </svg>
+  </svg>
+  <svg id="key-1-3-0" x="1528" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">E</text>
+    </svg>
+  </svg>
+  <svg id="key-1-4-0" x="1569" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">R</text>
+    </svg>
+  </svg>
+  <svg id="key-1-5-0" x="1610" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">T</text>
+    </svg>
+  </svg>
+  <svg id="key-1-6-0" x="1651" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">Y</text>
+    </svg>
+  </svg>
+  <svg id="key-1-7-0" x="1692" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">U</text>
+    </svg>
+  </svg>
+  <svg id="key-1-8-0" x="1733" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">I</text>
+    </svg>
+  </svg>
+  <svg id="key-1-9-0" x="1774" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">O</text>
+    </svg>
+  </svg>
+  <svg id="key-1-10-0" x="1815" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">P</text>
+    </svg>
+  </svg>
+  <svg id="key-1-11-0" x="1856" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">[</text>
+    </svg>
+  </svg>
+  <svg id="key-1-12-0" x="1897" y="880" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">]</text>
+    </svg>
+  </svg>
+  <svg id="key-1-13-0" x="1938" y="880" width="58" height="42" viewBox="0 0 58 42">
+    <svg width="58" height="42" viewBox="0 0 53.36231884057971 42" preserveAspectRatio="none">
+      <rect width="53.36231884057971" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">\</text>
+    </svg>
+  </svg>
+  <svg id="key-2-0-0" x="738" y="926" width="68" height="42" viewBox="0 0 68 42">
+    <svg width="68" height="42" viewBox="0 0 63.10144927536232 42" preserveAspectRatio="none">
+      <rect width="63.10144927536232" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Caps</text>
+    </svg>
+  </svg>
+  <svg id="key-2-1-0" x="810" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">A</text>
+    </svg>
+  </svg>
+  <svg id="key-2-2-0" x="851" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">S</text>
+    </svg>
+  </svg>
+  <svg id="key-2-3-0" x="892" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">D</text>
+    </svg>
+  </svg>
+  <svg id="key-2-4-0" x="933" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">F</text>
+    </svg>
+  </svg>
+  <svg id="key-2-5-0" x="974" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">G</text>
+    </svg>
+  </svg>
+  <svg id="key-2-6-0" x="1015" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">H</text>
+    </svg>
+  </svg>
+  <svg id="key-2-7-0" x="1056" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">J</text>
+    </svg>
+  </svg>
+  <svg id="key-2-8-0" x="1097" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">K</text>
+    </svg>
+  </svg>
+  <svg id="key-2-9-0" x="1138" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">L</text>
+    </svg>
+  </svg>
+  <svg id="key-2-10-0" x="1179" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">;</text>
+    </svg>
+  </svg>
+  <svg id="key-2-11-0" x="1220" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">'</text>
+    </svg>
+  </svg>
+  <svg id="key-2-12-0" x="1261" y="926" width="88" height="42" viewBox="0 0 88 42">
+    <svg width="88" height="42" viewBox="0 0 82.57971014492753 42" preserveAspectRatio="none">
+      <rect width="82.57971014492753" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Enter</text>
+    </svg>
+  </svg>
+  <svg id="key-3-0-0" x="1384" y="926" width="88" height="42" viewBox="0 0 88 42">
+    <svg width="88" height="42" viewBox="0 0 82.57971014492753 42" preserveAspectRatio="none">
+      <rect width="82.57971014492753" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Shift</text>
+    </svg>
+  </svg>
+  <svg id="key-3-1-0" x="1476" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">Z</text>
+    </svg>
+  </svg>
+  <svg id="key-3-2-0" x="1517" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">X</text>
+    </svg>
+  </svg>
+  <svg id="key-3-3-0" x="1558" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">C</text>
+    </svg>
+  </svg>
+  <svg id="key-3-4-0" x="1599" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">V</text>
+    </svg>
+  </svg>
+  <svg id="key-3-5-0" x="1640" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">B</text>
+    </svg>
+  </svg>
+  <svg id="key-3-6-0" x="1681" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">N</text>
+    </svg>
+  </svg>
+  <svg id="key-3-7-0" x="1722" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">M</text>
+    </svg>
+  </svg>
+  <svg id="key-3-8-0" x="1763" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">,</text>
+    </svg>
+  </svg>
+  <svg id="key-3-9-0" x="1804" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">.</text>
+    </svg>
+  </svg>
+  <svg id="key-3-10-0" x="1845" y="926" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">/</text>
+    </svg>
+  </svg>
+  <svg id="key-3-11-0" x="1886" y="926" width="109" height="42" viewBox="0 0 109 42">
+    <svg width="109" height="42" viewBox="0 0 102.05797101449274 42" preserveAspectRatio="none">
+      <rect width="102.05797101449274" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Shift</text>
+    </svg>
+  </svg>
+  <svg id="key-4-0-0" x="738" y="972" width="47" height="42" viewBox="0 0 47 42">
+    <svg width="47" height="42" viewBox="0 0 43.6231884057971 42" preserveAspectRatio="none">
+      <rect width="43.6231884057971" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Ctrl</text>
+    </svg>
+  </svg>
+  <svg id="key-4-1-0" x="789" y="972" width="47" height="42" viewBox="0 0 47 42">
+    <svg width="47" height="42" viewBox="0 0 43.6231884057971 42" preserveAspectRatio="none">
+      <rect width="43.6231884057971" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Fn</text>
+    </svg>
+  </svg>
+  <svg id="key-4-2-0" x="841" y="972" width="47" height="42" viewBox="0 0 47 42">
+    <svg width="47" height="42" viewBox="0 0 43.6231884057971 42" preserveAspectRatio="none">
+      <rect width="43.6231884057971" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Alt</text>
+    </svg>
+  </svg>
+  <svg id="key-4-3-0" x="892" y="972" width="232" height="42" viewBox="0 0 232 42">
+    <svg width="232" height="42" viewBox="0 0 218.92753623188403 42" preserveAspectRatio="none">
+      <rect width="218.92753623188403" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6"/>
+    </svg>
+  </svg>
+  <svg id="key-4-4-0" x="1128" y="972" width="47" height="42" viewBox="0 0 47 42">
+    <svg width="47" height="42" viewBox="0 0 43.6231884057971 42" preserveAspectRatio="none">
+      <rect width="43.6231884057971" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Alt</text>
+    </svg>
+  </svg>
+  <svg id="key-4-5-0" x="1179" y="972" width="47" height="42" viewBox="0 0 47 42">
+    <svg width="47" height="42" viewBox="0 0 43.6231884057971 42" preserveAspectRatio="none">
+      <rect width="43.6231884057971" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#eee9d6">Ctrl</text>
+    </svg>
+  </svg>
+  <svg id="key-4-6-0" x="1230" y="972" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">←</text>
+    </svg>
+  </svg>
+  <svg id="key-4-7-0" x="1271" y="972" width="37" height="19" viewBox="0 0 37 19">
+    <svg width="37" height="19" viewBox="0 0 32.71134020618556 19" preserveAspectRatio="none">
+      <rect width="32.71134020618556" height="19" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="17" fill="#eee9d6">↑</text>
+    </svg>
+  </svg>
+  <svg id="key-4-7-22" x="1271" y="994" width="37" height="19" viewBox="0 0 37 19">
+    <svg width="37" height="19" viewBox="0 0 32.71134020618556 19" preserveAspectRatio="none">
+      <rect width="32.71134020618556" height="19" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="17" fill="#eee9d6">↓</text>
+    </svg>
+  </svg>
+  <svg id="key-4-8-0" x="1312" y="972" width="37" height="42" viewBox="0 0 37 42">
+    <svg width="37" height="42" viewBox="0 0 33.88405797101449 42" preserveAspectRatio="none">
+      <rect width="33.88405797101449" height="42" fill="#2c3338"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="DejaVu Sans" font-size="23" fill="#eee9d6">→</text>
+    </svg>
+  </svg>
+  <svg id="decal0" x="1865" y="300" width="98" height="66" viewBox="0 0 98 66">
+    <rect width="98" height="66" fill="#eee5c8"/>
+    <rect x="4" y="4" width="90" height="58" rx="8" fill="#994c38"/>
+    <g fill="none" stroke="#f3e8c9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M28 30h37v11q0 13-18 13T28 41Zm37 2h5q11 0 7 8t-12 3M40 24q-5-5 0-10m12 10q-5-5 0-10"/>
+    </g>
+  </svg>
+  <svg id="decal1" x="1865" y="373" width="98" height="66" viewBox="0 0 98 66">
+    <rect width="98" height="66" fill="#eee5c8"/>
+    <rect x="4" y="4" width="90" height="58" rx="8" fill="#386054"/>
+    <g fill="none" stroke="#f3e8c9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M29 54q2-23 37-36M45 38q-19-1-17-16 17 2 17 16Zm7-5q18 1 21-12-16-1-21 12Z"/>
+    </g>
+  </svg>
+  <svg id="decal2" x="1865" y="446" width="98" height="66" viewBox="0 0 98 66">
+    <rect width="98" height="66" fill="#eee5c8"/>
+    <rect x="4" y="4" width="90" height="58" rx="8" fill="#536a88"/>
+    <g fill="none" stroke="#f3e8c9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="m22 49 21-30 13 18 6-9 14 21Zm14-20 6 6 6-6"/>
+    </g>
+  </svg>
+  <svg id="decal3" x="1865" y="519" width="98" height="66" viewBox="0 0 98 66">
+    <rect width="98" height="66" fill="#eee5c8"/>
+    <rect x="4" y="4" width="90" height="58" rx="8" fill="#705472"/>
+    <g fill="none" stroke="#f3e8c9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="m29 22 17 13-17 13m26 0h17"/>
+    </g>
+  </svg>
+  <svg id="book0" x="1090" y="296" width="240" height="310" viewBox="0 0 240 310">
+    <rect width="240" height="310" fill="#285354"/>
+    <path d="M15 0v310M26 38h190m0 216H26" fill="none" stroke="#dbc294"/>
+    <g fill="#f5e6c5" font-family="DejaVu Sans">
+      <text x="26" y="28" font-size="9" letter-spacing="2">NOOK FIELD GUIDES</text>
+      <text x="24" y="73" font-family="DejaVu Serif" font-size="26">ALGORITHMS</text>
+      <text x="26" y="93" font-size="12">Trees &amp; paths</text>
+      <text x="26" y="280" font-size="12">COMPUTING SERIES</text>
+      <text x="194" y="280" font-size="12">01</text>
+    </g>
+    <g fill="none" stroke="#e4c483" stroke-width="3">
+      <path d="M118 117l-48 44m48 -44l48 44m-96 0l-21 37m21 -37l24 37m72 -37l-25 37m25 -37l23 37"/>
+    </g>
+  </svg>
+  <svg id="book1" x="1345" y="296" width="240" height="310" viewBox="0 0 240 310">
+    <rect width="240" height="310" fill="#964b36"/>
+    <path d="M15 0v310M26 38h190m0 216H26" fill="none" stroke="#dbc294"/>
+    <g fill="#f5e6c5" font-family="DejaVu Sans">
+      <text x="26" y="28" font-size="9" letter-spacing="2">NOOK FIELD GUIDES</text>
+      <text x="24" y="73" font-family="DejaVu Serif" font-size="26">SYSTEMS</text>
+      <text x="26" y="93" font-size="12">Memory &amp; machines</text>
+      <text x="26" y="280" font-size="12">COMPUTING SERIES</text>
+      <text x="194" y="280" font-size="12">02</text>
+    </g>
+    <g fill="none" stroke="#e4c483" stroke-width="3">
+      <path d="M74 136l43 -22 53 22 -48 23Zm0 19l47 24 49 -25m-96 18l47 24 49 -24"/>
+    </g>
+  </svg>
+  <svg id="book2" x="1600" y="296" width="240" height="310" viewBox="0 0 240 310">
+    <rect width="240" height="310" fill="#434d71"/>
+    <path d="M15 0v310M26 38h190m0 216H26" fill="none" stroke="#dbc294"/>
+    <g fill="#f5e6c5" font-family="DejaVu Sans">
+      <text x="26" y="28" font-size="9" letter-spacing="2">NOOK FIELD GUIDES</text>
+      <text x="24" y="73" font-family="DejaVu Serif" font-size="26">NETWORKS</text>
+      <text x="26" y="93" font-size="12">Nodes &amp; signals</text>
+      <text x="26" y="280" font-size="12">COMPUTING SERIES</text>
+      <text x="194" y="280" font-size="12">03</text>
+    </g>
+    <g fill="none" stroke="#e4c483" stroke-width="3">
+      <circle cx="120" cy="159" r="40"/>
+      <ellipse cx="120" cy="159" rx="65" ry="21" transform="rotate(-31 120 159)"/>
+      <circle cx="71" cy="189" r="5"/>
+    </g>
+  </svg>
+  <svg id="label" x="4" y="892" width="720" height="114" viewBox="0 0 720 114">
+    <rect width="720" height="114" fill="#314c47"/>
+    <rect x="5" y="5" width="710" height="104" rx="3" fill="none" stroke="#cfb487" stroke-width="2"/>
+    <g text-anchor="middle" fill="#f6e7c8">
+      <text x="360" y="33" font-family="DejaVu Sans" font-size="16" letter-spacing="5">THE NOMS NOOK</text>
+      <text x="360" y="83" font-family="DejaVu Serif" font-size="42">Computing Collection</text>
+    </g>
+  </svg>
+</svg>

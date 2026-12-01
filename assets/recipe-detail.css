@@ -146,6 +146,7 @@
 }
 .discussion-action:hover, .discussion-action:focus-visible { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .discussion-like[aria-pressed="true"] { color: var(--accent-ink); }
+.recipe-engagement { margin-bottom: 1rem; }
 .discussion-like-count { font-size: .875rem; color: var(--text-secondary); }
 .discussion-toggle { color: var(--accent-ink); }
 .discussion-toggle::after { content: ""; display: inline-block; width: .4em; height: .4em; margin: 0 .15em .2em .6em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }

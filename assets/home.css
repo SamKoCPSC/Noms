@@ -109,11 +109,15 @@
 .landing-community { padding-top: 48px; border-top: 1px solid var(--landing-line); }
 .landing-community > .landing-section-head { margin-bottom: 28px; }
 .landing-community > .landing-chapter:first-of-type { border-top: 0; padding-top: 12px; }
-.landing-feature-section, .landing-discussion { align-items: start; }
+.landing-feature-section { align-items: start; }
+.landing-discussion .landing-model__viewer { aspect-ratio: 5 / 3; }
+.landing-discussion .landing-model__viewer > [role="img"] { background-position: center; background-size: contain; background-repeat: no-repeat; }
 .landing-feature-descriptions { display: grid; gap: 18px; margin-top: 22px; }
 .landing-page .landing-feature-descriptions h3 { font-size: 20px; margin-bottom: 4px; }
 .landing-feature-previews { display: grid; align-items: start; gap: 20px; }
 .landing-recipe-tools { scroll-margin-top: 110px; }
+.landing-recipe-tools .landing-model { width: min(100%, 28rem); margin-inline: auto; }
+.landing-recipe-tools .landing-model__viewer { aspect-ratio: 919 / 720; }
 .landing-recipe-tools .landing-feature-previews { grid-template-columns: repeat(2,minmax(0,1fr)); }
 @media (min-width: 761px) {
     .landing-chapter.landing-pantry { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -153,6 +157,7 @@
 .landing-screenshot-dialog .btn { flex-shrink: 0; }
 .landing-screenshot-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .landing-screenshot-scroll img { display: block; max-width: none; height: auto; margin-inline: auto; }
+.landing-screenshot-scroll picture img { max-width: 100%; }
 .landing-enlarged-desktop { width: 1120px; }
 .landing-enlarged-phone { width: 390px; }
 /* Entrance motion never gates content visibility or requires JavaScript. */

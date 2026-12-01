@@ -17,17 +17,10 @@ assert roots, f'No assemblies in {key}'
 keep=set(roots)
 for root in roots: keep.update(root.children_recursive)
 keep={o for o in keep if o.type not in {'LIGHT','CAMERA'} and not o.hide_render}
-# Include current companions using the same placements as the production bake.
-plush=REPO/'assets/models/about-penguin-plushes'
-row=next(r for r in json.loads((plush/'placements.json').read_text())['models'] if r['model']==key)
-for placement in row['plushes']:
-    with bpy.data.libraries.load(str(plush/'models/penguini-plush.blend'),link=False) as (src,dst): dst.objects=src.objects
-    root=next(o for o in dst.objects if o and o.get('variant')=='penguini')
-    added={root,*root.children_recursive}
-    for o in added: scene.collection.objects.link(o)
-    x,y,z=placement['position']; root.location=(x,-z,y);root.scale=(placement['height'],)*3
-    import math
-    root.rotation_euler.z=math.radians(placement['yaw_degrees']);keep.update(added)
+sys.path.insert(0, str(REPO / 'assets/models/about-penguin-plushes/source'))
+from companions import room_companions
+for companion in room_companions(scene, key):
+    keep.update(obj for obj in (companion, *companion.children_recursive) if not obj.hide_render)
 bpy.context.view_layer.update()
 graph=bpy.context.evaluated_depsgraph_get()
 geometry=[o for o in keep if o.type in {'MESH','CURVE','FONT'}]

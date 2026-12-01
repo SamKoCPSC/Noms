@@ -34,5 +34,6 @@ for index, material in baked.items():
                 assert uv in primitive['attributes'], (material['name'], uv)
 assert any('KHR_materials_transmission' in m.get('extensions', {}) for m in gltf['materials'])
 assert lighting['frame'] == 160 and lighting['animations'] is False
+assert lighting['penguini'] is True
 assert len(data) == lighting['glb_bytes']
-print(f'PASS: unchanged master, embedded atlases/UVs, static geometry, unlit bake, live glass ({len(data):,} bytes)')
+print(f'PASS: bake matches master, embedded atlases/UVs, static geometry, unlit bake, live glass ({len(data):,} bytes)')

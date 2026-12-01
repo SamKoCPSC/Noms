@@ -20,6 +20,18 @@ function studioCamera(position, target, width, height) {
   }};
 }
 
+function farmhouseCamera() {
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(0, 8.38, 13.15);
+  camera.lookAt(0, 2.62, -.12);
+  return {camera, fit(aspect) {
+    // Keep the entire 5:3 composition of the Blender camera in view.
+    camera.aspect = aspect;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(18 / 38 * Math.max(3 / 5, 1 / aspect)));
+    camera.updateProjectionMatrix();
+  }};
+}
+
 function kitchenCamera(root) {
   const camera = new THREE.PerspectiveCamera(35,1,.1,100);
   const target = new THREE.Vector3(0,2.2,0);
@@ -44,6 +56,19 @@ function kitchenCamera(root) {
 }
 
 function lightStudio(renderer, scene, root, sceneName) {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  root.traverse(mesh => {
+    // The animated flippers can travel beyond the bounds of the resting skin.
+    if (mesh.isSkinnedMesh && (sceneName === 'pandacotta-market-stand' || sceneName === 'farmhouse-conversation')) {
+      mesh.frustumCulled = false;
+    }
+    if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
+  });
+  if (sceneName === 'farmhouse-conversation') {
+    const key = lightFarmhouse(renderer, scene);
+    return {dispose() {key.shadow.dispose();}};
+  }
   // Studio reflections give polished props visible highlights.
   const studio = new RoomEnvironment();
   const generator = new THREE.PMREMGenerator(renderer);
@@ -55,17 +80,11 @@ function lightStudio(renderer, scene, root, sceneName) {
     studio.dispose();
   }
   scene.environment = environment.texture;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  root.traverse(mesh => {
-    // The market flippers travel beyond their rest bounds during the handoff and hops.
-    if (sceneName === 'pandacotta-market-stand' && mesh.isSkinnedMesh) mesh.frustumCulled = false;
-    if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
-  });
   let key;
   if (sceneName === 'pandacotta-market-stand') key = lightMarket(renderer, scene);
   else if (sceneName === 'cattatouille-picnic') key = lightWarmStudio(renderer, scene, .66);
   else if (sceneName === 'owlfredo-pantry') key = lightWarmStudio(renderer, scene, .25);
+  else if (sceneName === 'pandacotta-carbonara') key = lightWarmStudio(renderer, scene, .4);
   else if (sceneName === 'signature-recipe') key = lightPlating(renderer, scene);
   else key = lightDeskOrBanquet(renderer, scene, sceneName === 'pandacotta-banquet');
   return {dispose() {key.shadow.dispose(); environment.dispose();}};
@@ -101,6 +120,23 @@ function aimedLight(scene, targetY, color, intensity, x, y, z) {
   source.target.position.set(0, targetY, .35);
   scene.add(source, source.target);
   return source;
+}
+
+function lightFarmhouse(renderer, scene) {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.03;
+  scene.add(new THREE.HemisphereLight(0xfff7e9, 0xe6caaa, 1.67));
+  const key = aimedLight(scene, 1.5, 0xffebcf, 2.8, -4, 15, 5);
+  key.castShadow = true;
+  Object.assign(key.shadow.camera, {left: -8, right: 8, top: 7, bottom: -6.8, near: .1, far: 28});
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.normalBias = .014;
+  key.shadow.bias = -.0002;
+  aimedLight(scene, 0, 0xe3efff, .91, 6, 3, 6);
+  aimedLight(scene, 0, 0xffdda5, 1.42, 2, 7, -4);
+
+  return key;
 }
 
 function lightMarket(renderer, scene) {
@@ -217,7 +253,9 @@ export async function createScene(canvas, sceneName, modelUrl, lightingUrl, sign
     else if (sceneName === 'terrimisu-cookie-study') view = studioCamera([1.13, 5.6, 10.9], [0, 2.19, .47], 5.79, 5.06);
     else if (sceneName === 'cattatouille-picnic') view = studioCamera([-2.4, 7.4, 11.7], [0, 1.68, 0], 7.4, 5.55);
     else if (isPantry) view = studioCamera([4.3, 5.85, 16], [-.48, 1.83, .77], 9.54, 7.155);
+    else if (sceneName === 'pandacotta-carbonara') view = studioCamera([3.9, 7, 13], [0, 1.92, .04], 8.98, 8.98 * 720 / 919);
     else if (isMarket) view = studioCamera([.41, 5.13, 13.25], [.16, 2.05, .56], 7.36, 7.36 * 800 / 1152);
+    else if (sceneName === 'farmhouse-conversation') view = farmhouseCamera();
     else if (isBanquet) view = studioCamera([.13, 5.02, 14], [0, 2.57, -.3], 10.675, 6.1);
     else if (sceneName === 'owlfredo-kitchen-island') view = studioCamera([3.75, 5.66, 11.4], [0, 2.51, .72], 7.0, 6.45);
     else view = studioCamera([2.1, 8.35, 15], [0, 1.98, .82], 7.48, 7.48 * 5 / 6);

@@ -1,9 +1,9 @@
 [
   {
     "id": "kitchen",
-    "source_sha256": "d7b7aaac10a93d95874f1ca22b14c177149924815dcca5b1cb4f23572479048d",
-    "original_bytes": 28494988,
-    "preview_bytes": 6856452,
+    "source_sha256": "b801b9d263982a3141064de301f46ac1eab4849b6ceff9bfee9e27ff51fb4605",
+    "original_bytes": 28655496,
+    "preview_bytes": 6856448,
     "texture_dimensions": [
       [
         2048,
@@ -56,14 +56,18 @@
     ],
     "geometry_views_verified": 140,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "8a43c046015018282956b27016efba7fbafdaf5f772e349ca1d2b912236b5264"
+    "sha256": "de83f68033a8c6ee62bec8962673f3ee536c475a53218d5cb433f0fc38b822b0"
   },
   {
     "id": "library",
-    "source_sha256": "3e0487b85e8474677921ff2d0b4c797170c2bbc8778716d9c6b4625d9346fc0d",
-    "original_bytes": 22962984,
-    "preview_bytes": 15206548,
+    "source_sha256": "34666184ce81ab036f4f4434ce7b4aa929cefd4f56961272962d4a1f7e142335",
+    "original_bytes": 18836828,
+    "preview_bytes": 13016888,
     "texture_dimensions": [
+      [
+        2048,
+        2048
+      ],
       [
         2048,
         2048
@@ -73,9 +77,9 @@
         2048
       ]
     ],
-    "geometry_views_verified": 39,
+    "geometry_views_verified": 60,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "c7369c13f90f1c967f4c00cc6dd153508a3dd8b1f38704d6744addf32ac6c549"
+    "sha256": "fb6492c74e4dd8291dfe97773baf18b3a276634f4555178564bf7ed417241f9b"
   },
   {
     "id": "bedroom",

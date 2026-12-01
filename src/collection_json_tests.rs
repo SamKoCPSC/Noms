@@ -35,6 +35,7 @@ fn snapshot() -> CollectionSnapshot {
         updated_at: chrono::Utc::now(),
         author_username: "cook".into(),
         author_avatar_url: None,
+        engagement: None,
     };
     let file: crate::recipe_json::RecipeFile = serde_json::from_str(
         &crate::recipe_json::export_recipe(&recipe, vec!["Soup".into(), "Quick".into()]).unwrap(),

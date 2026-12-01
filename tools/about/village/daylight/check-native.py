@@ -345,14 +345,16 @@ for surface, feet in [('Ivory duvet', 'Penguin plush felt foot'), ('Lounge chair
                 gaps.append(sole.z - hit.z)
         assert -.018 < min(gaps) < .004, (foot.name, min(gaps))
 for source in receipts:
-    assert hashlib.sha256((REPO/source['source']).read_bytes()).hexdigest() == source['sha256']
     collection = bpy.data.collections[source['collection']]
+    expected = hashlib.sha256((REPO/source['source']).read_bytes()).hexdigest()
+    assert collection['source_sha256'] == expected, f"Rebuild daylight world for {source['id']}"
+    expected_count = source['objects'] if expected == source['sha256'] else collection['assembled_objects']
     additions = sum(s['detail_objects'] for s in sections) if collection == kitchen else 0
     if collection == bedroom:
         # Twenty loose lattice rails became one punched plate and one populated switch bank.
         # Each original watch had 22 meshes, four curves and an empty. The replacement has a body and dial.
         additions = 2 - 20 + len(DESIGNS) * (2 - 27) + sum(bool(o.get('bedroom_prop_detail')) for o in bedroom.objects)
-    assert len(collection.all_objects) == source['objects'] + additions, collection.name
+    assert len(collection.all_objects) == expected_count + additions, collection.name
 for obj in instances:
     key = LAYOUT['stops'][obj['stop']-1]['id']
     expected = anchor(key) @ Matrix.Translation(obj.instance_collection.instance_offset)

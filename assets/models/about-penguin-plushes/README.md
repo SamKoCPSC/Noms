@@ -53,6 +53,8 @@ come from the approved geometry and keep their source colors.
 blender -b --threads 2 --python assets/models/about-penguin-plushes/source/build_plush_library.py
 ```
 
+For the first kitchen, edit Chef Penguini directly under the refrigerator assembly in the [kitchen master](../terracotta-recipe-kitchen/models/sams-kitchen-recipe-manager.blend).
+
 `placements.json` records the source variant, furniture support, size and glTF
 Y-up transform for each figure. The native helper converts these transforms to
 Blender Z-up and creates a separate editable copy of an available scene master:
@@ -63,10 +65,9 @@ blender -b assets/models/monochrome-social-kitchen/models/monochrome-social-kitc
   social-kitchen /tmp/social-kitchen-with-penguini.blend
 ```
 
-The production pass appends accessories to the recorded clean optimized GLBs.
-Original buffers, materials, UVs, accessors, primitives and node transforms are
-preserved. The original scene masters remain unchanged; the derivative and
-placement manifest are the reproducible source for this accessory layer.
+To reproduce the older animated GLBs, use the shared plush and placement manifest
+with the clean optimized models from the commit below. This export preserves the
+original geometry, materials and animation.
 
 ```sh
 mkdir -p /tmp/about-plush-base

@@ -146,6 +146,7 @@ mod tests {
         let id = uuid::Uuid::from_u128(id);
         AuthContext {
             is_authenticated: true,
+            can_review_comments: false,
             current_user_id: Some(id),
             current_user: Some(UserProfile {
                 id,

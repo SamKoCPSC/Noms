@@ -1699,6 +1699,16 @@ dialog.shared-modal::backdrop { background: transparent; }
     margin-top: auto;
 }
 
+.recipe-card__counts {
+    display: flex;
+    gap: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.recipe-card__counts > span { display: inline-flex; align-items: center; gap: 4px; }
+
 .recipe-card__meta-item {
     display: inline-flex;
     align-items: center;

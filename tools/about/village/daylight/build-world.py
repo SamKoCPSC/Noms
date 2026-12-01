@@ -17,7 +17,7 @@ if '--glass-source' in sys.argv:
     assert glass_report['cached_blend_sha256']==hashlib.sha256(source.read_bytes()).hexdigest()
     bpy.ops.wm.open_mainfile(filepath=str(source),load_ui=False,use_scripts=False)
 else:
-    bpy.ops.wm.open_mainfile(filepath=str(ASSET/'models/terraced-village-blockout.blend'),load_ui=False,use_scripts=False)
+    open_world_with_current_rooms()
     glass_report=apply_room_glass()
 fit_worktops(bpy.data.collections['WORLD_SOURCE_kitchen'])
 bpy.context.view_layer.update()

@@ -1,6 +1,7 @@
 """Load the editable Test Kitchen sections in their original room coordinates."""
 import hashlib
 import json
+import re
 from pathlib import Path
 
 MODEL = Path(__file__).resolve().parents[4] / 'assets/models/terraced-village/daylight/models/test-kitchen-original.blend'
@@ -42,7 +43,9 @@ def install_kitchen_sections(kitchen):
     originals = {}
     for name, prefixes in sections.items():
         stock = [obj for obj in kitchen.objects if label(obj.name).startswith(prefixes)]
-        originals[name] = {obj.name for obj in stock}
+        # Appending a refreshed master can add a Blender suffix after the source
+        # hash. Keep numbered parts in the authored name (e.g. keycap.001).
+        originals[name] = {re.sub(r'(::[0-9a-f]{8})\.\d+$', r'\1', obj.name) for obj in stock}
         for obj in stock:
             bpy.data.objects.remove(obj, do_unlink=True)
 
@@ -52,7 +55,7 @@ def install_kitchen_sections(kitchen):
     for section in requested.collections:
         stock = originals[section.name]
         retired = set(json.loads(section['retired_stock']))
-        assert len(stock) == section['source_object_count'] and retired <= stock
+        assert len(stock) == section['source_object_count'] and retired <= stock, section.name
         assert stock - retired <= set(section.objects.keys()), section.name
         kitchen.children.link(section)
         for obj in section.objects:

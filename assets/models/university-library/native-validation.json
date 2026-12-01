@@ -1,16 +1,16 @@
 {
   "model": "university-library",
   "reconstruction": true,
-  "revision": 4,
-  "geometry_objects": 2117,
+  "revision": 5,
+  "geometry_objects": 1601,
   "assembly_groups": 13,
-  "evaluated_triangles": 1240693,
+  "evaluated_triangles": 1081264,
   "external_images": [],
   "finite_transforms": true,
   "all_geometry_grouped": true,
   "baked_shadows": false,
   "stair_rotation_degrees": 360.0,
-  "opaque_blue_panels": 18,
+  "clear_window_panes": 18,
   "features": {
     "reading_chairs": 12,
     "window_chairs": 4,
@@ -18,6 +18,9 @@
     "art_glass_ribbons": 11,
     "stair_treads": 24,
     "study_laptops": 4,
-    "open_study_books": 5
+    "open_study_books": 5,
+    "homework_displays": 4,
+    "backpack_components": 7,
+    "editable_gallery_quote": true
   }
 }
