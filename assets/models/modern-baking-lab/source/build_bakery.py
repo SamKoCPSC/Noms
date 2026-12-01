@@ -3,7 +3,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 for d in ['models','previews']:(HERE.parent/d).mkdir(exist_ok=True)
 exec(compile((HERE/'diorama_common.py').read_text(),str(HERE/'diorama_common.py'),'exec'))
-code=(HERE/'scene_details.py').read_text().replace('scene.render.threads=2','scene.render.threads=6').replace('scene.cycles.samples=64','scene.cycles.samples=48').replace("scene['revision']=1","scene['revision']=6")
+code=(HERE/'scene_details.py').read_text().replace('scene.render.threads=2','scene.render.threads=6').replace('scene.cycles.samples=64','scene.cycles.samples=48').replace("scene['revision']=1","scene['revision']=7")
 exec(compile(code,str(HERE/'scene_details.py'),'exec'))
 exec(compile((HERE/'pastry.py').read_text(),str(HERE/'pastry.py'),'exec'))
 for key,h,rough,metal in [('plaster','#E9E3D7',.93,0),('tile','#DDD9CF',.88,0),('grout','#B6B4AA',.95,0),('steelSoft','#AEB6B5',.48,.72),('steelLight','#CBD0CA',.45,.62),('steelInside','#5A6566',.54,.65),('screen','#253F42',.72,0),('digit','#B5D3C0',.65,0),('crustDark','#9C6034',.9,0)]:M[key]=material(key,h,rough,metal)
@@ -344,6 +344,6 @@ scene['no_ceiling_pendant']=True
 scene['staff_aisle_m']=.80
 scene['display_to_island_clearance_m']=1.53
 scene['front_service_aisle_m']=1.0
-scene['revision_notes']='Softly lit cake case, clearly edged glass shelves and sprung checkout tongs resting on the service mat'
+scene['revision_notes']='Inward-facing quarter-turned scalloped jaws on the checkout pastry tongs'
 scene['original_model']='Modern baking lab; separate from the existing artisan bakery'
 finish('modern-baking-lab','Noms — Modern Baking Lab',13.8,(.65,-.55,1.25))

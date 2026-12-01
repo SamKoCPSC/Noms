@@ -205,11 +205,13 @@ mat_center=(CX-.36,CY-.31,counter_top+mat_thickness/2)
 rounded_slab('Service mat',mat_center,.46,.30,mat_thickness,.02,'sageDark')
 
 # Sweep a single folded strip of brushed steel from one scalloped jaw, around
-# the spring at the heel, and back to the other jaw. The heel and jaws rest flat.
+# the spring at the heel, and back to the other jaw. Twist the broad paddles
+# onto their edges so their cupped faces can close around a pastry.
 # Each row gives x, arm spread, half-width, and clearance above the mat.
 def checkout_tongs():
     arm=[(-.094,.017,.005,0),(-.070,.020,.006,.004),
-         (.030,.036,.007,.011),(.065,.044,.007,.006),(.084,.048,.014,.002),
+         (.030,.036,.007,.011),(.047,.040,.007,.009),(.065,.044,.007,.006),
+         (.075,.046,.010,.004),(.084,.048,.014,.002),
          (.092,.049,.017,0),(.100,.050,.0145,0),(.108,.051,.017,0),
          (.116,.052,.0145,0),(.124,.053,.016,0),(.132,.054,.014,0),
          (.139,.054,.009,.001),(.142,.054,.003,.002)]
@@ -226,8 +228,18 @@ def checkout_tongs():
         nx, ny = -dy/length, dx/length
         lip = max(0, width-.007)*.24  # gentle cupping across each flattened jaw
         section = ((-1, lip), (0, 0), (1, lip), (1, lip+.003), (0, .003), (-1, lip+.003))
+        # The strip runs in opposite directions along the two arms. Rotating
+        # about its tangent therefore turns both gripping faces inward.
+        progress = min(1.0, max(0.0, (x-.020)/(.084-.020)))
+        angle = (pi/2) * progress**2 * (3-2*progress)
+        cosine, sine = cos(angle), sin(angle)
+        # Lift the centerline as the strip turns. The widest scallops on each
+        # jaw and the flat spring heel form the three supports on the mat.
+        axis_height = height + .017*sine
         for side, z in section:
-            verts.append((x+nx*width*side, y+ny*width*side, height+z))
+            lateral = side*width*cosine - z*sine
+            vertical = side*width*sine + z*cosine
+            verts.append((x+nx*lateral, y+ny*lateral, axis_height+vertical))
         if i:
             for corner in range(6):
                 a = 6*(i-1) + corner

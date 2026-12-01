@@ -62,7 +62,7 @@
     },
     {
       "id": "supermarket",
-      "bytes": 17832016,
+      "bytes": 17832008,
       "triangles": 691304,
       "baked_materials": 2,
       "clear_glass_materials": 1,
@@ -76,7 +76,7 @@
           2048
         ]
       ],
-      "sha256": "62d34fccba018754ffc144e6190f67bf4ef52c617a20e7d29473937661162dac"
+      "sha256": "9228be5ff5024be651445c33ba7fb6418523c0a12f404ecd3101e3b3a6a2fe05"
     },
     {
       "id": "office",
@@ -134,8 +134,8 @@
     },
     {
       "id": "bakery",
-      "bytes": 18057860,
-      "triangles": 861135,
+      "bytes": 18050284,
+      "triangles": 861359,
       "baked_materials": 2,
       "clear_glass_materials": 1,
       "texture_dimensions": [
@@ -148,7 +148,7 @@
           2048
         ]
       ],
-      "sha256": "7ea7cb59c5ecdf63fe0797f66ebd4e12f2d21a98ca89af3d8b26fc7312b69f87"
+      "sha256": "411d23ff1b056df911eb6dd383305f58faca7b11239b95895313263cd55d1638"
     },
     {
       "id": "farmers-market",

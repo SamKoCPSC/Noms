@@ -79,7 +79,7 @@
     "assets/models/home-office/models/sams-project-room.blend": "c4d0c73fbe9ce797dabd6b103db8d69ab57a2773f9d35afe84d3c222d25ce080",
     "assets/models/corporate-workspace-pantry/models/corporate-workspace-pantry.blend": "639717d8e787f0e2a37c30a9ef6ab56f6eb8289b98e239241bacaa96946551de",
     "assets/models/brick-loft-kitchen/models/brick-loft-kitchen.blend": "0142dd90be54d5243e83be083c9112b9479a19e6b2373fedae62542e9381ef87",
-    "assets/models/modern-baking-lab/models/modern-baking-lab.blend": "ed3f3258d504273b66a7ee065c2dc102d9e1a6fd722a6b4080adeb69f68e323c",
+    "assets/models/modern-baking-lab/models/modern-baking-lab.blend": "b29f5a64bf0eaa48900fd79daf73fdee57baa13b5c41bc90d6b932936217c1d8",
     "assets/models/community-spaces/models/farmers-market.blend": "a22d8f4fcbecafdb0956de2c506c5dbc66808281c017bccf8e0bc1424a064e84",
     "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "a3a52438bc2662b14b55b21e7d9f2495b38983791776a55a04300e39e82e4196",
     "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "f5581f0d3f8d3204fa76b69456f1bf5fa0487d319378e07588935cf27bcf3ffd",
@@ -444,8 +444,8 @@
   "animations": false,
   "penguini": true,
   "world_coordinates": true,
-  "glb_bytes": 17832016,
-  "uncompressed_bytes": 55064212,
+  "glb_bytes": 17832008,
+  "uncompressed_bytes": 55064200,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
     "extension": "EXT_meshopt_compression",
@@ -454,5 +454,5 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "62d34fccba018754ffc144e6190f67bf4ef52c617a20e7d29473937661162dac"
+  "packed_sha256": "9228be5ff5024be651445c33ba7fb6418523c0a12f404ecd3101e3b3a6a2fe05"
 }

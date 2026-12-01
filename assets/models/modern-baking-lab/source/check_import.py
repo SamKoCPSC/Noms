@@ -57,6 +57,16 @@ assert min(p.z for _,p in vertices)>=mat_hi[2]-.0001
 contacts=[local for local,p in vertices if abs(p.z-mat_hi[2])<.0003]
 assert any(p.x<-.10 for p in contacts)
 assert all(any(p.x>.09 and p.y*side>0 for p in contacts) for side in (-1,1))
+# Each broad paddle stands on edge. At the middle scallop its lips turn
+# toward the opposite jaw, with a shallow recess between them for the pastry.
+for side in (-1,1):
+ jaw=[p for p,_ in vertices if .106<p.x<.110 and side*p.y>0]
+ assert jaw and max(p.z for p in jaw)-min(p.z for p in jaw)>.032
+ depth=[side*p.y for p in jaw]
+ assert max(depth)-min(depth)<.009
+ lips=[side*p.y for p in jaw if p.z<.003 or p.z>.031]
+ middle=[side*p.y for p in jaw if .015<p.z<.019]
+ assert lips and middle and min(lips)+.001<min(middle)
 shelves=sorted(o.name for o in bpy.data.objects if o.name.startswith('Chilled cake glass shelf'))
 edges=sorted(o.name for o in bpy.data.objects if o.name.startswith('Cake shelf front trim'))
 assert len(shelves)==len(edges)==4

@@ -4,6 +4,12 @@ Original Blender model based on selected artisan-bakery concept **10**.
 A clean contemporary bakery with warm oak joinery, matte cream walls, stainless-steel
 work surfaces, tiled flooring and detailed bread and pastry displays.
 
+## Revision 7
+
+Each arm of the checkout tongs twists through a quarter turn so the cupped,
+scalloped faces grip inward. The spring heel and the lower edges of both jaws
+rest on the service mat.
+
 ## Revision 6
 
 The clear cake case has broad, warm-white opal diffusers and a slim satin-steel edge

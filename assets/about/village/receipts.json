@@ -62,8 +62,8 @@
   },
   {
     "id": "supermarket",
-    "source_sha256": "62d34fccba018754ffc144e6190f67bf4ef52c617a20e7d29473937661162dac",
-    "original_bytes": 17832016,
+    "source_sha256": "9228be5ff5024be651445c33ba7fb6418523c0a12f404ecd3101e3b3a6a2fe05",
+    "original_bytes": 17832008,
     "preview_bytes": 10171864,
     "texture_dimensions": [
       [
@@ -138,9 +138,9 @@
   },
   {
     "id": "bakery",
-    "source_sha256": "7ea7cb59c5ecdf63fe0797f66ebd4e12f2d21a98ca89af3d8b26fc7312b69f87",
-    "original_bytes": 18057860,
-    "preview_bytes": 10807512,
+    "source_sha256": "411d23ff1b056df911eb6dd383305f58faca7b11239b95895313263cd55d1638",
+    "original_bytes": 18050284,
+    "preview_bytes": 10802460,
     "texture_dimensions": [
       [
         2048,
@@ -153,7 +153,7 @@
     ],
     "geometry_views_verified": 39,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "0c729cf9d8820853a385dc48b47c4b95ddae7892ee393e289e548a47bfc388c8"
+    "sha256": "389db62eef74d7e7b032f1d00209aa9647b5dc35134da4558a5a67a279cfe9b5"
   },
   {
     "id": "farmers-market",

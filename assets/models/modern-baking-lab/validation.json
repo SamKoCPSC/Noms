@@ -1,10 +1,10 @@
 {
   "model": "Noms Modern Baking Lab",
-  "revision": 6,
+  "revision": 7,
   "concept": 10,
   "format": "glTF 2.0",
-  "glb_bytes": 25679964,
-  "triangles": 858294,
+  "glb_bytes": 25716632,
+  "triangles": 858518,
   "meshes": 1371,
   "assembly_roots": 24,
   "externally_referenced_images": false,
