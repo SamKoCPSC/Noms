@@ -287,13 +287,13 @@
     },
     "kitchen": {
       "materials": {
-        "kitchen::Window \u00b7 misted daylight::71874b8b": {
+        "kitchen::Clear borosilicate glass::847108cd.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         },
-        "kitchen::Clear borosilicate glass::847108cd": {
+        "kitchen::Window \u00b7 misted daylight::71874b8b.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
@@ -301,79 +301,79 @@
         }
       },
       "converted_window_objects": [
-        "kitchen::Left wall window \u00b7 pale daylight::3ba675ea",
-        "kitchen::Right wall window \u00b7 pale dayligh::5cd05bcc"
+        "kitchen::Left wall window \u00b7 pale daylight::3ba675ea.001",
+        "kitchen::Right wall window \u00b7 pale dayligh::5cd05bcc.001"
       ],
       "hidden_fake_scenery": [],
       "openings": [
         {
-          "object": "kitchen::Walls \u00b7 continuous closed L shel::10da7838",
-          "pane": "kitchen::Left wall window \u00b7 pale daylight::3ba675ea"
+          "object": "kitchen::Walls \u00b7 continuous closed L shel::10da7838.001",
+          "pane": "kitchen::Left wall window \u00b7 pale daylight::3ba675ea.001"
         },
         {
-          "object": "kitchen::Walls \u00b7 continuous closed L shel::10da7838",
-          "pane": "kitchen::Right wall window \u00b7 pale dayligh::5cd05bcc"
+          "object": "kitchen::Walls \u00b7 continuous closed L shel::10da7838.001",
+          "pane": "kitchen::Right wall window \u00b7 pale dayligh::5cd05bcc.001"
         }
       ]
     },
     "library": {
       "materials": {
-        "library::glassBlue::df21be45": {
-          "transmission": 1,
-          "roughness": 0,
-          "ior": 1.45,
-          "tinted": true
-        },
-        "library::glassTeal::f911d81d": {
-          "transmission": 1,
-          "roughness": 0,
-          "ior": 1.45,
-          "tinted": true
-        },
-        "library::glassPurple::f0b5ff39": {
-          "transmission": 1,
-          "roughness": 0,
-          "ior": 1.45,
-          "tinted": true
-        },
-        "library::glassLime::4e329283": {
-          "transmission": 1,
-          "roughness": 0,
-          "ior": 1.45,
-          "tinted": true
-        },
-        "library::Matte pale blue simulated window::044a5532": {
+        "library::Matte pale blue simulated window::044a5532.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         },
-        "library::Matte blue simulated window::075a315c": {
+        "library::Matte blue simulated window::075a315c.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
+        },
+        "library::glassTeal::f911d81d.001": {
+          "transmission": 1,
+          "roughness": 0,
+          "ior": 1.45,
+          "tinted": true
+        },
+        "library::glassPurple::f0b5ff39.001": {
+          "transmission": 1,
+          "roughness": 0,
+          "ior": 1.45,
+          "tinted": true
+        },
+        "library::glassLime::4e329283.001": {
+          "transmission": 1,
+          "roughness": 0,
+          "ior": 1.45,
+          "tinted": true
+        },
+        "library::glassBlue::df21be45.001": {
+          "transmission": 1,
+          "roughness": 0,
+          "ior": 1.45,
+          "tinted": true
         }
       },
       "converted_window_objects": [
-        "library::Blue simulated window panel.001::6b003b6d",
-        "library::Blue simulated window panel.002::b0a403c0",
-        "library::Blue simulated window panel.003::90dc9856",
-        "library::Blue simulated window panel.004::2ba26b84",
-        "library::Blue simulated window panel.005::3852f195",
-        "library::Blue simulated window panel.006::ea583baa",
-        "library::Blue simulated window panel.007::b5521ec5",
-        "library::Blue simulated window panel.008::57af4930",
-        "library::Blue simulated window panel.009::14cc7f9d",
-        "library::Blue simulated window panel.010::83ac54c7",
-        "library::Blue simulated window panel.011::5076acdd",
-        "library::Blue simulated window panel.012::f0db70d8",
-        "library::Blue simulated window panel.013::49e7ea11",
-        "library::Blue simulated window panel.014::d5adddc9",
-        "library::Blue simulated window panel.015::9f022987",
-        "library::Blue simulated window panel.016::68acec3a",
-        "library::Blue simulated window panel.017::9e0da21f",
-        "library::Blue simulated window panel::dcd882bb"
+        "library::Blue simulated window panel.001::6b003b6d.001",
+        "library::Blue simulated window panel.002::b0a403c0.001",
+        "library::Blue simulated window panel.003::90dc9856.001",
+        "library::Blue simulated window panel.004::2ba26b84.001",
+        "library::Blue simulated window panel.005::3852f195.001",
+        "library::Blue simulated window panel.006::ea583baa.001",
+        "library::Blue simulated window panel.007::b5521ec5.001",
+        "library::Blue simulated window panel.008::57af4930.001",
+        "library::Blue simulated window panel.009::14cc7f9d.001",
+        "library::Blue simulated window panel.010::83ac54c7.001",
+        "library::Blue simulated window panel.011::5076acdd.001",
+        "library::Blue simulated window panel.012::f0db70d8.001",
+        "library::Blue simulated window panel.013::49e7ea11.001",
+        "library::Blue simulated window panel.014::d5adddc9.001",
+        "library::Blue simulated window panel.015::9f022987.001",
+        "library::Blue simulated window panel.016::68acec3a.001",
+        "library::Blue simulated window panel.017::9e0da21f.001",
+        "library::Blue simulated window panel::dcd882bb.001"
       ],
       "hidden_fake_scenery": [],
       "openings": []
@@ -659,8 +659,8 @@
   },
   "source_hashes": {
     "assets/models/terraced-village/models/terraced-village-blockout.blend": "8f65fbf895f00220350c0f5162c1405c36604bb2b696b0d25d1e4e5f8719ca21",
-    "assets/models/terracotta-recipe-kitchen/models/sams-kitchen-recipe-manager.blend": "8a2139153fedbe73592e5b2e90541d855f9c570cf7dead5accb34faeb9640cf4",
-    "assets/models/university-library/models/university-library.blend": "eb5ed51a7c14041b142a4b4444f8cff98a992f0768ee5530fb5bf5d1d278fd73",
+    "assets/models/terracotta-recipe-kitchen/models/sams-kitchen-recipe-manager.blend": "66d4df5a5c6d353ef2b86a6aed78bb1a75f3dfe6d79d23b83c9a94d55af8f4b9",
+    "assets/models/university-library/models/university-library.blend": "bde2c1b0b6c7c994dba925e05317a891cdb6a7fb80e6b7d251b5257223b71aaf",
     "assets/models/corner-cocoon-bedroom/models/sams-corner-cocoon.blend": "1f97b7b32ef46d39406c3e9ae228989ae8b85928d2fb4ddf97d3268e7be2d092",
     "assets/models/european-arcade-supermarket/models/european-arcade-supermarket.blend": "e06b687cccc0f731fa483fd14277d5871be20a52a8295353aff794914d7a98e1",
     "assets/models/home-office/models/sams-project-room.blend": "c4d0c73fbe9ce797dabd6b103db8d69ab57a2773f9d35afe84d3c222d25ce080",
@@ -672,5 +672,5 @@
     "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "f5581f0d3f8d3204fa76b69456f1bf5fa0487d319378e07588935cf27bcf3ffd",
     "assets/models/garden-cookout/models/garden-v6.blend": "6766c06921799b251c859767d62f56731ef689891f2ee5085de7c21db6aef26f"
   },
-  "cached_blend_sha256": "582c977d167ef2b7cd9c28765c0bb68a6af738ae39b804e11e56c91359d9bb25"
+  "cached_blend_sha256": "3bdd2db3af7c5338d9062b2ac40a8cffa526bbb2717c9ea5a34374e80b232a70"
 }

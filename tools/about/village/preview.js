@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createCoffeeShelfReflection } from './coffee-shelf-reflection.js';
 import { configureClearGlass } from './clear-glass.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -33,6 +34,7 @@ const pmrem=new THREE.PMREMGenerator(renderer), room=new RoomEnvironment();
 scene.environment=pmrem.fromScene(room,.04).texture;room.dispose();pmrem.dispose();
 const terrain=new THREE.Group();terrain.name='Village blockout terrain';scene.add(terrain);
 const materials={};
+const shelfReflection=createCoffeeShelfReflection(renderer);
 function mat(color){return materials[color]??=worldMaterial(color);}
 function box(name,p,size,color){const m=new THREE.Mesh(softBox(size),mat(color));m.name=name;m.position.fromArray(p);terrain.add(m);return m;}
 function line(points,color,radius=.5){const c=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const m=new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(40,points.length*12),radius,6,false),mat(color));terrain.add(m);return c;}
@@ -71,7 +73,7 @@ try {
     else if(globalThis.__VILLAGE_LAYOUT__)throw Error('This HTML could not access its model files. Use OPEN-VILLAGE-MOBILE.html from the single-file mobile ZIP.');
     else gltf=await loader.loadAsync(s.model);
     const root=gltf.scene;
-    root.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);}});
+    root.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);shelfReflection.apply(m);}});
     root.updateMatrixWorld(true);const b=s.shared_model?new THREE.Box3(new THREE.Vector3(...s.reference_bounds.min),new THREE.Vector3(...s.reference_bounds.max)):new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
     const scale=s.width/Math.max(size.x,size.z);const anchor=new THREE.Group();anchor.name=s.id;
     if(!s.shared_model){anchor.position.fromArray(s.position);anchor.rotation.y=s.yaw;root.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);root.scale.setScalar(scale);}

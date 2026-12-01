@@ -4,6 +4,9 @@ from pathlib import Path
 from mathutils import Matrix
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from common import *
+from kitchen_island import install_kitchen_sections
+from bedroom_details import refine_bedroom
+from kitchen_worktops import fit_worktops
 from glass import apply_room_glass, glass_revision
 out=Path(sys.argv[sys.argv.index('--')+1]);out.parent.mkdir(parents=True,exist_ok=True)
 hashes=originals()
@@ -16,6 +19,10 @@ if '--glass-source' in sys.argv:
 else:
     open_world_with_current_rooms()
     glass_report=apply_room_glass()
+fit_worktops(bpy.data.collections['WORLD_SOURCE_kitchen'])
+bpy.context.view_layer.update()
+install_kitchen_sections(bpy.data.collections['WORLD_SOURCE_kitchen'])
+refine_bedroom(bpy.data.collections['WORLD_SOURCE_bedroom'])
 (DAY/'source/glass-native.json').write_text(json.dumps(glass_report,indent=2)+'\n')
 scene=bpy.context.scene
 if LAYOUT.get('stone_paths') or LAYOUT.get('vegetation') or LAYOUT.get('signage'):

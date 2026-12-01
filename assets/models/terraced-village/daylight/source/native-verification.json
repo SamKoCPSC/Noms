@@ -4,7 +4,7 @@
   "clear_backing_rays": 91,
   "native_world_reopened": true,
   "model_instances": 12,
-  "native_objects": 24226,
+  "native_objects": 24418,
   "shared_suns": 1,
   "lighting": {
     "sun_direction_y_up": [
@@ -47,8 +47,14 @@
   "portable_images": true,
   "external_libraries": 0,
   "walking_camera_preserved": true,
-  "sha256": "97e8090b70d5480cae991f63261e7593ff5cce943093846652f7f1a97a2c45f4",
-  "bytes": 85279301,
+  "sha256": "8ece733b1836e1ec0e18bba503c5da8ef9c2ddb2fb4892cba49616a3c6f9a1c2",
+  "bytes": 93498223,
+  "bedroom_revision": "c12d867b06204c8be0d0621b881f4e9cee3de10e73f9971e46db6058d1ae0572",
+  "island_revision": "55413060d669b2f4399cf2e26ebe8ff67477b61d9e007bb9c666781c64997fa7",
+  "island_objects": 305,
+  "cooking_station_objects": 215,
+  "appliance_objects": 457,
+  "perimeter_objects": 463,
   "stone_path_geometry_sha256": "13aa38622309bd47176c870801262f7514b65ccaff2fc2ef945d3f1e9cf7e612",
   "vegetation_geometry_sha256": "ab167cc6d3fd47a90be5a03bf3de49722abfcae45f92683db43919c0f43b5022",
   "signage_geometry_sha256": "5191fe7f9e3abc9c60108558900834988cb191573c93aecb9b9701f70da39664"
