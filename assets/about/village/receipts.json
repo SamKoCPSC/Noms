@@ -165,10 +165,38 @@
   },
   {
     "id": "office",
-    "source_sha256": "fcf829a50ff48572d487421016433ff7404efb8aca876c407bc7517b296db4e3",
-    "original_bytes": 18651264,
-    "preview_bytes": 12790560,
+    "source_sha256": "3d1093aa99aca941426c3ffee638cfaa41fae697f1c117f974f7c7653cf43528",
+    "original_bytes": 27132752,
+    "preview_bytes": 13391176,
     "texture_dimensions": [
+      [
+        960,
+        600
+      ],
+      [
+        320,
+        592
+      ],
+      [
+        1619,
+        971
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        960,
+        600
+      ],
+      [
+        960,
+        600
+      ],
+      [
+        700,
+        800
+      ],
       [
         2048,
         2048
@@ -176,11 +204,23 @@
       [
         2048,
         2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        1536,
+        1536
       ]
     ],
-    "geometry_views_verified": 58,
+    "geometry_views_verified": 108,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "8cec17c0bd67e875328fba0d1fb5a93a6b1b06625060b3b232fadac3127c7722"
+    "sha256": "2a23d00a913fefbbbba29580c5c809a5c693b9e469fab4816c1768979cf381ed"
   },
   {
     "id": "corporate-office",

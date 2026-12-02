@@ -85,9 +85,36 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert(screen?.getExtension('KHR_materials_unlit'), 'The homework displays must retain their unlit artwork');
     assert.deepEqual(screen.getBaseColorTexture().getSize(), [2048, 2048]);
   }
+  if (id === 'office') {
+    assert.equal(receipt.plaster_samples, 2 * config.room_samples);
+    const art = root.listMaterials().filter(m => m.getExtras().preserve_artwork);
+    const panels = ['Editor Left', 'Editor Center', 'Editor Right', 'Phone pantry list',
+      'Printed cookery spines', 'Print RTX', 'Print Intel'];
+    for (const name of panels) {
+      const material = art.find(m => m.getName().includes(name));
+      assert(material?.getExtension('KHR_materials_unlit'), name);
+      const texture = material.getBaseColorTexture();
+      assert(texture, name);
+      if (name.startsWith('Editor ')) assert.deepEqual(texture.getSize(), [960, 600]);
+      const attribute = 'TEXCOORD_' + material.getBaseColorTextureInfo().getTexCoord();
+      const faces = root.listMeshes().flatMap(mesh => mesh.listPrimitives())
+        .filter(p => p.getMaterial() === material);
+      assert(faces.length > 0 && faces.every(p => p.getAttribute(attribute)), name);
+      // Losing the authored UV layer during a Blender join can collapse a whole
+      // display onto one pixel even when the image and UV accessor both exist.
+      for (const primitive of faces) {
+        const uv = primitive.getAttribute(attribute);
+        const min = uv.getMin([]), max = uv.getMax([]);
+        assert(max[0] - min[0] > .45 && max[1] - min[1] > .10, name);
+      }
+    }
+    assert.equal(new Set(art.filter(m => m.getName().includes('Editor ')).map(m => m.getBaseColorTexture())).size, 3);
+  }
   const textures = unlit.map(m => m.getBaseColorTexture()).filter(Boolean);
-  if (id === 'kitchen' || id === 'bedroom') {
-    const sizes = id === 'kitchen' ? kitchenAtlasSizes : bedroomAtlasSizes;
+  if (['kitchen', 'bedroom', 'office'].includes(id)) {
+    const sizes = {kitchen: kitchenAtlasSizes, bedroom: bedroomAtlasSizes, office: {
+      architecture: [2048, 2048], details: [2048, 2048], furniture: [2048, 2048], electronics: [2048, 2048], plaster: [1536, 1536],
+    }}[id];
     assert.equal(unlit.length, Object.keys(sizes).length);
     assert.equal(receipt.atlases, unlit.length);
     for (const [name, size] of Object.entries(sizes)) {

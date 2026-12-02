@@ -97,7 +97,7 @@
       ],
       "yaw": -0.349066,
       "width": 14,
-      "master": "assets/models/home-office/models/sams-project-room.blend",
+      "master": "assets/models/home-office/models/bites-and-bytes-explore.blend",
       "model": "assets/about/office-baked.glb",
       "lighting": "assets/about/office-lighting.json",
       "entrance": {
