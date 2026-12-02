@@ -343,9 +343,9 @@
   },
   {
     "id": "riverside-campsite",
-    "source_sha256": "cdc34cd3582cf62368959516e120d7932c108656430e6969733aa88a3ab12522",
-    "original_bytes": 11328404,
-    "preview_bytes": 2924500,
+    "source_sha256": "ce886ea1aaef74e8d2419c07514418e280b3f00e10df8a46de9a1f4230a542c0",
+    "original_bytes": 10965616,
+    "preview_bytes": 5220240,
     "texture_dimensions": [
       [
         2048,
@@ -356,9 +356,9 @@
         2048
       ]
     ],
-    "geometry_views_verified": 26,
+    "geometry_views_verified": 196,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "c5623b207f6a3b7172bacf94c802cd3d6b94964f8cdabad441254b704d5d0f88"
+    "sha256": "f5d3d834f3948cd53a12a61c0e55a7c58ac4afc793e76bbac258795e5bd5d062"
   },
   {
     "id": "garden",

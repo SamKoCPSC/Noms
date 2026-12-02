@@ -1,25 +1,21 @@
 # Riverside Cabin Campsite
 
-Intended About-tour section: **Respecting your privacy.**
-
-Revision 4 is a new reconstruction from the approved design discussion. Earlier uncommitted workspace artifacts were lost; this is not a byte-identical recovery. The sources, native master, GLB, screenshots and download bundle are now versioned together in the repository.
-
-Corner composition with a two-storey cedar cabin, river, no fence or tent, a wooden slatted porch lounge, five simple tiered evergreen trees with shallow geometric folds, hot dogs, baked beans, corn, smores, marshmallows, and enamel mugs.
+Campfire Crumbs is stop 11 of the About tour. Revision 5 refines the campsite at walking height. The two-storey cedar cabin has lapped siding on four walls, a closed rear gable, fitted glazed openings, and supported porch steps. Step through the clearing to the camp stove, picnic food, split firewood, and fire circle. Shaped evergreens frame the river and a shallow stone ford.
 
 ## Files
 
-- [Download complete version 4 bundle](downloads/riverside-cabin-campsite-v4.zip) (use GitHub’s **Download raw file** button).
+- [Download complete version 5 bundle](downloads/riverside-cabin-campsite-v5.zip) (use GitHub’s **Download raw file** button).
 - [Editable Blender 4.3 master](models/riverside-cabin-campsite.blend).
 - [Standard GLB export](models/riverside-cabin-campsite.glb).
 - [Assembly roots and bounds](models/riverside-cabin-campsite-assemblies.json).
 - [Validation report](models/validation.json).
 - [Rebuild source](source/build_scene.py).
 
-The ZIP contains the model, source, previews, documentation, and SHA-256 checksums. Source is also embedded in the Blender master at build time. `downloads/` is excluded from the ZIP to avoid recursive archives.
+The ZIP contains the model, source, previews, documentation, and SHA-256 checksums. The modeling source is also embedded in the Blender master.
 
 ## Rebuild and verify
 
-From this directory:
+Run these commands from this directory.
 
 ```sh
 blender -b --python-exit-code 1 --python source/build_scene.py -- --skip-render
@@ -28,9 +24,7 @@ blender -b --python-exit-code 1 --python source/validate_model.py
 python source/package_model.py
 ```
 
-`--proof` on the build command produces a smaller review render. Validation checks native scene intent, finite transforms, GLB structure and buffer bounds, and a fresh Blender import. The kitchen additionally checks food vertex colors and board/butter placement; the campsite checks its two storeys, wooden lounge, folded trees and absence of tent/fence.
-
-These are the editable masters and static review assets. The About tour uses separate optimized derivatives in `assets/about/`; see [the production model documentation](../../about/README.md). Named assembly roots carry suggested entrance offsets. Lighting and shadows are dynamic in Blender; the web viewer supplies its own lights. Geometry, PBR materials and food vertex colors export to GLB; Blender procedural micro-bump textures do not. The production derivatives preserve all master geometry and use the tour’s lighting, dynamic shadows and entry animations.
+The validation checks the rear gable, clear window openings, grounded props, both exports’ geometry, and the vertex colors on the river and flames. The About tour uses the daylight bake and its optimized GLB under `assets/about/village/`. The standalone model retains named assembly roots for editing.
 
 ## Actual Blender renders
 

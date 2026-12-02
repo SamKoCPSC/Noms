@@ -288,8 +288,8 @@
     },
     {
       "id": "riverside-campsite",
-      "bytes": 11328404,
-      "triangles": 164637,
+      "bytes": 10965616,
+      "triangles": 290044,
       "baked_materials": 2,
       "clear_glass_materials": 1,
       "texture_dimensions": [
@@ -302,7 +302,7 @@
           2048
         ]
       ],
-      "sha256": "cdc34cd3582cf62368959516e120d7932c108656430e6969733aa88a3ab12522"
+      "sha256": "ce886ea1aaef74e8d2419c07514418e280b3f00e10df8a46de9a1f4230a542c0"
     },
     {
       "id": "garden",

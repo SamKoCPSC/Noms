@@ -45,13 +45,13 @@
     },
     "brick-kitchen": {
       "materials": {
-        "brick-kitchen::glass::170fd7e8.001": {
+        "brick-kitchen::glass::170fd7e8": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         },
-        "brick-kitchen::window::320ad267.001": {
+        "brick-kitchen::window::320ad267": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
@@ -59,7 +59,7 @@
         }
       },
       "converted_window_objects": [
-        "brick-kitchen::Window daylight panes::4e80dac3.001"
+        "brick-kitchen::Window daylight panes::4e80dac3"
       ],
       "hidden_fake_scenery": [],
       "openings": []
@@ -299,7 +299,7 @@
           "ior": 1.45,
           "tinted": false
         },
-        "kitchen::Clear borosilicate glass::847108cd": {
+        "kitchen::Clear borosilicate glass::847108cd.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
@@ -411,220 +411,25 @@
     },
     "riverside-campsite": {
       "materials": {
-        "riverside-campsite::windowBlue::bb4f520f": {
+        "riverside-campsite::glass::170fd7e8": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         },
-        "riverside-campsite::glass::170fd7e8": {
+        "riverside-campsite::Cabin clear glazing::e9408211": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         }
       },
-      "converted_window_objects": [
-        "riverside-campsite::Door blue glazing::8093249c",
-        "riverside-campsite::Ground floor window blue panel::806b7e7c",
-        "riverside-campsite::Side window blue panel.001::19606bfd",
-        "riverside-campsite::Side window blue panel::a846e24f",
-        "riverside-campsite::Upper left window blue panel::0cb5bfb8",
-        "riverside-campsite::Upper right window blue panel::b6fc1bb4"
-      ],
+      "converted_window_objects": [],
       "hidden_fake_scenery": [],
       "openings": [
         {
           "object": "riverside-campsite::Cabin enclosed body::d8fa54e9",
           "operation": "hollow cabin interior"
-        },
-        {
-          "object": "riverside-campsite::Walnut cabin door::42eb429b",
-          "pane": "riverside-campsite::Door blue glazing::8093249c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.009::289ee3b1",
-          "pane": "riverside-campsite::Door blue glazing::8093249c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.006::2359e2dd",
-          "pane": "riverside-campsite::Door blue glazing::8093249c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.010::3aa89a05",
-          "pane": "riverside-campsite::Door blue glazing::8093249c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.007::c1020d3a",
-          "pane": "riverside-campsite::Door blue glazing::8093249c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.008::5fd4d464",
-          "pane": "riverside-campsite::Door blue glazing::8093249c"
-        },
-        {
-          "object": "riverside-campsite::Cabin enclosed body::d8fa54e9",
-          "pane": "riverside-campsite::Door blue glazing::8093249c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.003::ecdde204",
-          "pane": "riverside-campsite::Ground floor window blue panel::806b7e7c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.004::525b4f71",
-          "pane": "riverside-campsite::Ground floor window blue panel::806b7e7c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.005::7203a37b",
-          "pane": "riverside-campsite::Ground floor window blue panel::806b7e7c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.009::289ee3b1",
-          "pane": "riverside-campsite::Ground floor window blue panel::806b7e7c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.006::2359e2dd",
-          "pane": "riverside-campsite::Ground floor window blue panel::806b7e7c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.007::c1020d3a",
-          "pane": "riverside-campsite::Ground floor window blue panel::806b7e7c"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.008::5fd4d464",
-          "pane": "riverside-campsite::Ground floor window blue panel::806b7e7c"
-        },
-        {
-          "object": "riverside-campsite::Cabin enclosed body::d8fa54e9",
-          "pane": "riverside-campsite::Ground floor window blue panel::806b7e7c"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.014::8ab0cb3f",
-          "pane": "riverside-campsite::Side window blue panel.001::19606bfd"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.015::d1e1a752",
-          "pane": "riverside-campsite::Side window blue panel.001::19606bfd"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.016::05ace26e",
-          "pane": "riverside-campsite::Side window blue panel.001::19606bfd"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.017::245d97d7",
-          "pane": "riverside-campsite::Side window blue panel.001::19606bfd"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.018::b6f4dccf",
-          "pane": "riverside-campsite::Side window blue panel.001::19606bfd"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.019::b721e11b",
-          "pane": "riverside-campsite::Side window blue panel.001::19606bfd"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.020::610aaf84",
-          "pane": "riverside-campsite::Side window blue panel.001::19606bfd"
-        },
-        {
-          "object": "riverside-campsite::Cabin enclosed body::d8fa54e9",
-          "pane": "riverside-campsite::Side window blue panel.001::19606bfd"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.007::8eb252f7",
-          "pane": "riverside-campsite::Side window blue panel::a846e24f"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.008::d41027ab",
-          "pane": "riverside-campsite::Side window blue panel::a846e24f"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.009::2a9ebe74",
-          "pane": "riverside-campsite::Side window blue panel::a846e24f"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.003::8c02ee75",
-          "pane": "riverside-campsite::Side window blue panel::a846e24f"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.004::4f158cb3",
-          "pane": "riverside-campsite::Side window blue panel::a846e24f"
-        },
-        {
-          "object": "riverside-campsite::Cabin enclosed body::d8fa54e9",
-          "pane": "riverside-campsite::Side window blue panel::a846e24f"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.005::58f9967c",
-          "pane": "riverside-campsite::Side window blue panel::a846e24f"
-        },
-        {
-          "object": "riverside-campsite::Right cedar clapboard.006::902d8abe",
-          "pane": "riverside-campsite::Side window blue panel::a846e24f"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.016::bf4b96e2",
-          "pane": "riverside-campsite::Upper left window blue panel::0cb5bfb8"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.017::ce2fc7e3",
-          "pane": "riverside-campsite::Upper left window blue panel::0cb5bfb8"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.018::17be11db",
-          "pane": "riverside-campsite::Upper left window blue panel::0cb5bfb8"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.019::ff738003",
-          "pane": "riverside-campsite::Upper left window blue panel::0cb5bfb8"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.020::1b807ac3",
-          "pane": "riverside-campsite::Upper left window blue panel::0cb5bfb8"
-        },
-        {
-          "object": "riverside-campsite::Cabin enclosed body::d8fa54e9",
-          "pane": "riverside-campsite::Upper left window blue panel::0cb5bfb8"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.014::7e75d514",
-          "pane": "riverside-campsite::Upper left window blue panel::0cb5bfb8"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.015::22faaa2a",
-          "pane": "riverside-campsite::Upper left window blue panel::0cb5bfb8"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.016::bf4b96e2",
-          "pane": "riverside-campsite::Upper right window blue panel::b6fc1bb4"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.017::ce2fc7e3",
-          "pane": "riverside-campsite::Upper right window blue panel::b6fc1bb4"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.018::17be11db",
-          "pane": "riverside-campsite::Upper right window blue panel::b6fc1bb4"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.019::ff738003",
-          "pane": "riverside-campsite::Upper right window blue panel::b6fc1bb4"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.020::1b807ac3",
-          "pane": "riverside-campsite::Upper right window blue panel::b6fc1bb4"
-        },
-        {
-          "object": "riverside-campsite::Cabin enclosed body::d8fa54e9",
-          "pane": "riverside-campsite::Upper right window blue panel::b6fc1bb4"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.014::7e75d514",
-          "pane": "riverside-campsite::Upper right window blue panel::b6fc1bb4"
-        },
-        {
-          "object": "riverside-campsite::Front cedar clapboard.015::22faaa2a",
-          "pane": "riverside-campsite::Upper right window blue panel::b6fc1bb4"
         }
       ]
     },
@@ -675,8 +480,8 @@
     "assets/models/modern-baking-lab/models/modern-baking-lab.blend": "893056b7b59b0733d9b4e487fc33328982cd4d5e0c261cd7e481f842b9cc58a2",
     "assets/models/community-spaces/models/farmers-market.blend": "4a9bf524fef67d51a1275fb885a0a46eb839293d115d116db14c41230a47b390",
     "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "a3a52438bc2662b14b55b21e7d9f2495b38983791776a55a04300e39e82e4196",
-    "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "f5581f0d3f8d3204fa76b69456f1bf5fa0487d319378e07588935cf27bcf3ffd",
+    "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "2195920bf5019ed3cdf9f39c073d08f3eedcf5c9970d9f571eb877d6a1775190",
     "assets/models/garden-cookout/models/garden-v6.blend": "6766c06921799b251c859767d62f56731ef689891f2ee5085de7c21db6aef26f"
   },
-  "cached_blend_sha256": "56edea5292faa9b829c15189c106586e2dcc2c79a838f38c810b862b1d4efd5c"
+  "cached_blend_sha256": "19845149f4d339dc3b24b41d63ca0fe434e6fbad5da1df3983e07b34e33b1b97"
 }
