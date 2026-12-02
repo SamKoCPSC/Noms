@@ -7,15 +7,21 @@ for module in ('diorama_common.py', 'scene_details.py', 'roast_dinner.py', 'fitt
 
 for key, color in [('graphite', '#4A4A48'), ('upper', '#E3DFD5'), ('tile', '#D2C9BC'),
                    ('floorPorcelain', '#E5DBCC'), ('floorPearl', '#E9E0D1'),
-                   ('floorLinen', '#E1D6C6'), ('cooktopRing', '#AAA9A1')]:
+                   ('floorLinen', '#E1D6C6')]:
     M[key] = material(key, color, .76)
 M['hob'] = material('Matte induction ceramic', '#252726', .29)
-M['display'] = material('Warm appliance display', '#F5C681', .55, emit=.8)
+M['cooktopRing'] = material('Printed induction markings', '#B9B7AD', .64)
+M['display'] = material('Warm appliance readouts', '#F5C681', .55, emit=.8)
+M['bowlPorcelain'] = material('Ivory bowl porcelain', '#E7DBCA', .56)
+for key in ('cooktopRing', 'display', 'bowlPorcelain'):
+    M[key]['village_live_material'] = True
 M['steelMatte'] = satin('Neutral satin stainless', '#A9A8A4')
+M['islandWorktop'] = satin('Brushed island worktop with contact lighting', '#B1ADAA', .48, .23)
 M['roastingSteel'] = satin('Seasoned roasting tray steel', '#89847B', .53, .37)
 M['windowClear'] = clear_pane('Clear architectural glazing')
 M['ovenPane'] = clear_pane('Neutral smoked appliance pane', '#A8ADAD', ior=1.36, specular=.17)
-M['stemware'] = clear_pane('Clear crystal stemware', ior=1.36, specular=.38)
+M['stemware'] = clear_pane('Clear crystal stemware', ior=1.40, specular=.39)
+M['crystalStem'] = clear_pane('Polished crystal stems and feet', ior=1.46, specular=.57)
 
 collection('01 Foundation and tiled floor', offset=(0, 0, 0))
 rounded_slab('Square stone foundation', (0, 0, -.12), 7.6, 7.3, .28, .07, 'tile')
@@ -52,10 +58,14 @@ collection('08 Cooktop soup and steak sauce', offset=(0, -.45, .2))
 box('Induction hob', (-.35, 3.02, 1.0925), (1.49, .65, .025), 'hob', .015)
 for x in (-.76, .08):
     for y in (2.844, 3.105):
-        torus('Etched induction zone', (x, y, 1.1057), .134, .0013, 'cooktopRing', steps=44)
-    for dx in (-.044, .044):
-        box('Flush induction touch key', (x+dx, 2.735, 1.1052), (.019, .008, .0013), 'cooktopRing', .001)
-text('Cooktop level display', '4   3', (-.37, 2.75, 1.1056), .032, 'display', rot=(0, 0, 0))
+        induction_mark(x, y, 1.1055)
+    for dx in (-.043, .043):
+        box('Printed induction touch key', (x+dx, 2.733, 1.1056),
+            (.024, .0055, .0009), 'cooktopRing', 0)
+    box('Induction plus key stroke', (x+.043, 2.733, 1.1061),
+        (.0055, .021, .0009), 'cooktopRing', 0)
+level = text('Cooktop level display', '4   3', (-.37, 2.745, 1.1057), .034, 'display', rot=(0, 0, 0))
+level.data.offset = .00045
 pot_x, pot_y, hob_top = .08, 3.105, 1.105
 lathe('Open soup pot', (pot_x, pot_y, hob_top),
       [(0, 0), (.191, 0), (.222, .025), (.225, .047), (.225, .285),
@@ -118,7 +128,7 @@ collection('10 Freestanding steel prep island', offset=(0, -.8, .15))
 ROOT.location.y = ISLAND_SHIFT
 box('Inset island plinth', (.1, .15, .135), (2.65, 1.05, .139), 'black', .013)
 box('Satin island carcass', (.1, .15, .637), (2.85, 1.24, .875), 'steelMatte', .024)
-box('Steel island top', (.1, .15, 1.11), (3.0, 1.39, .075), 'steelMatte', .025)
+bake_finish(box('Steel island top', (.1, .15, 1.11), (3.0, 1.39, .075), 'islandWorktop', .025))
 for x in (-.85, .10, 1.05):
     box('Island drawer face', (x, -.471, .767), (.916, .033, .476), 'steelMatte', .010)
     box('Recessed island grip', (x, -.479, 1.016), (.780, .025, .026), 'steelDark', .004)
@@ -187,7 +197,7 @@ for i in range(3):
 rounded_slab('Butter knife handle', (-.134, -2.315, .928), .073, .017, .011, .006, 'charcoal')
 rounded_slab('Butter knife blade', (-.066, -2.315, .926), .072, .025, .006, .010, 'steel')
 
-scene['revision'] = 9
+scene['revision'] = 10
 scene['plated_dinners'] = 4
 scene['wine_glasses'] = 4
 scene['soup_bowls'] = 4

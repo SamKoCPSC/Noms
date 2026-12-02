@@ -145,17 +145,18 @@ def wineglass(n,x,y,z):
        (.073,.112),(.067,.160),(.064,.160),(.070,.112),(.068,.084),(.051,.045),
        (.022,.018),(0,.012)],'stemware',40).visible_shadow=False
  torus(n+' fine crystal rim',(x,y,z+.295),.0655,.0016,'stemware',steps=40).visible_shadow=False
- lathe(n+' stem',(x,y,z),[(0,.010),(.020,.010),(.012,.016),(.008,.027),
-       (.0067,.111),(.008,.129),(.014,.143),(0,.143)],'stemware',24).visible_shadow=False
- lathe(n+' foot',(x,y,z),[(0,0),(.052,0),(.058,.003),(.058,.006),(.044,.008),
-       (.017,.012),(0,.012)],'stemware',40).visible_shadow=False
+ lathe(n+' stem',(x,y,z),[(0,.009),(.019,.009),(.014,.016),(.010,.028),
+       (.0088,.111),(.010,.129),(.015,.143),(0,.143)],'crystalStem',24).visible_shadow=False
+ lathe(n+' foot',(x,y,z),[(0,0),(.052,0),(.058,.0015),(.060,.0035),(.059,.0065),
+       (.054,.008),(.043,.010),(.015,.014),(0,.014)],'crystalStem',40).visible_shadow=False
  lathe(n+' wine',(x,y,z+.135),[(0,.014),(.023,.019),(.051,.046),(.065,.077),
        (.067,.093),(.065,.095),(0,.095)],'wine',40)
 
 def soup_bowl(n,x,y,z):
  """Individual soup portion with an inset surface and visible vegetables."""
- lathe(n+' ivory bowl',(x,y,z),[(0,0),(.045,0),(.061,.012),(.095,.056),(.105,.082),(.105,.088),(.099,.088),(.089,.056),(.054,.016),(0,.016)],'ceramic',48)
- torus(n+' rolled rim',(x,y,z+.086),.102,.003,'ivory',steps=48)
+ lathe(n+' ivory bowl',(x,y,z),[(0,0),(.045,0),(.057,.011),(.091,.054),
+       (.103,.078),(.105,.082),(.1048,.085),(.103,.088),(.100,.089),
+       (.097,.087),(.0955,.082),(.088,.056),(.054,.016),(0,.016)],'bowlPorcelain',48)
  cyl(n+' golden soup',(x,y,z+.067),.091,.004,'soup',48)
  for i in range(10):
   a=i*2.4;r=.072*math.sqrt((i+.5)/10)
@@ -172,8 +173,9 @@ def pepper_sauce_pool(n,x,y,z,r):
   uv(n+' cracked pepper',(x+rr*cos(a),y+rr*sin(a),z+.004),(.0025,.0018,.0012),'beefCrust',8,6)
 
 def serving_sauce_bowl(n,x,y,z):
- lathe(n+' ivory serving bowl',(x,y,z),[(0,0),(.12,0),(.14,.018),(.205,.082),(.235,.14),(.235,.15),(.227,.15),(.198,.083),(.13,.025),(0,.025)],'ceramic',64)
- torus(n+' rolled rim',(x,y,z+.148),.231,.004,'ivory',steps=64)
+ lathe(n+' ivory serving bowl',(x,y,z),[(0,0),(.12,0),(.14,.018),(.205,.082),
+       (.229,.128),(.234,.141),(.235,.147),(.233,.151),(.229,.152),
+       (.225,.149),(.222,.142),(.198,.083),(.13,.025),(0,.025)],'bowlPorcelain',64)
  pepper_sauce_pool(n,x,y,z+.119,.216)
 
 def steak_sauce_pot(n,x,y,z):

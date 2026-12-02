@@ -161,7 +161,7 @@
     },
     {
       "name": "07 Integrated refrigeration and oven ROOT",
-      "members": 100,
+      "members": 104,
       "bounds": [
         [
           1.4244999885559082,
@@ -187,7 +187,7 @@
     },
     {
       "name": "08 Cooktop soup and steak sauce ROOT",
-      "members": 87,
+      "members": 89,
       "bounds": [
         [
           -1.0950000286102295,
@@ -265,7 +265,7 @@
     },
     {
       "name": "11 Prime rib island spread ROOT",
-      "members": 237,
+      "members": 236,
       "bounds": [
         [
           -1.149999976158142,
@@ -369,7 +369,7 @@
     },
     {
       "name": "16 Four bowls of soup ROOT",
-      "members": 76,
+      "members": 72,
       "bounds": [
         [
           -0.44999998807907104,
@@ -379,13 +379,13 @@
         [
           0.44999998807907104,
           -1.862249732017517,
-          0.9765000343322754
+          0.9764999747276306
         ]
       ],
       "pivot": [
         0.0,
         -2.369999945163727,
-        0.9318504929542542
+        0.9318504631519318
       ],
       "incoming_offset": [
         0.0,

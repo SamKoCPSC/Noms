@@ -22,6 +22,11 @@ dinners, attached handles and grounded serving ware are built into the model,
 along with the approved Chef Penguini on the window counter. The village adds a
 filtered 1536 × 1536 lightmap for the matte wall, shelves and cabinet fronts.
 
+Revision 10 adds baked contact shadows to the brushed island worktop. Printed
+induction rings and oven readouts use their own material in the tour, and the
+racks meet metal guides on both oven walls. The dining bowls and serving bowl
+have continuous porcelain lips, and the thicker crystal stems catch more light.
+
 ## Files
 
 - [Download archived version 8 bundle](downloads/monochrome-social-kitchen-v8.zip) (use GitHub’s **Download raw file** button).

@@ -157,6 +157,16 @@ def upper_cabinets():
     bowl('Open shelf serving bowl', -2.54, 3.13, 2.97, .159)
 
 
+def induction_mark(x, y, z):
+    # A broad ceramic print follows the plane of the hob without raised geometry.
+    segments = 64
+    vertices = [(x+r*cos(i*2*pi/segments), y+r*sin(i*2*pi/segments), z)
+                for r in (.129, .136) for i in range(segments)]
+    faces = [(i, i+segments, (i+1)%segments+segments, (i+1)%segments) for i in range(segments)]
+    mark = mesh('Printed induction zone', vertices, faces, 'cooktopRing')
+    mark.visible_shadow = False
+
+
 def oven(x, z):
     # Behind each glazed door is a dark enamel cavity with a shelf and rail.
     box('Oven enamel back', (x, 2.996, z-.037), (.640, .035, .460), 'charcoal', .008)
@@ -173,14 +183,18 @@ def oven(x, z):
     pane = box('Clear smoked oven window', (x, 2.549, z-.041), (.579, .007, .396), 'ovenPane', 0)
     pane.visible_shadow = False
     rack = z-.121
+    for side in (-1, 1):
+        box('Wall-mounted oven rack guide', (x+side*.274, 2.786, rack-.012),
+            (.058, .357, .024), 'steelDark', .004)
     for edge in (-.247, .247):
         rod('Oven rack side', (x+edge, 2.609, rack), (x+edge, 2.945, rack), .008, 'steelDark', 12)
         rod('Oven rack cross rail', (x-.247, 2.780+edge*.62, rack), (x+.247, 2.780+edge*.62, rack), .007, 'steelDark', 12)
     for i in range(11):
         px = x+(i-5)*.045
         rod('Oven rack wire', (px, 2.624, rack), (px, 2.936, rack), .004, 'steel', 8)
-    box('Dark oven readout', (x, 2.5, z+.237), (.142, .012, .041), 'black', .004)
-    text('Oven temperature display', '180 °C', (x, 2.492, z+.226), .024, 'display')
+    box('Dark oven readout', (x, 2.5, z+.237), (.157, .012, .045), 'black', .004)
+    readout = text('Oven temperature display', '180 °C', (x, 2.491, z+.226), .030, 'display')
+    readout.data.offset = .00062
     for dx in (-.234, .234):
         dial = cyl('Oven knurled dial', (x+dx, 2.49, z+.238), .022, .025, 'graphite', 24)
         dial.rotation_euler.x = pi/2

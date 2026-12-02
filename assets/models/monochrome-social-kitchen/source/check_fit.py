@@ -57,6 +57,35 @@ def check_fit():
         hit, _, _, _, panel, _ = scene.ray_cast(graph, Vector((1.86, 2.59, z)), Vector((0, 1, 0)), distance=.55)
         assert hit and panel.name.startswith('Oven enamel back'), panel
 
+    for holder in named('Wall-mounted oven rack guide'):
+        low, high = limits(holder)
+        for prefix in ('Oven enamel side', 'Oven rack side'):
+            supported = 0
+            for part in named(prefix):
+                other_low, other_high = limits(part)
+                overlap = [min(high[i], other_high[i])-max(low[i], other_low[i]) for i in range(3)]
+                supported += min(overlap) > 0
+            assert supported == 1, (holder.name, prefix)
+    assert len(named('Wall-mounted oven rack guide')) == 4
+    readouts = named('Oven temperature display')
+    assert len(readouts) == 2 and all(obj.data.body == '180 °C' for obj in readouts)
+    marks = named('Printed induction zone')
+    assert len(marks) == 4 and all(obj.data.materials[0].get('village_live_material') for obj in marks)
+    assert all(len(obj.data.polygons) == 64 and all(f.normal.z > .99 for f in obj.data.polygons) for obj in marks)
+
+    island = bpy.data.objects['Steel island top']
+    assert island.get('bake_group') == 'simmer-finishes'
+    assert island.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Metallic'].default_value < .3
+    for name in ('Cabernet bottle green bottle', 'Bordeaux bottle green bottle',
+                 'Island steak sauce ivory serving bowl', 'Roast carving board', 'One-piece folded steel roasting tray'):
+        contact(bpy.data.objects[name], island)
+    bowls = named('Dining soup ivory bowl') + named('Island steak sauce ivory serving bowl')
+    assert len(bowls) == 5 and all(obj.data.materials[0].name == 'Ivory bowl porcelain' for obj in bowls)
+    assert not named('Dining soup rolled rim') and not named('Island steak sauce rolled rim')
+    for prefix in ('Dinner red wine stem', 'Dinner red wine foot'):
+        pieces = named(prefix)
+        assert len(pieces) == 4 and all(obj.data.materials[0].name == 'Polished crystal stems and feet' for obj in pieces)
+
     table, = named('Dining table rounded top')
     table_bottom, _ = limits(table)
     for apron in named('Joined table side apron') + named('Joined table end apron'):
@@ -91,4 +120,6 @@ def check_fit():
     assert abs(character.matrix_world.translation.z-top.z) < .001
     return {'sink_watertight': True, 'visible_drain': True, 'clear_window_panes': len(windows),
             'visible_oven_cavities': 2, 'aisle_clearance_m': round(aisle, 3),
-            'attached_soup_pot_handles': len(handles), 'embedded_penguini': len(characters)}
+            'attached_soup_pot_handles': len(handles), 'embedded_penguini': len(characters),
+            'oven_rack_guides': 4, 'induction_markings': len(marks),
+            'continuous_porcelain_rims': len(bowls), 'island_worktop_baked': True}

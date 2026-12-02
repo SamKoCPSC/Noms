@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1];name=root.name
 native=root/'models'/f'{name}.blend';glb=root/'models'/f'{name}.glb'
 bpy.ops.wm.open_mainfile(filepath=str(native))
 revision = bpy.context.scene['revision']
-assert bpy.context.scene['reconstructed'] and revision == (9 if 'kitchen' in name else 8)
+assert bpy.context.scene['reconstructed'] and revision == (10 if 'kitchen' in name else 8)
 obs=list(bpy.context.scene.objects)
 count=lambda s:sum(s in o.name for o in obs)
 report={'revision':revision,'reconstructed':True,'native_meshes':sum(o.type=='MESH'for o in obs)}
