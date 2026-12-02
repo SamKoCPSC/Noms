@@ -196,7 +196,13 @@ fn DashboardWorkspace() -> Element {
                                     for recipe in &resp.recipes {
                                         article { key: "{recipe.id}", class: "dashboard-grid-item",
                                             RecipeCard { recipe: recipe.clone(), framed: true }
-                                            p { class: "dashboard-muted", "{resp.views_last_30_days.get(&recipe.id).copied().unwrap_or(0)} views in the last 30 days" }
+                                            p { class: "dashboard-muted",
+                                                {
+                                                    let views = resp.views_last_30_days.get(&recipe.id).copied().unwrap_or(0);
+                                                    let label = if views == 1 { "view" } else { "views" };
+                                                    format!("{views} {label} in the last 30 days")
+                                                }
+                                            }
                                             div { class: "dashboard-grid-actions",
                                                 span { class: "dashboard-visibility", "{recipe.visibility}" }
                                                 Link { to: Route::RecipeEdit { id: recipe.id.to_string() }, class: "btn btn-ghost touch-target", aria_label: "Edit {recipe.title}", "Edit" }
