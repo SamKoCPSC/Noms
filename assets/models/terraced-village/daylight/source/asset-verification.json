@@ -270,11 +270,15 @@
     },
     {
       "id": "social-kitchen",
-      "bytes": 8223932,
-      "triangles": 269971,
+      "bytes": 8036864,
+      "triangles": 266331,
       "baked_materials": 3,
       "clear_glass_materials": 1,
       "texture_dimensions": [
+        [
+          2048,
+          2048
+        ],
         [
           1536,
           1536
@@ -282,13 +286,9 @@
         [
           2048,
           2048
-        ],
-        [
-          2048,
-          2048
         ]
       ],
-      "sha256": "ec35e4cc8103a8da0c382095bbf3607dc8c5c544204d571a1f023ca1c86d9fa3"
+      "sha256": "dcb3d9676b8cc0b4522751a4fee0f06737ae36c7401c49b1bd0dc3d41ed36252"
     },
     {
       "id": "riverside-campsite",

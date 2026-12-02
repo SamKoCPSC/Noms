@@ -630,7 +630,7 @@
     },
     "social-kitchen": {
       "materials": {
-        "social-kitchen::Clear architectural glazing::79bf9814": {
+        "social-kitchen::Clear architectural glazing::79bf9814.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
@@ -666,9 +666,9 @@
     "assets/models/brick-loft-kitchen/models/brick-loft-kitchen.blend": "93a7c255794647bdd88e52af97a253d3bad63695aa945fae0f162366e31e7f2f",
     "assets/models/modern-baking-lab/models/modern-baking-lab.blend": "893056b7b59b0733d9b4e487fc33328982cd4d5e0c261cd7e481f842b9cc58a2",
     "assets/models/community-spaces/models/farmers-market.blend": "4a9bf524fef67d51a1275fb885a0a46eb839293d115d116db14c41230a47b390",
-    "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "1ba2e8595553fd8d09de11940dfef3605e6e82c83617a9a76b65537591652ea8",
+    "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "bca235704e1b3e97f12279db7ad9f9216fb6c2e6e164851904e28cb88c9dfcfc",
     "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "f5581f0d3f8d3204fa76b69456f1bf5fa0487d319378e07588935cf27bcf3ffd",
     "assets/models/garden-cookout/models/garden-v6.blend": "6766c06921799b251c859767d62f56731ef689891f2ee5085de7c21db6aef26f"
   },
-  "cached_blend_sha256": "ce315b6f850d5bddd1980f99414d3b69766049dbdf47c5d24caac9ca5d7aef22"
+  "cached_blend_sha256": "1870cde9b307725ec499f58c2d8da7335a8f9f36cca2644794f972c73ede30d7"
 }
