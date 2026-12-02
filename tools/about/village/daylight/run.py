@@ -44,7 +44,10 @@ def work(stop):
     atlases_current = previous.get('atlases') == len(room_atlases(key))
     plaster_current = key not in ('office', 'corporate-office') or previous.get('plaster_samples') == 2 * config['room_samples']
     finishes_current = key != 'brick-kitchen' or previous.get('finish_samples') == 4 * config['room_samples']
-    if previous and target.exists() and shelves_current and atlases_current and plaster_current and finishes_current and inputs_match(previous,key) and previous.get('packed_sha256')==hashlib.sha256(target.read_bytes()).hexdigest():
+    simmer_current = key != 'social-kitchen' or previous.get('simmer_finish_samples') == 2 * config['room_samples']
+    if (previous and target.exists() and shelves_current and atlases_current and plaster_current
+        and finishes_current and simmer_current and inputs_match(previous,key)
+        and previous.get('packed_sha256')==hashlib.sha256(target.read_bytes()).hexdigest()):
         print('CACHED',key,flush=True);return
     prepared=out/'metadata.json'
     commands=[]

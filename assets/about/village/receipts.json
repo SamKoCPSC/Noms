@@ -324,10 +324,14 @@
   },
   {
     "id": "social-kitchen",
-    "source_sha256": "7cbe55cf207966da0bb73ac3b93d7e248e5c64054ee97b6e34e8136bf6c0638c",
-    "original_bytes": 10185164,
-    "preview_bytes": 5016808,
+    "source_sha256": "ec35e4cc8103a8da0c382095bbf3607dc8c5c544204d571a1f023ca1c86d9fa3",
+    "original_bytes": 8223932,
+    "preview_bytes": 3462152,
     "texture_dimensions": [
+      [
+        1536,
+        1536
+      ],
       [
         2048,
         2048
@@ -337,9 +341,9 @@
         2048
       ]
     ],
-    "geometry_views_verified": 26,
+    "geometry_views_verified": 35,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "c1fcf55f01c4f25367b83f5fe5b275468ee339e3c3b2eaa61ceeb9d1aafaae2b"
+    "sha256": "3ace14f491e8aa0660ca3425480ece641513db73ca274ef4faacde29761699cd"
   },
   {
     "id": "riverside-campsite",

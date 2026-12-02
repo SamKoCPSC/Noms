@@ -45,13 +45,13 @@
     },
     "brick-kitchen": {
       "materials": {
-        "brick-kitchen::glass::170fd7e8.001": {
+        "brick-kitchen::window::320ad267.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         },
-        "brick-kitchen::window::320ad267.001": {
+        "brick-kitchen::glass::170fd7e8.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
@@ -87,7 +87,7 @@
     },
     "farmers-market": {
       "materials": {
-        "farmers-market::glass::170fd7e8": {
+        "farmers-market::glass::170fd7e8.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
@@ -293,13 +293,13 @@
     },
     "kitchen": {
       "materials": {
-        "kitchen::Window \u00b7 misted daylight::71874b8b.001": {
+        "kitchen::Clear borosilicate glass::847108cd.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         },
-        "kitchen::Clear borosilicate glass::847108cd": {
+        "kitchen::Window \u00b7 misted daylight::71874b8b.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
@@ -324,13 +324,25 @@
     },
     "library": {
       "materials": {
-        "library::glassBlue::df21be45.001": {
+        "library::glassTeal::f911d81d.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": true
         },
-        "library::glassTeal::f911d81d.001": {
+        "library::glassPurple::f0b5ff39.001": {
+          "transmission": 1,
+          "roughness": 0,
+          "ior": 1.45,
+          "tinted": true
+        },
+        "library::glassLime::4e329283.001": {
+          "transmission": 1,
+          "roughness": 0,
+          "ior": 1.45,
+          "tinted": true
+        },
+        "library::glassBlue::df21be45.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
@@ -347,18 +359,6 @@
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
-        },
-        "library::glassPurple::f0b5ff39.001": {
-          "transmission": 1,
-          "roughness": 0,
-          "ior": 1.45,
-          "tinted": true
-        },
-        "library::glassLime::4e329283.001": {
-          "transmission": 1,
-          "roughness": 0,
-          "ior": 1.45,
-          "tinted": true
         }
       },
       "converted_window_objects": [
@@ -386,12 +386,6 @@
     },
     "office": {
       "materials": {
-        "office::V2 Clear tempered PC glass::ae05279d.001": {
-          "transmission": 1,
-          "roughness": 0,
-          "ior": 1.45,
-          "tinted": false
-        },
         "office::Clear empty glass::d17dc34a.001": {
           "transmission": 1,
           "roughness": 0,
@@ -399,6 +393,12 @@
           "tinted": false
         },
         "office::Window very clear glazing::0927bdd7.001": {
+          "transmission": 1,
+          "roughness": 0,
+          "ior": 1.45,
+          "tinted": false
+        },
+        "office::V2 Clear tempered PC glass::ae05279d.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
@@ -630,22 +630,14 @@
     },
     "social-kitchen": {
       "materials": {
-        "social-kitchen::glass::170fd7e8": {
-          "transmission": 1,
-          "roughness": 0,
-          "ior": 1.45,
-          "tinted": false
-        },
-        "social-kitchen::windowBlue::bb4f520f": {
+        "social-kitchen::Clear architectural glazing::79bf9814": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         }
       },
-      "converted_window_objects": [
-        "social-kitchen::Opaque blue daylight glazing::6f6444e0"
-      ],
+      "converted_window_objects": [],
       "hidden_fake_scenery": [],
       "openings": []
     },
@@ -674,9 +666,9 @@
     "assets/models/brick-loft-kitchen/models/brick-loft-kitchen.blend": "93a7c255794647bdd88e52af97a253d3bad63695aa945fae0f162366e31e7f2f",
     "assets/models/modern-baking-lab/models/modern-baking-lab.blend": "893056b7b59b0733d9b4e487fc33328982cd4d5e0c261cd7e481f842b9cc58a2",
     "assets/models/community-spaces/models/farmers-market.blend": "4a9bf524fef67d51a1275fb885a0a46eb839293d115d116db14c41230a47b390",
-    "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "a3a52438bc2662b14b55b21e7d9f2495b38983791776a55a04300e39e82e4196",
+    "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "1ba2e8595553fd8d09de11940dfef3605e6e82c83617a9a76b65537591652ea8",
     "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "f5581f0d3f8d3204fa76b69456f1bf5fa0487d319378e07588935cf27bcf3ffd",
     "assets/models/garden-cookout/models/garden-v6.blend": "6766c06921799b251c859767d62f56731ef689891f2ee5085de7c21db6aef26f"
   },
-  "cached_blend_sha256": "56edea5292faa9b829c15189c106586e2dcc2c79a838f38c810b862b1d4efd5c"
+  "cached_blend_sha256": "ce315b6f850d5bddd1980f99414d3b69766049dbdf47c5d24caac9ca5d7aef22"
 }
