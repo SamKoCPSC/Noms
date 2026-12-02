@@ -182,9 +182,9 @@
     },
     {
       "id": "corporate-office",
-      "bytes": 10591132,
-      "triangles": 267670,
-      "baked_materials": 2,
+      "bytes": 12648412,
+      "triangles": 280782,
+      "baked_materials": 4,
       "clear_glass_materials": 1,
       "texture_dimensions": [
         [
@@ -194,9 +194,17 @@
         [
           2048,
           2048
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          1536,
+          1536
         ]
       ],
-      "sha256": "239f643d52d291ddf1738adfdf67d458f9b70536e7309a7a09b8cfa031f6d500"
+      "sha256": "bc667210cb1096c88f4709e3750fef135d1ddaefff836d2570b1801256d9f202"
     },
     {
       "id": "brick-kitchen",

@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import *
 from glass import glass_revision, bounds, label
 from bedroom_watches import DESIGNS
+from lunchroom import lunchroom_revision
 from bedroom_details import bedroom_revision
 from kitchen_island import COLLECTION, COOKING_STATION, APPLIANCES, PERIMETER, island_revision
 
@@ -362,6 +363,72 @@ assert len(office_plates) == 62
 # inserts on the west-facing card holders beneath the window.
 assert any((bounds(o)[1] - bounds(o)[0]).z < .025 for o in office_plates)
 assert any((bounds(o)[1] - bounds(o)[0]).z > .12 for o in office_plates)
+lunchroom = bpy.data.collections['WORLD_SOURCE_corporate-office']
+assert lunchroom['lunchroom_revision'] == lunchroom_revision()
+for prefix, count in [('Deli wedge · country bread', 16), ('Deli wedge · folded ham', 16),
+                      ('Deli wedge · ruffled lettuce', 16), ('Fruit · ridged banana', 2),
+                      ('Linen · folded lunch napkin', 4), ('Fridge · handwritten lunch note', 3),
+                      ('Workstation · illuminated editor', 3)]:
+    assert sum(obj.name.startswith(prefix) for obj in lunchroom.objects) == count, prefix
+
+panels = [o for o in lunchroom.objects if o.name.startswith('Workstation · illuminated editor')]
+posts = [o for o in lunchroom.objects if label(o.name).startswith('Monitor stand support')]
+assert len(posts) == len(panels) == 3
+for panel in panels:
+    post = min(posts, key=lambda o: abs(bounds(o)[0].y - panel.location.y))
+    assert bounds(post)[1].x < bounds(panel)[0].x - .01, 'Stand covers editor text'
+wall = surface_tree(lunchroom.objects['Office · continuous workstation wall'])
+for y, z, solid in [(2, 2, False), (-1, 1.28, True), (2, 1, True), (2, 3.5, True)]:
+    hit = wall.ray_cast(Vector((-4, y, z)), Vector((-1, 0, 0)), 1)[0]
+    assert (hit is not None) == solid, 'Workstation wall and window opening'
+assert lunchroom.objects.get('Lunch · glazed serving platter')
+
+grille = lunchroom.objects['Microwave · perforated door liner']
+grille_tree = surface_tree(grille)
+for local_x, expected_hit in [(0., False), (.0055, True)]:
+    origin = grille.matrix_world @ Vector((local_x, -.04, .00615))
+    hit = grille_tree.ray_cast(origin, Vector((0, 1, 0)), .05)[0]
+    assert (hit is not None) == expected_hit, 'Microwave perforations'
+strainer = lunchroom.objects['Sink · slotted basket strainer']
+strainer_tree = surface_tree(strainer)
+for angle, expected_hit in [(math.radians(12), False), (math.radians(24), True)]:
+    origin = strainer.matrix_world @ Vector((.022 * math.cos(angle), .022 * math.sin(angle), .035))
+    hit = strainer_tree.ray_cast(origin, Vector((0, 0, -1)), .05)[0]
+    assert (hit is not None) == expected_hit, 'Open slots in sink strainer'
+
+# From the front, the full cup rim and handle fit ahead of the bay's back wall.
+chassis = surface_tree(lunchroom.objects['Espresso · recessed chassis'])
+for x in (-1.297, -1.25, -1.205, -1.16):
+    for z in (1.012, 1.082):
+        hit = chassis.ray_cast(Vector((x, 2.84, z)), Vector((0, 1, 0)), .45)[0]
+        assert hit is not None and hit.y > 3.10, 'Cup clips the espresso machine'
+for y in (2.95, 3.025):
+    assert chassis.ray_cast(Vector((-1.25, y, 1.20)), Vector((0, 0, 1)), .14)[0] is not None
+clean = [o for o in lunchroom.objects if label(o.name).startswith('Pantry clean mug')]
+assert len(clean) == 6 and not any('coffee' in o.name for o in clean)
+assert any(label(o.name).startswith('Coffee cup under spout coffee') for o in lunchroom.objects)
+
+keyboards = [o for o in lunchroom.objects if o.name.startswith('Keyboard · printed keycaps')]
+assert len(keyboards) == 3
+for board in keyboards:
+    keys = board.data.polygons
+    assert len(keys) == 61 and board.data.uv_layers.get('LunchroomPrint')
+    # Q, A and Z step to the right as the left modifiers widen.
+    assert keys[15].center.x < keys[29].center.x < keys[42].center.x
+    space = [board.data.vertices[i].co.x for i in keys[56].vertices]
+    assert max(space)-min(space) > .20
+assert sum(o.name.startswith('Planner · recipe test notes') for o in lunchroom.objects) == 2
+jug = lunchroom.objects['Cooler · ribbed refill bottle']
+water = lunchroom.objects['Cooler · water and meniscus']
+assert water.active_material != jug.active_material
+assert .48 < (bounds(water)[1].z-bounds(jug)[0].z)/(bounds(jug)[1].z-bounds(jug)[0].z) < .65
+grate = surface_tree(lunchroom.objects['Cooler · slotted drip grate'])
+basin = surface_tree(lunchroom.objects['Cooler · catch basin and lip'])
+for x,solid in [(-2.30,True),(-2.29,False)]:
+    origin = Vector((x,2.84,.725))
+    assert (grate.ray_cast(origin,down,.04)[0] is not None) == solid
+    assert basin.ray_cast(origin,down,.07)[0].z < .68
+
 masters = {stop['id']: stop['master'] for stop in LAYOUT['stops']}
 for source in receipts:
     collection = bpy.data.collections[source['collection']]
@@ -373,6 +440,8 @@ for source in receipts:
     assert collection['source_sha256'] == expected, f"Rebuild daylight world for {source['id']}"
     expected_count = source['objects'] if expected == source['sha256'] else collection['assembled_objects']
     additions = sum(s['detail_objects'] for s in sections) if collection == kitchen else 0
+    if source['id'] == 'corporate-office':
+        additions += collection['lunchroom_object_delta']
     if collection == bedroom:
         # Twenty loose lattice rails became one punched plate and one populated switch bank.
         # Each original watch had 22 meshes, four curves and an empty. The replacement has a body and dial.
@@ -473,6 +542,7 @@ report = dict(glass_revision=glass_revision(),clear_cottage_window_openings=terr
     portable_images=True, external_libraries=0, walking_camera_preserved=True,
     sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size)
 report['bedroom_revision'] = bedroom_revision()
+report['lunchroom_revision'] = lunchroom_revision()
 report['island_revision'] = island_revision()
 report['island_objects'] = len(island.objects)
 report['cooking_station_objects'] = len(station.objects)

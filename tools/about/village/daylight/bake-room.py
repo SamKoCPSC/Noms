@@ -97,7 +97,7 @@ for o in objects:
   bm=bmesh.new();bm.from_mesh(copy.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if kinds[f.material_index]!=flag],context='FACES');bm.to_mesh(copy.data);bm.free()
   (dynamic if flag else opaque).append(copy)
  bpy.data.objects.remove(o,do_unlink=True)
-if MODEL == 'office':
+if MODEL in ('office', 'corporate-office'):
  # Keep the workroom's matte wall shadow free of reflected caustic speckle
  # from the collection of glass vessels. The shipped glass stays transmissive.
  for obj in dynamic:
@@ -147,11 +147,11 @@ for label,(width,height) in atlas_sizes.items():
  scene.render.bake.use_pass_diffuse=True;scene.render.bake.use_pass_glossy=False;scene.render.bake.use_pass_transmission=False;scene.render.bake.use_pass_emit=True
  print('REUSE_LIGHTING' if reuse_lighting else 'BAKE_START',label,flush=True)
  if not reuse_lighting:
-  if MODEL == 'office' and label == 'plaster':
+  if MODEL in ('office', 'corporate-office') and label == 'plaster':
    scene.cycles.samples = meta['plaster_samples'] = 2 * CONFIG['room_samples']
   bpy.ops.object.bake(type='COMBINED',uv_layer='BakedLighting')
   scene.cycles.samples = CONFIG['room_samples']
-  if MODEL in ('bedroom', 'office') and label == 'plaster':soften_plaster_bake(image)
+  if MODEL in ('bedroom', 'office', 'corporate-office') and label == 'plaster':soften_plaster_bake(image)
   if MODEL == 'supermarket' and label == 'architecture':
    faces = smooth_shelf_faces(o.data, image)
    assert faces > 0, 'Pantry shelf panels missing from the lighting atlas'

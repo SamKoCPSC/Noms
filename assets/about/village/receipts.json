@@ -224,9 +224,9 @@
   },
   {
     "id": "corporate-office",
-    "source_sha256": "239f643d52d291ddf1738adfdf67d458f9b70536e7309a7a09b8cfa031f6d500",
-    "original_bytes": 10591132,
-    "preview_bytes": 3925876,
+    "source_sha256": "bc667210cb1096c88f4709e3750fef135d1ddaefff836d2570b1801256d9f202",
+    "original_bytes": 12648412,
+    "preview_bytes": 4204760,
     "texture_dimensions": [
       [
         2048,
@@ -235,11 +235,23 @@
       [
         2048,
         2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        1536,
+        1536
       ]
     ],
-    "geometry_views_verified": 37,
+    "geometry_views_verified": 63,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "78d617b3d64eec3a5b3aea06f6fc8eedd2623a67e3ee36b2603fe3d201f6548b"
+    "sha256": "1345f5395edb8295d83f58a2f9adda1a7be23969da5702c11790b8b268f5984d"
   },
   {
     "id": "brick-kitchen",
