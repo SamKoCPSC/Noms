@@ -113,6 +113,13 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
   if (id === 'brick-kitchen') {
     const recipe = root.listMaterials().find(m => m.getName().includes('Tomato ribbons printed pages'));
     assert.deepEqual(recipe?.getBaseColorTexture()?.getSize(), [1440, 900], 'Full-resolution loft recipe');
+    const hopper = root.listMaterials().find(m => m.getName().includes('Low-reflection hopper acrylic'));
+    assert.equal(hopper?.getExtension('KHR_materials_transmission')?.getTransmissionFactor(), 1);
+    assert.deepEqual(hopper.getBaseColorFactor(), [1, 1, 1, 1]);
+    assert.equal(hopper.getRoughnessFactor(), 0);
+    assert(hopper.getExtension('KHR_materials_specular')?.getSpecularFactor() < .3, 'Hopper reflections obscure the coffee');
+    const steel = root.listMaterials().find(m => m.getName().includes('Espresso satin stainless'));
+    assert(steel && !steel.getExtension('KHR_materials_unlit') && !steel.getBaseColorTexture(), 'Live satin espresso panel');
     assert.equal(receipt.finish_samples, 4 * config.room_samples);
   }
   const textures = unlit.map(m => m.getBaseColorTexture()).filter(Boolean);

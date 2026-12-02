@@ -38,7 +38,10 @@ def masonry(side, exterior):
  # Model two wythes in running bond. Clip the head and sill courses in
  # height as well as width, so the opening is finished on both sides.
  verts=[]; faces=[]; finishes=[]
- start,end=(-2.79,2.91) if side else (-3.05,3.10)
+ start=-2.79 if side else -3.05
+ # Stop the inside courses in the adjoining mortar core.
+ end=2.80 if side else 3.0
+ corner_x,corner_y=3.091,2.892
  plane=(3.077 if exterior else 2.923) if side else (2.878 if exterior else 2.722)
  direction=1 if exterior else -1
  def brick(left,right,bottom,top):
@@ -53,8 +56,23 @@ def masonry(side, exterior):
   finishes.extend([random.randrange(6)]*6)
  for row in range(19):
   bottom=.054+row*.1815;top=bottom+.172
+  if exterior:
+   # One L-shaped brick wraps the outside arris. Stagger its stretcher
+   # and header faces, then lay the field outward from its two mortar joints.
+   rear_leg,side_leg=(.449,.219) if row%2==0 else (.219,.449)
+   if not side:
+    x,y=corner_x,corner_y
+    footprint=[(x-rear_leg,y-.019),(x-.019,y-.019),(x-.019,y-side_leg),
+               (x,y-side_leg),(x,y),(x-rear_leg,y)]
+    base=len(verts)
+    verts.extend((px,py,pz) for pz in (bottom,top) for px,py in footprint)
+    shell=[(5,4,3,2,1,0),(6,7,8,9,10,11)]
+    shell.extend((i,(i+1)%6,(i+1)%6+6,i+6) for i in range(6))
+    faces.extend(tuple(base+j for j in f) for f in shell)
+    finishes.extend([random.randrange(6)]*len(shell))
+   end=(corner_y-side_leg if side else corner_x-rear_leg)-.011
   for j in range(15):
-   x=start+j*.46-(row%2)*.23
+   x=end-.449-j*.46 if exterior else start+j*.46-(row%2)*.23
    left,right=max(start,x),min(end,x+.449)
    if side and top>za and bottom<zb and left<yb and right>ya:
     brick(left,min(right,ya),bottom,top);brick(max(left,yb),right,bottom,top)
@@ -112,16 +130,33 @@ for y in [-.47,.30,1.07,1.84]:
 # Counter pieces around a genuine inset sink, avoiding an opaque slab across bowl.
 for y,dy in [(-.505,.89),(1.45,.90)]:box('Return stone worktop',(2.48,y,1.02),(.80,dy,.065),'stone',.01)
 for x in [2.125,2.835]:box('Sink surround stone',(x,.47,1.02),(.09,1.06,.065),'stone',.008)
-box('Sink basin floor',(2.48,.47,.825),(.55,.99,.035),'steelSoft',.025)
-for x in [2.20,2.76]:box('Sink basin side',(x,.47,.922),(.035,1.05,.20),'steelSoft',.015)
-for y in [-.045,.985]:box('Sink basin end',(2.48,y,.922),(.58,.035,.20),'steelSoft',.015)
+# Cross-section of one pressed-steel shell, from its underside around
+# the overhanging lip and down into the bowl. Every ring shares its edges.
+basin_profile=[
+ (.51,.96,.035,.831), (.596,1.039,.040,1.048),
+ (.652,1.126,.034,1.053), (.652,1.126,.034,1.057),
+ (.646,1.120,.032,1.059), (.604,1.062,.034,1.059),
+ (.591,1.049,.038,1.053), (.582,1.040,.040,1.043),
+ (.545,1.005,.046,.863), (.538,.998,.045,.853),
+ (.525,.985,.042,.846), (.501,.961,.036,.8425),
+]
+basin_verts=[]
+for width,length,radius,z in basin_profile:
+ basin_verts.extend(rounded_points(2.48,.47,z,width,length,radius))
+ring=len(basin_verts)//len(basin_profile)
+basin_faces=[tuple(reversed(range(ring)))]
+for i in range(len(basin_profile)-1):
+ for j in range(ring):
+  a=i*ring+j;b=i*ring+(j+1)%ring
+  basin_faces.append((a,b,b+ring,a+ring))
+basin_faces.append(tuple(range(len(basin_verts)-ring,len(basin_verts))))
+basin=smooth(mesh('Pressed stainless sink basin',basin_verts,basin_faces,'steelSoft'))
+basin.data.polygons[0].use_smooth=basin.data.polygons[-1].use_smooth=False
 cyl('Sink drain',(2.48,.47,.844),.045,.004,'steelDark',32)
 torus('Sink drain rolled rim',(2.48,.47,.846),.046,.003,'steel',steps=32)
 for i in range(7):
  a=2*pi*i/7
  cyl('Strainer perforation',(2.48+.023*cos(a),.47+.023*sin(a),.8464),.005,.0008,'black',12)
-for x in [2.17,2.79]:box('Sink rim',(x,.47,1.052),(.045,1.12,.012),'steel',.006)
-for y in [-.07,1.01]:box('Sink rim',(2.48,y,1.052),(.65,.045,.012),'steel',.006)
 # Deck-mount on the short end of the sink, projecting into the basin. The
 # complete faucet stays in front of the sill's inner edge at x=2.65.
 faucet_objects=[]

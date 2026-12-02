@@ -1,6 +1,7 @@
 """Check the finished Blender master at the contact points visible in Explore."""
 from pathlib import Path
 import bpy
+import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -37,10 +38,29 @@ def contact_gaps(surface, part):
         gaps.append(min(contacts))
     return gaps
 
-for x, y, expected in [(2.48,.47,'Sink drain'), (2.35,.21,'Sink basin floor'), (2.55,.65,'Sink basin floor'),
-                       (2.61,.92,'Sink basin floor')]:
+basin = matching('Pressed stainless sink basin')[0]
+shell = bmesh.new()
+shell.from_mesh(basin.data)
+assert all(e.is_manifold and e.is_contiguous for e in shell.edges), 'Sink shell must be watertight'
+shell.free()
+for x, y, expected in [(2.48,.47,'Sink drain'), (2.35,.21,basin.name), (2.55,.65,basin.name),
+                       (2.61,.92,basin.name)]:
     hit, _, _, _, obj, _ = scene.ray_cast(graph, Vector((x,y,1.16)), down)
     assert hit and obj.name == expected, (x,y,obj)
+# At both original end seams a ray used to hit the cabinet below the sink.
+for y in (-.026,.966):
+    for x in (2.24,2.40,2.56,2.72):
+        hit, _, _, _, obj, _ = scene.ray_cast(graph, Vector((x,y,1.04)), down)
+        assert hit and obj == basin, ('Open sink seam',x,y,obj)
+
+# The two street faces of every corner brick belong to one continuous unit.
+corner = matching('Street rear brick courses')[0]
+for course in range(19):
+    height = .14+course*.1815
+    for axis, origin in [(0,(3.25,2.85,height)),(1,(3.05,3.05,height))]:
+        ray = Vector((-1,0,0) if axis == 0 else (0,-1,0))
+        hit, point, _, _, obj, _ = scene.ray_cast(graph, Vector(origin), ray)
+        assert hit and obj == corner and abs(point[axis]-(3.091,2.892)[axis]) < .0002, (course,axis,obj)
 assert scene['faucet_sill_clearance_m'] > .03
 assert len(matching('Splayed black stool leg')) == 12
 for support, objects in [

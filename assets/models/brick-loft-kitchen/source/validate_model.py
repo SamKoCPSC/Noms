@@ -15,11 +15,11 @@ for appliance in ['Espresso machine body', 'Burr grinder upright', 'Toaster crea
  assert any(appliance in n.get('name','') for n in g['nodes']), appliance
 scene=g['scenes'][g.get('scene',0)];assert scene.get('extras',{}).get('faucet_clearance_checked') is True
 roots=scene['nodes'];assert len(roots)==17
-assert scene['extras']['revision'] == 6
+assert scene['extras']['revision'] == 7
 recipe = next(m for m in g['materials'] if m['name'] == 'Tomato ribbons printed pages')
 texture = g['textures'][recipe['pbrMetallicRoughness']['baseColorTexture']['index']]
 assert 'bufferView' in g['images'][texture['source']], 'Recipe image must travel inside the GLB'
-for part in ['Stainless', 'Street window brick courses', 'Fridge handle standoff',
+for part in ['Pressed stainless sink basin', 'Clear bean hopper', 'Street window brick courses', 'Fridge handle standoff',
              'Oven rack wire', 'Tapered fork tine', 'Asparagus folded bud', 'Baguette slice crust']:
  assert any(part in n.get('name','') for n in g['nodes']), part
 for m in g['meshes']:
