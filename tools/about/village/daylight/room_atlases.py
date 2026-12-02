@@ -8,6 +8,7 @@ def room_atlases(room):
         'kitchen': KITCHEN_ATLASES,
         'bedroom': BEDROOM_ATLASES,
         'brick-kitchen': {'masonry': (2048, 2048), 'finishes': (768, 768)},
+        'corporate-office': {'lunch': (1536, 1536), 'plaster': (1024, 1024)},
         'office': {'furniture': (2048, 2048), 'electronics': (2048, 2048), 'plaster': (1536, 1536)},
     }
     return ROOM_ATLASES | extra.get(room, {})

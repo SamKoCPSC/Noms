@@ -182,26 +182,8 @@
     },
     {
       "id": "corporate-office",
-      "bytes": 10591132,
-      "triangles": 267670,
-      "baked_materials": 2,
-      "clear_glass_materials": 1,
-      "texture_dimensions": [
-        [
-          2048,
-          2048
-        ],
-        [
-          2048,
-          2048
-        ]
-      ],
-      "sha256": "239f643d52d291ddf1738adfdf67d458f9b70536e7309a7a09b8cfa031f6d500"
-    },
-    {
-      "id": "brick-kitchen",
-      "bytes": 16315280,
-      "triangles": 394371,
+      "bytes": 12648412,
+      "triangles": 280782,
       "baked_materials": 4,
       "clear_glass_materials": 1,
       "texture_dimensions": [
@@ -214,15 +196,41 @@
           2048
         ],
         [
-          768,
-          768
+          1024,
+          1024
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "sha256": "bc667210cb1096c88f4709e3750fef135d1ddaefff836d2570b1801256d9f202"
+    },
+    {
+      "id": "brick-kitchen",
+      "bytes": 16394912,
+      "triangles": 403319,
+      "baked_materials": 4,
+      "clear_glass_materials": 1,
+      "texture_dimensions": [
+        [
+          2048,
+          2048
         ],
         [
           2048,
           2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          768,
+          768
         ]
       ],
-      "sha256": "62592421eff66c8780e500d9816f163d0887016b7db1a1c4abf23f06ecf9afce"
+      "sha256": "148b5f1ab725162693e2b1cc75857c2afc3ecb5edbdd962284a05972f811c212"
     },
     {
       "id": "bakery",

@@ -21,10 +21,19 @@ struct AdminSection {
     route: fn() -> Route,
 }
 
-const ADMIN_SECTIONS: &[AdminSection] = &[AdminSection {
-    label: "Comment moderation",
-    route: || queue_route(None, 0),
-}];
+const ADMIN_SECTIONS: &[AdminSection] = &[
+    AdminSection {
+        label: "Comment moderation",
+        route: || queue_route(None, 0),
+    },
+    AdminSection {
+        label: "Recipe reports",
+        route: || Route::RecipeReportQueue {
+            resolved: None,
+            page: None,
+        },
+    },
+];
 
 fn queue_route(view: Option<String>, page: u32) -> Route {
     Route::ModerationQueue {
@@ -43,7 +52,7 @@ pub(crate) fn AdminMenuLink(menu: bool) -> Element {
 }
 
 #[component]
-fn AdminShell(children: Element) -> Element {
+pub(super) fn AdminShell(children: Element) -> Element {
     let route = use_route::<Route>();
     if !use_auth().can_review_comments {
         let url = route.to_string();

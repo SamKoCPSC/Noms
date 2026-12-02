@@ -577,6 +577,40 @@ CREATE TABLE IF NOT EXISTS comment_reports (
     UNIQUE (case_id, reporter_id)
 );
 
+-- Keep the reported publication available for review after edits or recipe deletion.
+CREATE TABLE IF NOT EXISTS recipe_report_versions (
+    id BIGSERIAL PRIMARY KEY,
+    recipe_id UUID REFERENCES recipes(id) ON DELETE SET NULL,
+    author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    version_number INTEGER NOT NULL CHECK (version_number > 0),
+    snapshot JSONB NOT NULL,
+    UNIQUE (recipe_id, version_number)
+);
+
+CREATE TABLE IF NOT EXISTS recipe_report_media_refs (
+    evidence_id BIGINT NOT NULL REFERENCES recipe_report_versions(id) ON DELETE CASCADE,
+    asset_id UUID NOT NULL REFERENCES media_assets(id) ON DELETE RESTRICT,
+    PRIMARY KEY (evidence_id, asset_id)
+);
+CREATE INDEX IF NOT EXISTS idx_recipe_report_media_refs_asset
+    ON recipe_report_media_refs(asset_id);
+
+CREATE TABLE IF NOT EXISTS recipe_reports (
+    id BIGSERIAL PRIMARY KEY,
+    evidence_id BIGINT NOT NULL REFERENCES recipe_report_versions(id),
+    reporter_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    reason TEXT NOT NULL CHECK (char_length(trim(reason)) BETWEEN 1 AND 2000),
+    reported_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','upheld','dismissed')),
+    reviewer_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    rationale TEXT CHECK (char_length(trim(rationale)) BETWEEN 1 AND 2000),
+    resolved_at TIMESTAMPTZ,
+    CHECK ((status='queued' AND resolved_at IS NULL AND rationale IS NULL)
+        OR (status IN ('upheld','dismissed') AND resolved_at IS NOT NULL AND rationale IS NOT NULL)),
+    UNIQUE (evidence_id, reporter_id)
+);
+CREATE INDEX IF NOT EXISTS idx_recipe_reports_queue ON recipe_reports ((resolved_at IS NULL), id);
+
 -- NOMS-017: maintained ingredient suggestions. The seed CLI owns these rows;
 -- authored recipe text and optional IDs remain in existing JSON snapshots.
 CREATE TABLE IF NOT EXISTS vocabulary_entries (

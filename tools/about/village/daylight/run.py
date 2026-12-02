@@ -6,6 +6,7 @@ from glass import glass_revision
 from shelf_lighting import shelf_revision
 from room_atlases import room_atlases
 from bedroom_details import bedroom_revision
+from lunchroom import lunchroom_revision
 from kitchen_island import island_revision
 from kitchen_worktops import worktop_revision
 ROOT=Path(__file__).resolve().parents[4]
@@ -17,6 +18,7 @@ master_paths = {stop['master'] for stop in stops}
 if args.only:stops=[s for s in stops if s['id'] in args.only]
 def inputs_match(metadata,key):
     if not master_paths.issubset(metadata.get('source_hashes', {})):return False
+    if 'corporate-office' in metadata.get('context', []) and metadata.get('lunchroom_revision') != lunchroom_revision():return False
     if key == 'bedroom' and metadata.get('bedroom_revision') != bedroom_revision():return False
     if key == 'kitchen' and metadata.get('island_revision') != island_revision():return False
     if 'kitchen' in metadata.get('context',[]) and metadata.get('kitchen_worktops_revision')!=worktop_revision():return False
@@ -40,7 +42,7 @@ def work(stop):
     previous=json.loads(result.read_text()) if result.exists() else {}
     shelves_current=key!='supermarket' or previous.get('shelf_lighting_revision')==shelf_revision()
     atlases_current = previous.get('atlases') == len(room_atlases(key))
-    plaster_current = key != 'office' or previous.get('plaster_samples') == 2 * config['room_samples']
+    plaster_current = key not in ('office', 'corporate-office') or previous.get('plaster_samples') == 2 * config['room_samples']
     finishes_current = key != 'brick-kitchen' or previous.get('finish_samples') == 4 * config['room_samples']
     if previous and target.exists() and shelves_current and atlases_current and plaster_current and finishes_current and inputs_match(previous,key) and previous.get('packed_sha256')==hashlib.sha256(target.read_bytes()).hexdigest():
         print('CACHED',key,flush=True);return

@@ -105,7 +105,7 @@ pub(crate) fn is_moderator(user: Uuid) -> bool {
 }
 
 #[cfg(feature = "server")]
-async fn moderator(expected: Option<Uuid>) -> Result<Uuid, ServerFnError> {
+pub(super) async fn moderator(expected: Option<Uuid>) -> Result<Uuid, ServerFnError> {
     let user = crate::auth::account_binding::require_form_account(expected).await?;
     if !is_moderator(user) {
         return Err(ServerFnError::new("Moderator access required"));
