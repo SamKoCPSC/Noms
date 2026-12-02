@@ -6,6 +6,7 @@ from pathlib import Path
 from mathutils import Vector, Matrix
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from common import *
+from shelf_lighting import prepare_shelf_lighting, shelf_revision, smooth_shelf_faces
 from bedroom_collection import soften_plaster_bake
 from bedroom_details import BEDROOM_ATLASES, unwrap_curtain
 from kitchen_island import ROOM_ATLASES, KITCHEN_ATLASES, AUTHORED_UV_ATLASES
@@ -101,6 +102,8 @@ atlas_sizes = ROOM_ATLASES | {'kitchen': KITCHEN_ATLASES, 'bedroom': BEDROOM_ATL
 groups = {label: [] for label in atlas_sizes}
 for obj in opaque:
  groups[obj['bake_group']].append(obj)
+if MODEL == 'supermarket':
+ meta['shelf_lighting_panels'] = prepare_shelf_lighting(groups['architecture'], dynamic)
 baked=[]
 for label,(width,height) in atlas_sizes.items():
  members=groups[label]
@@ -136,6 +139,10 @@ for label,(width,height) in atlas_sizes.items():
  if not reuse_lighting:
   bpy.ops.object.bake(type='COMBINED',uv_layer='BakedLighting')
   if MODEL == 'bedroom' and label == 'plaster':soften_plaster_bake(image)
+  if MODEL == 'supermarket' and label == 'architecture':
+   faces = smooth_shelf_faces(o.data, image)
+   assert faces > 0, 'Pantry shelf panels missing from the lighting atlas'
+   meta.update(shelf_lighting_revision=shelf_revision(), smoothed_shelf_faces=faces)
  # Preserve linear HDR pixels and apply the master's AgX look only to the PNG.
  scene.render.image_settings.file_format='OPEN_EXR'
  if not reuse_lighting:image.save_render(str(OUT/(label+'-linear.exr')),scene=scene)

@@ -3,10 +3,36 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 for d in ['models','previews']:(HERE.parent/d).mkdir(exist_ok=True)
 exec(compile((HERE/'diorama_common.py').read_text(),str(HERE/'diorama_common.py'),'exec'))
-code=(HERE/'scene_details.py').read_text().replace('scene.render.threads=2','scene.render.threads=6').replace('scene.cycles.samples=64','scene.cycles.samples=48').replace("scene['revision']=1","scene['revision']=3")
+code=(HERE/'scene_details.py').read_text().replace('scene.render.threads=2','scene.render.threads=6').replace('scene.cycles.samples=64','scene.cycles.samples=48').replace("scene['revision']=1","scene['revision']=9")
 exec(compile(code,str(HERE/'scene_details.py'),'exec'))
 exec(compile((HERE/'pastry.py').read_text(),str(HERE/'pastry.py'),'exec'))
 for key,h,rough,metal in [('plaster','#E9E3D7',.93,0),('tile','#DDD9CF',.88,0),('grout','#B6B4AA',.95,0),('steelSoft','#AEB6B5',.48,.72),('steelLight','#CBD0CA',.45,.62),('steelInside','#5A6566',.54,.65),('screen','#253F42',.72,0),('digit','#B5D3C0',.65,0),('crustDark','#9C6034',.9,0)]:M[key]=material(key,h,rough,metal)
+M['cinnamonSugar'] = material('Cinnamon butter filling', '#865032', .86)
+M['bunHoney'] = material('Honey-brown baked crown', '#DB9D59', .77)
+M['bunToast'] = material('Toasted baked crown', '#C58A4D', .79)
+# Mottled oven colour follows each formed bun in the master and the village bake.
+M['bunCrust'] = material('Baked cinnamon dough', '#D79856', .82)
+M['loafCrust'] = material('Hearth crust', '#C0874F', .86)
+M['loafEar'] = material('Toasted edge of score', '#AA6537', .89)
+M['loafCrumb'] = material('Opened wheat crumb', '#E3BB81', .93)
+M['loafHoney'] = material('Baked inner fold', '#D9A263', .89)
+for key, pale, toasted in [('loafCrust','#DDA76E','#9F5E37'), ('bunHoney','#EDBC78','#C67E43'), ('bunToast','#DDA364','#AC6436'),
+                          ('bunCrust','#DAA36C','#B77642')]:
+    tree = M[key].node_tree
+    coords = tree.nodes.new('ShaderNodeTexCoord')
+    noise = tree.nodes.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value = 7
+    noise.inputs['Detail'].default_value = 2
+    ramp = tree.nodes.new('ShaderNodeValToRGB')
+    for element,position,color in zip(ramp.color_ramp.elements,(.25,.79),(pale,toasted)):
+        element.position = position
+        element.color = rgb(color)
+    tree.links.new(coords.outputs['Generated'],noise.inputs['Vector'])
+    tree.links.new(noise.outputs['Fac'],ramp.inputs[0])
+    tree.links.new(ramp.outputs['Color'],tree.nodes['Principled BSDF'].inputs['Base Color'])
+M['foldButter'] = material('Laminated pastry • butter layers','#EAB962',.76)
+M['pastryPencil'] = material('Flavour ticket • plum ink','#512E36',.88)
+M['pastryPencil']['preserve_artwork'] = True
 # Enough polish for clear glass and brushed steel, with matte cabinetry and food.
 M['glass'].node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.07
 
@@ -22,16 +48,6 @@ def pull(n,x,y,z,w=.32):
 def dial(n,x,y,z,r=.035):
  o=cyl(n,(x,y,z),r,.026,'black',32);o.rotation_euler.x=pi/2
  rod(n+' index',(x,y-.016,z+r*.45),(x,y-.016,z+r*.78),.002,'paper',8)
-
-def boule(n,x,y,z,r=.20):
- uv(n+' round crust',(x,y,z+r*.60),(r,r*.93,r*.65),'crustLight',40,20)
- # Score lines follow the curved top instead of floating above a flat surface.
- for off in [-.07,.045]:
-  pts=[]
-  for j in range(13):
-   xx=(-.73+j*.122)*r;yy=off+xx*.24;zz=z+r*.6+r*.65*math.sqrt(max(0,1-(xx/r)**2-(yy/(r*.93))**2))
-   pts.append((x+xx,y+yy,zz+.002))
-  curve(n+' opened flour score',pts,.010,'dough')
 
 def jar_label(n,label,x,y,z,r=.115,h=.30,fill='paper'):
  jar(n,x,y,z,fill,r,h)
@@ -132,9 +148,19 @@ for x in [PX-.60,PX+.60]:box('Proofer insulated side',(x,PY,1.43),(.075,1.02,2.4
 for z in [.24,2.65]:box('Proofer cap',(PX,PY,z),(1.28,1.06,.10),'steelLight',.015)
 for x in [PX-.48,PX+.48]:
  for y in [PY-.38,PY+.38]:cyl('Proofer adjustable foot',(x,y,.145),.045,.13,'black',24)
-for zz in [.48,.85,1.22,1.59,1.96,2.33]:
+for tier,zz in enumerate([.48,.85,1.22,1.59,1.96,2.33]):
  tray('Proofer dough pan',PX,PY,zz,1.08,.83)
- for x in [PX-.31,PX,PX+.31]:uv('Proofing dough portion',(x,PY-.14,zz+.085),(.115,.16,.073),'dough',24,12)
+ base = zz+.014
+ if tier in (1,4):
+  for dx in (-.23,.17):
+   for dy in (-.18,.13):
+    braided_roll(PX+dx,PY+dy,base,False,tier*.44+dy)
+ elif tier in (0,3):
+  for dx in (-.255,.225):
+   uv('Proofing batard',(PX+dx,PY,base+.074),(.156,.230,.074),'dough',24,12)
+ else:
+  for dx,dy in [(-.29,-.16),(-.04,-.13),(.22,-.15),(-.17,.10),(.085,.11)]:
+   uv('Proofing dinner roll',(PX+dx,PY+dy,base+.063),(.103,.098,.063),'dough',24,12)
 for x in [PX-.58,PX+.58]:box('Proofer door stile',(x,1.851,1.45),(.045,.045,2.31),'steelLight',.007)
 box('Proofer full door glass',(PX,1.861,1.45),(1.12,.012,2.25),'glass',.002)
 for z in [.29,2.60]:box('Proofer horizontal frame',(PX,1.843,z),(1.20,.045,.05),'steelLight',.008)
@@ -155,10 +181,20 @@ for z in [.32,2.62]:
 for j,z in enumerate([.54,.91,1.28,1.65,2.02,2.39]):
  for x in [RX-.45,RX+.45]:rod('Attached rack tray rail',(x,RY-.4,z-.02),(x,RY+.4,z-.02),.012,'steelSoft',12)
  tray('Cooling sheet',RX,RY,z,.94,.76,False)
- if j%2:
-  for x in [RX-.22,RX+.22]:loaf('Cooling oval sourdough',x,RY,z+.013,.37,pi/2)
+ if j in (2,5):
+  for dx in (-.207,.199):
+   scored_loaf(RX+dx,RY,z+.009,'wheat' if dx<0 else 'slashes')
+ elif j in (1,3):
+  # The middle sheet has already supplied most of its batch to the shop.
+  places = [(-.20,.13)] if j==3 else [(-.21,-.17),(.14,-.15),(-.18,.12),(.19,.13)]
+  for dx,dy in places:
+   braided_roll(RX+dx,RY+dy,z+.009,True,dx*3+dy)
+  if j==3:
+   for k in range(10):
+    uv('Cooling tray • loose crust crumb',(RX+.15+.073*cos(k*2.4),RY-.12+.043*sin(k*2.1),z+.012),
+       (.004+.002*(k%3),.004,.003),'crustDark',8,4)
  else:
-  for x in [RX-.28,RX,RX+.28]:baguette('Cooling baguette',x,RY,z+.014,.62)
+  for x in [RX-.26,RX,RX+.26]:baguette('Cooling baguette',x,RY,z+.016,.62)
 
 collection('09 Central oak baking island',offset=(.5,-1,.2))
 IX,IY=1.87,-.46
@@ -199,9 +235,13 @@ curve('Mixer tucked power cable',[(IX-.9,IY+.39,1.18),(IX-1.1,IY+.51,1.14),(IX-1
 
 collection('11 Dough tools and recipe',offset=(.65,-.75,.25))
 rounded_slab('Maple kneading board',(IX+.08,IY-.14,1.143),.92,.67,.034,.055,'oak3')
-uv('Soft dough ready to shape',(IX+.03,IY-.16,1.25),(.235,.17,.095),'dough',40,20)
-rod('Rolling pin barrel',(IX-.25,IY+.26,1.21),(IX+.30,IY+.26,1.21),.041,'oak3',32)
-for a,b in [(-.37,-.25),(.30,.42)]:rod('Rolling pin turned handle',(IX+a,IY+.26,1.21),(IX+b,IY+.26,1.21),.018,'walnut2',16)
+shaping_triangle(IX-.235,IY-.12,1.161,-.10)
+shaping_triangle(IX-.043,IY-.095,1.161,.10)
+half_rolled_croissant(IX+.188,IY-.085,1.161)
+pin_y = IY+.124
+pin_z = 1.143 + .034/2 + .041  # board surface plus the barrel radius
+rod('Rolling pin barrel',(IX-.25,pin_y,pin_z),(IX+.30,pin_y,pin_z),.041,'oak3',32)
+for a,b in [(-.37,-.25),(.30,.42)]:rod('Rolling pin turned handle',(IX+a,pin_y,pin_z),(IX+b,pin_y,pin_z),.018,'walnut2',16)
 box('Bench scraper blade',(IX+.39,IY-.36,1.17),(.16,.10,.004),'steelSoft',.003)
 rod('Bench scraper grip',(IX+.31,IY-.31,1.184),(IX+.47,IY-.31,1.184),.015,'oak2',12)
 for i in range(26):
@@ -212,10 +252,35 @@ rounded_slab('Digital kitchen scale',(-1.05,2.40,1.04),.43,.34,.055,.04,'steelSo
 box('Scale black display',(-1.05,2.225,1.043),(.16,.009,.029),'screen',.004)
 text('Scale grams','250 g',(-1.05,2.218,1.032),.025,'digit')
 plate('Scale bowl',-1.05,2.40,1.077,.15)
-rounded_slab('Recipe notebook cover',(-1.86,2.37,1.025),.48,.32,.019,.02,'sageDark')
-for x in [-1.975,-1.745]:
- box('Open notebook page',(x,2.37,1.038),(.22,.29,.009),'paper',.004)
- for j in range(7):box('Handwritten recipe line',(x,2.45-j*.027,1.044),(.16 if j%2 else .12,.002,.001),'sageDark',0)
+def croissant_notebook():
+ rounded_slab('Recipe notebook cover',(0,0,.0095),.608,.40,.019,.015,'sageDark')
+ for side in (-1,1):
+  rounded_slab('Open notebook page',(side*.147,0,.025),.284,.378,.012,.009,'paper')
+ def ink(words,x,y,size):
+  obj=text('Recipe • '+words,words,(x,y,.0315),size,'pastryPencil',rot=(0,0,0),align='LEFT')
+  obj.data.extrude=0
+  obj.data.bevel_depth=0
+ def stroke(points):
+  curve('Recipe folding sketch',[(x,y,.032) for x,y in points],.0009,'pastryPencil',poly=True)
+ ink('NOMS BAKEHOUSE',-.274,.153,.017)
+ ink('Butter croissants',-.274,.100,.033)
+ ink('Makes 12',-.274,.060,.021)
+ for row,words in enumerate(('500 g bread flour','250 g milk   /   50 g sugar','10 g salt   /   7 g yeast','250 g cold folding butter')):
+  ink(words,-.274,.012-row*.041,.021)
+ ink('Three letter folds',.021,.146,.030)
+ ink('Enclose butter. Roll long.',.021,.097,.021)
+ ink('Fold in thirds. Chill. Repeat.',.021,.063,.021)
+ # A strip marked in thirds, followed by the profile of the folded packet.
+ stroke([(.024,-.014),(.137,-.014),(.137,.034),(.024,.034),(.024,-.014)])
+ for x in (.062,.099):
+  for y in (-.010,.008,.026):stroke([(x,y),(x,y+.006)])
+ stroke([(.146,.009),(.173,.009),(.166,.016)])
+ stroke([(.173,.009),(.166,.002)])
+ stroke([(.188,.028),(.258,.028),(.265,.023),(.258,.015),(.194,.015),
+         (.185,.009),(.194,.001),(.267,.001)])
+ for row,words in enumerate(('Cut triangles. Roll up.','Proof until puffy.','Bake 200 C  /  18-22 min.')):
+  ink(words,.021,-.059-row*.043,.021)
+local_group('Open croissant recipe',(-1.86,2.29,1.0125),-.035,croissant_notebook)
 
 collection('12 Unbaked rolls on tray',offset=(.5,-.8,.3))
 tray('Rolls prep tray',IX+.97,IY-.05,1.14,.57,.92)
@@ -251,9 +316,15 @@ for x in [DX-1.13,DX+1.13]:rod('Display shelf standoff',(x,DY+.24,1.15),(x,DY+.2
 
 collection('15 Sourdough and baguette display',offset=(.6,-.8,.3))
 tray('Bread display pan',DX-.58,DY-.13,1.15,1.13,.69)
-for i,(x,y) in enumerate([(DX-.87,DY-.25),(DX-.34,DY-.25),(DX-.61,DY+.06)]):boule('Scored sourdough boule',x,y,1.174,.215)
+# The paper surface is 13 mm above each tray origin.
+bread_base = 1.163
+for i,(x,y,r,turn,pattern) in enumerate(((-.86,-.24,.202,.16,'window'),(-.32,-.24,.185,-.23,'leaf'),
+                                         (-.59,.055,.169,.42,'slashes'))):
+ display_bread('Case sourdough • '+pattern,(DX+x,DY+y,bread_base),turn,(r,r*.91),r*1.16,pattern,i)
 tray('Baguette display pan',DX+.61,DY-.13,1.15,1.12,.69)
-for j in range(3):baguette('Retail scored baguette',DX+.62,DY-.35+j*.22,1.174,.90,pi/2+.05)
+for i,(length,dy,tilt) in enumerate(((.91,-.335,.015),(.86,-.13,-.050),(.93,.074,.037))):
+ display_bread('Case baguette',(DX+.61+(.013 if i==1 else 0),DY+dy,bread_base),
+               pi/2+tilt,(.078,length/2),.148-i*.004,'baton',i)
 # Small shelf-edge labels; kept clear of the bread.
 for x,label in [(DX-.58,'SOURDOUGH'),(DX+.61,'BAGUETTE')]:
  box('Bread label holder',(x,DY-.54,1.17),(.43,.014,.10),'paper',.007)
@@ -262,12 +333,7 @@ for x,label in [(DX-.58,'SOURDOUGH'),(DX+.61,'BAGUETTE')]:
 collection('16 Croissants and cinnamon rolls',offset=(.5,-.8,.3))
 for i in range(4):croissant('Laminated butter croissant',(DX-.98+i*.37,DY+.24,1.48),.31,.04*(i%2))
 for i in range(2):
- x=DX+.65+i*.32;y=DY+.24
- cyl('Cinnamon bun base',(x,y,1.535),.13,.10,'crustLight',40)
- pts=[]
- for j in range(100):
-  a=j/99*5*pi;r=.008+.113*j/99;pts.append((x+r*cos(a),y+r*sin(a),1.591+.004*sin(a)))
- curve('Cinnamon spiral',pts,.011,'crustDark')
+ cinnamon_bun(DX+.65+i*.32,DY+.24,1.46+.025/2,i)
 
 collection('17 Mixing bowls and pantry storage',offset=(.6,-.7,.2))
 bowl('Spare ceramic mixing bowl',-1.97,2.67,1.015,.20,'ceramic')
@@ -292,6 +358,6 @@ scene['no_ceiling_pendant']=True
 scene['staff_aisle_m']=.80
 scene['display_to_island_clearance_m']=1.53
 scene['front_service_aisle_m']=1.0
-scene['revision_notes']='Central workbench and its contents shifted 0.85 m right for visibility beyond the storefront counter'
+scene['revision_notes']='Hearth-scored sourdough and tapered baguettes in the retail case and on the bread wall'
 scene['original_model']='Modern baking lab; separate from the existing artisan bakery'
 finish('modern-baking-lab','Noms — Modern Baking Lab',13.8,(.65,-.55,1.25))

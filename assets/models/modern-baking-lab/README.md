@@ -4,6 +4,45 @@ Original Blender model based on selected artisan-bakery concept **10**.
 A clean contemporary bakery with warm oak joinery, matte cream walls, stainless-steel
 work surfaces, tiled flooring and detailed bread and pastry displays.
 
+## Revision 9
+
+The front case carries three tapered baguettes with different lengths and scores,
+alongside sourdough with window, leaf and slash patterns. Each cut in the loaf
+surface has a raised crust and a recessed strip of exposed crumb. The two
+bread-wall shelves carry smaller loaves from the same batches.
+
+## Revision 8
+
+The two cinnamon buns on the front case’s raised shelf are each one continuous coil of dough. The cinnamon filling follows the recessed shoulder of each turn. The buns have different rises, toasted crowns and exposed tails.
+
+## Revision 7
+
+Each arm of the checkout tongs twists through a quarter turn so the cupped,
+scalloped faces grip inward. The spring heel and the lower edges of both jaws
+rest on the service mat.
+
+## Revision 6
+
+The clear cake case has broad, warm-white opal diffusers and a slim satin-steel edge
+on each of its four glass shelves. A pair of spring-steel pastry tongs rests on the
+checkout mat, with two flattened, scalloped jaws.
+
+## Revision 5
+
+The rolling pin rests on the shaping board. The open recipe notebook contains
+the butter croissant formula and a letter-fold sketch. At checkout an open
+gusseted bag sits on folded spares. The chilled shelves hold a whole strawberry
+cake, a chocolate layer cake with a wedge cut out, and a ribboned pickup order.
+
+## Revision 4
+
+The refrigerated case has four hand-lettered flavor cards, fluted blueberry,
+strawberry-fan and lemon-meringue tarts, and chocolate gateau. Tongs and crumbs
+mark a sold tart. A folded sheet of laminated dough on the conveyor leads to cut
+triangles and a half-rolled croissant at the maple board. Proofer and cooling
+sheets carry different batches of plaited rolls and loaves, including a partly
+emptied tray and two styles of scoring.
+
 ## Revision 3
 
 Shifted the central workbench 0.85 m to the right, including the mixer, dough,

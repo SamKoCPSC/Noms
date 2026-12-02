@@ -3,6 +3,7 @@ import argparse, concurrent.futures, hashlib, json, subprocess, time
 from pathlib import Path
 from PIL import Image
 from glass import glass_revision
+from shelf_lighting import shelf_revision
 from bedroom_details import BEDROOM_ATLASES, bedroom_revision
 from kitchen_island import ROOM_ATLASES, KITCHEN_ATLASES, island_revision
 from kitchen_worktops import worktop_revision
@@ -33,7 +34,9 @@ def work(stop):
     key=stop['id'];out=args.directory/key;out.mkdir(parents=True,exist_ok=True)
     result=out/'bake.json'
     target=ROOT/'assets/models/terraced-village/daylight/models'/f'{key}.glb'
-    if result.exists() and target.exists() and inputs_match(json.loads(result.read_text()),key) and json.loads(result.read_text()).get('packed_sha256')==hashlib.sha256(target.read_bytes()).hexdigest():
+    previous=json.loads(result.read_text()) if result.exists() else {}
+    shelves_current=key!='supermarket' or previous.get('shelf_lighting_revision')==shelf_revision()
+    if previous and target.exists() and shelves_current and inputs_match(previous,key) and previous.get('packed_sha256')==hashlib.sha256(target.read_bytes()).hexdigest():
         print('CACHED',key,flush=True);return
     prepared=out/'metadata.json'
     commands=[]
