@@ -1,4 +1,4 @@
-use super::how_to::HOW_TO_SECTIONS;
+use super::how_to::CHAPTERS;
 use dioxus::prelude::*;
 
 #[component]
@@ -178,26 +178,28 @@ fn about_loading_screen_keeps_a_reading_escape_and_accessible_status() {
 
 #[test]
 fn how_to_uses_stable_anchor_ids_for_every_documented_workflow() {
-    let ids = HOW_TO_SECTIONS
-        .iter()
-        .map(|section| section.id)
-        .collect::<Vec<_>>();
-
-    assert_eq!(
-        ids,
-        [
-            "sign-in",
-            "create",
-            "images",
-            "visibility",
-            "edit",
-            "versions",
-            "scale",
-            "collections",
-            "explore",
-            "fork",
-        ]
-    );
+    let mut ids = std::collections::HashSet::new();
+    for chapter in CHAPTERS {
+        assert!(ids.insert(chapter.id));
+        for task in chapter.tasks {
+            assert!(ids.insert(task.id), "Duplicate fragment {}", task.id);
+        }
+    }
+    for legacy in [
+        "sign-in",
+        "create",
+        "images",
+        "visibility",
+        "edit",
+        "versions",
+        "scale",
+        "collections",
+        "explore",
+        "fork",
+    ] {
+        assert!(ids.contains(legacy), "Missing old bookmark {legacy}");
+    }
+    assert_eq!(CHAPTERS.len(), 16);
 }
 
 #[test]
