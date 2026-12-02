@@ -67,7 +67,7 @@ fn GuideSearch() -> Element {
                         li { key: "{task.id}", a { href: "#{task.id}", "{task.title}" } small { "{chapter.title}" } }
                     }
                 }
-                p { role: "status", if count == 0 { "No matching guides. Try an ingredient or a shorter phrase." } else { "{count} matching guides" } }
+                p { role: "status", if count == 0 { "No matching guides. Try an ingredient or a shorter phrase." } else if count == 1 { "1 matching guide" } else { "{count} matching guides" } }
             }
         }
     }

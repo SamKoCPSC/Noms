@@ -440,7 +440,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "servings",
                 title: "Scale to a serving count",
-                body: "On a phone, use the serving controls to change the yield. In the multiplier field, divide the desired yield by the original yield. For 9 cookies from a batch of 12, enter 0.75.",
+                body: "On a phone, use the serving controls to change the yield. To use a multiplier, divide the servings you want by the original serving count. For 9 cookies from a batch of 12, enter 0.75.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/servings.webp"),
@@ -509,7 +509,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "remove-membership",
                 title: "Remove or reorder a recipe",
-                body: "Open the collection and use its recipe controls to move a recipe in the list or remove its membership. The recipe remains available in its original location.",
+                body: "Open the collection and use its recipe controls to reorder recipes or remove a recipe from this collection. Removing it from a collection leaves the recipe intact.",
                 shots: &[],
             },
             Task {
@@ -593,7 +593,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "put-away",
                 title: "Move purchases to a pantry",
-                body: "Use the purchased-item transfer on the list. Choose the destination pantry, review the checked items, and choose whether to keep or remove their list entries. Confirm and check the pantry.",
+                body: "Select Add purchased to pantry on your grocery list. Choose the pantry, review the checked groceries, and choose whether to keep them on the list. Confirm and check the pantry.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/grocery-list.webp"),
@@ -614,7 +614,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "like",
                 title: "Like a recipe or comment",
-                body: "Sign in and open a public recipe. Use the like control on the recipe or on a particular comment. Its count reflects the interaction.",
+                body: "Sign in and open a public recipe. Use the like control on the recipe or on a particular comment. Select it again to remove your like.",
                 shots: &[],
             },
             Task {
@@ -659,7 +659,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "paste-recipe",
                 title: "Import a copied recipe",
-                body: "Open the recipe import page. Copy the source recipe page, paste its contents, and review the import preview. If the ingredients are unclear, try copying the site’s print view.",
+                body: "Open Import recipe and choose the source under Recipe website. Copy the recipe from the source page and paste it into the form. Select Import recipe to create a private draft and open it in the editor. If the ingredients are unclear, try importing from the site’s print view.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/import.webp"),
@@ -671,7 +671,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "review-import",
                 title: "Review an imported draft",
-                body: "Check mapped amounts, units, ingredients, and instructions against the original. Correct the draft and choose an audience before publishing.",
+                body: "Check the imported quantities, units, ingredients, and instructions against the original. Review any notes from the import, correct the draft, and choose an audience before publishing.",
                 shots: &[],
             },
             Task {

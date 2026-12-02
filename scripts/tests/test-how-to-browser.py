@@ -22,6 +22,8 @@ def check(base, output):
             search = page.get_by_label("Find a guide")
             search.fill("unmatchable")
             expect(page.get_by_role("status").filter(has_text="No matching")).to_be_visible()
+            search.fill("150")
+            expect(page.get_by_role("status").filter(has_text="matching guide")).to_have_text("1 matching guide")
             search.fill("butter")
             page.locator('.guide-results a[href="#butter-target"]').click()
             task = page.locator("#butter-target")
