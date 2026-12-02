@@ -370,6 +370,8 @@ impl From<Recipe> for RecipeCardSummary {
 /// Paginated recipe list response for server functions.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RecipeListResponse {
+    #[serde(default)]
+    pub views_last_30_days: std::collections::HashMap<Uuid, i64>,
     pub recipes: Vec<Recipe>,
     pub total_count: i64,
     pub has_more: bool,

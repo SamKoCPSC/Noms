@@ -2565,6 +2565,9 @@ fn RecipeDetailContents(id: String) -> Element {
                     let _ = event.data.set_focus(true).await;
                 }
             },
+            if recipe.visibility == "public" && !is_owner {
+                super::recipe_view::RecipeViewTracker { key:"{recipe.id}-{auth.current_user_id:?}", recipe:recipe.id, anonymous:!auth.is_authenticated }
+            }
             MobileRecipeReader { recipe_id: recipe.id.to_string(), title: recipe.title.clone(), ingredients: recipe.ingredients.clone(), steps: recipe.instructions.clone() }
             RecipeAlbumPhoto { images: recipe.images.clone(), title: recipe.title.clone() }
             // ── CARD: Header + Overview (all in one card) ────────────────
@@ -3216,6 +3219,7 @@ pub fn RecipeVersionDetail(id: String, version_number: i32) -> Element {
 
 #[component]
 fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
+    let auth = use_auth();
     let recipe_id = id.clone();
     let mut version_resource = use_resource(move || {
         let recipe_id = recipe_id.clone();
@@ -3284,6 +3288,11 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
     rsx! {
         document::Link { rel: "stylesheet", href: asset!("/assets/recipe-detail.css") }
         div { class: "recipe-detail container",
+            if editor.visibility == "public" {
+                if let Ok(recipe) = uuid::Uuid::parse_str(&id) {
+                    super::recipe_view::RecipeViewTracker { key:"{recipe}-{auth.current_user_id:?}", recipe, anonymous:!auth.is_authenticated }
+                }
+            }
             RecipeAlbumPhoto { images: editor.images.clone(), title: editor.title.clone() }
             Card {
                 PageHeader {

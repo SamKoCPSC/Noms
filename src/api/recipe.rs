@@ -1529,7 +1529,11 @@ pub async fn list_my_recipes(
 
     let has_more = (offset + recipes.len() as i64) < total_count;
 
+    let ids: Vec<_> = recipes.iter().map(|recipe| recipe.id).collect();
+    let views_last_30_days =
+        bounded_database_operation(super::recipe_views::owner_counts(&pool, user_id, &ids)).await?;
     Ok(crate::types::RecipeListResponse {
+        views_last_30_days,
         recipes,
         total_count,
         has_more,

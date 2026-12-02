@@ -196,6 +196,7 @@ fn DashboardWorkspace() -> Element {
                                     for recipe in &resp.recipes {
                                         article { key: "{recipe.id}", class: "dashboard-grid-item",
                                             RecipeCard { recipe: recipe.clone(), framed: true }
+                                            p { class: "dashboard-muted", "{resp.views_last_30_days.get(&recipe.id).copied().unwrap_or(0)} views in the last 30 days" }
                                             div { class: "dashboard-grid-actions",
                                                 span { class: "dashboard-visibility", "{recipe.visibility}" }
                                                 Link { to: Route::RecipeEdit { id: recipe.id.to_string() }, class: "btn btn-ghost touch-target", aria_label: "Edit {recipe.title}", "Edit" }
@@ -207,7 +208,7 @@ fn DashboardWorkspace() -> Element {
                                 div { class: "dashboard-table-panel neumo-card",
                                     table { class: "dashboard-table",
                                         caption { class: "sr-only", "Your saved recipes, sharing settings and editing actions" }
-                                        thead { tr { th { scope: "col", "Recipe" } th { scope: "col", "Status" } th { scope: "col", "Visibility" } th { scope: "col", "Updated" } th { scope: "col", "Actions" } } }
+                                        thead { tr { th { scope: "col", "Recipe" } th { scope: "col", "Views (30 days)" } th { scope: "col", "Status" } th { scope: "col", "Visibility" } th { scope: "col", "Updated" } th { scope: "col", "Actions" } } }
                                         tbody {
                                             for recipe in &resp.recipes {
                                                 tr { key: "{recipe.id}",
@@ -217,6 +218,7 @@ fn DashboardWorkspace() -> Element {
                                                             div { class: "dashboard-recipe-copy", strong { "{recipe.title}" } p { {recipe.description.as_deref().unwrap_or("No description")} } }
                                                         }
                                                     }
+                                                    td { "data-label": "Views (30 days)", "{resp.views_last_30_days.get(&recipe.id).copied().unwrap_or(0)}" }
                                                     td { "data-label": "Status", span { class: "dashboard-status", "Published" } }
                                                     td { "data-label": "Visibility", span { class: "dashboard-visibility", "{recipe.visibility}" } }
                                                     td { "data-label": "Updated", time { datetime: recipe.updated_at.to_rfc3339(), {recipe.updated_at.format("%d %b %Y").to_string()} } }

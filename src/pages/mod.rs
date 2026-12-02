@@ -39,6 +39,7 @@ mod recipe_json_controls;
 mod recipe_new;
 mod recipe_pantry;
 mod recipe_version_graph;
+mod recipe_view;
 pub(crate) mod search;
 mod settings;
 mod user_profile;

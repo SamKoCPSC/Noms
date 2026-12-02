@@ -210,6 +210,7 @@ async fn build_application_router() -> axum::Router {
     db::init_pool().await;
     let pool = db::get_pool();
 
+    api::recipe_views::spawn_expiry(pool.clone());
     storage::init_storage().await;
     let storage_client = storage::get_storage_client();
 
