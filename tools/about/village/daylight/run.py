@@ -41,7 +41,8 @@ def work(stop):
     shelves_current=key!='supermarket' or previous.get('shelf_lighting_revision')==shelf_revision()
     atlases_current = previous.get('atlases') == len(room_atlases(key))
     plaster_current = key != 'office' or previous.get('plaster_samples') == 2 * config['room_samples']
-    if previous and target.exists() and shelves_current and atlases_current and plaster_current and inputs_match(previous,key) and previous.get('packed_sha256')==hashlib.sha256(target.read_bytes()).hexdigest():
+    finishes_current = key != 'brick-kitchen' or previous.get('finish_samples') == 4 * config['room_samples']
+    if previous and target.exists() and shelves_current and atlases_current and plaster_current and finishes_current and inputs_match(previous,key) and previous.get('packed_sha256')==hashlib.sha256(target.read_bytes()).hexdigest():
         print('CACHED',key,flush=True);return
     prepared=out/'metadata.json'
     commands=[]

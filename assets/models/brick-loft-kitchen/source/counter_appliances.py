@@ -2,7 +2,7 @@
 collection('15 Espresso machine and grinder',offset=(0,-.7,.25))
 def espresso():
  box('Espresso machine body',(0,.025,.245),(.50,.37,.43),'cabinet',.035)
- box('Espresso machine brushed front',(0,-.169,.295),(.45,.025,.29),'steelSoft',.015)
+ box('Espresso machine brushed front',(0,-.169,.295),(.45,.025,.29),'brushed',.015)
  box('Espresso machine drip tray',(0,-.09,.035),(.49,.48,.07),'steelSoft',.016)
  box('Espresso machine dark drip grate',(0,-.16,.074),(.40,.25,.013),'black',.007)
  for i in range(10):rod('Espresso drip grate bar',(-.177+i*.039,-.27,.084),(-.177+i*.039,-.055,.084),.004,'steel',10)
@@ -30,12 +30,19 @@ def espresso():
 local_group('Home espresso station',(1.68,2.25,1.055),0,espresso)
 def grinder():
  rounded_slab('Burr grinder base',(0,0,.018),.23,.29,.036,.025,'black')
- box('Burr grinder upright',(0,.04,.19),(.18,.16,.32),'steelSoft',.022)
+ box('Burr grinder upright',(0,.04,.19),(.18,.16,.32),'brushed',.022)
  cyl('Grinder adjustment collar',(0,.04,.35),.10,.035,'black',40)
  lathe('Smoked bean hopper',(0,.04,.365),[(0,0),(.065,0),(.095,.11),(.092,.12),(.082,.12),(.056,.015),(0,.015)],'glass',40)
- for i in range(17):
-  a=i*2.4;r=.065*math.sqrt((i+1)/17)
-  o=uv('Coffee bean in hopper',(r*cos(a),.04+r*sin(a),.395+.018*(i%3)),(.014,.009,.008),'chocolate',12,8);o.rotation_euler.z=a
+ # Whole beans pack on a conical bed of grounds against the hopper floor.
+ # Lower beans emerge from the bed; their upper neighbors overlap its crown.
+ lathe('Packed roasted beans',(0,.04,.379),[(0,0),(.055,0),(.077,.058),(.071,.065),(.045,.075),(0,.078)],'chocolate',32)
+ for i in range(37):
+  a=i*2.4;r=.069*math.sqrt((i+.5)/37)
+  x=r*cos(a);y=.04+r*sin(a);z=.455-.014*(r/.069)**2
+  bean=uv('Whole espresso bean',(x,y,z),(.012,.0078,.0058),'chocolate' if i%3 else 'walnut',14,8)
+  bean.rotation_euler.z=a
+  curve('Coffee bean crease',[(x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a),z+h)
+         for u,v,h in [(-.008,0,.0042),(0,.0012,.0056),(.008,0,.0042)]],.0008,'ink')
  cyl('Bean hopper lid',(0,.04,.49),.10,.018,'black',40)
  box('Grinder grounds chute',(0,-.07,.24),(.08,.10,.065),'black',.008)
  lathe('Steel dosing cup',(0,-.075,.04),[(0,0),(.045,0),(.05,.10),(.043,.10),(.038,.008),(0,.008)],'steel',32)
@@ -48,16 +55,30 @@ for x in [1.68,1.76]:
 collection('16 Two-slot toaster',offset=(0,-.7,.25))
 def toaster():
  rounded_slab('Toaster black foot',(0,0,.018),.47,.29,.036,.035,'black')
- box('Toaster cream rounded shell',(0,0,.15),(.48,.30,.27),'cream',.045)
+ box('Toaster cream rounded shell',(0,0,.15),(.48,.30,.27),'enamel',.045)['bake_group']='finishes'
  box('Toaster stainless top',(0,0,.285),(.41,.245,.018),'steelSoft',.018)
  for y in [-.062,.062]:
   rounded_slab('Toaster dark bread slot',(0,y,.297),.31,.043,.006,.020,'black')
   # A pair of toast slices emerging naturally from separate recessed slots.
-  box('Toast browned crust',(0,y,.327),(.24,.026,.075),'crust',.018)
-  box('Toast crumb face',(0,y-.014,.329),(.213,.003,.053),'dough',.012)
+  def toast_slice():
+   outline=[(-.113,0),(.112,0),(.109,.059),(.119,.075),(.108,.091),(.078,.098),(.012,.094),(-.063,.099),(-.105,.092),(-.118,.079),(-.108,.061)]
+   for name,scale,depth,finish in [('Toast crust',1,.023,'crust'),('Golden toast face',.90,.0245,'gold')]:
+    pts=[(x*scale,z*scale+.049*(1-scale)) for x,z in outline]
+    piece=outlined_solid(name,pts,-depth/2,depth,finish)
+    piece.rotation_euler.x=pi/2
+   for j in range(12):
+    x=.079*cos(j*2.4)*math.sqrt((j+.5)/12);z=.070+.017*sin(j*2.4)
+    uv('Toasted crumb dimple',(x,-.0125,z),(.004,.001,.0025),'crustLight',10,6)
+  local_group('Toasted sourdough slice',(0,y,.287),0,toast_slice)
  for i in range(3):
   o=cyl('Toaster front button',(-.12+i*.085,-.153,.12),.012,.012,'black',20);o.rotation_euler.x=pi/2
  o=cyl('Toaster browning dial',(.13,-.158,.15),.027,.016,'steelDark',32);o.rotation_euler.x=pi/2
+ for j in range(5):
+  a=pi*.83-j*pi/5
+  xx=.13+.039*cos(a);zz=.15+.039*sin(a)
+  rod('Browning dial tick',(xx,-.152,zz),(xx+.005*cos(a),-.152,zz+.005*sin(a)),.0017,'loftInk',8)
+ for j,name in enumerate(['STOP','WARM','BAGEL']):
+  text('Toaster function',name,(-.12+j*.085,-.152,.086),.014,'loftInk')
  rod('Toaster dial index',(.13,-.169,.15),(.14,-.169,.167),.002,'ivory',8)
  box('Toaster lever slot',(.243,0,.18),(.006,.017,.13),'black',.003)
  box('Toaster lever',(.265,0,.20),(.055,.045,.018),'black',.005)

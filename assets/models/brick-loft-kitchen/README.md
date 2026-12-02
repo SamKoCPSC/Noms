@@ -23,15 +23,14 @@ Review model based on approved kitchen concept 04 (Industrial Peninsula).
 
 Rebuild with Blender 4.3+: `blender -b --threads 6 --python source/build_kitchen.py`.
 
-The master remains a static grouped model. The about tour uses a separate web
-derivative with seventeen animated assemblies for “The same fundamental idea.”
-See [web export instructions](../../about/README.md#brick-loft-kitchen). Lighting
-and shadows are dynamic in Blender; no object-placement shadows are baked onto
-walls or floor. The GLB uses portable base materials; Blender's subtle procedural
-wood and brick detail is retained in the master and may need baking for web parity.
+The About tour uses the village daylight export for **Second Helpings**. The native master and standalone GLB keep the seventeen editable assembly groups. The village pipeline places Penguini on the left stool and bakes the room in its outdoor setting.
 
 Revision 3 adds a home espresso machine, bean grinder, two-slot toaster and electric kettle, with wall outlets and tucked cables. The cutting board moves to the window counter to keep appliance footprints clear.
 
 Revision 4 removes the upright recipe tablet and stand behind the salad. The tea towel is rebuilt to drape around the front edge of the countertop, with its evaluated underside checked for clearance; it is moved left to avoid the plate and cutlery.
 
 Revision 5 removes the tea towel entirely. The faucet and mixer are deck-mounted at the short end of the sink, with the spout over the basin and more than 3 cm between their evaluated geometry and the window sill. The cloth is absent from the exported GLB.
+
+Revision 6 finishes the street-facing brickwork and glazing, opens the sink and oven cavities, grounds the furniture, and adds storage to the cook's side of the peninsula. The plated food, sliced bread, utensils, appliances and pantry shelves have details for first-person viewing. The open notebook contains a packed two-page tomato ribbon recipe. Its artwork can be repainted with `python source/paint_recipe.py`.
+
+After a rebuild, run `python source/validate_model.py` for the standalone export and `blender -b --python-exit-code 1 --python source/check_fit.py` for the native geometry.

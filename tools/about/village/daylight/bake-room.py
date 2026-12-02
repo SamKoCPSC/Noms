@@ -149,6 +149,8 @@ for label,(width,height) in atlas_sizes.items():
  if not reuse_lighting:
   if MODEL == 'office' and label == 'plaster':
    scene.cycles.samples = meta['plaster_samples'] = 2 * CONFIG['room_samples']
+  if MODEL == 'brick-kitchen' and label == 'finishes':
+   scene.cycles.samples = meta['finish_samples'] = 4 * CONFIG['room_samples']
   bpy.ops.object.bake(type='COMBINED',uv_layer='BakedLighting')
   scene.cycles.samples = CONFIG['room_samples']
   if MODEL in ('bedroom', 'office') and label == 'plaster':soften_plaster_bake(image)

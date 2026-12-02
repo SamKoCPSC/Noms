@@ -110,9 +110,16 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     }
     assert.equal(new Set(art.filter(m => m.getName().includes('Editor ')).map(m => m.getBaseColorTexture())).size, 3);
   }
+  if (id === 'brick-kitchen') {
+    const recipe = root.listMaterials().find(m => m.getName().includes('Tomato ribbons printed pages'));
+    assert.deepEqual(recipe?.getBaseColorTexture()?.getSize(), [1440, 900], 'Full-resolution loft recipe');
+    assert.equal(receipt.finish_samples, 4 * config.room_samples);
+  }
   const textures = unlit.map(m => m.getBaseColorTexture()).filter(Boolean);
-  if (['kitchen', 'bedroom', 'office'].includes(id)) {
-    const sizes = {kitchen: kitchenAtlasSizes, bedroom: bedroomAtlasSizes, office: {
+  if (['kitchen', 'bedroom', 'office', 'brick-kitchen'].includes(id)) {
+    const sizes = {kitchen: kitchenAtlasSizes, bedroom: bedroomAtlasSizes, 'brick-kitchen': {
+      architecture: [2048, 2048], details: [2048, 2048], masonry: [2048, 2048], finishes: [768, 768],
+    }, office: {
       architecture: [2048, 2048], details: [2048, 2048], furniture: [2048, 2048], electronics: [2048, 2048], plaster: [1536, 1536],
     }}[id];
     assert.equal(unlit.length, Object.keys(sizes).length);

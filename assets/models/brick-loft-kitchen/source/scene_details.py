@@ -93,12 +93,12 @@ def baguette(n,x,y,z,length=.80,angle=0):
    curve(n+' diagonal scoring',[(a,b,.075+.085*math.sqrt(max(0,1-(a/.085)**2-(b/(length/2))**2))+.001)for a,b in [(-.05,yy-.022),(0,yy),(.05,yy+.022)]],.006,'dough')
  local_group(n,(x,y,z),angle,fn)
 
-def jar(n,x,y,z,contents='honey',r=.065,h=.19):
+def jar(n,x,y,z,contents='honey',r=.065,h=.19,fill=.81):
  lathe(n+' rounded glass',(x,y,z),[(0,0),(.8*r,0),(r,.012),(r,h*.85),(.86*r,h*.94),(.86*r,h),(0,h)],'glass',40)
- cyl(n+' contents',(x,y,z+h*.46),r*.93,h*.81,contents,40)
+ cyl(n+' contents',(x,y,z+.011+h*fill/2),r*.92,h*fill,contents,40)
  cyl(n+' metal lid',(x,y,z+h+.013),r*.92,.028,'brass',40)
  box(n+' paper label',(x,y-r-.001,z+h*.48),(r*1.35,.003,h*.40),'paper',.006)
- text(n+' label','NOMS',(x,y-r-.004,z+h*.48),.025,'ink')
+ text(n+' label',n,(x,y-r-.005,z+h*.45),.026,'loftInk')
 
 def crate(n,x,y,z,w=.8,d=.56,h=.35):
  box(n+' base',(x,y,z+.025),(w,d,.045),'oak2',.008)
@@ -165,7 +165,7 @@ def area(n,loc,energy,size,col,target=(0,0,0)):
  d=bpy.data.lights.new(n,'AREA');d.energy=energy;d.shape='DISK';d.size=size;d.color=col;o=bpy.data.objects.new(n,d);COL.objects.link(o);o.parent=ROOT;o.location=loc;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();return o
 
 def finish(key,title,scale=10.2,target=(0,0,1.1),night=False):
- out=R.parent;scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene['model_name']=title;scene['revision']=1;scene['style']='Noms matte miniature diorama';scene['animation_status']='Static review model; separate assembly roots for future animation'
+ out=R.parent;scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene['model_name']=title;scene['revision']=6;scene['style']='Noms matte miniature diorama';scene['animation_status']='Static review model; separate assembly roots for future animation'
  bpy.context.view_layer.update();manifest=[]
  for root in GROUPS:
   obs=[o for o in root.children_recursive if o.type in ['MESH','CURVE','FONT']];pts=[o.matrix_world@Vector(v)for o in obs for v in o.bound_box]
@@ -176,12 +176,12 @@ def finish(key,title,scale=10.2,target=(0,0,1.1),night=False):
  collection('99 Studio lighting and cameras',assembly=False)
  M['studio']=material('Studio backdrop','#E6E1D6' if not night else '#45545C',.9)
  box('Studio ground',(0,0,-.32),(200,200,.1),'studio',0)
- scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=64;scene.cycles.use_denoising=False;scene.cycles.max_bounces=7;scene.cycles.transmission_bounces=6;scene.cycles.transparent_max_bounces=8
- scene.render.threads_mode='FIXED';scene.render.threads=2;scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.76,.82,.88,1);scene.world.node_tree.nodes['Background'].inputs[1].default_value=.30 if not night else .13
+ scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=40;scene.cycles.use_denoising=False;scene.cycles.max_bounces=7;scene.cycles.transmission_bounces=6;scene.cycles.transparent_max_bounces=8
+ scene.render.threads_mode='FIXED';scene.render.threads=4;scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.76,.82,.88,1);scene.world.node_tree.nodes['Background'].inputs[1].default_value=.30 if not night else .13
  area('Broad warm key',(-5,-7,10),1400 if not night else 650,6,(1,.91,.82))
  area('Soft cool fill',(7,-2,7),1000 if not night else 700,5,(.88,.94,1))
  area('Roofless overhead softbox',(0,5,10),1200 if not night else 450,5,(1,.94,.84))
- d=bpy.data.cameras.new('Camera Hero');o=bpy.data.objects.new('Camera Hero',d);COL.objects.link(o);o.location=(10,-14,10);o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();d.type='ORTHO';d.ortho_scale=scale;scene.camera=o
+ d=bpy.data.cameras.new('Camera Hero');o=bpy.data.objects.new('Camera Hero',d);COL.objects.link(o);o.location=(-10,-14,10);o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();d.type='ORTHO';d.ortho_scale=scale;scene.camera=o
  scene.render.resolution_x=1600;scene.render.resolution_y=1400;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='PNG';scene.render.film_transparent=False;scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast';scene.view_settings.exposure=.15
  for o in list(bpy.data.objects):
   if not o.users_collection:bpy.data.objects.remove(o,do_unlink=True)
