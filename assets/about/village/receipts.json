@@ -305,9 +305,9 @@
   },
   {
     "id": "farmers-market",
-    "source_sha256": "8a55f09a1cc234eecd887d6f8b674e83e469d5b9a8fcb748f175a875bd2a3d06",
-    "original_bytes": 19916348,
-    "preview_bytes": 12120168,
+    "source_sha256": "a4212d6b018e432032b83111c565e21718d37ecb3791c9adeae42f03cb7456de",
+    "original_bytes": 19386668,
+    "preview_bytes": 11601108,
     "texture_dimensions": [
       [
         2048,
@@ -318,9 +318,9 @@
         2048
       ]
     ],
-    "geometry_views_verified": 16,
+    "geometry_views_verified": 114,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "46298933ef8ef6a81d3c370821af87a11b1e3aa16230b644506e5ced55f23c67"
+    "sha256": "c8f1f4d89125ad409b54e36083080fb8471f7a30c17b43a8e5de9421bca330c3"
   },
   {
     "id": "social-kitchen",

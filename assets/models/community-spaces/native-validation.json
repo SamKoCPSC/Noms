@@ -14,7 +14,7 @@
   },
   {
     "file": "farmers-market.blend",
-    "objects": 2013,
+    "objects": 2195,
     "assembly_groups": 8,
     "packed_texture_images": 0,
     "camera": "orthographic",
@@ -22,9 +22,9 @@
       1600,
       1400
     ],
-    "samples": 32,
+    "samples": 64,
     "validation": "PASS",
-    "revision": 9,
+    "revision": 11,
     "stall_count": 4,
     "picnic_table_count": 4
   },

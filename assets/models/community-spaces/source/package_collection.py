@@ -30,7 +30,12 @@ dest=R/'dist'/'Noms-Five-New-Dioramas.zip'
 dest.parent.mkdir(exist_ok=True)
 files=[R/'.gitignore',R/'README.md',R/'gallery.html',R/'validation.json',R/'native-validation.json',R/'import-validation.json']
 for folder in ['models','previews','source']:files.extend(p for p in (R/folder).rglob('*')if p.is_file() and '__pycache__' not in str(p))
+market_sources = ['assets/models/modern-baking-lab/models/modern-baking-lab.blend',
+                  'tools/about/village/daylight/lunchroom.py']
+extras = {R.parents[2]/src: 'source/assets/'+Path(src).name for src in market_sources
+          if not (R/'source/assets'/Path(src).name).is_file()}
 with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  for p in sorted(files):z.write(p,'Noms-Five-New-Dioramas/'+str(p.relative_to(R)))
+ for p,member in extras.items():z.write(p,'Noms-Five-New-Dioramas/'+member)
 with zipfile.ZipFile(dest) as z:assert z.testzip() is None
-print(json.dumps({'zip':str(dest),'bytes':dest.stat().st_size,'files':len(files),'gallery':str(R/'gallery.html'),'preview':str(R/'previews/collection.jpg')}))
+print(json.dumps({'zip':str(dest),'bytes':dest.stat().st_size,'files':len(files)+len(extras),'gallery':str(R/'gallery.html'),'preview':str(R/'previews/collection.jpg')}))

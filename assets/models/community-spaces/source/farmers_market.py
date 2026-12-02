@@ -27,13 +27,19 @@ def cyl(n,loc,r,h,m,vertices=64):
  def build(bm):bmesh.ops.create_cone(bm,cap_ends=True,cap_tris=False,segments=vertices,radius1=r,radius2=r,depth=h)
  o=_market_primitive(n,loc,m,build);bevel(o,min(.007,h*.15),3);return smooth(o)
 
+for detail_script in ('market_goods.py','market_picnic.py'):
+ source=R/detail_script
+ exec(compile(source.read_text(),str(source),'exec'))
+
 def stall(n,x,y,w,color,caption,kind):
  frame='steelDark' if kind=='cheese' else 'walnut2'
  post_top=2.64 if kind in ['cheese','pantry'] else (2.78 if kind=='bread' else 2.89)
- post_h=post_top-.09
  for dx in [-w/2+.06,w/2-.06]:
   for yy in [y-.30,y+.77]:
-   box(n+' structural post',(x+dx,yy,(post_top+.09)/2),(.075,.075,post_h) if kind=='cheese' else (.095,.095,post_h),frame,.015)
+   # Meet the underside of the sloping awning at each post.
+   top=(2.63+.12*.16/.48-.008 if yy<y else 2.91+.06*.29/.39-.008) if kind=='bites' else post_top
+   width=.075 if kind=='cheese' else .095
+   box(n+' structural post',(x+dx,yy,(top+.09)/2),(width,width,top-.09),frame,.015)
  box(n+' rear cross beam',(x,y+.77,post_top-.08),(w+.12,.14,.16),frame,.018)
  table(n+' produce counter',x,y-.55,1.02,w,.95,'stone' if kind=='cheese' else 'oak')
  # Each counter has its own joinery and silhouette, independent of canopy color.
@@ -161,12 +167,10 @@ def corn(n,x,y,z):
   for j in range(3):uv(n+' kernels',(x+(j-1)*.045,y-.15+i*.05,z+.12),(.024,.03,.025),'honey',10,6)
  for dx in [-.085,.085]:uv(n+' husk',(x+dx,y+.04,z+.05),(.035,.23,.035),'leaf',12,8)
 
-def cheese_wedge(n,x,y,z):
- vs=[(x-.16,y-.14,z),(x+.17,y-.14,z),(x+.01,y+.18,z),(x-.16,y-.14,z+.16),(x+.17,y-.14,z+.16),(x+.01,y+.18,z+.16)]
- o=mesh(n+' cheddar wedge',vs,[(0,2,1),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],'honey');bevel(o,.008,2)
- for dx,dy in [(-.08,-.07),(.07,-.06),(0,.07)]:cyl(n+' cheese pore',(x+dx,y+dy,z+.163),.018,.004,'crustLight',12)
-
-def label_tag(words,x,y,z,width=.78):board('Food variety card',words,x,y,z,width,.14,'ivory',.055)
+def label_tag(words,x,y,z,width=.78):
+ box('Product card timber frame',(x,y,z),(width,.045,.14),'walnut2',.008)
+ box('Product card ivory inset',(x,y-.024,z),(width-.027,.005,.112),'ticketStock',.004)
+ printed('Product card ink',words,x,y-.0275,z,.055,width-.055)
 
 def fill_stand(kind):
  if kind=='fruit':
@@ -207,62 +211,61 @@ def fill_stand(kind):
   for x,t in [(-1.08,'CARROTS / PEPPERS'),(0,'GREENS / AUBERGINE'),(1.08,'CORN / MUSHROOMS')]:label_tag(t,x,-.585,1.23)
  elif kind=='bread':
   for x in [-1.08,0,1.08]:crate('Mixed bakery tray',x,-.22,1.07,.94,.67,.18)
-  for i in range(3):baguette('Crusty baguette',-1.38+i*.18,-.25,1.13,.56,.12)
-  loaf('Round seeded sourdough',-.82,-.11,1.15,.41)
-  for j in range(10):uv('Sourdough sesame seed',(-.96+(j%5)*.06,-.19+(j//5)*.09,1.39),(.012,.006,.003),'paper',8,4)
-  for xx in [-.24,.23]:
-   curve('Twisted pretzel',[(xx,-.40,1.17),(xx-.15,-.17,1.17),(xx-.10,.02,1.17),(xx+.08,-.02,1.17),(xx-.08,-.30,1.18),(xx+.10,-.43,1.17),(xx+.17,-.25,1.17),(xx,-.09,1.17)],.038,'crust')
-   for k in range(5):box('Pretzel coarse salt',(xx-.10+k*.05,-.15,1.21),(.014,.012,.009),'paper',.002)
+  for i in range(3):
+   bakery_stock('Case baguette'+('.001' if i==1 else ''),(-1.40+i*.134,-.23,1.115),.12,.51,.119,.08-.065*i)
+  bakery_stock('Case sourdough • leaf',(-.825,-.21,1.115),.35,.35,.212,-.16)
+  for i,xx in enumerate((-.223,.223)):
+   market_pretzel(xx,-.24,1.1075,i)
   for j in range(4):
    xx=.85+(j%2)*.40;yy=-.39+(j//2)*.32
-   cyl('Fruit tart pastry shell',(xx,yy,1.17),.13,.08,'crustLight',24)
-   cyl('Tart vanilla cream',(xx,yy,1.214),.112,.014,'dough',24)
-   for k in range(3):small_berry('Tart berry',xx+.05*cos(k*2*pi/3),yy+.05*sin(k*2*pi/3),1.22,'red' if j%2 else 'navy')
+   bakery_stock('Tartlet • fluted shortcrust shell',(xx,yy,1.115),.254,.254,.061,j*.4)
+   cyl('Tart vanilla cream',(xx,yy,1.158),.108,.017,'dough',32)
+   for k in range(3):small_berry('Tart berry',xx+.05*cos(k*2*pi/3),yy+.05*sin(k*2*pi/3),1.164,'red' if j%2 else 'navy')
   for x,t in [(-1.08,'SOURDOUGH / BATONS'),(0,'SOFT PRETZELS'),(1.08,'FRESH BERRY TARTS')]:label_tag(t,x,-.585,1.22)
  elif kind=='cheese':
   for x in [-1.08,0,1.08]:rounded_slab('Dairy serving board',(x,-.22,1.09),.96,.65,.045,.08,'walnut2')
-  cyl('Brie whole wheel',(-1.25,-.20,1.20),.22,.17,'paper',32)
-  cheese_wedge('Aged cheddar',-.86,-.33,1.12)
-  box('Blue cheese block',(-.23,-.21,1.23),(.28,.29,.22),'dough',.02)
-  for j in range(7):curve('Blue cheese marbling',[(-.34+j*.036,-.30,1.344),(-.32+j*.036,-.22,1.344),(-.35+j*.036,-.12,1.344)],.005,'sageDark')
-  for yy in [-.39,-.08]:
-   box('Butter paper parcel',(.24,yy,1.18),(.27,.23,.12),'paper',.012)
-   box('Butter gold wrapper band',(.24,yy,1.246),(.09,.23,.008),'honey',.002)
+  brie(-1.25,-.20,1.1125)
+  cheddar_wedge('Aged cheddar',-.86,-.33,1.1125)
+  blue_cheese(-.23,-.21,1.1125)
+  for i,yy in enumerate((-.39,-.08)):
+   butter_parcel(.24,yy,1.1125,i)
   for xx in [.85,1.15]:food_bottle('Farm milk bottle',xx,-.08,1.12)
   for xx in [.84,1.20]:
-   cyl('Yogurt tub',(xx,-.42,1.20),.085,.16,'ceramic',24)
-   cyl('Yogurt berry lid',(xx,-.42,1.285),.09,.018,'pink' if xx<1 else 'teal',24)
+   yogurt_tub(xx,-.42,1.1125,berry=xx<1)
   for x,t in [(-1.08,'BRIE / CHEDDAR'),(0,'BLUE / FARM BUTTER'),(1.08,'MILK / YOGURT')]:label_tag(t,x,-.585,1.18)
  elif kind=='pantry':
   for x in [-1.08,0,1.08]:rounded_slab('Pantry display tray',(x,-.22,1.09),.95,.65,.035,.06,'oak3')
-  for xx,ma,word in [(-1.31,'honey','HONEY'),(-.98,'red','JAM'),(-.65,'basil','PICKLES')]:
-   for yy in [-.37,-.04]:
-    jar(word+' preserve jar',xx,yy,1.11,ma,.10,.25 if word!='PICKLES' else .31)
-    text(word+' jar type',word,(xx,yy-.105,1.24),.026,'ink')
+  for xx,kind,word in [(-1.31,'honey','HONEY'),(-.98,'red','JAM'),(-.65,'pickle','PICKLES')]:
+   for yy in (-.37,-.04):
+    market_jar(xx,yy,1.1075,word,kind,.31 if kind=='pickle' else .25)
   for xx,ma,word in [(-.20,'basil','OIL'),(.13,'tomato','SAUCE')]:food_bottle('Pantry '+word,xx,-.10,1.11,ma,word)
-  for xx in [-.19,.16]:
-   box('Paper spice sachet',(xx,-.44,1.22),(.22,.10,.22),'linen',.02)
-   text('Spice label','SPICE',(xx,-.496,1.24),.034,'ink')
-  box('Mixed farm egg carton',(1.08,-.20,1.15),(.76,.53,.09),'linen',.025)
-  for j in range(8):uv('Mixed brown and white egg',(.81+(j%4)*.18,-.35+(j//4)*.25,1.25),(.068,.064,.089),'dough' if j%2 else 'paper',16,10)
+  for xx,label,mat in [(-.19,'PAPRIKA','paprikaPaper'),(.16,'PEPPER','pepperPaper')]:
+   spice_sachet(xx,-.44,1.1075,label,mat)
+  egg_carton(1.08,-.20,1.1075)
   for x,t in [(-1.08,'HONEY / JAM / PICKLES'),(0,'OIL / SAUCE / SPICES'),(1.08,'FREE RANGE EGGS')]:label_tag(t,x,-.585,1.18)
  elif kind=='bites':
-  steamer('Market dumpling bamboo steamer',-1.08,-.22,1.10,.35,True)
+  steamer('Market dumpling bamboo steamer',-1.08,-.22,1.10,.35,False)
+  for i in range(3):
+   a=.3+i*2*pi/3;xx=-1.08+.152*cos(a);yy=-.22+.152*sin(a)
+   cyl('Dumpling parchment',(xx,yy,1.126),.124,.003,'paper',24)
+   folded_dumpling(xx,yy,1.1275,(.109,.118,.102)[i],i)
   rounded_slab('Skewer serving tray',(0,-.22,1.10),.93,.66,.045,.07,'darkPlate')
-  for xx in [-.27,0,.27]:
+  for i,xx in enumerate([-.27,0,.27]):
    rod('Bamboo kebab skewer',(xx,-.54,1.17),(xx,.11,1.17),.012,'bambooDark',10)
-   for j,ma in enumerate(['beefCrust','tomato','cucumber','beefCrust']):box('Grilled skewer bite',(xx,-.35+j*.12,1.20),(.16,.10,.11),ma,.025)
+   for j in range(4):grilled_bite(xx,-.35+j*.132,1.124,i,j)
   rounded_slab('Samosa serving tray',(1.08,-.22,1.10),.94,.65,.045,.07,'ceramic')
   for j in range(4):
    xx=.85+(j%2)*.40;yy=-.37+(j//2)*.29
-   v=[(xx-.13,yy-.09,1.13),(xx+.13,yy-.09,1.13),(xx,yy+.12,1.13),(xx,yy,1.35)]
-   o=mesh('Golden triangular samosa',v,[(0,2,1),(0,1,3),(1,2,3),(2,0,3)],'crustLight');bevel(o,.018,3)
+   samosa(xx,yy,1.124,.35+j*.79)
   for x,t in [(-1.08,'STEAMED DUMPLINGS'),(0,'GRILLED SKEWERS'),(1.08,'GOLDEN SAMOSAS')]:label_tag(t,x,-.585,1.17)
  # Stacked reserve crates and shopper packaging, shared by all six vendors.
  box('Stall lower storage shelf',(0,.12,.34),(2.85,.63,.065),'oak2',.013)
  for x in [-1.1,1.1]:crate('Reserve wooden crate',x,.10,.39,.63,.53,.36)
- box('Kraft shopping bag',(1.34,.48,1.33),(.28,.20,.48),'linen',.015)
- for y in [.40,.56]:curve('Paper bag loop handle',[(1.24,y,1.55),(1.25,y,1.68),(1.42,y,1.68),(1.44,y,1.55)],.009,'walnut2')
+ # A bracketed packer's shelf butts against the back edge of the worktop.
+ rounded_slab('Packing shelf',(1.34,.445,1.0475),.59,.44,.040,.020,'oak3')
+ for xx in (1.14,1.54):
+  rod('Packing shelf bracket',(xx,-.032,.934),(xx,.584,1.024),.012,'steelDark',12)
+ shop_bag(1.34,.446,1.0675)
 
 def decorate_stand(kind,w):
  px=w/2-.06
@@ -284,13 +287,10 @@ def expanded_cart_stock(kind):
  if kind=='bread':
   for j in range(4):
    xx=-2.14+(j%2)*.29;yy=-.38+(j//2)*.31
-   curve('Golden bakery bagel',[(xx+.085*cos(i*2*pi/32),yy+.085*sin(i*2*pi/32),1.17)for i in range(32)],.039,'crustLight',True,True)
-   for k in range(7):
-    a=k*2.4;uv('Bagel sesame',(xx+.08*cos(a),yy+.08*sin(a),1.205),(.011,.005,.003),'paper',8,4)
+   market_bagel(xx,yy,1.1075,j)
   for j in range(4):
    xx=1.83+(j%2)*.30;yy=-.38+(j//2)*.31
-   cyl('Cinnamon bun',(xx,yy,1.18),.125,.12,'crustLight',24)
-   curve('Cinnamon spiral',[(xx+(.015+i*.0014)*cos(i*.26),yy+(.015+i*.0014)*sin(i*.26),1.244)for i in range(70)],.008,'chocolate',poly=True)
+   bakery_stock('Hand-rolled cinnamon bun'+('.001' if j%2 else ''),(xx,yy,1.1075),.245,.240,.111,j*.47)
   label_tag('SESAME BAGELS',-1.98,-.585,1.18,.61);label_tag('CINNAMON BUNS',1.98,-.585,1.18,.61)
  elif kind=='cheese':
   for j in range(3):
@@ -300,26 +300,29 @@ def expanded_cart_stock(kind):
     a=k*2.4;uv('Goat cheese herb fleck',(xx+.06*cos(a),yy+.06*sin(a),1.259),(.014,.007,.003),'basil',8,4)
   cyl('Waxed gouda wheel',(1.98,-.16,1.24),.24,.24,'red',32)
   cyl('Gouda cut top',(1.98,-.16,1.365),.21,.014,'honey',32)
-  cheese_wedge('Gouda sample',1.98,-.43,1.12)
+  cheddar_wedge('Gouda tasting',1.98,-.45,1.1075)
   label_tag('HERBED GOAT',-1.98,-.585,1.18,.61);label_tag('AGED GOUDA',1.98,-.585,1.18,.61)
  elif kind=='pantry':
   for xx in [-2.15,-1.82]:
-   box('Kraft flour bag',(xx,-.15,1.36),(.28,.27,.48),'linen',.035)
-   box('Flour bag folded seal',(xx,-.15,1.615),(.28,.10,.04),'bookCream',.008)
-   text('Flour bag label','FLOUR',(xx,-.291,1.39),.043,'ink')
-  for j,ma in enumerate(['rust','pasta','bookInk','honey']):
+   shop_bag(xx,-.16,1.1075,.268,.24,.423,opened=False)
+   # Place the ink directly on the face that slopes toward the folded seal.
+   h,d=.423,.24
+   slope=d*(.48-.105)/(h*(1-.18))
+   yy=-.16-.48*d+slope*(1.31-1.1075-.18*h)
+   ink=printed('Flour bag print','FLOUR',xx,yy-.0015,1.31,.041,.20)
+   ink.rotation_euler.x=math.atan2(1,slope)
+  for j,(word,kind) in enumerate([('KIDNEY BEANS','kidney'),('CHICKPEAS','chickpea'),('LENTILS','lentil'),('SPLIT PEAS','splitPea')]):
    xx=1.82+(j%2)*.32;yy=-.38+(j//2)*.31
-   jar('Dry beans and lentils jar',xx,yy,1.11,ma,.11,.28)
+   market_jar(xx,yy,1.1075,word,kind)
   label_tag('STONEGROUND',-1.98,-.585,1.18,.61);label_tag('BEANS / LENTILS',1.98,-.585,1.18,.61)
  elif kind=='bites':
   for j in range(4):
    xx=-2.14+(j%2)*.30;yy=-.37+(j//2)*.29
-   box('Spring roll filling',(xx,yy,1.18),(.19,.08,.045),'leaf',.02)
-   o=uv('Golden spring roll',(xx,yy,1.20),(.12,.055,.055),'crustLight',20,10);o.rotation_euler.z=.24 if j%2 else -.18
+   spring_roll(xx,yy,1.1075,-.83+j*.12)
   for xx,ma in [(1.81,'tomato'),(2.14,'basil')]:
    bowl('Street food dipping bowl',xx,-.38,1.11,.12,'ceramic')
    cyl('Chilli or herb dipping sauce',(xx,-.38,1.19),.10,.01,ma,24)
-  for j in range(3):bao('Sweet steamed bun',1.74+j*.23,-.06,1.12,.10)
+  for j in range(3):folded_dumpling(1.74+j*.23,-.06,1.1075,.102,j+3)
   label_tag('SPRING ROLLS',-1.98,-.585,1.17,.61);label_tag('BUNS / DIPS',1.98,-.585,1.17,.61)
 
 stands=[('02 Farmhouse dairy cart',-1.55,4.95,'teal','FARMHOUSE DAIRY','cheese',0),
@@ -339,13 +342,7 @@ collection('06 Market trees and planters',offset=(0,0,.5))
 for x,y in [(-5.35,5.25)]:
  rounded_slab('Town tree planter',(x,y,.31),1.10,1.10,.50,.12,'sandstone')
  rounded_slab('Tree planter soil',(x,y,.57),.91,.91,.035,.1,'walnut')
- rod('Tree trunk',(x,y,.57),(x,y,3.70),.11,'walnut2')
- for j in range(9):
-  a=j*2.4;rr=.47 if j<6 else .24;xx=x+rr*cos(a);yy=y+rr*sin(a);zz=3.5+(j%3)*.36
-  rod('Branch',(x,y,2.65),(xx,yy,zz),.043,'walnut2')
-  uv('Rounded tree foliage cluster',(xx,yy,zz),(.48,.43,.52),['leaf','sageDark','sageLight'][j%3],16,10)
-  for k in range(7):
-   a2=k*2.4;uv('Leaf cluster detail',(xx+.34*cos(a2),yy+.32*sin(a2),zz+.18*sin(k)),(.14,.12,.16),'leaf' if k%2 else 'sageLight',12,8)
+ shade_tree(x,y)
 
 collection('07 Picnic tables and attached benches',offset=(0,-1,.25))
 def picnic_table(n,x,y,menu):
@@ -366,45 +363,32 @@ def picnic_table(n,x,y,menu):
   def juice_cup(xx,yy):
    lathe(n+' ceramic juice cup',(xx,yy,.955),[(0,0),(.066,0),(.078,.16),(.070,.17),(.062,.025),(0,.025)],'ceramic',24)
    cyl(n+' orange juice surface',(xx,yy,1.09),.065,.006,'orange',24)
-  def pitcher(xx,yy):
-   lathe(n+' lemonade pitcher',(xx,yy,.955),[(0,0),(.11,0),(.14,.04),(.14,.29),(.12,.40),(.11,.40),(.12,.05),(0,.05)],'ceramic',32)
-   curve(n+' pitcher handle',[(xx+.12,yy,1.27),(xx+.24,yy,1.27),(xx+.25,yy,1.05),(xx+.13,yy,1.02)],.022,'ceramic')
-   cyl(n+' lemonade surface',(xx,yy,1.32),.11,.008,'lemon',24)
+  def pitcher(xx,yy):lemonade_pitcher(n,xx,yy,.953)
   if menu==1:
    rounded_slab(n+' cheese board',(.22,0,.979),1.05,.60,.045,.09,'walnut2')
-   loaf(n+' sourdough',.46,.04,1.01,.48)
-   box(n+' sliced farmhouse cheese',(-.10,-.08,1.07),(.24,.22,.12),'dough',.025)
+   bakery_stock('Case sourdough • window',(.46,.04,1.0015),.46,.31,.219,.17)
+   cheddar_wedge(n+' board',-.081,-.075,1.0015)
    for j in range(8):uv(n+' red grapes',(-.10+(j%3)*.065,.12+(j//3)*.055,1.04+(j%2)*.035),(.042,.04,.04),'grape',12,8)
    pitcher(-.83,.17);juice_cup(-.80,-.24);juice_cup(.98,-.18)
   elif menu==2:
-   bowl(n+' shared salad',.54,.04,.955,.34,'sageDark')
-   for j in range(15):
-    a=j*2.4;rr=.21*((j%4+1)/4);xx=.54+rr*cos(a);yy=.04+rr*sin(a)
-    uv(n+' salad lettuce',(xx,yy,1.055),(.09,.06,.03),'basil' if j%2 else 'sageLight',12,8)
-    if j%3==0:uv(n+' cherry tomato',(xx,yy,1.09),(.045,.045,.04),'tomato',12,8)
+   market_salad(.54,.04,.955)
    for yy in [-.22,.20]:
     plate(n+' sandwich plate',-.40,yy,.955,.23)
-    for z,ma,depth in [(1.01,'dough',.06),(1.055,'basil',.022),(1.08,'tomato',.025),(1.11,'dough',.06)]:
-     rounded_slab(n+' sandwich layer',(-.40,yy,z),.31,.25,depth,.05,ma)
+    market_sandwich(-.37,yy+.02,.973,3+yy,-.29 if yy<0 else .48)
    juice_cup(1.05,.20);juice_cup(-1.01,-.18)
   elif menu==3:
    rounded_slab(n+' pastry serving tray',(.15,0,.975),.94,.59,.04,.08,'ceramic')
    for j in range(4):
     xx=-.10+(j%2)*.40;yy=-.15+(j//2)*.30
-    lathe(n+' cupcake paper',(xx,yy,1.00),[(0,0),(.085,0),(.105,.12),(0,.12)],'linen',24)
-    uv(n+' cupcake icing',(xx,yy,1.13),(.105,.105,.055),'paper',20,10)
-    uv(n+' berry topping',(xx,yy,1.19),(.04,.035,.04),'red',12,8)
+    cupcake(xx,yy,.995,j*.74)
    mug(n+' coffee cup',-.85,.17,.955,.08,.15);mug(n+' second coffee cup',.97,-.16,.955,.08,.15)
-   box(n+' pastry paper bag',(-.80,-.19,1.03),(.32,.24,.15),'linen',.035)
+   shop_bag(-.80,-.19,.953,.30,.22,.176,opened=False)
   else:
-   lathe(n+' open picnic basket',(.22,.02,.955),[(0,0),(.31,0),(.36,.19),(.34,.20),(.29,.04),(0,.04)],'bamboo',32,scale=(1.35,.84,1))
-   for z in [.985,1.03,1.075,1.12]:
-    curve(n+' woven basket band',[(.22+.47*cos(j*2*pi/32),.02+.28*sin(j*2*pi/32),z)for j in range(32)],.008,'bambooDark',True,True)
+   woven_basket(.22,.02,.953)
    for j,k in enumerate(['apple','orange','pear','apple','lemon']):fruit(n+' picnic '+k,-.02+(j%3)*.21,-.08+(j//3)*.19,1.02,k,.095)
-   curve(n+' basket carrying handle',[(-.24,.02,1.12),(-.08,.02,1.48),(.52,.02,1.48),(.68,.02,1.12)],.018,'bambooDark')
    pitcher(-.85,.14);juice_cup(-.82,-.23)
    jar(n+' strawberry preserve',1.02,.14,.955,'red',.085,.22)
-  box(n+' folded napkins',(-.30,-.35,.97),(.22,.18,.025),'paper',.006)
+  folded_linen(n,-.30,-.35,.953)
  picnic=local_group(n,(x,y,0),0,make)
  picnic.scale=(1.12,1.12,1.12)
  # Keep feet resting on the same paving after uniform furniture scaling.
@@ -415,12 +399,14 @@ collection('08 Corner market bunting',offset=(0,0,1))
 # The bunting follows the L shape above the trading edge, leaving the picnic area open.
 for x,y in [(-4.15,-6.03),(-4.15,3.93),(6.17,3.93)]:rod('Bunting timber mast',(x,y,.13),(x,y,3.55),.04,'walnut2')
 for a,b in [((-4.15,-6.03),(-4.15,3.93)),((-4.15,3.93),(6.17,3.93))]:
- mid=((a[0]+b[0])/2,(a[1]+b[1])/2,3.22)
- curve('Sagging bunting cord',[(*a,3.55),mid,(*b,3.55)],.009,'walnut2')
- for i in range(23):
-  t=(i+.2)/23;tt=t+.024;x=a[0]+(b[0]-a[0])*t;y=a[1]+(b[1]-a[1])*t
-  xx=a[0]+(b[0]-a[0])*tt;yy=a[1]+(b[1]-a[1])*tt;z=3.22+.33*(2*t-1)**2
-  mesh('Canvas festival pennant',[(x,y,z),(xx,yy,z),((x+xx)/2,(y+yy)/2,z-.25)],[(0,1,2)],['sage','clay','honey','paper','pink'][i%5])
+ def on_cord(t):
+  return (a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,3.22+.33*(2*t-1)**2)
+ # Include the precise two corners of every pennant in the rope's polyline.
+ flags=[((i+.2)/23,(i+.2)/23+.024) for i in range(23)]
+ curve('Sagging bunting cord',[on_cord(t) for t in [0,*[u for pair in flags for u in pair],1]],.009,'walnut2',poly=True)
+ for i,(left,right) in enumerate(flags):
+  v,w=on_cord(left),on_cord(right)
+  mesh('Canvas festival pennant',[v,w,((v[0]+w[0])/2,(v[1]+w[1])/2,(v[2]+w[2])/2-.25)],[(0,1,2)],['sage','clay','honey','paper','pink'][i%5])
 
 bpy.context.scene['concept_reference']='Proposal 20 revised to an open corner market with picnic seating'
 bpy.context.scene['stall_count']=4
@@ -430,4 +416,5 @@ bpy.context.scene['picnic_table_count']=4
 bpy.context.scene['layout']='Four enlarged carts, two per edge; enlarged picnic seating; no civic building'
 bpy.context.scene['platform_size_m']=[13.0,12.8]
 bpy.context.scene['previous_platform_size_m']=[13.4,14.2]
-finish('farmers-market','Noms — Corner Farmers Market',18.2,(0,0,1.0),revision=9,camera_position=(10,-16,13),render_threads=6,samples=32)
+bpy.context.scene.render.filepath='//../previews/farmers-market.png'
+finish('farmers-market','Noms — Corner Farmers Market',18.2,(0,0,1.0),revision=11,camera_position=(10,-16,13),render_threads=4,samples=64)
