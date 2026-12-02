@@ -18,10 +18,7 @@ fn desktop_shell_and_page_compositions_share_a_wide_container_token() {
     for (css, selector) in [
         (CSS, ".about-page > .container"),
         (CSS, ".search-page"),
-        (
-            include_str!("../../assets/how-to.css"),
-            ".how-to-page .container",
-        ),
+        (include_str!("../../assets/how-to.css"), ".feature-guide"),
         (
             include_str!("../../assets/dashboard.css"),
             ".dashboard-workspace",
