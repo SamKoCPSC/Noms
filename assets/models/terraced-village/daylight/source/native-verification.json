@@ -4,7 +4,7 @@
   "clear_backing_rays": 91,
   "native_world_reopened": true,
   "model_instances": 12,
-  "native_objects": 24770,
+  "native_objects": 24849,
   "shared_suns": 1,
   "lighting": {
     "sun_direction_y_up": [
@@ -47,8 +47,8 @@
   "portable_images": true,
   "external_libraries": 0,
   "walking_camera_preserved": true,
-  "sha256": "af9e6ce0a0a576e3a9350f22429173efb28965cf17dce32a87bd8615c591e927",
-  "bytes": 94669184,
+  "sha256": "e7b2ad15e3e014dd229ba7673eee27a17b3f8cc9876cdc30b1229a95f14602b8",
+  "bytes": 95660750,
   "bedroom_revision": "c12d867b06204c8be0d0621b881f4e9cee3de10e73f9971e46db6058d1ae0572",
   "lunchroom_revision": "6308c4674b970fad46f805779ad36cecc47af2c7dc85f75da3856bd05b8c4ae4",
   "island_revision": "55413060d669b2f4399cf2e26ebe8ff67477b61d9e007bb9c666781c64997fa7",

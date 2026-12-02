@@ -244,8 +244,8 @@
     },
     {
       "id": "farmers-market",
-      "bytes": 19916348,
-      "triangles": 786584,
+      "bytes": 19489536,
+      "triangles": 701655,
       "baked_materials": 2,
       "clear_glass_materials": 1,
       "texture_dimensions": [
@@ -258,7 +258,7 @@
           2048
         ]
       ],
-      "sha256": "8a55f09a1cc234eecd887d6f8b674e83e469d5b9a8fcb748f175a875bd2a3d06"
+      "sha256": "1720d111cdfa28dcc9783f12362241c5c0f2f623b2583c5109539fc6ab12dea7"
     },
     {
       "id": "social-kitchen",
