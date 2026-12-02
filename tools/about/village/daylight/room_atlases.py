@@ -1,0 +1,12 @@
+"""Light-map group names and native bake sizes for each shared-daylight room."""
+from bedroom_details import BEDROOM_ATLASES
+from kitchen_island import KITCHEN_ATLASES, ROOM_ATLASES
+
+
+def room_atlases(room):
+    extra = {
+        'kitchen': KITCHEN_ATLASES,
+        'bedroom': BEDROOM_ATLASES,
+        'office': {'furniture': (2048, 2048), 'electronics': (2048, 2048), 'plaster': (1536, 1536)},
+    }
+    return ROOM_ATLASES | extra.get(room, {})

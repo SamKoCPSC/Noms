@@ -8,8 +8,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from common import *
 from shelf_lighting import prepare_shelf_lighting, shelf_revision, smooth_shelf_faces
 from bedroom_collection import soften_plaster_bake
-from bedroom_details import BEDROOM_ATLASES, unwrap_curtain
-from kitchen_island import ROOM_ATLASES, KITCHEN_ATLASES, AUTHORED_UV_ATLASES
+from room_atlases import room_atlases
+from bedroom_details import unwrap_curtain
+from kitchen_island import AUTHORED_UV_ATLASES
 sys.path.insert(0,str(REPO/'assets/models/terracotta-recipe-kitchen/source'))
 from finalize_baked_glb import finalize
 MODEL,directory=sys.argv[sys.argv.index('--')+1:sys.argv.index('--')+3];OUT=Path(directory)
@@ -96,7 +97,16 @@ for o in objects:
   bm=bmesh.new();bm.from_mesh(copy.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if kinds[f.material_index]!=flag],context='FACES');bm.to_mesh(copy.data);bm.free()
   (dynamic if flag else opaque).append(copy)
  bpy.data.objects.remove(o,do_unlink=True)
-atlas_sizes = ROOM_ATLASES | {'kitchen': KITCHEN_ATLASES, 'bedroom': BEDROOM_ATLASES}.get(MODEL, {})
+if MODEL == 'office':
+ # Keep the workroom's matte wall shadow free of reflected caustic speckle
+ # from the collection of glass vessels. The shipped glass stays transmissive.
+ for obj in dynamic:
+  if all(m and m.get('village_clear_glass') for m in obj.data.materials):
+   obj.visible_diffuse = False
+ for obj in opaque:
+  if '::Joined back and window wall' in obj['source_object']:
+   obj['bake_group'] = 'plaster'
+atlas_sizes = room_atlases(MODEL)
 # Joining consumes the individual Blender objects. Partition every group
 # before joining the first one so subsequent passes keep valid references.
 groups = {label: [] for label in atlas_sizes}
@@ -137,8 +147,11 @@ for label,(width,height) in atlas_sizes.items():
  scene.render.bake.use_pass_diffuse=True;scene.render.bake.use_pass_glossy=False;scene.render.bake.use_pass_transmission=False;scene.render.bake.use_pass_emit=True
  print('REUSE_LIGHTING' if reuse_lighting else 'BAKE_START',label,flush=True)
  if not reuse_lighting:
+  if MODEL == 'office' and label == 'plaster':
+   scene.cycles.samples = meta['plaster_samples'] = 2 * CONFIG['room_samples']
   bpy.ops.object.bake(type='COMBINED',uv_layer='BakedLighting')
-  if MODEL == 'bedroom' and label == 'plaster':soften_plaster_bake(image)
+  scene.cycles.samples = CONFIG['room_samples']
+  if MODEL in ('bedroom', 'office') and label == 'plaster':soften_plaster_bake(image)
   if MODEL == 'supermarket' and label == 'architecture':
    faces = smooth_shelf_faces(o.data, image)
    assert faces > 0, 'Pantry shelf panels missing from the lighting atlas'

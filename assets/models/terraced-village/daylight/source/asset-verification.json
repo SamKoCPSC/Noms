@@ -152,9 +152,9 @@
     },
     {
       "id": "office",
-      "bytes": 18651264,
-      "triangles": 920051,
-      "baked_materials": 2,
+      "bytes": 27132752,
+      "triangles": 925627,
+      "baked_materials": 5,
       "clear_glass_materials": 1,
       "texture_dimensions": [
         [
@@ -164,9 +164,21 @@
         [
           2048,
           2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          1536,
+          1536
         ]
       ],
-      "sha256": "fcf829a50ff48572d487421016433ff7404efb8aca876c407bc7517b296db4e3"
+      "sha256": "3d1093aa99aca941426c3ffee638cfaa41fae697f1c117f974f7c7653cf43528"
     },
     {
       "id": "corporate-office",

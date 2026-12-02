@@ -344,9 +344,32 @@ for surface, feet in [('Ivory duvet', 'Penguin plush felt foot'), ('Lounge chair
             if hit is not None:
                 gaps.append(sole.z - hit.z)
         assert -.018 < min(gaps) < .004, (foot.name, min(gaps))
+office = bpy.data.collections['WORLD_SOURCE_office']
+def office_part(prefix):
+    parts = [o for o in office.all_objects if label(o.name).startswith(prefix)]
+    assert len(parts) == 1, prefix
+    return parts[0]
+office_floor = bounds(office_part('Floor oak plank 00-00'))[1].z
+desk_top = bounds(office_part('Ivory desk softly rounded workto'))[1].z
+seat_top = bounds(office_part('Chair padded contoured waterfall'))[1].z
+assert .75 < desk_top - office_floor < .77
+assert .46 < seat_top - office_floor < .48
+assert abs(bounds(office_part('Sage wool desk mat'))[0].z - desk_top) < .002
+assert sum(o.get('variant') == 'penguini' for o in office.all_objects) == 1
+office_plates = [o for o in office.all_objects if label(o.name).startswith('Cookery bookplate')]
+assert len(office_plates) == 62
+# Spot-check the two different substrates: transfers on bare spines and paper
+# inserts on the west-facing card holders beneath the window.
+assert any((bounds(o)[1] - bounds(o)[0]).z < .025 for o in office_plates)
+assert any((bounds(o)[1] - bounds(o)[0]).z > .12 for o in office_plates)
+masters = {stop['id']: stop['master'] for stop in LAYOUT['stops']}
 for source in receipts:
     collection = bpy.data.collections[source['collection']]
-    expected = hashlib.sha256((REPO/source['source']).read_bytes()).hexdigest()
+    master = masters[source['id']]
+    if master != source['source']:
+        archived = REPO / source['source']
+        assert hashlib.sha256(archived.read_bytes()).hexdigest() == source['sha256'], archived
+    expected = hashlib.sha256((REPO / master).read_bytes()).hexdigest()
     assert collection['source_sha256'] == expected, f"Rebuild daylight world for {source['id']}"
     expected_count = source['objects'] if expected == source['sha256'] else collection['assembled_objects']
     additions = sum(s['detail_objects'] for s in sections) if collection == kitchen else 0
