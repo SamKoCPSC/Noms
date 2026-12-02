@@ -255,9 +255,9 @@
   },
   {
     "id": "brick-kitchen",
-    "source_sha256": "c720a0a7b9bcdf92968839f4bd6f7f5779454c262a50b0a4063e3b94379d052d",
-    "original_bytes": 11959752,
-    "preview_bytes": 6409020,
+    "source_sha256": "148b5f1ab725162693e2b1cc75857c2afc3ecb5edbdd962284a05972f811c212",
+    "original_bytes": 16394912,
+    "preview_bytes": 7528500,
     "texture_dimensions": [
       [
         2048,
@@ -266,11 +266,23 @@
       [
         2048,
         2048
+      ],
+      [
+        1440,
+        900
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        768,
+        768
       ]
     ],
-    "geometry_views_verified": 32,
+    "geometry_views_verified": 59,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "8f57aec0fc828bc4c8ce938a29071d9a6a9f8ba84d4ba0026a8c456959feeb80"
+    "sha256": "93869646aae9b42bd9e79a6f6263360be4c308c4497ef54a9452ddf1ae928187"
   },
   {
     "id": "bakery",

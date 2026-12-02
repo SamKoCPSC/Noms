@@ -208,9 +208,9 @@
     },
     {
       "id": "brick-kitchen",
-      "bytes": 11959752,
-      "triangles": 335085,
-      "baked_materials": 2,
+      "bytes": 16394912,
+      "triangles": 403319,
+      "baked_materials": 4,
       "clear_glass_materials": 1,
       "texture_dimensions": [
         [
@@ -220,9 +220,17 @@
         [
           2048,
           2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          768,
+          768
         ]
       ],
-      "sha256": "c720a0a7b9bcdf92968839f4bd6f7f5779454c262a50b0a4063e3b94379d052d"
+      "sha256": "148b5f1ab725162693e2b1cc75857c2afc3ecb5edbdd962284a05972f811c212"
     },
     {
       "id": "bakery",
