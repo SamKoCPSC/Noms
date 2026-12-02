@@ -1,4 +1,4 @@
-// A visit qualifies after three uninterrupted seconds in a visible document.
+// A visit qualifies after 15 uninterrupted seconds in a visible document.
 export async function qualifyRecipeView(signal, anonymous) {
     const visible = await new Promise(resolve => {
         let timer;
@@ -11,7 +11,7 @@ export async function qualifyRecipeView(signal, anonymous) {
         const cancel = () => finish(false);
         const schedule = () => {
             clearTimeout(timer);
-            if (!document.hidden) timer = setTimeout(() => finish(!document.hidden), 3000);
+            if (!document.hidden) timer = setTimeout(() => finish(!document.hidden), 15_000);
         };
         if (signal.aborted) return cancel();
         signal.addEventListener("abort", cancel, { once: true });
