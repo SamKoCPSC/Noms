@@ -1,3 +1,5 @@
+mod recipe_reports;
+pub use recipe_reports::{RecipeReportCase, RecipeReportQueue};
 pub(crate) mod admin;
 pub use admin::{AdminHome, ModerationCase, ModerationQueue};
 mod pantry;

@@ -344,6 +344,59 @@ async fn recipe_top_level_and_nested_media_have_explicit_holder_references() {
 }
 
 #[tokio::test]
+async fn reported_recipe_media_survives_recipe_deletion() {
+    let (_database, pool) = crate::test_utils::setup_test_db().await;
+    let author = owner(&pool, "report_author").await;
+    let reporter = owner(&pool, "report_reader").await;
+    let cover = asset(author.id, MediaPurpose::Recipe, 23);
+    let step_photo = asset(author.id, MediaPurpose::Recipe, 24);
+    register_media_asset(&pool, &cover).await.unwrap();
+    register_media_asset(&pool, &step_photo).await.unwrap();
+
+    let recipe = create_published_recipe(
+        &pool,
+        author.id,
+        &diff::RecipeDraftPayload {
+            initial_visibility: Some("public".to_string()),
+            content: snapshot(
+                "Reported recipe",
+                vec![managed_image(&cover)],
+                vec![RecipeStep {
+                    text: "Cook".to_string(),
+                    photos: Vec::new(),
+                    sub_steps: vec![RecipeStep {
+                        text: "Serve".to_string(),
+                        photos: vec![managed_image(&step_photo)],
+                        sub_steps: Vec::new(),
+                    }],
+                }],
+            ),
+        },
+        None,
+    )
+    .await
+    .unwrap();
+    crate::api::recipe_reports::submit(
+        &pool,
+        reporter.id,
+        recipe.id,
+        Some(1),
+        recipe.updated_at,
+        "Please review the photos.",
+    )
+    .await
+    .unwrap();
+
+    delete_recipe(&pool, recipe.id, author.id).await.unwrap();
+    for id in [cover.id, step_photo.id] {
+        assert_eq!(
+            claim_media_cleanup(&pool, id).await.unwrap(),
+            MediaDiscardDecision::Retained
+        );
+    }
+}
+
+#[tokio::test]
 async fn fork_references_survive_source_account_and_remain_scoped_to_the_fork() {
     let (_database, pool) = crate::test_utils::setup_test_db().await;
     let source_owner = owner(&pool, "asset_source").await;

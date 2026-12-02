@@ -45,8 +45,8 @@ use pages::{
     CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromPantry, GroceryListNew,
     GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue, NotFound, Pantry,
     PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew,
-    RecipeVersionDetail, RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile,
-    UserProfile,
+    RecipeReportCase, RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search,
+    SettingsAccounts, SettingsProfile, UserProfile,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -71,6 +71,10 @@ enum GeneratedRoute {
         ModerationQueue { view: Option<String>, page: Option<u32> },
         #[route("/admin/moderation/comments/:id?:view&:page")]
         ModerationCase { id: i64, view: Option<String>, page: Option<u32> },
+        #[route("/admin/moderation/recipes?:resolved&:page")]
+        RecipeReportQueue { resolved: Option<bool>, page: Option<u32> },
+        #[route("/admin/moderation/recipes/:id")]
+        RecipeReportCase { id: i64 },
         #[route("/dashboard")]
         Dashboard {},
         #[route("/recipes/new")]
@@ -413,6 +417,8 @@ mod server_tests {
             "/admin",
             "/admin/moderation/comments?view=mine",
             "/admin/moderation/comments/1",
+            "/admin/moderation/recipes",
+            "/admin/moderation/recipes/1",
         ] {
             for authenticated in [false, true] {
                 let mut request = Request::get(path);

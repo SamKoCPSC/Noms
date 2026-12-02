@@ -459,6 +459,7 @@ async fn asset_has_reference(
     sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM recipe_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM recipe_version_media_refs WHERE asset_id = $1) \
+          OR EXISTS(SELECT 1 FROM recipe_report_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM recipe_draft_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM collection_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM avatar_media_refs WHERE asset_id = $1)",
