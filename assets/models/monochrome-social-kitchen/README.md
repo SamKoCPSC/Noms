@@ -1,6 +1,6 @@
-# L-shaped Social Kitchen
+# The Slow Simmer
 
-Intended About-tour section: **Without the disruptions.**
+Stop 10 of the About tour, **Without the disruptions.**
 
 Revision 8 builds on the reconstruction from the approved design discussion. Earlier uncommitted workspace artifacts were lost; this is not a byte-identical recovery. The sources, native master, GLB, screenshots and download bundle are now versioned together in the repository.
 
@@ -14,16 +14,24 @@ Revision 7 gives all five slices the same oval shape with a flat edge and identi
 
 Revision 8 adds a large ivory bowl of peppercorn steak sauce to the left of the island wine bottles and a separate open sauce pot on the stove. Both use the same sauce material and pepper flecks as the plated beef; the soup pot remains alongside the sauce pot.
 
+Revision 9 refines the kitchen for Explore mode. The one-piece steel sink and fitted
+worktop leave the drain open, and the oven doors reveal enamel cavities with wire
+racks. The window has eight clear panes in a deep frame. The island and dining set
+leave about 93 cm between the counter and the nearest chair backs. The four plated
+dinners, attached handles and grounded serving ware are built into the model,
+along with the approved Chef Penguini on the window counter. The village adds a
+filtered 1536 × 1536 lightmap for the matte wall, shelves and cabinet fronts.
+
 ## Files
 
-- [Download complete version 8 bundle](downloads/monochrome-social-kitchen-v8.zip) (use GitHub’s **Download raw file** button).
+- [Download archived version 8 bundle](downloads/monochrome-social-kitchen-v8.zip) (use GitHub’s **Download raw file** button).
 - [Editable Blender 4.3 master](models/monochrome-social-kitchen.blend).
 - [Standard GLB export](models/monochrome-social-kitchen.glb).
 - [Assembly roots and bounds](models/monochrome-social-kitchen-assemblies.json).
 - [Validation report](models/validation.json).
 - [Rebuild source](source/build_scene.py).
 
-The ZIP contains the model, source, previews, documentation, and SHA-256 checksums. Source is also embedded in the Blender master at build time. `downloads/` is excluded from the ZIP to avoid recursive archives.
+The archived ZIP contains the model, source, previews, documentation, and SHA-256 checksums. Source is also embedded in the Blender master at build time. `downloads/` is excluded from the ZIP to avoid recursive archives.
 
 ## Rebuild and verify
 
@@ -36,9 +44,15 @@ blender -b --python-exit-code 1 --python source/validate_model.py
 python source/package_model.py
 ```
 
-`--proof` on the build command produces a smaller review render. Validation checks native scene intent, finite transforms, GLB structure and buffer bounds, and a fresh Blender import. The kitchen additionally checks food vertex colors and board/butter placement; the campsite checks its two storeys, wooden lounge, folded trees and absence of tent/fence.
+Build from the repository checkout so the source can read the approved
+[Chef Penguini asset](../about-penguin-plushes/models/penguini-plush.blend).
+The validation checks the assembled model, basin and drain visibility, appliance
+fit, dining clearance, food color and placement, and a fresh GLB import. Use
+`--proof` with the render script for faster previews.
 
-These are the editable masters and static review assets. The About tour uses separate optimized derivatives in `assets/about/`; see [the production model documentation](../../about/README.md). Named assembly roots carry suggested entrance offsets. Lighting and shadows are dynamic in Blender; the web viewer supplies its own lights. Geometry, PBR materials and food vertex colors export to GLB; Blender procedural micro-bump textures do not. The production derivatives preserve all master geometry and use the tour’s lighting, dynamic shadows and entry animations.
+The About tour uses the optimized shared-daylight asset. See the
+[daylight rebuild instructions](../terraced-village/daylight/README.md) and
+pass `--only social-kitchen` to the room runner.
 
 ## Actual Blender renders
 

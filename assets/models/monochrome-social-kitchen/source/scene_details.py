@@ -3,7 +3,7 @@ for k,h in {'clay':'#BD765E','sageLight':'#A4B3A1','sageDark':'#526B59','honey':
  M[k]=material(k,h,.80,.38 if k=='brass' else 0)
 
 def text(n,words,loc,size=.12,mat='ivory',rot=(pi/2,0,0),align='CENTER'):
- d=bpy.data.curves.new(n,'FONT');d.body=words;d.align_x=align;d.size=size;d.extrude=.0006;d.bevel_depth=.0002;d.resolution_u=4
+ d=bpy.data.curves.new(n,'FONT');d.body=words;d.align_x=align;d.size=size;d.extrude=.00045;d.resolution_u=4
  o=bpy.data.objects.new(n,d);COL.objects.link(o);o.parent=ROOT;o.location=loc;o.rotation_euler=rot;assign(o,mat);return o
 
 def board(n,words,x,y,z,w,h,mat='sageDark',size=.14):
@@ -165,7 +165,7 @@ def area(n,loc,energy,size,col,target=(0,0,0)):
  d=bpy.data.lights.new(n,'AREA');d.energy=energy;d.shape='DISK';d.size=size;d.color=col;o=bpy.data.objects.new(n,d);COL.objects.link(o);o.parent=ROOT;o.location=loc;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();return o
 
 def finish(key,title,scale=10.2,target=(0,0,1.1),night=False):
- out=R.parent;scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene['model_name']=title;scene['revision']=8;scene['reconstructed']=True;scene['style']='Noms matte miniature diorama';scene['animation_status']='Static review model; separate assembly roots for future animation'
+ out=R.parent;scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene['model_name']=title;scene['revision']=int(scene.get('revision',8));scene['reconstructed']=True;scene['style']='Noms matte miniature diorama';scene['animation_status']='Static review model; separate assembly roots for future animation'
  bpy.context.view_layer.update();manifest=[]
  for root in GROUPS:
   obs=[o for o in root.children_recursive if o.type in ['MESH','CURVE','FONT']];pts=[o.matrix_world@Vector(v)for o in obs for v in o.bound_box]
