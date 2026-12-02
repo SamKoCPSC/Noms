@@ -89,11 +89,13 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert.equal(receipt.plaster_samples, 2 * config.room_samples);
     const hash = createHash('sha256');
     hash.update(await readFile('tools/about/village/daylight/lunchroom.py'));
+    hash.update(await readFile('tools/about/village/daylight/lunchroom_fittings.py'));
+    hash.update(await readFile('tools/about/village/daylight/lunchroom_print.py'));
     hash.update(await readFile('assets/models/corporate-workspace-pantry/models/lunchroom-print.png'));
     assert.equal(receipt.lunchroom_revision, hash.digest('hex'));
     const print = root.listMaterials().find(m => m.getName().includes('Lunchroom · editors and pinned notes'));
     assert(print?.getExtension('KHR_materials_unlit'), 'The lunch notes and code must survive daylight packing');
-    assert.deepEqual(print.getBaseColorTexture().getSize(), [2048, 1120]);
+    assert.deepEqual(print.getBaseColorTexture().getSize(), [2048, 2048]);
     const channel = 'TEXCOORD_' + print.getBaseColorTextureInfo().getTexCoord();
     const corners = [];
     for (const mesh of root.listMeshes()) {
@@ -103,13 +105,22 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
       }
     }
     const panels = [[0,0,1024,560], [1024,0,1024,560], [0,560,1024,560],
-      ...[0,1,2].map(i => [1024+i*336,560,336,300])];
+      ...[0,1,2].map(i => [1024+i*336,560,336,300]), [8,1140,360,800], [384,1140,360,800]];
     for (const [x,y,w,h] of panels) {
       for (const u of [x+1, x+w-1]) for (const v of [y+1, y+h-1]) {
-        assert(corners.some(([a,b]) => Math.abs(a*2048-u)<.2 && Math.abs(b*1120-v)<.2),
-          'Missing editor or fridge note UV');
+        assert(corners.some(([a,b]) => Math.abs(a*2048-u)<.2 && Math.abs(b*2048-v)<.2),
+          'Missing lunchroom print panel');
       }
     }
+    for (let desk = 0; desk < 3; desk++) for (let row = 0; row < 5; row++) {
+      const y = 1126 + desk*305 + row*60;
+      assert(corners.some(([u,v]) => Math.abs(u*2048-843)<.2 && v*2048>y && v*2048<y+60),
+        'Missing keyboard print row');
+    }
+    const shell = root.listMaterials().find(m => m.getName().includes('Cooler · pale blue molded PET'));
+    const fill = root.listMaterials().find(m => m.getName().includes('Cooler · drinking water'));
+    assert(shell?.getAlphaMode() === 'BLEND' && shell.getBaseColorFactor()[3] < .5);
+    assert(fill?.getExtension('KHR_materials_transmission')?.getTransmissionFactor() > .5);
   }
   if (id === 'office') {
     assert.equal(receipt.plaster_samples, 2 * config.room_samples);

@@ -100,13 +100,10 @@
     "farmers-market"
   ],
   "context_radius": 45,
-  "objects": 1273,
-  "lunchroom_revision": "d514ffef34219487c34ec3bb1be707fa81779905989c449b4ab53ffe7ad54766",
+  "objects": 1108,
+  "lunchroom_revision": "6308c4674b970fad46f805779ad36cecc47af2c7dc85f75da3856bd05b8c4ae4",
   "front_facing_relief_repairs": [
     "corporate-office::Music desk afternoon coffee coff::baf66ebd",
-    "corporate-office::Pantry clean mug coffee::1a09e6c5",
-    "corporate-office::Pantry clean mug coffee.001::7ed577f3",
-    "corporate-office::Pantry clean mug coffee.002::6ab5f5e1",
     "corporate-office::Coffee cup under spout coffee::d0083719",
     "corporate-office::Planner morning coffee coffee::f180db1a"
   ],
@@ -154,15 +151,15 @@
     "corporate-office::Mouse rounded shell.002::34cc2e98"
   ],
   "plaster_samples": 128,
-  "triangles": 283064,
+  "triangles": 280782,
   "atlases": 4,
   "atlas_size": 2048,
   "bake_samples": 64,
   "animations": false,
   "penguini": true,
   "world_coordinates": true,
-  "glb_bytes": 12538696,
-  "uncompressed_bytes": 37755788,
+  "glb_bytes": 12648412,
+  "uncompressed_bytes": 38069272,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
     "extension": "EXT_meshopt_compression",
@@ -171,5 +168,5 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "6625d61b45f68a16abe0659e04ff80ce869fa689e4c76d2f55c81377fa05d505"
+  "packed_sha256": "bc667210cb1096c88f4709e3750fef135d1ddaefff836d2570b1801256d9f202"
 }

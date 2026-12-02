@@ -8,7 +8,9 @@ PRINT = Path(__file__).resolve().parents[4] / 'assets/models/corporate-workspace
 
 
 def lunchroom_revision():
-    return hashlib.sha256(Path(__file__).read_bytes() + PRINT.read_bytes()).hexdigest()
+    sources = [Path(__file__), Path(__file__).with_name('lunchroom_fittings.py'),
+               Path(__file__).with_name('lunchroom_print.py'), PRINT]
+    return hashlib.sha256(b''.join(path.read_bytes() for path in sources)).hexdigest()
 
 
 def material(name, rgb, roughness=.76, metal=0):
@@ -321,12 +323,12 @@ def printed_surfaces(room, by_prefix):
         tree.links.new(tex.outputs['Color'],shader.inputs[input_name])
     shader.inputs['Emission Strength'].default_value=.8
 
+    from lunchroom_print import print_uv
+
     def panel(name, source, width, height, front, tile):
         corners=[(-width/2,front,-height/2),(width/2,front,-height/2),(width/2,front,height/2),(-width/2,front,height/2)]
         obj=model(room,name,corners,[(0,1,2,3)],[art],placement=source.matrix_world)
-        x,y,w,h=tile
-        coordinates=[((x+1)/2048,1-(y+h-1)/1120),((x+w-1)/2048,1-(y+h-1)/1120),
-                     ((x+w-1)/2048,1-(y+1)/1120),((x+1)/2048,1-(y+1)/1120)]
+        coordinates=print_uv(tile)
         uv=obj.data.uv_layers.new(name='LunchroomPrint')
         for loop in obj.data.loops:
             uv.data[loop.index].uv=coordinates[loop.vertex_index]
@@ -335,6 +337,7 @@ def printed_surfaces(room, by_prefix):
         panel('Workstation · illuminated editor',source,.793,.429,-.0044,((i%2)*1024,(i//2)*560,1024,560))
     for i, source in enumerate(sorted(by_prefix('Fridge pinned lunch note'),key=lambda o:-o.location.z)):
         panel('Fridge · handwritten lunch note',source,.161,.143,-.0052,(1024+i*336,560,336,300))
+    return art
 
 
 def refine_lunchroom(room):
@@ -368,11 +371,20 @@ def refine_lunchroom(room):
     grille=material('Microwave · graphite enamel',(.085,.103,.109),.53,.5)
     punched_screen(room,by_prefix('Microwave smoked window')[0],grille)
     sink_strainer(room,by_prefix('Sink drain')[0],material('Sink · brushed strainer',(.51,.54,.52),.39,.65))
-    printed_surfaces(room,by_prefix)
+    from lunchroom_fittings import caps, cooler, drip_tray, espresso, notebook
+    art = printed_surfaces(room,by_prefix)
+    caps(room,by_prefix('Keyboard lower case'),art)
+    notebook(room,by_prefix('Planner open page'),art)
+    espresso(room,by_prefix('Coffee machine body')[0],by_prefix('Coffee machine steel fascia')[0])
+    cooler(room)
+    drip_tray(room,by_prefix('Water cooler drip tray')[0])
     retired=by_prefix(('Sandwich bread crust','Sandwich soft crumb','Sandwich cheese slice','Sandwich ham filling',
                        'Sandwich folded lettuce','Sandwich tomato slice','Fruit bowl banana','Lunch napkin stack',
                        'Editor sidebar','Editor code line','Editor line number','Screen editor title',
-                       'Left wall around window','Platter raised lip','Large sandwich platter'))
+                       'Left wall around window','Platter raised lip','Large sandwich platter',
+                       'Coffee machine body','Pantry clean mug coffee','Inset keyboard key','Keyboard spacebar',
+                       'Notebook ruled line','Notebook handwritten note','Inverted water cooler bottle',
+                       'Cooler visible water','Cooler bottle strengthening ring','Water cooler drip tray'))
     for obj in retired:
         bpy.data.objects.remove(obj,do_unlink=True)
     room['lunchroom_object_delta']=len(room.objects)-len(original)

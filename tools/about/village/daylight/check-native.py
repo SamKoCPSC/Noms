@@ -396,6 +396,39 @@ for angle, expected_hit in [(math.radians(12), False), (math.radians(24), True)]
     hit = strainer_tree.ray_cast(origin, Vector((0, 0, -1)), .05)[0]
     assert (hit is not None) == expected_hit, 'Open slots in sink strainer'
 
+# From the front, the full cup rim and handle fit ahead of the bay's back wall.
+chassis = surface_tree(lunchroom.objects['Espresso · recessed chassis'])
+for x in (-1.297, -1.25, -1.205, -1.16):
+    for z in (1.012, 1.082):
+        hit = chassis.ray_cast(Vector((x, 2.84, z)), Vector((0, 1, 0)), .45)[0]
+        assert hit is not None and hit.y > 3.10, 'Cup clips the espresso machine'
+for y in (2.95, 3.025):
+    assert chassis.ray_cast(Vector((-1.25, y, 1.20)), Vector((0, 0, 1)), .14)[0] is not None
+clean = [o for o in lunchroom.objects if label(o.name).startswith('Pantry clean mug')]
+assert len(clean) == 6 and not any('coffee' in o.name for o in clean)
+assert any(label(o.name).startswith('Coffee cup under spout coffee') for o in lunchroom.objects)
+
+keyboards = [o for o in lunchroom.objects if o.name.startswith('Keyboard · printed keycaps')]
+assert len(keyboards) == 3
+for board in keyboards:
+    keys = board.data.polygons
+    assert len(keys) == 61 and board.data.uv_layers.get('LunchroomPrint')
+    # Q, A and Z step to the right as the left modifiers widen.
+    assert keys[15].center.x < keys[29].center.x < keys[42].center.x
+    space = [board.data.vertices[i].co.x for i in keys[56].vertices]
+    assert max(space)-min(space) > .20
+assert sum(o.name.startswith('Planner · recipe test notes') for o in lunchroom.objects) == 2
+jug = lunchroom.objects['Cooler · ribbed refill bottle']
+water = lunchroom.objects['Cooler · water and meniscus']
+assert water.active_material != jug.active_material
+assert .48 < (bounds(water)[1].z-bounds(jug)[0].z)/(bounds(jug)[1].z-bounds(jug)[0].z) < .65
+grate = surface_tree(lunchroom.objects['Cooler · slotted drip grate'])
+basin = surface_tree(lunchroom.objects['Cooler · catch basin and lip'])
+for x,solid in [(-2.30,True),(-2.29,False)]:
+    origin = Vector((x,2.84,.725))
+    assert (grate.ray_cast(origin,down,.04)[0] is not None) == solid
+    assert basin.ray_cast(origin,down,.07)[0].z < .68
+
 masters = {stop['id']: stop['master'] for stop in LAYOUT['stops']}
 for source in receipts:
     collection = bpy.data.collections[source['collection']]

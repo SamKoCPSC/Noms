@@ -1,5 +1,6 @@
 """Regenerate the close-up art from the editable editor text in the archived Blender room."""
 import re
+import sys
 from pathlib import Path
 
 import bpy
@@ -7,7 +8,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOM = Path(__file__).resolve().parents[1]
 OUTPUT = ROOM / 'models/lunchroom-print.png'
-image = Image.new('RGB', (2048, 1120), '#263235')
+sys.path.insert(0, str(ROOM.parents[2] / 'tools/about/village/daylight'))
+from lunchroom_print import NOTEBOOK, PALETTES, SIZE, keys
+
+image = Image.new('RGB', (SIZE, SIZE), '#263235')
 draw = ImageDraw.Draw(image)
 
 
@@ -57,4 +61,45 @@ for i, (message, accent, paper) in enumerate([
     draw.line((x+27, y+244, x+302, y+240), fill=accent, width=3)
     lettering(x+24, y+66, message[0], 47, accent, 'DejaVuSans-Bold.ttf')
     lettering(x+24, y+145, message[1], 43, accent, 'DejaVuSans-Oblique.ttf')
+# Ruled cream paper, blue-black pen and rust pencil on the planner's desk.
+for page, (x,y,w,h) in enumerate(NOTEBOOK):
+    draw.rectangle((x,y,x+w-1,y+h-1), fill='#ece4cb')
+    for line_y in range(y+155,y+h-38,66):
+        draw.line((x+12,line_y,x+w-13,line_y),fill='#b9c8c1',width=2)
+    draw.line((x+31,y+27,x+31,y+h-22), fill='#d5a99c', width=2)
+    ink = '#273f4b'
+    rust = '#95553e'
+    lettering(x+44,y+18,('TEST KITCHEN','TASTING NOTES')[page],24,rust,'DejaVuSansCondensed-Bold.ttf')
+    script = 'Z003-MediumItalic.otf'
+    title, lines = (
+        ('Lemon biscuits', ['100 g butter', '50 g sugar', '150 g flour', 'zest of 1 lemon']),
+        ('Batch no. 3', ['Chill 20 min', 'Bake at 170°C', 'Check at 12 min', 'Edges golden!'])
+    )[page]
+    lettering(x+41,y+75,title,56,ink,script)
+    for i,line in enumerate(lines):
+        lettering(x+47+(i%2)*4,y+178+i*66,line,48,ink,script)
+    if page == 0:
+        # A quick pen sketch of a lemon with a leaf under the ingredient list.
+        draw.ellipse((x+79,y+536,x+234,y+652),outline=rust,width=5)
+        draw.arc((x+87,y+544,x+226,y+644),25,151,fill=rust,width=3)
+        draw.line([(x+202,y+545),(x+209,y+527),(x+241,y+499)],fill=ink,width=5)
+        draw.polygon([(x+215,y+524),(x+233,y+496),(x+270,y+493),(x+249,y+517)],fill='#718974')
+    else:
+        draw.rounded_rectangle((x+48,y+548,x+79,y+580),4,outline=rust,width=3)
+        draw.line([(x+54,y+561),(x+64,y+574),(x+83,y+543)],fill=ink,width=5)
+        lettering(x+92,y+529,'Keep this one',43,ink,script)
+    lettering(x+w-56,y+h-49,str(18+page),23,rust,'DejaVuSans-Oblique.ttf')
+
+shifted = dict(zip('1234567890-=', '!@#$%^&*()_+'))
+for desk,palette in enumerate(PALETTES):
+    for row, _, _, legend, tone, (x,y,w,h) in keys(desk):
+        draw.rectangle((x,y,x+w-1,y+h-1),fill=palette[tone])
+        dark_ink = desk == 1 or (tone == 2 and desk != 1)
+        ink = '#233137' if dark_ink else '#f2edd9'
+        if legend:
+            size = 32 if len(legend)==1 else 23
+            font = ImageFont.truetype('DejaVuSans-Bold.ttf',size)
+            draw.text((x+w/2,y+h/2+2),legend,font=font,fill=ink,anchor='mm')
+            if row == 0 and legend in shifted:
+                lettering(x+6,y+1,shifted[legend],15,ink)
 image.save(OUTPUT, optimize=True)
