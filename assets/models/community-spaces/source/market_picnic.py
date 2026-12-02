@@ -161,3 +161,60 @@ def shade_tree(x,y):
     o=mesh('Market shade tree · pointed leaf sprays',foliage,faces,palette[0])
     for m in palette[1:]:o.data.materials.append(M[m])
     o.data.polygons.foreach_set('material_index',colors)
+
+
+for key,color in {
+    'lettuceOuter':'#477239','lettuceSpring':'#82A94C',
+    'lettuceHeart':'#ADC76A','lettuceRib':'#97B866',
+}.items():
+    M[key] = material(key,color,.76)
+    M[key]['village_live_material'] = True
+
+
+def salad_leaf(x, y, z, angle, length, width, lift, twist, mat):
+    # A raised central rib fades into a blade with cupped, wavy edges.
+    along = Vector((cos(angle),sin(angle),0))
+    across = Vector((-sin(angle),cos(angle),0))
+    origin = Vector((x,y,z))
+    rows, columns = 21, 13
+    verts, faces, rib = [], [], []
+    for i in range(rows):
+        progress = i/(rows-1)
+        center = origin+length*progress*along+width*.16*sin(pi*progress)*twist*across
+        center.z += lift*sin(pi*.85*progress)-.027*progress**4
+        rib.append(tuple(center+Vector((0,0,.0009))))
+        envelope = .031+.969*sin(pi*progress)**.83
+        for j in range(columns):
+            u = 2*j/(columns-1)-1
+            flutter = sin(5.5*pi*progress+1.4*u+twist)*abs(u)**2
+            span = width*envelope*(1+.18*flutter)
+            p = center+u*span*across+.028*flutter*progress*along
+            p.z += envelope*(.025*u*u+.021*flutter+.012*twist*u-.007*abs(u))
+            verts.append(tuple(p))
+            if i and j:
+                a=len(verts)-1
+                faces.append((a-columns-1,a-1,a,a-columns))
+    leaf = smooth(mesh('Salad · curled lettuce leaf',verts,faces,mat))
+    leaf.modifiers.new('Thin leaf blade','SOLIDIFY').thickness = .0011
+    vein=curve('Salad · tapered lettuce rib',rib[:-3],.0017,'lettuceRib',poly=True)
+    for i,point in enumerate(vein.data.splines[0].points):
+        point.radius=1-.84*i/(len(rib)-4)
+
+
+def market_salad(x, y, z):
+    rng = Random(626)
+    colors = ['lettuceOuter','lettuceSpring','lettuceHeart']
+    bowl('Picnic table 2 shared salad',x,y,z,.34,'sageDark')
+    for layer, count in enumerate((10,7,5)):
+        for i in range(count):
+            angle = 2*pi*i/count+.9*layer+rng.uniform(-.12,.12)
+            distance = (.077,.043,.021)[layer]
+            salad_leaf(x+distance*cos(angle),y+distance*sin(angle),z+.047+.026*layer,
+                       angle,rng.uniform(.177,.217)-.037*layer,rng.uniform(.045,.072)-.007*layer,
+                       rng.uniform(.058,.105),rng.uniform(-1,1),
+                       colors[(i+layer)%2] if layer==0 else colors[1+(i%2)])
+    for i, angle in enumerate((.40,1.7,2.9,4.18,5.21)):
+        distance = .13+.025*sin(i*2.3)
+        fruit = uv('Salad · cherry tomato',(x+distance*cos(angle),y+distance*sin(angle),z+.142+.009*cos(i)),
+                   (.038,.032,.032), 'tomato' if i%2 else 'red',20,12)
+        fruit.rotation_euler.z = angle

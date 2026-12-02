@@ -250,3 +250,213 @@ def spring_roll(x,y,z,angle):
             uv('Cut vegetable filling',(.118,.025*cos(a),.051+.026*sin(a)),(.0027,.010,.007),mat,10,6)
         curve('Rolled wrapper seam',[(-.102,-.025,.093),(-.036,-.003,.103),(.040,.007,.102),(.097,.022,.094)],.0023,'crimp',poly=True)
     local_group('Open spring roll',(x,y,z),angle,wrap)
+
+
+for key, color in {
+    'butterPaper': '#F5E7C4', 'butterFold': '#DABB88',
+    'yogurtCup': '#F4EEE6', 'yogurtBerry': '#B25E76', 'yogurtVanilla': '#547D7A',
+    'paprikaPaper': '#D69B6E', 'pepperPaper': '#ACAE89',
+    'pouchCrimp': '#DDC395', 'bagelCrust': '#C58A43', 'pretzelCrust': '#A96433',
+    'coarseSalt': '#F8ECD5', 'dumplingDough': '#F4DFC0', 'dumplingLight': '#F9E8CD',
+    'dumplingWheat': '#E6CAAB',
+}.items():
+    M[key] = material(key, color, .7)
+    # Fine folds and narrow highlights remain visible in the compressed tour.
+    M[key]['village_live_material'] = True
+M['yogurtFoil'] = material('Yogurt brushed foil edge', '#D9DBD9', .42, .48)
+
+
+def butter_parcel(x, y, z, index):
+    # Chamfered paper-wrapped block with overlapping envelope folds at each end.
+    width, length, height = .27, .23, .106
+    outline = [(-.5,-.41),(-.40,-.5),(.42,-.5),(.5,-.40),
+               (.5,.40),(.39,.5),(-.41,.5),(-.5,.40)]
+    rings = []
+    for level, scale in ((0,.93),(.011,1),(.092,1),(height,.94)):
+        rings.append([(x+u*width*scale,y+v*length*scale,z+level) for u,v in outline])
+    parcel = ring_mesh('Butter parcel · folded paper', rings, 'butterPaper', False)
+    bevel(parcel, .002, 2)
+    for side in (-1, 1):
+        edge = y+side*.113
+        tip = x+side*(.011 if index else -.019)
+        verts = [(x-.106,edge,z+.017),(x+.101,edge,z+.019),
+                 (x+.097,edge,z+.091),(tip,edge+side*.004,z+.065),
+                 (x-.101,edge,z+.090),(tip,edge-side*.043,z+height+.001)]
+        fold = mesh('Butter parcel · overlapping end folds', verts,
+                    [(0,1,3),(1,2,3),(0,3,4),(4,3,2,5)], 'butterPaper')
+        fold.modifiers.new('Paper thickness', 'SOLIDIFY').thickness = .001
+        curve('Butter parcel · folded edge', [verts[i] for i in (0,3,2,5)], .0014, 'butterFold', poly=True)
+    band_center = x+(.013 if index else -.013)
+    profile = [(-.114,.019),(-.116,.080),(-.111,.092),(-.102,height+.001),
+               (.102,height+.001),(.111,.092),(.116,.080),(.114,.019)]
+    verts = [(band_center+offset,y+u,z+v) for u,v in profile for offset in (-.035,.035)]
+    band = mesh('Butter parcel · wrapped paper band', verts,
+                [(i,i+1,i+3,i+2) for i in range(0,len(verts)-2,2)], 'butterFold')
+    band.modifiers.new('Band thickness', 'SOLIDIFY').thickness = .001
+
+
+def yogurt_tub(x, y, z, berry):
+    radius = .088
+    foil_height = .147
+    flavor = 'yogurtBerry' if berry else 'yogurtVanilla'
+    lathe('Yogurt tub · tapered paper cup', (x,y,z),
+          [(0,0),(.065,0),(.068,.007),(.084,.130),(radius,.135),(radius,.141),(0,.141)],
+          'yogurtCup', 40)
+    lathe('Yogurt tub · printed side band', (x,y,z),
+          [(.073,.039),(.080,.090)], flavor, 40)
+    tab_angle = -1.9 if berry else -.74
+    rings = []
+    for elevation, scale in ((.140,.985),(.143,1),(.149,.998),(foil_height+.004,.982)):
+        row = []
+        for i in range(64):
+            angle = 2*pi*i/64
+            tab = .026*max(0,cos(angle-tab_angle))**155
+            ripple = .00065*cos(37*angle)
+            r = scale*(radius+tab+ripple)
+            row.append((x+r*cos(angle),y+r*sin(angle),z+elevation+.002*(tab/.026)))
+        rings.append(row)
+    lid = ring_mesh('Yogurt tub · foil seal and pull tab', rings, 'yogurtFoil')
+    lid.data.materials.append(M[flavor])
+    lid.data.polygons[-1].material_index = 1
+    lathe('Yogurt tub · printed lid ring', (x,y,z+.1513),
+          [(.068,0),(.067,.0006),(.064,.0006),(.063,0)], 'yogurtCup', 40)
+
+
+def spice_sachet(x, y, z, name, mat):
+    # The side gussets collapse where the two faces meet at the crimped seals.
+    rows = [(0,.095,.036),(.007,.103,.039),(.025,.108,.048),(.078,.109,.052),
+            (.151,.107,.045),(.194,.106,.027),(.208,.103,.019),(.221,.105,.018)]
+    verts, faces = [], []
+    columns = 26
+    for side in (-1,1):
+        start = len(verts)
+        for j,(height,half_width,depth) in enumerate(rows):
+            for i in range(columns+1):
+                u = 2*i/columns-1
+                crimp = .0012*(-1)**i if j in (0,1,6,7) else 0
+                bulge = depth*(1-.70*abs(u)**5)
+                lean = .014*height + .005*sin(pi*u)*sin(pi*height/.221)
+                verts.append((x+u*half_width,y+side*(bulge+crimp)+lean,z+height+u*.003))
+        for j in range(len(rows)-1):
+            for i in range(columns):
+                a=start+j*(columns+1)+i
+                face=(a,a+1,a+columns+2,a+columns+1)
+                faces.append(face if side<0 else tuple(reversed(face)))
+    stride = columns+1
+    panel = stride*len(rows)
+    for i in (0,columns):
+        for j in range(len(rows)-1):
+            a = j*stride+i
+            loop=(a,a+panel,a+panel+stride,a+stride)
+            faces.append(tuple(reversed(loop)) if i==0 else loop)
+    for row in (0,len(rows)-1):
+        for i in range(columns):
+            a = row*stride+i
+            edge=(a,a+1,a+1+panel,a+panel)
+            faces.append(tuple(reversed(edge)) if row==0 else edge)
+    sachet = mesh(name+' · crimped spice pouch', verts, faces, mat)
+    sachet.data.materials.append(M['pouchCrimp'])
+    for face in sachet.data.polygons:
+        # The two shallow end seams catch diffuse light in the alternating ridges.
+        end_seal = max(sachet.data.vertices[i].co.z for i in face.vertices) < z+.012
+        end_seal |= min(sachet.data.vertices[i].co.z for i in face.vertices) > z+.201
+        face.material_index = int(end_seal)
+        face.use_smooth = not end_seal
+    box(name+' · paper sticker', (x,y-.0525,z+.117), (.151,.004,.053), 'yogurtCup', .003)
+    printed(name+' · spice label',name,x,y-.0555,z+.117,.021,.132)
+
+
+def swept_dough(name, centers, widths, mat, closed=False):
+    rings = []
+    for i, center in enumerate(centers):
+        before = centers[i-1] if closed or i else center
+        after = centers[(i+1)%len(centers)] if closed else centers[min(i+1,len(centers)-1)]
+        axis = (after-before).normalized()
+        across = Vector((0,0,1)).cross(axis).normalized()
+        up = axis.cross(across)
+        width = widths[i]
+        rings.append([tuple(center+width*(across*cos(a)+up*.85*sin(a)))
+                      for a in (2*pi*j/14 for j in range(14))])
+    if not closed:
+        return ring_mesh(name,rings,mat)
+    count = len(rings)
+    faces = [(j*14+i,j*14+(i+1)%14,((j+1)%count)*14+(i+1)%14,((j+1)%count)*14+i)
+             for j in range(count) for i in range(14)]
+    return smooth(mesh(name,[p for ring in rings for p in ring],faces,mat))
+
+
+def market_bagel(x, y, z, index):
+    rng = Random(311+index)
+    phase = index*1.58
+    axes = (rng.uniform(.082,.089),rng.uniform(.074,.086))
+    def shape(angle):
+        wiggle = 1+.059*sin(3*angle+phase)+.034*cos(5*angle-phase)
+        width = .037*(1+.12*cos(2*angle+phase)+.065*sin(5*angle))
+        height = width*.85+.003+.004*sin(3*angle+phase)
+        center = Vector((x+axes[0]*wiggle*cos(angle),y+axes[1]*wiggle*sin(angle),z+height))
+        return center,width
+    centers, widths = zip(*(shape(2*pi*i/56) for i in range(56)))
+    swept_dough('Hand-rolled bagel', centers, widths, 'bagelCrust', closed=True)
+    for _ in range(28):
+        angle = rng.uniform(0,2*pi)
+        center,width=shape(angle)
+        a=rng.uniform(-.78,.78)
+        seed = uv('Bagel sesame seed',
+                  (center.x+.7*width*sin(a)*cos(angle),center.y+.7*width*sin(a)*sin(angle),
+                   center.z+.85*width*cos(a)+.001),
+                  (.0047,.0020,.0017),'coarseSalt',8,5)
+        seed.rotation_euler.z = angle+rng.uniform(-1.7,1.7)
+
+
+def market_pretzel(x, y, z, index):
+    # Start and finish on opposite shoulders. A raised second strand crosses the first.
+    points = [(-.130,.052,.032),(-.074,.015,.033),(.028,-.064,.032),
+              (.125,-.105,.034),(.188,-.059,.036),(.182,.038,.036),
+              (.105,.110,.036),(0,.132,.035),(-.115,.100,.036),
+              (-.183,.025,.036),(-.182,-.064,.035),(-.113,-.104,.034),
+              (-.042,-.074,.046),(.002,-.039,.091),(.055,.001,.067),(.119,.052,.036)]
+    angle = -.11 if index else .10
+    stretch = .96 if index else 1
+    path=[Vector((x+u*cos(angle)-v*sin(angle),y+stretch*(u*sin(angle)+v*cos(angle)),
+                  z+h+.003*sin(j+index))) for j,(u,v,h) in enumerate(points)]
+    from mathutils.geometry import interpolate_bezier
+    centers=[]
+    for i,(first,last) in enumerate(zip(path,path[1:])):
+        incoming=(last-path[max(0,i-1)])/6
+        outgoing=(path[min(i+2,len(path)-1)]-first)/6
+        centers.extend(interpolate_bezier(first,first+incoming,last-outgoing,last,6)[:-1])
+    centers.append(path[-1])
+    widths=[.031+.003*sin(i*.18+index)-.010*max(0,1-min(i,len(centers)-1-i)/8)
+            for i in range(len(centers))]
+    swept_dough('Hand-twisted pretzel',centers,widths,'pretzelCrust')
+    rng=Random(583+index)
+    for i in range(4,len(centers)-5,3):
+        p=centers[i]
+        salt = box('Pretzel coarse salt',(p.x+rng.uniform(-.008,.008),p.y+rng.uniform(-.008,.008),
+                   p.z+.84*widths[i]),(.007,.006,.004),'coarseSalt',0)
+        salt.rotation_euler.z=rng.uniform(0,pi)
+
+
+def folded_dumpling(x, y, z, radius, index):
+    # Pinch the wrapper into a slightly off-centre top with individually spaced folds.
+    rng = Random(625+index)
+    pleats = (8,10,9,11,8,10)[index]
+    phase = rng.uniform(0,2*pi)
+    lean_x,lean_y = rng.uniform(-.19,.19),rng.uniform(-.15,.15)
+    height = radius*(1.30+.10*(index%3))
+    profile = ((.36,0),(.73,.04),(.91,.16),(1,.33),(.98,.48),(.87,.64),
+               (.71,.79),(.51,.91),(.30,.99),(.13,1.020),(.026,1.027))
+    rings = []
+    for r,t in profile:
+        row = []
+        for i in range(pleats*7):
+            angle = 2*pi*i/(pleats*7)
+            gather = -.13*max(0,cos(pleats*angle+phase+2.2*t+.82*sin(3*angle)))**3*t
+            breadth = r*(1+gather+.053*cos(3*angle+phase)+.032*sin(2*angle))
+            xx = x+radius*(breadth*cos(angle)+lean_x*t*t)
+            yy = y+radius*(breadth*sin(angle)+lean_y*t*t)
+            zz = z+height*(t+.030*r*t*cos(pleats*angle+phase+2*t))
+            row.append((xx,yy,zz))
+        rings.append(row)
+    color = ('dumplingDough','dumplingLight','dumplingWheat')[index%3]
+    ring_mesh('Hand-pinched dumpling',rings,color)

@@ -31,7 +31,7 @@
     },
     {
       "name": "02 Farmhouse dairy cart ROOT",
-      "members": 165,
+      "members": 177,
       "bounds": [
         [
           -4.059999942779541,
@@ -57,7 +57,7 @@
     },
     {
       "name": "03 Village bakery cart ROOT",
-      "members": 329,
+      "members": 449,
       "bounds": [
         [
           1.0349998474121094,
@@ -83,7 +83,7 @@
     },
     {
       "name": "04 Farm pantry and eggs cart ROOT",
-      "members": 192,
+      "members": 194,
       "bounds": [
         [
           -6.3480000495910645,
@@ -109,7 +109,7 @@
     },
     {
       "name": "05 Ready to eat market bites cart ROOT",
-      "members": 351,
+      "members": 291,
       "bounds": [
         [
           -6.27121639251709,
@@ -161,7 +161,7 @@
     },
     {
       "name": "07 Picnic tables and attached benches ROOT",
-      "members": 250,
+      "members": 279,
       "bounds": [
         [
           -3.1568000316619873,

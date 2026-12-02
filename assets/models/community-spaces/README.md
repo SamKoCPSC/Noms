@@ -5,7 +5,7 @@ Five original, editable 3D scenes in the established Noms miniature style: warm 
 ![Specialty coffee shop, farmers’ market, artisan bakery, night market and recipe library](previews/collection.jpg)
 
 1. **Specialty Coffee Shop** — a two-group espresso machine, grinders, pour-over equipment, a glazed pastry cabinet, retail coffee bags and café seating.
-2. **Farmers’ Market — Corner Farmers’ Market (revision 10)** — four enlarged food carts (dairy, bakery, pantry and street food), two per edge around four picnic tables; a rear tree and corner bunting.
+2. **Farmers’ Market — Corner Farmers’ Market (revision 11)** — four enlarged food carts (dairy, bakery, pantry and street food), two per edge around four picnic tables; a rear tree and corner bunting.
 3. **Artisan Bakery** — an arched hearth oven, bread shelves, a working baker’s bench, proofing baskets, rolled croissants, fruit danishes and a cake display.
 4. **Night Market** — three food kiosks serving bao, noodles, sweets and tea, ribbed paper lanterns and a communal dining table.
 5. **Recipe Library** — individually bound cookbooks, an index-card catalog, an open recipe book, a laptop displaying an original Noms recipe layout, a rolling ladder and a reading nook.
@@ -42,13 +42,13 @@ Use `python source/validate_exports.py` to repeat the structural export checks a
 
 To regenerate the contact sheet and gallery, run `python source/package_collection.py --gallery-only`. This optional step requires Pillow and the DejaVu Sans font files in `/usr/share/fonts/truetype/dejavu/`. Omit `--gallery-only` to also create a verified ZIP under the ignored `dist/` directory. The repository stores the unpacked assets so individual scenes can be reviewed and reused.
 
-## Farmers’ market revision 10
+## Farmers’ market revision 11
 
 The fruit and vegetable stands have been removed. Four 4.9 m wide carts (about 46% wider than the prior stalls) form an L shape with two on each side: dairy and bakery along the back, pantry and ready-to-eat bites along the left. Their curved canopy, gabled roof, peaked tent and scalloped cart designs remain distinct. The extended counters add bagels, cinnamon buns, goat cheese, gouda, flour, pulses, spring rolls and buns, without stretching the existing food geometry.
 
 Four picnic tables retain their different lunches in the compact 13.0 × 12.8 m square. The building, front-right tree, welcome sign, sharing table and decorative flower pots remain absent. Eight assembly roots keep the paving, four carts, rear tree, picnic seating and bunting editable.
 
-Gather & Graze uses scored loaves from the baking lab and cut sandwiches from the lunchroom. The four carts have individually printed product cards, supported packing shelves and edible cross-sections. The picnic tables include woven willow, folded linen and piped buttercream. The daylight village bake supplies the optimized About tour model. See [web export instructions](../../about/README.md#farmers-market). Rebuild with `blender -b --threads 6 --python source/build_scenes.py -- farmers_market`. The native camera is a three-quarter orthographic view. `previews/farmers-market-concepts.png` preserves the original proposal sheet; `farmers-market-layout-validation.json` records the current footprint checks.
+Gather & Graze uses scored loaves from the baking lab and cut sandwiches from the lunchroom. The four carts have individually printed product cards, supported packing shelves and edible cross-sections. The picnic tables include woven willow, folded linen, curled salad leaves and piped buttercream. Folded butter wrappers, crimped spice sachets and pull-tab yogurt lids sit beside hand-shaped bagels, pretzels and dumplings. The daylight village bake supplies the optimized About tour model. See [web export instructions](../../about/README.md#farmers-market). Rebuild with `blender -b --threads 6 --python source/build_scenes.py -- farmers_market`. The native camera is a three-quarter orthographic view. `previews/farmers-market-concepts.png` preserves the original proposal sheet; `farmers-market-layout-validation.json` records the current footprint checks.
 
 ## Asset provenance
 

@@ -1,4 +1,5 @@
 """Run inside the completed farmers-market.blend to check the Explore-scale fittings."""
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -102,4 +103,23 @@ for prefix in ('Pleated cupcake liner', 'Star-piped buttercream', 'Over-under wi
     assert parts and all(mat.get('village_live_material') for part in parts
                          for mat in part.data.materials), prefix
 
-print('MARKET_CLOSEUPS_PASS 20 cards, 4 packing shelves, 4 buns, 6 preserve labels, 46 pennants and 4 canopy posts')
+# The crust, wrapper and seal are real closed meshes. Each piece also has its own profile.
+for prefix, count in (('Hand-rolled bagel', 4), ('Hand-twisted pretzel', 2),
+                      ('Hand-pinched dumpling', 6), ('Yogurt tub · foil seal and pull tab', 2)):
+    objects = named(prefix)
+    assert len(objects) == count, prefix
+    dimensions = {tuple(round(value, 4) for value in obj.dimensions) for obj in objects}
+    assert len(dimensions) >= count - (prefix.startswith('Yogurt')), prefix
+    for obj in objects:
+        topology = bmesh.new()
+        topology.from_mesh(obj.data)
+        closed = all(edge.is_manifold for edge in topology.edges)
+        topology.free()
+        assert closed, obj.name
+
+leaves = named('Salad · curled lettuce leaf')
+assert len(leaves) == len(named('Salad · tapered lettuce rib')) == 22
+assert all(leaf.dimensions.z > .060 for leaf in leaves)
+assert len(named('Butter parcel · overlapping end folds')) == 4
+assert all(len(named(name + ' · crimped spice pouch')) == 1 for name in ('PAPRIKA', 'PEPPER'))
+print('MARKET_CLOSEUPS_PASS contact, lettering, folded packaging, hand-shaped food and salad geometry')

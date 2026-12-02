@@ -16,15 +16,15 @@
     },
     {
       "file": "farmers-market.glb",
-      "bytes": 18798716,
+      "bytes": 19331312,
       "assemblies": 8,
-      "nodes": 2061,
-      "primitives": 2171,
-      "vertices": 654398,
-      "triangles": 695973,
-      "materials": 84,
+      "nodes": 2164,
+      "primitives": 2278,
+      "vertices": 665960,
+      "triangles": 720598,
+      "materials": 103,
       "embedded_images": 0,
-      "sha256": "4a46208375d2bf494e6598e901ba07e8b690272f9c38ce3d5041a206259fc63d",
+      "sha256": "94467493940d703b32b8d028267c35a005118edc1c9fd16d3643b61d26981ad2",
       "validation": "PASS"
     },
     {
