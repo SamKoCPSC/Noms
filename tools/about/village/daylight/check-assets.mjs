@@ -85,6 +85,32 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert(screen?.getExtension('KHR_materials_unlit'), 'The homework displays must retain their unlit artwork');
     assert.deepEqual(screen.getBaseColorTexture().getSize(), [2048, 2048]);
   }
+  if (id === 'corporate-office') {
+    assert.equal(receipt.plaster_samples, 2 * config.room_samples);
+    const hash = createHash('sha256');
+    hash.update(await readFile('tools/about/village/daylight/lunchroom.py'));
+    hash.update(await readFile('assets/models/corporate-workspace-pantry/models/lunchroom-print.png'));
+    assert.equal(receipt.lunchroom_revision, hash.digest('hex'));
+    const print = root.listMaterials().find(m => m.getName().includes('Lunchroom · editors and pinned notes'));
+    assert(print?.getExtension('KHR_materials_unlit'), 'The lunch notes and code must survive daylight packing');
+    assert.deepEqual(print.getBaseColorTexture().getSize(), [2048, 1120]);
+    const channel = 'TEXCOORD_' + print.getBaseColorTextureInfo().getTexCoord();
+    const corners = [];
+    for (const mesh of root.listMeshes()) {
+      for (const primitive of mesh.listPrimitives().filter(p => p.getMaterial() === print)) {
+        const uv = primitive.getAttribute(channel);
+        for (let i = 0; i < uv.getCount(); i++) corners.push(uv.getElement(i, []));
+      }
+    }
+    const panels = [[0,0,1024,560], [1024,0,1024,560], [0,560,1024,560],
+      ...[0,1,2].map(i => [1024+i*336,560,336,300])];
+    for (const [x,y,w,h] of panels) {
+      for (const u of [x+1, x+w-1]) for (const v of [y+1, y+h-1]) {
+        assert(corners.some(([a,b]) => Math.abs(a*2048-u)<.2 && Math.abs(b*1120-v)<.2),
+          'Missing editor or fridge note UV');
+      }
+    }
+  }
   if (id === 'office') {
     assert.equal(receipt.plaster_samples, 2 * config.room_samples);
     const art = root.listMaterials().filter(m => m.getExtras().preserve_artwork);
@@ -111,10 +137,18 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert.equal(new Set(art.filter(m => m.getName().includes('Editor ')).map(m => m.getBaseColorTexture())).size, 3);
   }
   const textures = unlit.map(m => m.getBaseColorTexture()).filter(Boolean);
-  if (['kitchen', 'bedroom', 'office'].includes(id)) {
-    const sizes = {kitchen: kitchenAtlasSizes, bedroom: bedroomAtlasSizes, office: {
-      architecture: [2048, 2048], details: [2048, 2048], furniture: [2048, 2048], electronics: [2048, 2048], plaster: [1536, 1536],
-    }}[id];
+  if (['kitchen', 'bedroom', 'office', 'corporate-office'].includes(id)) {
+    const sizes = {
+      kitchen: kitchenAtlasSizes,
+      bedroom: bedroomAtlasSizes,
+      'corporate-office': {
+        architecture: [2048, 2048], details: [2048, 2048], lunch: [1536, 1536], plaster: [1024, 1024],
+      },
+      office: {
+        architecture: [2048, 2048], details: [2048, 2048], furniture: [2048, 2048],
+        electronics: [2048, 2048], plaster: [1536, 1536],
+      },
+    }[id];
     assert.equal(unlit.length, Object.keys(sizes).length);
     assert.equal(receipt.atlases, unlit.length);
     for (const [name, size] of Object.entries(sizes)) {

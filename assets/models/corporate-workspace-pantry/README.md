@@ -61,3 +61,19 @@ and Pillow. Shared palette and furniture helpers are loaded from
 
 Validation checks assembly membership, finite geometry, scene bounds, sink
 clearance, workstation/pantry circulation, chair counts and the GLB structure.
+
+## Explore close-ups
+
+The shared-daylight village builds stop 6 from the archived room and applies
+[the lunchroom refinements](../../../tools/about/village/daylight/lunchroom.py)
+when preparing the room bake and the editable village world. The bread, fillings,
+fruit, folded napkins, microwave grille and sink strainer have modeled profiles.
+A packed print sheet carries the original three code examples and the handwritten
+lunch notes through the web export.
+
+To regenerate the print sheet, run this command from the repository root using
+Blender with Pillow and DejaVu fonts installed.
+
+```sh
+blender -b --disable-autoexec --python-exit-code 1 --python assets/models/corporate-workspace-pantry/source/paint_lunchroom.py
+```
