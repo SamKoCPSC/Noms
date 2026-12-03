@@ -520,6 +520,39 @@ for room in glass_report['rooms'].values():
             hit=trees[obj.name].ray_cast(inv@origin,local_direction.normalized(),distance)
             assert hit[0] is None,(cut,tuple(hit[0]))
         opening_rays+=1
+# Campfire Crumbs models the openings in the master. Verify the assembled
+# shell and visible siding without depending on the count of legacy booleans.
+campsite = bpy.data.collections['WORLD_SOURCE_riverside-campsite']
+glazing = [o for o in campsite.objects if o.type == 'MESH' and
+           any(m and label(m.name) == 'Cabin clear glazing' for m in o.data.materials)]
+assert len(glazing) == 6
+backing = [o for o in campsite.objects if o.type == 'MESH' and label(o.name).startswith(
+    ('Cabin enclosed body', 'Front lapped cedar siding', 'Right lapped cedar siding',
+     'Four-panel door', 'Recessed lower door panel'))]
+assert len(backing) > 60
+campsite_backings = []
+for obj in backing:
+    mesh = obj.data
+    campsite_backings.append((obj.name, BVHTree.FromPolygons(
+        [obj.matrix_world @ v.co for v in mesh.vertices],
+        [tuple(p.vertices) for p in mesh.polygons])))
+campsite_window_rays = 0
+for pane in glazing:
+    assert pane.active_material.get('village_clear_glass')
+    lo, hi = bounds(pane)
+    span = hi-lo
+    depth_axis = 0 if span.x < span.y else 1
+    width_axis = 1-depth_axis
+    direction = Vector((0,0,0))
+    direction[depth_axis] = 1
+    for across, up in ((-.22,-.22),(-.22,.22),(.22,-.22),(.22,.22)):
+        origin = (lo+hi)/2-.22*direction
+        origin[width_axis] += span[width_axis]*across
+        origin.z += span.z*up
+        for name, tree in campsite_backings:
+            assert tree.ray_cast(origin,direction,.44)[0] is None, (pane.name,name)
+        campsite_window_rays += 1
+assert campsite_window_rays == 24
 from wayside_layout import COTTAGES
 wayside_windows = 0
 for plot in COTTAGES:
@@ -534,13 +567,14 @@ for plot in COTTAGES:
         hit = tree.ray_cast(face.center + .25*face.normal, -face.normal, .5)
         assert hit[0] is None, (plot['id'], face.index)
     wayside_windows += len(faces) // 2
-assert opening_rays>70 and terrain['clear_window_openings']==32 + wayside_windows
+assert opening_rays>=44 and terrain['clear_window_openings']==32 + wayside_windows
 report = dict(glass_revision=glass_revision(),clear_cottage_window_openings=terrain.get('clear_window_openings'),clear_backing_rays=opening_rays,native_world_reopened=True, model_instances=len(instances),
     native_objects=sum(len(o.instance_collection.all_objects) for o in instances),
     shared_suns=1, lighting=CONFIG, original_master_hashes_verified=len(receipts),
     world_meshes=len(terrain.objects), matte_world_materials=True, preserved_edge_normals=True,
     portable_images=True, external_libraries=0, walking_camera_preserved=True,
     sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size)
+report['authored_campsite_window_rays'] = campsite_window_rays
 report['bedroom_revision'] = bedroom_revision()
 report['lunchroom_revision'] = lunchroom_revision()
 report['island_revision'] = island_revision()

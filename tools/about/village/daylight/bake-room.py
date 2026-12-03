@@ -208,6 +208,10 @@ for o in bpy.context.selected_objects:o.data.calc_loop_triangles();triangles+=le
 meta.update(triangles=triangles,atlases=len(baked),atlas_size=2048,bake_samples=scene.cycles.samples,animations=False,penguini=True,world_coordinates=True)
 bpy.ops.export_scene.gltf(filepath=str(OUT/(MODEL+'-baked.glb')),export_format='GLB',use_selection=True,export_apply=True,export_animations=False,export_cameras=False,export_lights=False,export_yup=True,export_extras=True)
 finalize(OUT/(MODEL+'-baked.glb'),expected_count=len(baked))
+if MODEL=='riverside-campsite':
+ sys.path.insert(0,str(REPO/'assets/models/riverside-cabin-campsite/source'))
+ from campsite_gltf import finish_campsite_gltf
+ finish_campsite_gltf(OUT/(MODEL+'-baked.glb'))
 meta['glb_bytes']=(OUT/(MODEL+'-baked.glb')).stat().st_size
 (OUT/'bake.json').write_text(json.dumps(meta,indent=2)+'\n')
 for path,sha in meta['source_hashes'].items():assert hashlib.sha256((REPO/path).read_bytes()).hexdigest()==sha
