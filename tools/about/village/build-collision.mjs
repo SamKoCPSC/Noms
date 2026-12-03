@@ -98,7 +98,7 @@ const detail=makeGrid(stairX-halfSize,stairZ-halfSize,detailCell,unit/4,count,co
 
 await MeshoptDecoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
-for(const id of ['world','bluebell-bend',...layout.stops.map(s=>s.id)]){
+for(const id of ['world','bluebell-bend','waysides',...layout.stops.map(s=>s.id)]){
  const grass=id==='world' ? await loadGrassFaces() : null;
  const doc=await io.read(`${dir}/${id}.glb`);
  for(const node of doc.getRoot().listNodes()){
@@ -106,7 +106,7 @@ for(const id of ['world','bluebell-bend',...layout.stops.map(s=>s.id)]){
   if(!node.getMesh() || (id==='world' && node.getName().startsWith('Daylight ground ')))continue;
   // Cutout leaf sprays have transparent space between leaves. Only the wood is solid.
   if (id==='world' && node.getName().startsWith('Village tree foliage ')) continue;
-  if (id==='bluebell-bend' && !node.getExtras().walkable) continue;
+  if ((id==='bluebell-bend' || id==='waysides') && !node.getExtras().walkable) continue;
   const m=node.getWorldMatrix();
   for(const primitive of node.getMesh().listPrimitives()){
    const points=primitive.getAttribute('POSITION'),indices=primitive.getIndices();

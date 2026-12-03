@@ -3,6 +3,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { sceneryModels } from './scenery.mjs';
 import { build } from 'esbuild';
 import sharp from 'sharp';
 
@@ -18,9 +19,9 @@ let html = (await readFile(`${folder}/index.html`, 'utf8'))
   .replace('<script type="module" src="preview.js"></script></html>', '');
 html += '<script type="text/plain" id="droid-font-notice">' + (await readFile('tools/about/village/DROID-FONT-NOTICE.txt','utf8')).replaceAll('</','<\\/') + '</script>\n';
 html += '<script>globalThis.__VILLAGE_LAYOUT__=' + JSON.stringify(layout).replaceAll('</', '<\\/') + ';</script>\n';
-if (layout.shared_lighting?.river_bend) {
-  const bend = await readFile(join(folder, layout.shared_lighting.river_bend));
-  html += `<script type="application/octet-stream" id="asset-bluebell-bend">${bend.toString('base64')}</script>\n`;
+for (const {id, model} of sceneryModels(layout.shared_lighting)) {
+  const bytes = await readFile(join(folder, model));
+  html += `<script type="application/octet-stream" id="asset-${id}">${bytes.toString('base64')}</script>\n`;
 }
 const assets=[...layout.stops,...(layout.shared_lighting?[{id:'world',model:layout.shared_lighting.environment}]:[])];
 for (const stop of assets) {

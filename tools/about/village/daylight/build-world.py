@@ -38,7 +38,8 @@ for obj in scene.objects:
 # Keep this editable scenery outside the terrain bake. The browser attaches
 # the same painted mesh alongside the base landscape.
 bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection
-bpy.ops.import_scene.gltf(filepath=str(REPO / 'assets/about/village/bluebell-bend.glb'))
+for model in ('bluebell-bend', 'waysides'):
+    bpy.ops.import_scene.gltf(filepath=str(REPO / f'assets/about/village/{model}.glb'))
 lighting(scene);scene.frame_set(1);scene['stage']=LAYOUT['stage']
 text=bpy.data.texts.get('Shared daylight settings') or bpy.data.texts.new('Shared daylight settings');text.clear();text.write(json.dumps(CONFIG,indent=2))
 bpy.context.preferences.filepaths.save_version=0;bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(out),compress=True)

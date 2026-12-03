@@ -13,7 +13,9 @@ with destination.open('w') as f:
     assets=[*layout['stops']]
     if lighting := layout.get('shared_lighting'):
         assets.append({'id': 'world', 'model': lighting['environment']})
-        if lighting.get('river_bend'):
+        if 'scenery' in lighting:
+            assets.extend(lighting['scenery'])
+        elif lighting.get('river_bend'):
             assets.append({'id': 'bluebell-bend', 'model': lighting['river_bend']})
     for s in assets:
         f.write(f'<script type="application/octet-stream" id="asset-{s["id"]}">')

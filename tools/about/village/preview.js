@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sceneryModels } from './scenery.mjs';
 import { createCoffeeShelfReflection } from './coffee-shelf-reflection.js';
 import { configureClearGlass } from './clear-glass.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -124,14 +125,14 @@ if(layout.shared_lighting){
   else if(globalThis.__VILLAGE_LAYOUT__)throw Error('Embedded village landscape missing.');
   else gltf=await loader.loadAsync(layout.shared_lighting.environment);
   sharedEnvironment=gltf.scene;
-  if(layout.shared_lighting.river_bend){
-    const embeddedBend=document.getElementById('asset-bluebell-bend');
-    if(!embeddedBend && globalThis.__VILLAGE_LAYOUT__)throw Error('Embedded Bluebell river bend missing.');
-    const bend=embeddedBend
-      ? await loader.parseAsync(Uint8Array.from(atob(embeddedBend.textContent.trim()),c=>c.charCodeAt(0)).buffer,'')
-      : await loader.loadAsync(layout.shared_lighting.river_bend);
-    embeddedBend?.remove();
-    sharedEnvironment.add(bend.scene);
+  for(const {id,model} of sceneryModels(layout.shared_lighting)){
+    const embeddedDetail=document.getElementById(`asset-${id}`);
+    if(!embeddedDetail && globalThis.__VILLAGE_LAYOUT__)throw Error(`Embedded village scenery missing: ${id}`);
+    const detail=embeddedDetail
+      ? await loader.parseAsync(Uint8Array.from(atob(embeddedDetail.textContent.trim()),c=>c.charCodeAt(0)).buffer,'')
+      : await loader.loadAsync(model);
+    embeddedDetail?.remove();
+    sharedEnvironment.add(detail.scene);
   }
   sharedEnvironment.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);}});
   scene.add(sharedEnvironment);terrain.visible=false;

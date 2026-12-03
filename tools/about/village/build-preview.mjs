@@ -40,8 +40,10 @@ if(layout.shared_lighting){
   receipts.push({id:'world',source,source_sha256:createHash('sha256').update(await readFile(source)).digest('hex'),
     sha256:createHash('sha256').update(bytes).digest('hex')});
   layout.shared_lighting.environment='models/world.glb';
-  layout.shared_lighting.river_bend='models/bluebell-bend.glb';
-  await copyFile('assets/about/village/bluebell-bend.glb',`${out}/${layout.shared_lighting.river_bend}`);
+  layout.shared_lighting.scenery = ['bluebell-bend', 'waysides'].map(id => ({id, model:`models/${id}.glb`}));
+  for (const {id, model} of layout.shared_lighting.scenery) {
+    await copyFile(`assets/about/village/${id}.glb`, `${out}/${model}`);
+  }
   layout.shared_lighting.settings=JSON.parse(await readFile(layout.shared_lighting.settings));
 }
 await writeFile(`${out}/layout.json`, JSON.stringify(layout));
