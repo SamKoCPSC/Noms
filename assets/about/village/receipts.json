@@ -324,9 +324,9 @@
   },
   {
     "id": "social-kitchen",
-    "source_sha256": "dcb3d9676b8cc0b4522751a4fee0f06737ae36c7401c49b1bd0dc3d41ed36252",
-    "original_bytes": 8036864,
-    "preview_bytes": 3371416,
+    "source_sha256": "f00af8297346b6dc8d42eb0cef949dcf0c17eab29717f7d769832d1c01fae7ed",
+    "original_bytes": 7949704,
+    "preview_bytes": 3353392,
     "texture_dimensions": [
       [
         2048,
@@ -343,13 +343,13 @@
     ],
     "geometry_views_verified": 47,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "03a408a71fe3ddca541ea58c186b0cb73796f9ddb6ed14e6fb7715c5735db34d"
+    "sha256": "0fc2e6f2f8dd69ea1e0e94a6ad33ba8ad03c871d52e577cc4f13f95f8421e4d6"
   },
   {
     "id": "riverside-campsite",
-    "source_sha256": "cdc34cd3582cf62368959516e120d7932c108656430e6969733aa88a3ab12522",
-    "original_bytes": 11328404,
-    "preview_bytes": 2924500,
+    "source_sha256": "ce886ea1aaef74e8d2419c07514418e280b3f00e10df8a46de9a1f4230a542c0",
+    "original_bytes": 10965616,
+    "preview_bytes": 5220240,
     "texture_dimensions": [
       [
         2048,
@@ -360,9 +360,9 @@
         2048
       ]
     ],
-    "geometry_views_verified": 26,
+    "geometry_views_verified": 196,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "c5623b207f6a3b7172bacf94c802cd3d6b94964f8cdabad441254b704d5d0f88"
+    "sha256": "f5d3d834f3948cd53a12a61c0e55a7c58ac4afc793e76bbac258795e5bd5d062"
   },
   {
     "id": "garden",

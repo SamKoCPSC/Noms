@@ -164,8 +164,8 @@ def pendant(n,x,y,z,night=False):
 def area(n,loc,energy,size,col,target=(0,0,0)):
  d=bpy.data.lights.new(n,'AREA');d.energy=energy;d.shape='DISK';d.size=size;d.color=col;o=bpy.data.objects.new(n,d);COL.objects.link(o);o.parent=ROOT;o.location=loc;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();return o
 
-def finish(key,title,scale=10.2,target=(0,0,1.1),night=False):
- out=R.parent;scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene['model_name']=title;scene['revision']=4;scene['reconstructed']=True;scene['style']='Noms matte miniature diorama';scene['animation_status']='Static review model; separate assembly roots for future animation'
+def finish(key,title,scale=10.2,target=(0,0,1.1),night=False,revision=4):
+ out=R.parent;scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene['model_name']=title;scene['revision']=revision;scene['reconstructed']=True;scene['style']='Noms matte miniature diorama';scene['animation_status']='Static review model; separate assembly roots for future animation'
  bpy.context.view_layer.update();manifest=[]
  for root in GROUPS:
   obs=[o for o in root.children_recursive if o.type in ['MESH','CURVE','FONT']];pts=[o.matrix_world@Vector(v)for o in obs for v in o.bound_box]
@@ -177,7 +177,7 @@ def finish(key,title,scale=10.2,target=(0,0,1.1),night=False):
  M['studio']=material('Studio backdrop','#E6E1D6' if not night else '#45545C',.9)
  box('Studio ground',(0,0,-.32),(200,200,.1),'studio',0)
  scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=56;scene.cycles.use_denoising=False;scene.cycles.max_bounces=7;scene.cycles.transmission_bounces=6;scene.cycles.transparent_max_bounces=8
- scene.render.threads_mode='FIXED';scene.render.threads=6;scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.76,.82,.88,1);scene.world.node_tree.nodes['Background'].inputs[1].default_value=.30 if not night else .13
+ scene.render.threads_mode='FIXED';scene.render.threads=4;scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.76,.82,.88,1);scene.world.node_tree.nodes['Background'].inputs[1].default_value=.30 if not night else .13
  area('Broad warm key',(-5,-7,10),1400 if not night else 650,6,(1,.91,.82))
  area('Soft cool fill',(7,-2,7),1000 if not night else 700,5,(.88,.94,1))
  area('Roofless overhead softbox',(0,5,10),1200 if not night else 450,5,(1,.94,.84))
@@ -210,6 +210,7 @@ def finish(key,title,scale=10.2,target=(0,0,1.1),night=False):
  bpy.ops.object.select_all(action='DESELECT')
  for o in copies+exportroots:o.select_set(True)
  bpy.ops.export_scene.gltf(filepath=str(out/'models'/f'{key}.glb'),export_format='GLB',use_selection=True,export_apply=False,export_cameras=False,export_lights=False,export_animations=False,export_extras=True,export_yup=True)
+ if key=='riverside-cabin-campsite':finish_campsite_gltf(out/'models'/f'{key}.glb')
  for o in copies+exportroots:bpy.data.objects.remove(o,do_unlink=True)
  print('GLB_SAVED',key,flush=True)
  if '--skip-render' in sys.argv:return

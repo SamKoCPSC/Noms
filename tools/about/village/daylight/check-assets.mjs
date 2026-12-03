@@ -147,6 +147,27 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     }
     assert.equal(new Set(art.filter(m => m.getName().includes('Editor ')).map(m => m.getBaseColorTexture())).size, 3);
   }
+  if (id === 'riverside-campsite') {
+    for (const label of ['Water with blue-green shallows', 'Layered fire amber orange']) {
+      const match = root.listMeshes().flatMap(mesh => mesh.listPrimitives())
+        .filter(primitive => primitive.getMaterial()?.getName().includes(label));
+      assert.equal(match.length, 1, label);
+      const [primitive] = match;
+      const tint = primitive.getAttribute('COLOR_0');
+      assert(tint && !primitive.getAttribute('COLOR_1'), label);
+      let colored = 0;
+      for (let i = 0; i < tint.getCount(); i++) {
+        const [red, green, blue] = tint.getElement(i, []);
+        if (red !== green || green !== blue) colored++;
+      }
+      assert(colored > tint.getCount() * .95, label);
+      if (label.startsWith('Layered fire')) {
+        const material = primitive.getMaterial();
+        assert(material.getExtension('KHR_materials_unlit'), label);
+        assert.deepEqual(material.getEmissiveFactor(), [0, 0, 0], label);
+      }
+    }
+  }
   if (id === 'brick-kitchen') {
     const recipe = root.listMaterials().find(m => m.getName().includes('Tomato ribbons printed pages'));
     assert.deepEqual(recipe?.getBaseColorTexture()?.getSize(), [1440, 900], 'Full-resolution loft recipe');
@@ -200,7 +221,7 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
       assert.deepEqual(material?.getBaseColorTexture()?.getSize(), size, name);
     }
   } else {
-    assert.equal(unlit.length, id === 'world' ? 5 : 2, id);
+    assert.equal(unlit.length, id === 'world' ? 5 : id === 'riverside-campsite' ? 3 : 2, id);
     assert.equal(textures.length, id === 'world' ? 4 : 2);
     for (const tex of textures) assert.deepEqual(tex.getSize(), [2048, 2048], id);
   }
@@ -313,7 +334,7 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
       assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'), hash, path);
     }
   }
-  reports.push({ id, bytes: bytes.length, triangles, baked_materials: unlit.length, clear_glass_materials:clear.length,
+  reports.push({ id, bytes: bytes.length, triangles, baked_materials: id === 'riverside-campsite' ? textures.length : unlit.length, clear_glass_materials:clear.length,
     texture_dimensions: textures.map(t => t.getSize()), sha256: receipt.packed_sha256 });
 }
 await writeFile(`${base}/source/asset-verification.json`, JSON.stringify({

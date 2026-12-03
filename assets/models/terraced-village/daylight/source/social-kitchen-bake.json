@@ -2,7 +2,7 @@
   "glass_revision": "73ebbf5781d94203aad9738c8fd795b791f19295c0d00d31bccd4e3a047d3a6f",
   "glass": {
     "materials": {
-      "social-kitchen::Clear architectural glazing::79bf9814.001": {
+      "social-kitchen::Clear architectural glazing::79bf9814": {
         "transmission": 1,
         "roughness": 0,
         "ior": 1.45,
@@ -82,7 +82,7 @@
     "assets/models/modern-baking-lab/models/modern-baking-lab.blend": "893056b7b59b0733d9b4e487fc33328982cd4d5e0c261cd7e481f842b9cc58a2",
     "assets/models/community-spaces/models/farmers-market.blend": "4a9bf524fef67d51a1275fb885a0a46eb839293d115d116db14c41230a47b390",
     "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "bca235704e1b3e97f12279db7ad9f9216fb6c2e6e164851904e28cb88c9dfcfc",
-    "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "f5581f0d3f8d3204fa76b69456f1bf5fa0487d319378e07588935cf27bcf3ffd",
+    "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "2195920bf5019ed3cdf9f39c073d08f3eedcf5c9970d9f571eb877d6a1775190",
     "assets/models/garden-cookout/models/garden-v6.blend": "6766c06921799b251c859767d62f56731ef689891f2ee5085de7c21db6aef26f"
   },
   "context": [
@@ -96,7 +96,7 @@
   "context_radius": 45,
   "objects": 1399,
   "front_facing_relief_repairs": [
-    "social-kitchen::Espresso cup coffee::9cdbef72"
+    "social-kitchen::Espresso cup coffee::9cdbef72.001"
   ],
   "simmer_finish_samples": 128,
   "triangles": 266331,
@@ -106,8 +106,8 @@
   "animations": false,
   "penguini": true,
   "world_coordinates": true,
-  "glb_bytes": 8036864,
-  "uncompressed_bytes": 27474912,
+  "glb_bytes": 7949704,
+  "uncompressed_bytes": 27322292,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
     "extension": "EXT_meshopt_compression",
@@ -116,5 +116,5 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "dcb3d9676b8cc0b4522751a4fee0f06737ae36c7401c49b1bd0dc3d41ed36252"
+  "packed_sha256": "f00af8297346b6dc8d42eb0cef949dcf0c17eab29717f7d769832d1c01fae7ed"
 }
