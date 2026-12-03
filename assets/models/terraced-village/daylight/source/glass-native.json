@@ -435,22 +435,14 @@
     },
     "social-kitchen": {
       "materials": {
-        "social-kitchen::glass::170fd7e8": {
-          "transmission": 1,
-          "roughness": 0,
-          "ior": 1.45,
-          "tinted": false
-        },
-        "social-kitchen::windowBlue::bb4f520f": {
+        "social-kitchen::Clear architectural glazing::79bf9814": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         }
       },
-      "converted_window_objects": [
-        "social-kitchen::Opaque blue daylight glazing::6f6444e0"
-      ],
+      "converted_window_objects": [],
       "hidden_fake_scenery": [],
       "openings": []
     },

@@ -43,7 +43,7 @@ def bevel(o,b=.02,s=4):
  md=o.modifiers.new('Rounded edges','BEVEL');md.width=b;md.segments=s;o.modifiers.new('Weighted normals','WEIGHTED_NORMAL');return o
 def box(n,loc,dims,m,b=.02):
  bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=link(bpy.context.object);o.name=n;o.dimensions=dims;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);assign(o,m)
- if b:bevel(o,b)
+ if b:bevel(o,b,2 if b>=.007 else 1)
  return o
 def mesh(n,v,f,m):
  d=bpy.data.meshes.new(n);d.from_pydata(v,[],f);d.update();o=bpy.data.objects.new(n,d);COL.objects.link(o)
@@ -52,7 +52,12 @@ def mesh(n,v,f,m):
 def uv(n,loc,sc,m,seg=24,rings=12):
  bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=rings,location=loc);o=link(bpy.context.object);o.name=n;o.scale=sc;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);assign(o,m);return smooth(o)
 def cyl(n,loc,r,h,m,vertices=64):
- bpy.ops.mesh.primitive_cylinder_add(vertices=vertices,radius=r,depth=h,location=loc);o=link(bpy.context.object);o.name=n;assign(o,m);bevel(o,min(.007,h*.15),3);return smooth(o)
+ bpy.ops.mesh.primitive_cylinder_add(vertices=vertices,radius=r,depth=h,location=loc);o=link(bpy.context.object);o.name=n;assign(o,m)
+ if r>.010 and h>.005:
+  bevel(o,min(.007,h*.15),2)
+  modifier=o.modifiers.get('Rounded edges')
+  modifier.limit_method='ANGLE';modifier.angle_limit=1.1
+ return smooth(o)
 def rod(n,a,b,r,m,vertices=20):
  a,b=Vector(a),Vector(b);o=cyl(n,(a+b)/2,r,(b-a).length,m,vertices);o.rotation_euler=(b-a).to_track_quat('Z','Y').to_euler();return o
 def curve(n,pts,r,m,cyclic=False,poly=False):
@@ -78,7 +83,7 @@ def local_group(n,loc,angle,fn):
   if child.parent==parent:child.parent=o
  return o
 def pill(n,loc,dims,m):
- power=.32;nu=40;nv=20;v=[]
+ power=.32;nu=32;nv=16;v=[]
  def sp(x):return math.copysign(abs(x)**power,x)
  for j in range(nv+1):
   b=-pi/2+pi*j/nv
@@ -101,10 +106,10 @@ def bowl(n,x,y,z,r=.2,m='ceramic'):
 def glass(n,x,y,z,r=.035,h=.15,drink=None):
  lathe(n,(x,y,z),[(0,0),(r*.83,0),(r,.012),(r,h),(r-.0025,h),(r-.003,h*.1),(0,h*.1)],'glass',48)
  if drink:lathe(n+' liquid',(x,y,z),[(0,.018),(r-.004,.018),(r-.004,h*.68),(0,h*.68)],drink,48)
-def mug(n,x,y,z,r=.045,h=.09):
+def mug(n,x,y,z,r=.045,h=.09,filled=True):
  lathe(n,(x,y,z),[(0,0),(r*.85,0),(r,.01),(r,h),(r-.006,h),(r-.006,.012),(0,.012)],'ceramic',48)
  curve(n+' handle',[(x+r*.9,y,z+h*.77),(x+r*1.65,y,z+h*.82),(x+r*1.75,y,z+h*.40),(x+r*.9,y,z+h*.28)],.007,'ceramic')
- lathe(n+' coffee',(x,y,z),[(0,h*.78),(r-.008,h*.78)],'cola',48)
+ if filled:lathe(n+' coffee',(x,y,z),[(0,h*.78),(r-.008,h*.78)],'cola',48)
 def book(n,x,y,z,w=.10,h=.38,d=.25,idx=0):
  m=['bookCream','bookRust','bookInk'][idx%3];box(n+' pages',(x,y,z+h/2),(w-.01,d-.01,h-.012),'paper',.003)
  for xx in [x-w/2,x+w/2]:box(n+' cover',(xx,y,z+h/2),(.006,d,h),m,.002)

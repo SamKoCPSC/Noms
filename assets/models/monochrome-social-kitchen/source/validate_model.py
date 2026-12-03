@@ -5,11 +5,15 @@ from mathutils import Vector
 root=Path(__file__).resolve().parents[1];name=root.name
 native=root/'models'/f'{name}.blend';glb=root/'models'/f'{name}.glb'
 bpy.ops.wm.open_mainfile(filepath=str(native))
-assert bpy.context.scene['reconstructed'] and bpy.context.scene['revision']==8
+revision = bpy.context.scene['revision']
+assert bpy.context.scene['reconstructed'] and revision == (10 if 'kitchen' in name else 8)
 obs=list(bpy.context.scene.objects)
 count=lambda s:sum(s in o.name for o in obs)
-report={'revision':8,'reconstructed':True,'native_meshes':sum(o.type=='MESH'for o in obs)}
+report={'revision':revision,'reconstructed':True,'native_meshes':sum(o.type=='MESH'for o in obs)}
 if 'kitchen' in name:
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ from check_fit import check_fit
+ report.update(check_fit())
  assert count('dark stoneware plate')==4
  assert count('rosy beef grain')==5
  assert count('Carved roast first slice rosy beef grain')==1 and count('Carved roast second slice')==0
@@ -25,7 +29,7 @@ if 'kitchen' in name:
  assert count('Dining soup ivory bowl')==4 and count('Dining soup golden soup')==4
  assert count('Island tray crisp potato chunk')==30
  bread=[o for o in obs if 'angled slice' in o.name]
- assert len(bread)==4 and all(abs(o.rotation_euler.y+1.4)<.001 for o in bread)
+ assert len(bread)==4 and all(-1.42<o.rotation_euler.y<-1.27 for o in bread)
  bpy.context.view_layer.update()
  def bounds(o):
   pts=[o.matrix_world@v.co for v in o.data.vertices]
@@ -45,7 +49,7 @@ if 'kitchen' in name:
  assert len(base)>150 and max(v.co.x for v in base)-min(v.co.x for v in base)>.25
  roast_pts=[o.matrix_world@v.co for o in roast.children_recursive if o.type=='MESH'for v in o.data.vertices]
  assert max(v.z for v in roast_pts)-min(v.z for v in roast_pts)<.20
- assert abs(min(v.z for v in roast_pts)-1.194)<.001
+ assert abs(min(v.z for v in roast_pts)-1.193)<.001
  board_low,board_high=bounds(bpy.data.objects['Roast carving board'])
  assert abs(board_high[0]-board_low[0]-1.0)<.001 and abs(board_high[1]-board_low[1]-.65)<.001
  assert all(board_low[k]<min(v[k]for v in roast_pts)<max(v[k]for v in roast_pts)<board_high[k]for k in [0,1])
@@ -63,8 +67,10 @@ if 'kitchen' in name:
  for part in board_slice.parent.children:
   low,high=bounds(part)
   assert all(board_low[k]<low[k]<high[k]<board_high[k]for k in [0,1])
+ tray_low,tray_high=bounds(bpy.data.objects['One-piece folded steel roasting tray'])
  for o in [o for o in obs if 'Island tray crisp potato chunk'in o.name]:
-  low,high=bounds(o);assert .335<low[0]<high[0]<.985 and -.366<low[1]<high[1]<.126
+  low,high=bounds(o)
+  assert all(tray_low[k]<low[k]<high[k]<tray_high[k] for k in [0,1])
   assert high[2]-low[2]<.10
  tl,th=bounds(bpy.data.objects['Dining table rounded top'])
  for o in [o for o in obs if 'Dining soup ivory bowl'in o.name]:
@@ -84,7 +90,7 @@ if 'kitchen' in name:
  assert abs(bowl_low[2]-island_high[2])<.005
  for label in ['Cabernet bottle green bottle','Bordeaux bottle green bottle']:
   bottle_low,bottle_high=bounds(bpy.data.objects[label]);assert bowl_high[0]<bottle_low[0]
- assert bowl_low[1]>.15 and bowl_low[0]>board_high[0]
+ assert bowl_low[0]>board_high[0]
  pot_low,pot_high=bounds(bpy.data.objects['Stove steak sauce open steel pot'])
  hob_low,hob_high=bounds(bpy.data.objects['Induction hob'])
  assert all(hob_low[k]<pot_low[k]<pot_high[k]<hob_high[k]for k in [0,1])

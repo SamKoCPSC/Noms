@@ -180,13 +180,31 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert(steel && !steel.getExtension('KHR_materials_unlit') && !steel.getBaseColorTexture(), 'Live satin espresso panel');
     assert.equal(receipt.finish_samples, 4 * config.room_samples);
   }
+  if (id === 'social-kitchen') {
+    assert.equal(receipt.simmer_finish_samples, 2 * config.room_samples);
+    for (const name of ['Clear architectural glazing', 'Neutral smoked appliance pane',
+      'Clear crystal stemware', 'Polished crystal stems and feet']) {
+      const material = root.listMaterials().find(m => m.getName().includes(name));
+      assert.equal(material?.getExtension('KHR_materials_transmission')?.getTransmissionFactor(), 1, name);
+      assert.equal(material.getRoughnessFactor(), 0, name);
+    }
+    const steel = root.listMaterials().find(m => m.getName().includes('Neutral satin stainless'));
+    assert(steel && !steel.getExtension('KHR_materials_unlit'), 'Live neutral steel');
+    for (const name of ['Warm appliance readouts', 'Printed induction markings', 'Ivory bowl porcelain']) {
+      const material = root.listMaterials().find(m => m.getName().includes(name));
+      assert(material && !material.getExtension('KHR_materials_unlit'), name);
+    }
+  }
   const textures = unlit.map(m => m.getBaseColorTexture()).filter(Boolean);
-  if (['kitchen', 'bedroom', 'office', 'corporate-office', 'brick-kitchen'].includes(id)) {
+  if (['kitchen', 'bedroom', 'office', 'corporate-office', 'brick-kitchen', 'social-kitchen'].includes(id)) {
     const sizes = {
       kitchen: kitchenAtlasSizes,
       bedroom: bedroomAtlasSizes,
       'brick-kitchen': {
         architecture: [2048, 2048], details: [2048, 2048], masonry: [2048, 2048], finishes: [768, 768],
+      },
+      'social-kitchen': {
+        architecture: [2048, 2048], details: [2048, 2048], 'simmer-finishes': [1536, 1536],
       },
       'corporate-office': {
         architecture: [2048, 2048], details: [2048, 2048], lunch: [1536, 1536], plaster: [1024, 1024],

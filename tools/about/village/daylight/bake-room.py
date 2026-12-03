@@ -106,6 +106,15 @@ if MODEL in ('office', 'corporate-office'):
  for obj in opaque:
   if '::Joined back and window wall' in obj['source_object']:
    obj['bake_group'] = 'plaster'
+if MODEL == 'social-kitchen':
+ # Keep the transmitting surfaces visible to the camera but out of diffuse
+ # reflection paths and prevent them from adding speckled caustic shadows.
+ for obj in dynamic:
+  if all(m and m.use_nodes and any(
+          n.type == 'BSDF_PRINCIPLED' and n.inputs['Transmission Weight'].default_value > .1
+          for n in m.node_tree.nodes) for m in obj.data.materials):
+   obj.visible_diffuse = False
+   obj.visible_shadow = False
 atlas_sizes = room_atlases(MODEL)
 # Joining consumes the individual Blender objects. Partition every group
 # before joining the first one so subsequent passes keep valid references.
@@ -151,9 +160,13 @@ for label,(width,height) in atlas_sizes.items():
    scene.cycles.samples = meta['plaster_samples'] = 2 * CONFIG['room_samples']
   if MODEL == 'brick-kitchen' and label == 'finishes':
    scene.cycles.samples = meta['finish_samples'] = 4 * CONFIG['room_samples']
+  if MODEL == 'social-kitchen' and label == 'simmer-finishes':
+   scene.cycles.samples = meta['simmer_finish_samples'] = 2 * CONFIG['room_samples']
   bpy.ops.object.bake(type='COMBINED',uv_layer='BakedLighting')
   scene.cycles.samples = CONFIG['room_samples']
-  if MODEL in ('bedroom', 'office', 'corporate-office') and label == 'plaster':soften_plaster_bake(image)
+  if (MODEL in ('bedroom', 'office', 'corporate-office') and label == 'plaster') or (
+      MODEL == 'social-kitchen' and label == 'simmer-finishes'):
+   soften_plaster_bake(image)
   if MODEL == 'supermarket' and label == 'architecture':
    faces = smooth_shelf_faces(o.data, image)
    assert faces > 0, 'Pantry shelf panels missing from the lighting atlas'

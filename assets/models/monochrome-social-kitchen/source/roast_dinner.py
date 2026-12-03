@@ -40,10 +40,10 @@ def roast(n,x,y,z):
  for j in range(L+1):
   d=j/L;yy=y+d*.52;bulge=1+.035*sin(d*pi)-.065*d**5
   for i in range(N):
-   t=2*pi*i/N;xx,zz=section(t,True,flat_bottom=True);q=noise.noise(Vector((xx*53,yy*49,zz*51)));xx=xx*bulge+.007*q*cos(t);zz=max(.045,zz+.008*q)
+   t=2*pi*i/N;xx,zz=section(t,True,flat_bottom=True);q=noise.noise(Vector((xx*53,yy*49,zz*51)));edge_blend=min(1,j/4);xx=xx*bulge+.007*q*cos(t)*edge_blend;zz=max(.045,zz+.008*q*edge_blend)
    v.append((x+xx,yy,z+zz));m=noise.noise(Vector((xx*32,yy*33,zz*35)));cs.append(blendcol('#100C08','#492916',.38+m*.64) if m<.38 else blendcol('#512C16','#78431D',(m-.38)*2))
  f=[(j*N+i,(j+1)*N+i,(j+1)*N+(i+1)%N,j*N+(i+1)%N)for j in range(L)for i in range(N)]
- f.append(tuple(reversed(range(L*N,(L+1)*N))));foodmesh(n+' uneven pepper crust',v,f,cs,'ribSurface');cutface(n+' pink carved face',lambda xx,zz:(x+xx,y-.001,z+zz),1,oval=True,flat_bottom=True)
+ f.append(tuple(reversed(range(L*N,(L+1)*N))));foodmesh(n+' uneven pepper crust',v,f,cs,'ribSurface');cutface(n+' pink carved face',lambda xx,zz:(x+xx,y-.00025,z+zz),1,oval=True,flat_bottom=True)
  for i in range(36):
   a=.35+random.random()*2.45;xx,zz=section(a,True);yy=y+.04+random.random()*.43
   uv(n+' herb crust',(x+xx,yy,z+zz+.003),(.005,.01,.002),'rosemary' if i%4==0 else 'beefCrust',8,6)
@@ -92,29 +92,37 @@ def potato_piece(n,s,kind):
 def potatoes(n,x,y,z,s=.05,count=6,cols=None):
  cols=cols or (4 if count>=9 else 3);rows=math.ceil(count/cols)
  for i in range(count):
-  xx=x+(i%cols-(cols-1)/2)*s*2.03+s*.16*sin(i*3.4);yy=y+(i//cols-(rows-1)/2)*s*1.8+s*.14*cos(i*1.7)
+  row=i//cols
+  xx=x+(i%cols-(cols-1)/2)*s*2.02+s*(.16*sin(i*3.4)+.10*(-1)**row)
+  yy=y+(row-(rows-1)/2)*s*1.85+s*.19*cos(i*1.7)
   o=local_group(n+' irregular roasted piece',(xx,yy,z),i*2.4,lambda:potato_piece(n,s*(.85+.24*sin(i*1.7+.3)**2),i));o.rotation_euler.x=.42*sin(i*2.1+.4);o.rotation_euler.y=.33*cos(i*1.4)
   bpy.context.view_layer.update();low=min((c.matrix_world@v.co).z for c in o.children_recursive if c.type=='MESH'for v in c.data.vertices);o.location.z+=z-low
 
 def sauce(n,x,y,z,scale=1):
- v=[];f=[];S,W=28,14
+ v=[];f=[];S,W=22,9
  for i in range(S+1):
   t=i/S;h=(.034+.006*sin(t*13))*sin(pi*t)**.4
   for j in range(W+1):
    u=2*j/W-1;v.append((x+scale*(.15*t+u*h*.52),y+scale*(-.11*t+u*h),z+.009*(1-u*u)+.003*sin(t*10)))
  for i in range(S):
-  for j in range(W):a=i*(W+1)+j;f.append((a,a+1,a+W+2,a+W+1))
- smooth(mesh(n+' peppercorn cream sauce',v,f,'pepperSauce'))
+  for j in range(W):a=i*(W+1)+j;f.append((a,a+W+1,a+W+2,a+1))
+ surface=smooth(mesh(n+' peppercorn cream sauce',v,f,'pepperSauce'))
+ thickness=surface.modifiers.new('Rounded sauce edge','SOLIDIFY')
+ thickness.thickness=.0022
  for i in range(22):
   t=(i+.5)/22;u=.65*sin(i*2.4);h=(.034+.006*sin(t*13))*sin(pi*t)**.4
   uv(n+' cracked pepper',(x+scale*(.15*t+u*h*.52),y+scale*(-.11*t+u*h),z+.009*(1-u*u)+.003*sin(t*10)+.0015),(.0018,.0014,.001),'beefCrust',8,6)
-def plated_dinner(n,x,y,z):
- plate(n+' dark stoneware plate',x,y,z,.235,'dinnerStone');torus(n+' warm rim',(x,y,z+.027),.231,.0025,'dinnerRim')
- serving_slice(n+' carved beef',x+.07,y+.055,z+.038,.25)
- sauce(n,x+.025,y+.10,z+.059,scale=.65)
+def plated_dinner(n,x,y,z,variation=0):
+ plate(n+' dark stoneware plate',x,y,z,.235,'dinnerStone')
+ torus(n+' warm rim',(x,y,z+.027),.231,.0025,'dinnerRim')
+ serving_slice(n+' carved beef',x+.066,y+.058,z+.0185,.25+variation)
+ sauce(n,x+.026,y+.079,z+.0389,scale=.61)
  for i in range(43):
-  a=i*2.4;r=.073*math.sqrt((i+.5)/43);uv(n+' green pea',(x-.125+r*cos(a),y+.006+r*sin(a)*1.12,z+.047+(i%3)*.003),(.0105,.0105,.010),'gardenPea',12,8)
- potatoes(n,x+.016,y-.128,z+.034,.035,6)
+  a=i*2.4+variation*4
+  r=.073*math.sqrt((i+.5)/43)
+  uv(n+' green pea',(x-.125+r*cos(a),y+.005+r*sin(a)*1.09,z+.0278+(i%3)*.0009),(.0105,.0105,.010),'gardenPea',12,8)
+ potatoes(n,x+.017+variation*.032,y-.126,z+.0183,.034,6)
+
 def brioche(n,x,y,z,count=5,s=1):
  for i in range(count):
   xx=x+(i-(count-1)/2)*.058*s;prof=[(-.10,0),(.10,0),(.11,.135),(.105,.177),(.073,.205),(.035,.208),(0,.228),(-.035,.208),(-.073,.205),(-.105,.177),(-.11,.135)];N=len(prof)
@@ -124,8 +132,8 @@ def brioche(n,x,y,z,count=5,s=1):
   for j in range(5):uv(n+' crumb pore',(xx+.024*s,y+.055*sin(j*2.4)*s,z+(.06+j*.025)*s),(.0015,.004*s,.003*s),'honey',8,6)
 def fanned_brioche(n,x,y,z):
  for i in range(4):
-  o=local_group(n+' angled slice',(x-.05+i*.042,y+.012*i,z),-.5+i*.3,lambda:brioche(n,0,0,0,1,.67));o.rotation_euler.y=-1.4
-  bpy.context.view_layer.update();low=min((c.matrix_world@v.co).z for c in o.children_recursive if c.type=='MESH'for v in c.data.vertices);o.location.z+=z+.003+i*.012-low
+  o=local_group(n+' angled slice',(x-.05+i*.042,y+.012*i,z),-.5+i*.3,lambda:brioche(n,0,0,0,1,.67));o.rotation_euler.y=-1.38+.026*i
+  bpy.context.view_layer.update();low=min((c.matrix_world@v.co).z for c in o.children_recursive if c.type=='MESH'for v in c.data.vertices);o.location.z+=z+.001+i*.008-low
 
 def winebottle(n,x,y,z,label):
  lathe(n+' green bottle',(x,y,z),[(0,0),(.065,0),(.067,.22),(.045,.27),(.026,.30),(.026,.43),(0,.43)],'bottle',32)
@@ -133,15 +141,22 @@ def winebottle(n,x,y,z,label):
  box(n+' label',(x,y-.066,z+.14),(.095,.007,.13),'paper',.002)
  text(n+' label text',label,(x,y-.071,z+.16),.013,'ink');text(n+' vintage','2020',(x,y-.071,z+.105),.017,'ink')
 def wineglass(n,x,y,z):
- lathe(n+' bowl',(x,y,z+.14),[(.012,0),(.060,.04),(.072,.095),(.065,.16),(.062,.16),(.068,.095),(.056,.04),(.009,.006)],'glass',32)
- cyl(n+' stem',(x,y,z+.075),.007,.15,'glass',16);cyl(n+' foot',(x,y,z+.008),.058,.012,'glass',32)
- lathe(n+' wine',(x,y,z+.14),[(0,.01),(.055,.04),(.066,.09),(0,.09)],'wine',32)
-
+ lathe(n+' bowl',(x,y,z+.135),[(.008,0),(.026,.016),(.054,.044),(.071,.084),
+       (.073,.112),(.067,.160),(.064,.160),(.070,.112),(.068,.084),(.051,.045),
+       (.022,.018),(0,.012)],'stemware',40).visible_shadow=False
+ torus(n+' fine crystal rim',(x,y,z+.295),.0655,.0016,'stemware',steps=40).visible_shadow=False
+ lathe(n+' stem',(x,y,z),[(0,.009),(.019,.009),(.014,.016),(.010,.028),
+       (.0088,.111),(.010,.129),(.015,.143),(0,.143)],'crystalStem',24).visible_shadow=False
+ lathe(n+' foot',(x,y,z),[(0,0),(.052,0),(.058,.0015),(.060,.0035),(.059,.0065),
+       (.054,.008),(.043,.010),(.015,.014),(0,.014)],'crystalStem',40).visible_shadow=False
+ lathe(n+' wine',(x,y,z+.135),[(0,.014),(.023,.019),(.051,.046),(.065,.077),
+       (.067,.093),(.065,.095),(0,.095)],'wine',40)
 
 def soup_bowl(n,x,y,z):
  """Individual soup portion with an inset surface and visible vegetables."""
- lathe(n+' ivory bowl',(x,y,z),[(0,0),(.045,0),(.061,.012),(.095,.056),(.105,.082),(.105,.088),(.099,.088),(.089,.056),(.054,.016),(0,.016)],'ceramic',48)
- torus(n+' rolled rim',(x,y,z+.086),.102,.003,'ivory',steps=48)
+ lathe(n+' ivory bowl',(x,y,z),[(0,0),(.045,0),(.057,.011),(.091,.054),
+       (.103,.078),(.105,.082),(.1048,.085),(.103,.088),(.100,.089),
+       (.097,.087),(.0955,.082),(.088,.056),(.054,.016),(0,.016)],'bowlPorcelain',48)
  cyl(n+' golden soup',(x,y,z+.067),.091,.004,'soup',48)
  for i in range(10):
   a=i*2.4;r=.072*math.sqrt((i+.5)/10)
@@ -158,8 +173,9 @@ def pepper_sauce_pool(n,x,y,z,r):
   uv(n+' cracked pepper',(x+rr*cos(a),y+rr*sin(a),z+.004),(.0025,.0018,.0012),'beefCrust',8,6)
 
 def serving_sauce_bowl(n,x,y,z):
- lathe(n+' ivory serving bowl',(x,y,z),[(0,0),(.12,0),(.14,.018),(.205,.082),(.235,.14),(.235,.15),(.227,.15),(.198,.083),(.13,.025),(0,.025)],'ceramic',64)
- torus(n+' rolled rim',(x,y,z+.148),.231,.004,'ivory',steps=64)
+ lathe(n+' ivory serving bowl',(x,y,z),[(0,0),(.12,0),(.14,.018),(.205,.082),
+       (.229,.128),(.234,.141),(.235,.147),(.233,.151),(.229,.152),
+       (.225,.149),(.222,.142),(.198,.083),(.13,.025),(0,.025)],'bowlPorcelain',64)
  pepper_sauce_pool(n,x,y,z+.119,.216)
 
 def steak_sauce_pot(n,x,y,z):
