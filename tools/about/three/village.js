@@ -90,10 +90,20 @@ export function createVillage(canvas,catalog) {
    const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#56842e'}));ground.rotation.x=-Math.PI/2;ground.position.y=-15;outdoor.add(ground);
    const generator=new THREE.PMREMGenerator(renderer);environment=generator.fromScene(outdoor,.04);scene.environment=environment.texture;generator.dispose();disposeRoot(ground);
    const urls=[catalog.world,...catalog.models];let next=0;
-   await Promise.all([0,1].map(async()=>{while(next<urls.length){const url=urls[next++],bytes=await fetchAsset(url);if(disposed)return;const gltf=await loader.parseAsync(bytes,new URL('.',new URL(url,document.baseURI)).href);if(disposed){disposeRoot(gltf.scene);return;}
-    gltf.scene.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);shelfReflection.apply(m);}});
-    roots.push(gltf.scene);scene.add(gltf.scene);loaded++;notify();
-   }}));
+   await Promise.all([0,1].map(async()=>{
+    while(next<urls.length){
+     // Count the landscape as one place once all its pieces are attached.
+     for(const url of [urls[next++]].flat()){
+      const bytes=await fetchAsset(url);
+      if(disposed)return;
+      const gltf=await loader.parseAsync(bytes,new URL('.',new URL(url,document.baseURI)).href);
+      if(disposed){disposeRoot(gltf.scene);return;}
+      gltf.scene.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);shelfReflection.apply(m);}});
+      roots.push(gltf.scene);scene.add(gltf.scene);
+     }
+     loaded++;notify();
+    }
+   }));
    if(disposed)throw new DOMException('Disposed','AbortError');
    canvas.dataset.residentModels=String(catalog.models.length);return true;
   }catch(error){api.dispose();throw error;}

@@ -123,7 +123,17 @@ if(layout.shared_lighting){
   if(embedded){const bytes=Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0));embedded.remove();gltf=await loader.parseAsync(bytes.buffer,'');}
   else if(globalThis.__VILLAGE_LAYOUT__)throw Error('Embedded village landscape missing.');
   else gltf=await loader.loadAsync(layout.shared_lighting.environment);
-  sharedEnvironment=gltf.scene;sharedEnvironment.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);}});
+  sharedEnvironment=gltf.scene;
+  if(layout.shared_lighting.river_bend){
+    const embeddedBend=document.getElementById('asset-bluebell-bend');
+    if(!embeddedBend && globalThis.__VILLAGE_LAYOUT__)throw Error('Embedded Bluebell river bend missing.');
+    const bend=embeddedBend
+      ? await loader.parseAsync(Uint8Array.from(atob(embeddedBend.textContent.trim()),c=>c.charCodeAt(0)).buffer,'')
+      : await loader.loadAsync(layout.shared_lighting.river_bend);
+    embeddedBend?.remove();
+    sharedEnvironment.add(bend.scene);
+  }
+  sharedEnvironment.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);}});
   scene.add(sharedEnvironment);terrain.visible=false;
  }catch(error){$('status').textContent='The village landscape could not load.';$('error').textContent=error.message;$('retry').hidden=false;$('retry').onclick=()=>location.reload();throw error;}
 }
