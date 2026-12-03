@@ -11,7 +11,10 @@ with destination.open('w') as f:
     f.write('<script type="text/plain" id="droid-font-notice">'+(folder/'DROID-FONT-NOTICE.txt').read_text().replace('</',r'<\/')+'</script>\n')
     f.write('<script>globalThis.__VILLAGE_LAYOUT__='+json.dumps(layout).replace('</',r'<\/')+';</script>\n')
     assets=[*layout['stops']]
-    if layout.get('shared_lighting'):assets.append({'id':'world','model':layout['shared_lighting']['environment']})
+    if lighting := layout.get('shared_lighting'):
+        assets.append({'id': 'world', 'model': lighting['environment']})
+        if lighting.get('river_bend'):
+            assets.append({'id': 'bluebell-bend', 'model': lighting['river_bend']})
     for s in assets:
         f.write(f'<script type="application/octet-stream" id="asset-{s["id"]}">')
         f.write(base64.b64encode((folder/s['model']).read_bytes()).decode('ascii'))
