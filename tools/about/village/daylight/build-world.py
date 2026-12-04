@@ -35,11 +35,12 @@ if LAYOUT.get('stone_paths') or LAYOUT.get('vegetation') or LAYOUT.get('signage'
 for obj in scene.objects:
     if obj.instance_type=='COLLECTION' and 'stop' in obj:
         key=LAYOUT['stops'][obj['stop']-1]['id'];obj.matrix_world=anchor(key)@Matrix.Translation(obj.instance_collection.instance_offset)
-# Keep this editable scenery outside the terrain bake. The browser attaches
-# the same painted mesh alongside the base landscape.
-bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection
-for model in ('bluebell-bend', 'waysides'):
-    bpy.ops.import_scene.gltf(filepath=str(REPO / f'assets/about/village/{model}.glb'))
+# Preserve the authored collection when rebuilding the generated rooms and terrain.
+with bpy.data.libraries.load(str(DAY/'models/terraced-village-daylight.blend'), link=False) as (src, dst):
+    if PAINTED_SCENERY not in src.collections:
+        raise ValueError(f'Missing authoring collection: {PAINTED_SCENERY}')
+    dst.collections = [PAINTED_SCENERY]
+scene.collection.children.link(dst.collections[0])
 lighting(scene);scene.frame_set(1);scene['stage']=LAYOUT['stage']
 text=bpy.data.texts.get('Shared daylight settings') or bpy.data.texts.new('Shared daylight settings');text.clear();text.write(json.dumps(CONFIG,indent=2))
 bpy.context.preferences.filepaths.save_version=0;bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(out),compress=True)

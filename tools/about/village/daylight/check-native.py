@@ -14,20 +14,18 @@ from kitchen_island import COLLECTION, COOKING_STATION, APPLIANCES, PERIMETER, i
 path = DAY/'models/terraced-village-daylight.blend'
 bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
 scene = bpy.context.scene
-# Match each editable outdoor mesh to its browser counterpart.
-scenery_hashes = {}
-for model in ('bluebell-bend', 'waysides'):
-    data = (REPO / f'assets/about/village/{model}.glb').read_bytes()
-    gltf = json.loads(data[20:20 + int.from_bytes(data[12:16], 'little')])
-    for node in gltf['nodes']:
-        obj = scene.objects[node['name']]
-        primitives = gltf['meshes'][node['mesh']]['primitives']
-        triangles = sum(gltf['accessors'][p['indices']]['count'] // 3 for p in primitives)
-        assert len(obj.data.polygons) == triangles, obj.name
-        assert bool(obj.get('walkable')) == node['extras']['walkable'], obj.name
-    for image in gltf.get('images', []):
-        assert bpy.data.images[image['name']].packed_file, image['name']
-    scenery_hashes[model] = hashlib.sha256(data).hexdigest()
+# Match the editable collection against the single full-resolution world export.
+data = (DAY/'models/world.glb').read_bytes()
+gltf = json.loads(data[20:20 + int.from_bytes(data[12:16], 'little')])
+authored = {o.name:o for o in scene.collection.children[PAINTED_SCENERY].all_objects if o.type=='MESH'}
+scenery = [n for n in gltf['nodes'] if 'walkable' in n.get('extras', {}) and 'mesh' in n]
+assert authored and set(authored) == {n['name'] for n in scenery}
+for node in scenery:
+    obj = authored[node['name']]
+    obj.data.calc_loop_triangles()
+    primitives = gltf['meshes'][node['mesh']]['primitives']
+    assert len(obj.data.loop_triangles) == sum(gltf['accessors'][p['indices']]['count']//3 for p in primitives), obj.name
+    assert bool(obj['walkable']) == node['extras']['walkable'], obj.name
 assert json.loads(scene['shared_daylight']) == CONFIG
 lights = [o for o in scene.objects if o.type == 'LIGHT']
 assert len(lights) == 1 and lights[0].data.type == 'SUN'
@@ -599,7 +597,6 @@ report['perimeter_objects'] = len(perimeter.objects)
 report['stone_path_geometry_sha256']=path_revision()
 report['vegetation_geometry_sha256']=vegetation_revision()
 report['signage_geometry_sha256']=signage_revision()
-report['bluebell_bend_sha256'] = scenery_hashes['bluebell-bend']
-report['waysides_sha256'] = scenery_hashes['waysides']
+report['painted_scenery_meshes'] = len(authored)
 (DAY/'source/native-verification.json').write_text(json.dumps(report, indent=2)+'\n')
 print('DAYLIGHT_NATIVE_CHECK_PASS', json.dumps(report), flush=True)

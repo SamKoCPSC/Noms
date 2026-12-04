@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { sceneryModels } from './scenery.mjs';
 import { createCoffeeShelfReflection } from './coffee-shelf-reflection.js';
 import { configureClearGlass } from './clear-glass.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -42,7 +41,7 @@ function line(points,color,radius=.5){const c=new THREE.CatmullRomCurve3(points.
 function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=80;const ctx=c.getContext('2d');ctx.fillStyle='#faf6e9';ctx.beginPath();ctx.roundRect(0,0,512,80,24);ctx.fill();ctx.fillStyle='#3f4935';ctx.font='600 29px system-ui';ctx.textAlign='center';ctx.fillText(text,256,51);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:true}));sprite.position.set(x,y,z);sprite.scale.set(8,1.25,1);scene.add(sprite);return sprite;}
 function tree(x,y,z,size){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.28,size*.4,6),mat('#805132'));trunk.position.set(x,y+size*.2,z);terrain.add(trunk);for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(size*(.32-i*.055),size*.55,5),mat(i%2?'#7fa638':'#4e7e30'));m.position.set(x,y+size*(.48+i*.22),z);terrain.add(m);}}
 const layout=globalThis.__VILLAGE_LAYOUT__||await fetch('layout.json').then(r=>{if(!r.ok)throw Error('Layout unavailable');return r.json();});
-scene.add(createFence(createPerimeter(layout.ground_outline),layout));
+if(!layout.shared_lighting)scene.add(createFence(createPerimeter(layout.ground_outline),layout));
 if(layout.shared_lighting){
  const settings=layout.shared_lighting.settings;hemisphere.color.setRGB(...settings.sky_color);hemisphere.intensity=settings.sky_strength;
  sun.color.setRGB(...settings.sun_color);sun.intensity=settings.sun_energy;sun.position.fromArray(settings.sun_direction_y_up);renderer.toneMappingExposure=2**settings.exposure;
@@ -124,17 +123,7 @@ if(layout.shared_lighting){
   if(embedded){const bytes=Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0));embedded.remove();gltf=await loader.parseAsync(bytes.buffer,'');}
   else if(globalThis.__VILLAGE_LAYOUT__)throw Error('Embedded village landscape missing.');
   else gltf=await loader.loadAsync(layout.shared_lighting.environment);
-  sharedEnvironment=gltf.scene;
-  for(const {id,model} of sceneryModels(layout.shared_lighting)){
-    const embeddedDetail=document.getElementById(`asset-${id}`);
-    if(!embeddedDetail && globalThis.__VILLAGE_LAYOUT__)throw Error(`Embedded village scenery missing: ${id}`);
-    const detail=embeddedDetail
-      ? await loader.parseAsync(Uint8Array.from(atob(embeddedDetail.textContent.trim()),c=>c.charCodeAt(0)).buffer,'')
-      : await loader.loadAsync(model);
-    embeddedDetail?.remove();
-    sharedEnvironment.add(detail.scene);
-  }
-  sharedEnvironment.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);}});
+  sharedEnvironment=gltf.scene;sharedEnvironment.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);}});
   scene.add(sharedEnvironment);terrain.visible=false;
  }catch(error){$('status').textContent='The village landscape could not load.';$('error').textContent=error.message;$('retry').hidden=false;$('retry').onclick=()=>location.reload();throw error;}
 }

@@ -16,6 +16,8 @@ from cottage_walls import prepare_cottage_walls, smooth_panel_lighting
 from wayside_cottages import prepare_joinery_lighting, restore_joinery_geometry
 args=sys.argv[sys.argv.index('--')+1:];out=Path(args[0]);out.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(DAY/'models/terraced-village-daylight.blend'),load_ui=False,use_scripts=False)
+# The painted surfaces and their shadows are already display-lit.
+bpy.data.collections[PAINTED_SCENERY].hide_render=True
 rock_revision=install_rocks()
 tree_revision=install_tree_casters()
 scene=bpy.context.scene;scene.cycles.samples=CONFIG['landscape_samples'];scene.cycles.use_denoising=False
