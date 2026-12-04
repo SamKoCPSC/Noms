@@ -240,9 +240,38 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
       const material = unlit.find(m => m.getName() === 'Baked master lighting ' + name);
       assert.deepEqual(material?.getBaseColorTexture()?.getSize(), size, name);
     }
+  } else if (id === 'world') {
+    const baked=unlit.filter(material=>material.getName().startsWith('Baked '));
+    assert.equal(baked.length,5,'Four ground tiles and the vertex-lit landscape');
+    for(let tile=0;tile<4;tile++){
+      const ground=baked.find(material=>material.getName()===`Baked master lighting ground ${tile}`);
+      assert.deepEqual(ground?.getBaseColorTexture()?.getSize(),[2048,2048]);
+    }
+    const scenery=root.getDefaultScene().listChildren().find(node=>node.getExtras().villageScenery);
+    assert(scenery,'Missing outdoor scenery in the world scene');
+    const nodes=new Map();
+    scenery.traverse(node=>nodes.set(node.getName(),node));
+    for(const [name,walkable,alpha] of [
+      ['Bluebell · shallow channel',false,'OPAQUE'],
+      ['Bluebell footbridge · planks and timber frame',true,'OPAQUE'],
+      ['Bluebell lookout · slatted picnic bench',true,'OPAQUE'],
+      ['Bluebell crossing · daylight shadows',false,'BLEND'],
+      ['Village hills · skyline groves',false,'MASK'],
+    ]){
+      const node=nodes.get(name);
+      assert.equal(node?.getExtras().walkable,walkable,name);
+      const mat=node.getMesh().listPrimitives()[0].getMaterial();
+      assert(mat.getExtension('KHR_materials_unlit'),name);
+      assert.equal(mat.getAlphaMode(),alpha,name);
+    }
+    for (const part of ['posts', 'rails']) {
+      const fence = nodes.get('Village perimeter · ' + part);
+      assert(fence?.getMesh() && fence.getExtras().walkable === false, 'Missing perimeter ' + part);
+    }
+    assert([...nodes.values()].some(node=>node.getExtension('EXT_mesh_gpu_instancing')),'Missing instanced tree canopy');
   } else {
-    assert.equal(unlit.length, id === 'world' ? 5 : id === 'riverside-campsite' ? 3 : 2, id);
-    assert.equal(textures.length, id === 'world' ? 4 : 2);
+    assert.equal(unlit.length, id === 'riverside-campsite' ? 3 : 2, id);
+    assert.equal(textures.length, 2);
     for (const tex of textures) assert.deepEqual(tex.getSize(), [2048, 2048], id);
   }
   if (id === 'world') {

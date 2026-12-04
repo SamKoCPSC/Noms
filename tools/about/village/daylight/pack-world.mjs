@@ -3,12 +3,10 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { mergeDocuments, prune, unpartition } from '@gltf-transform/functions';
 import { readFile, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 const [directory] = process.argv.slice(2);
 if (!directory) throw new Error('Usage: node pack-world.mjs BAKE_DIRECTORY');
-const base = 'assets/models/terraced-village/daylight';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const ground = await io.read(resolve(directory, 'ground.glb'));
 const landscape = await io.read(resolve(directory, 'landscape-vertex.glb'));
@@ -43,7 +41,7 @@ await ground.transform(prune(), unpartition());
 if (triangles(ground) !== expected) throw new Error('World merge lost geometry');
 const input = resolve(directory, 'world-uncompressed.glb');
 await io.write(input, ground);
-const metadata = resolve(base, 'source/world-bake.json');
+const metadata = resolve(directory, 'terrain-bake.json');
 const report = {
   ground: JSON.parse(await readFile(resolve(directory, 'ground.json'))),
   landscape: JSON.parse(await readFile(resolve(directory, 'vertex-verification.json'))),
@@ -52,8 +50,6 @@ const report = {
   glb_bytes: (await readFile(input)).length,
 };
 await writeFile(metadata, JSON.stringify(report, null, 2) + '\n');
-const output = resolve(base, 'models/world.glb');
+const output = resolve(directory, 'terrain-packed.glb');
 execFileSync('node', ['tools/about/baked/pack.mjs', input, output, metadata], { stdio: 'inherit' });
-const packed = JSON.parse(await readFile(metadata));
-packed.packed_sha256 = createHash('sha256').update(await readFile(output)).digest('hex');
-await writeFile(metadata, JSON.stringify(packed, null, 2) + '\n');
+execFileSync(process.execPath, ['tools/about/village/daylight/assemble-world.mjs', output, metadata], { stdio:'inherit' });

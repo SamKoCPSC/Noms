@@ -5,6 +5,7 @@ from mathutils import Matrix, Vector
 REPO=Path(__file__).resolve().parents[4]
 ASSET=REPO/'assets/models/terraced-village'
 DAY=ASSET/'daylight'
+PAINTED_SCENERY='Village painted scenery'
 CONFIG=json.loads((DAY/'lighting.json').read_text())
 LAYOUT=json.loads((ASSET/'layout.json').read_text())
 ANCHORS=json.loads((DAY/'source/anchors.json').read_text())

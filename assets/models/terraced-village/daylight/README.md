@@ -11,6 +11,23 @@ room shaders with the clear-glass corrections, packed images, one sun and the wa
 the twelve room collections and the outdoor landscape.
 The original world and individual masters are retained separately, unchanged.
 
+Edit the river, Simmer Street planting, cottage gardens, hillside groves, bridge, bench and perimeter fence
+in the **Village painted scenery** collection of the native world. Its mesh objects carry
+a boolean `walkable` custom property. Set it to `true` for Explore collision on solid surfaces. Use `false`
+for water, foliage, painted shadows and the fence, whose boundary is defined by the tour layout.
+
+After editing and saving the master, run the following from the repository root:
+
+```sh
+node tools/about/village/daylight/assemble-world.mjs
+node tools/about/village/build-app-assets.mjs
+```
+
+The first command combines the cached daylight terrain, the painted trees and the
+editable collection into [world.glb](models/world.glb). The second publishes the
+web-optimized landscape and rebuilds Explore collision. Both preview formats
+use the same assembled landscape. A full terrain rebake also runs the assembly step.
+
 In the Test Kitchen, the island, wall counters and cooktop are 0.91 m above
 the checker tiles, and the three stool seats are 0.65 m high. These dimensions
 are in room coordinates, the same units as the 1.65 m standing eye height in

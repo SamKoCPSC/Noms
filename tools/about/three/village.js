@@ -7,7 +7,7 @@ import { createCoffeeShelfReflection } from '../village/coffee-shelf-reflection.
 import { configureClearGlass } from '../village/clear-glass.js';
 import { createWalkingTurn, frameCamera } from './village-camera.js';
 
-import {createFence, createPerimeter} from '../village/perimeter.js';
+import {createPerimeter} from '../village/perimeter.js';
 import {createCollisionMap} from './village-collision.js';
 import { createVillageCat } from './village-cat.js';
 import { createFirstPersonCamera } from './village-walk.js';
@@ -81,8 +81,6 @@ export function createVillage(canvas,catalog) {
    const perimeter=createPerimeter(layout.walk.outline);
    solids=createCollisionMap(collision);
    firstPerson=createFirstPersonCamera(layout,perimeter,solids);
-   const fence=createFence(perimeter,layout.walk);
-   scene.add(fence);roots.push(fence);
    const settings=layout.lighting;renderer.toneMappingExposure=2**settings.exposure;
    scene.add(new THREE.HemisphereLight(new THREE.Color(...settings.sky_color),'#869956',settings.sky_strength));
    const sun=new THREE.DirectionalLight(new THREE.Color(...settings.sun_color),settings.sun_energy);sun.position.fromArray(settings.sun_direction_y_up);scene.add(sun);

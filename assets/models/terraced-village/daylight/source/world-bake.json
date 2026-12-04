@@ -96,9 +96,9 @@
     "unlit_vertex_colors": true,
     "texture_uvs_required": false
   },
-  "triangles": 1421932,
+  "triangles": 1679812,
   "unused_unlit_lighting_attributes_omitted": 76,
-  "glb_bytes": 43251696,
+  "glb_bytes": 47516696,
   "uncompressed_bytes": 175560744,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
@@ -108,5 +108,6 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "e4c1c793eb8f805d12e65e6ae4faecacab897e28f996a5ff94a0c1f447532bf6"
+  "packed_sha256": "225e58c3c661823e8471f42808d0a59c1eb31d516ab0f81e9e8dfe28453850a3",
+  "baked_terrain_triangles": 1421932
 }

@@ -397,9 +397,9 @@
   },
   {
     "id": "world",
-    "source_sha256": "b79eaa4a9693dbaa28acc18a88101af99637fe029ef14597e8e231b98babb4c9",
-    "original_bytes": 45202344,
-    "preview_bytes": 24833372,
+    "source_sha256": "225e58c3c661823e8471f42808d0a59c1eb31d516ab0f81e9e8dfe28453850a3",
+    "original_bytes": 47516696,
+    "preview_bytes": 26869176,
     "texture_dimensions": [
       [
         2048,
@@ -418,12 +418,36 @@
         2048
       ],
       [
+        832,
+        1248
+      ],
+      [
+        832,
+        1248
+      ],
+      [
+        192,
+        192
+      ],
+      [
+        192,
+        192
+      ],
+      [
+        608,
+        320
+      ],
+      [
+        512,
+        128
+      ],
+      [
         1024,
         1024
       ]
     ],
-    "geometry_views_verified": 295,
+    "geometry_views_verified": 360,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "18e3c6a82aa1e2d6cc7d1263950055a7902684e50771aaf63c4ba86be1622a1e"
+    "sha256": "f6f63d7cc78355b5fc6ff579910b9e757f7261134be1c331d3f53c7d1f4014ee"
   }
 ]

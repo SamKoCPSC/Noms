@@ -2,7 +2,6 @@
 // Re-encode only texture images; preserve geometry bytes and image dimensions.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { build } from 'esbuild';
 import sharp from 'sharp';
 
 const folder = process.argv[2] || '/tmp/noms-village-preview';
@@ -17,7 +16,13 @@ let html = (await readFile(`${folder}/index.html`, 'utf8'))
   .replace('<script type="module" src="preview.js"></script></html>', '');
 html += '<script type="text/plain" id="droid-font-notice">' + (await readFile('tools/about/village/DROID-FONT-NOTICE.txt','utf8')).replaceAll('</','<\\/') + '</script>\n';
 html += '<script>globalThis.__VILLAGE_LAYOUT__=' + JSON.stringify(layout).replaceAll('</', '<\\/') + ';</script>\n';
-const assets=[...layout.stops,...(layout.shared_lighting?[{id:'world',model:layout.shared_lighting.environment}]:[])];
+const assets=[...layout.stops];
+if(layout.shared_lighting){
+  const lighting=layout.shared_lighting;
+  assets.push({id:'world',model:lighting.environment});
+  // Previously saved review folders declare their companion models in the layout.
+  assets.push(...(lighting.scenery ?? (lighting.river_bend?[{id:'bluebell-bend',model:lighting.river_bend}]:[])));
+}
 for (const stop of assets) {
   const original = await readFile(`${folder}/${stop.model}`);
   const jsonLength = original.readUInt32LE(12);
@@ -91,8 +96,8 @@ for (const stop of assets) {
   receipts.push({ id: stop.id, source_sha256: createHash('sha256').update(original).digest('hex'), original_bytes: original.length, preview_bytes: result.length, texture_dimensions: dimensions, geometry_views_verified: geometryViews, texture_format: `WebP quality ${textureQuality}, original resolution` });
   console.log('EMBEDDED', stop.id, original.length, result.length);
 }
-const bundle = await build({ entryPoints: ['tools/about/village/preview.js'], bundle: true, format: 'esm', target: 'es2022', minify: true, write: false, legalComments: 'eof' });
-html += '<script type="module">' + bundle.outputFiles[0].text.replaceAll('</script', '<\\/script') + '</script></html>';
+const preview = await readFile(`${folder}/preview.js`, 'utf8');
+html += '<script type="module">' + preview.replaceAll('</script', '<\\/script') + '</script></html>';
 await writeFile(`${out}/OPEN-VILLAGE-MOBILE.html`, html);
 await writeFile(`${out}/mobile-package-receipts.json`, JSON.stringify(receipts, null, 2) + '\n');
 console.log('MOBILE_HTML_READY', html.length);

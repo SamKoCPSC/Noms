@@ -108,6 +108,7 @@ for(const id of ['world',...layout.stops.map(s=>s.id)]){
   if (id==='world' && node.getName().startsWith('Village tree foliage ')) continue;
   // Decorative yard grass and flowers have no solid volume for movement.
   if (id==='garden' && node.getName()==='Baked garden garden-planting') continue;
+  if (id==='world' && node.getExtras().walkable === false) continue;
   const m=node.getWorldMatrix();
   for(const primitive of node.getMesh().listPrimitives()){
    const points=primitive.getAttribute('POSITION'),indices=primitive.getIndices();

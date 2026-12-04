@@ -47,8 +47,8 @@
   "portable_images": true,
   "external_libraries": 0,
   "walking_camera_preserved": true,
-  "sha256": "b1b4de4d909343cdac7f1edb55a0261bee00278bc7c7aa51c96c3c1d3d386894",
-  "bytes": 89546961,
+  "sha256": "a8e57a5ad99cc6710e168c531d1444c48fbeb0f7b628e3fb09640c8d9845c468",
+  "bytes": 92708521,
   "authored_campsite_window_rays": 24,
   "authored_garden_window_rays": 16,
   "bedroom_revision": "c12d867b06204c8be0d0621b881f4e9cee3de10e73f9971e46db6058d1ae0572",
@@ -60,5 +60,6 @@
   "perimeter_objects": 463,
   "stone_path_geometry_sha256": "13aa38622309bd47176c870801262f7514b65ccaff2fc2ef945d3f1e9cf7e612",
   "vegetation_geometry_sha256": "ab167cc6d3fd47a90be5a03bf3de49722abfcae45f92683db43919c0f43b5022",
-  "signage_geometry_sha256": "5191fe7f9e3abc9c60108558900834988cb191573c93aecb9b9701f70da39664"
+  "signage_geometry_sha256": "5191fe7f9e3abc9c60108558900834988cb191573c93aecb9b9701f70da39664",
+  "painted_scenery_meshes": 30
 }
