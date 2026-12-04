@@ -2,7 +2,6 @@
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
-import { buildTreeWorld } from './build-tree-world.mjs';
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -35,10 +34,9 @@ for (const stop of layout.stops) {
 }
 if(layout.shared_lighting){
   const source=layout.shared_lighting.environment;
-  await buildTreeWorld(source,`${out}/models/world.glb`);
-  const bytes=await readFile(`${out}/models/world.glb`);
-  receipts.push({id:'world',source,source_sha256:createHash('sha256').update(await readFile(source)).digest('hex'),
-    sha256:createHash('sha256').update(bytes).digest('hex')});
+  const hash=createHash('sha256').update(await readFile(source)).digest('hex');
+  await copyFile(source,`${out}/models/world.glb`);
+  receipts.push({id:'world',source,source_sha256:hash,sha256:hash});
   layout.shared_lighting.environment='models/world.glb';
   layout.shared_lighting.settings=JSON.parse(await readFile(layout.shared_lighting.settings));
 }

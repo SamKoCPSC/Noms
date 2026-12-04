@@ -11,6 +11,8 @@ sys.path.insert(0,str(REPO/'assets/models/terracotta-recipe-kitchen/source'))
 from finalize_baked_glb import finalize
 out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(DAY/'models/terraced-village-daylight.blend'),load_ui=False,use_scripts=False)
+# The painted surfaces and their shadows are already display-lit.
+bpy.data.collections[PAINTED_SCENERY].hide_render=True
 rock_revision=install_rocks()
 tree_revision=install_tree_casters()
 scene=bpy.context.scene;scene.cycles.samples=CONFIG['ground_samples'];tiles=split_ground();baked=[]
