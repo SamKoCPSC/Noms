@@ -106,6 +106,25 @@ test('the shipped kitchen furniture and cottage exterior block forward travel',(
  }
 });
 
+test('The Noms Table picnic aisle is walkable from end to end', () => {
+  const {min, max, position, scale, yaw} = JSON.parse(readFileSync(
+    'assets/models/terraced-village/daylight/source/anchors.json')).garden;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  function world(x, y) {
+    const u = x - (max[0] + min[0]) / 2;
+    const v = -y - (max[2] + min[2]) / 2;
+    return [position[0] + scale * (c * u + s * v), position[2] + scale * (c * v - s * u)];
+  }
+  const walk = createWalkBody(surface, village);
+  const east = world(1.25, -2.34);
+  const west = world(-5.28, -2.34);
+  const body = walk.spawn(...east);
+  for (const [x, z] of [west, east]) {
+    walk.move(body, x, z, 0, 0);
+    assert.ok(Math.hypot(body.x - x, body.z - z) < .02);
+  }
+});
+
 test('the Test Kitchen worktops and seats meet the standing player at kitchen scale', () => {
   const {scale} = layout.walk.stops[0];
   // Sample the island, the exposed quartz between the sink and espresso machine,

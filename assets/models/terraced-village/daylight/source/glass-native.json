@@ -100,196 +100,28 @@
     },
     "garden": {
       "materials": {
-        "garden::glass::170fd7e8": {
+        "garden::Clear handblown dispenser glass::5409ad7d.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         },
-        "garden::glassSky::e422caef": {
+        "garden::Clear picnic tumbler glass::89a41fa6.001": {
+          "transmission": 1,
+          "roughness": 0,
+          "ior": 1.45,
+          "tinted": false
+        },
+        "garden::Clear cottage glass::0f678024.001": {
           "transmission": 1,
           "roughness": 0,
           "ior": 1.45,
           "tinted": false
         }
       },
-      "converted_window_objects": [
-        "garden::Back door glazing export::1ae51aac",
-        "garden::Back door glazing.001 export::8f6be538",
-        "garden::Window softly reflective glazing::53b11c6d",
-        "garden::Window softly reflective glazing::c26df3a9"
-      ],
+      "converted_window_objects": [],
       "hidden_fake_scenery": [],
-      "openings": [
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::f12c02d9",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::d937dda6",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::054d98f2",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::c1f4a7b7",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::2cf82b6e",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::8a006c2a",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::602b2b0b",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::675e0f77",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::88ceda06",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::fa5c89e3",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Back door walnut leaf export::36f63e2e",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::House solid facade export::0e6c883b",
-          "pane": "garden::Back door glazing export::1ae51aac"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::f12c02d9",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::d937dda6",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::054d98f2",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::c1f4a7b7",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::2cf82b6e",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::8a006c2a",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::602b2b0b",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::675e0f77",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::88ceda06",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::fa5c89e3",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Back door walnut leaf.001 export::f75b068f",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::House solid facade export::0e6c883b",
-          "pane": "garden::Back door glazing.001 export::8f6be538"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::c1f4a7b7",
-          "pane": "garden::Window softly reflective glazing::53b11c6d"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::2cf82b6e",
-          "pane": "garden::Window softly reflective glazing::53b11c6d"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::8a006c2a",
-          "pane": "garden::Window softly reflective glazing::53b11c6d"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::602b2b0b",
-          "pane": "garden::Window softly reflective glazing::53b11c6d"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::675e0f77",
-          "pane": "garden::Window softly reflective glazing::53b11c6d"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::88ceda06",
-          "pane": "garden::Window softly reflective glazing::53b11c6d"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::fa5c89e3",
-          "pane": "garden::Window softly reflective glazing::53b11c6d"
-        },
-        {
-          "object": "garden::House solid facade export::0e6c883b",
-          "pane": "garden::Window softly reflective glazing::53b11c6d"
-        },
-        {
-          "object": "garden::Window shadow recess.001 export::c1f6a0bc",
-          "pane": "garden::Window softly reflective glazing::53b11c6d"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::c1f4a7b7",
-          "pane": "garden::Window softly reflective glazing::c26df3a9"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::2cf82b6e",
-          "pane": "garden::Window softly reflective glazing::c26df3a9"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::8a006c2a",
-          "pane": "garden::Window softly reflective glazing::c26df3a9"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::602b2b0b",
-          "pane": "garden::Window softly reflective glazing::c26df3a9"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::675e0f77",
-          "pane": "garden::Window softly reflective glazing::c26df3a9"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::88ceda06",
-          "pane": "garden::Window softly reflective glazing::c26df3a9"
-        },
-        {
-          "object": "garden::Horizontal clapboard lower lip.0::fa5c89e3",
-          "pane": "garden::Window softly reflective glazing::c26df3a9"
-        },
-        {
-          "object": "garden::House solid facade export::0e6c883b",
-          "pane": "garden::Window softly reflective glazing::c26df3a9"
-        },
-        {
-          "object": "garden::Window shadow recess export::d3f6a4e3",
-          "pane": "garden::Window softly reflective glazing::c26df3a9"
-        }
-      ]
+      "openings": []
     },
     "kitchen": {
       "materials": {
@@ -471,9 +303,9 @@
     "assets/models/brick-loft-kitchen/models/brick-loft-kitchen.blend": "93a7c255794647bdd88e52af97a253d3bad63695aa945fae0f162366e31e7f2f",
     "assets/models/modern-baking-lab/models/modern-baking-lab.blend": "893056b7b59b0733d9b4e487fc33328982cd4d5e0c261cd7e481f842b9cc58a2",
     "assets/models/community-spaces/models/farmers-market.blend": "4a9bf524fef67d51a1275fb885a0a46eb839293d115d116db14c41230a47b390",
-    "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "a3a52438bc2662b14b55b21e7d9f2495b38983791776a55a04300e39e82e4196",
+    "assets/models/monochrome-social-kitchen/models/monochrome-social-kitchen.blend": "bca235704e1b3e97f12279db7ad9f9216fb6c2e6e164851904e28cb88c9dfcfc",
     "assets/models/riverside-cabin-campsite/models/riverside-cabin-campsite.blend": "2195920bf5019ed3cdf9f39c073d08f3eedcf5c9970d9f571eb877d6a1775190",
-    "assets/models/garden-cookout/models/garden-v6.blend": "6766c06921799b251c859767d62f56731ef689891f2ee5085de7c21db6aef26f"
+    "assets/models/garden-cookout/models/the-noms-table.blend": "7f2fad8fef173d0d1b1e0f162e064b77a71af196722345cfe0e7a141d61ee19e"
   },
   "cached_blend_sha256": "19845149f4d339dc3b24b41d63ca0fe434e6fbad5da1df3983e07b34e33b1b97"
 }

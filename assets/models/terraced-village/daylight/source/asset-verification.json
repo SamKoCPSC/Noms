@@ -310,10 +310,10 @@
     },
     {
       "id": "garden",
-      "bytes": 17491516,
-      "triangles": 921589,
-      "baked_materials": 2,
-      "clear_glass_materials": 1,
+      "bytes": 25310188,
+      "triangles": 969827,
+      "baked_materials": 5,
+      "clear_glass_materials": 2,
       "texture_dimensions": [
         [
           2048,
@@ -322,9 +322,21 @@
         [
           2048,
           2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          768,
+          768
+        ],
+        [
+          1024,
+          1024
         ]
       ],
-      "sha256": "04e699a863ec7469b756dc95e47512b98823f40f76fa519641c3a30fdb33ce2d"
+      "sha256": "eb56bcad240d2a33852832a8a36ac34991ee6ce7d61c70b4f93acf2d6deb4767"
     },
     {
       "id": "world",

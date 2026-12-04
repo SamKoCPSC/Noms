@@ -366,9 +366,9 @@
   },
   {
     "id": "garden",
-    "source_sha256": "04e699a863ec7469b756dc95e47512b98823f40f76fa519641c3a30fdb33ce2d",
-    "original_bytes": 17491516,
-    "preview_bytes": 11163104,
+    "source_sha256": "eb56bcad240d2a33852832a8a36ac34991ee6ce7d61c70b4f93acf2d6deb4767",
+    "original_bytes": 25310188,
+    "preview_bytes": 14584268,
     "texture_dimensions": [
       [
         2048,
@@ -377,11 +377,23 @@
       [
         2048,
         2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        768,
+        768
+      ],
+      [
+        1024,
+        1024
       ]
     ],
-    "geometry_views_verified": 44,
+    "geometry_views_verified": 95,
     "texture_format": "WebP quality 76, original resolution",
-    "sha256": "a2c72a399195a7e2fe8d6e443893f77c532fb88dc559abc69045434cb88b2384"
+    "sha256": "b021c4dd1fe2c0aef07c7a2867ecaf0a7b7e37ffa89a758dac5036a20c8cbdc4"
   },
   {
     "id": "world",
