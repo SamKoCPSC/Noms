@@ -133,6 +133,10 @@ export async function writeScenery(path, surfaces, textures) {
       if (g.texture) {
         const t = textures[g.texture];
         mat.setBaseColorTexture(doc.createTexture(label).setImage(t.bytes).setMimeType('image/png'));
+        if (t.translucent) {
+          mat.setAlphaMode('BLEND');
+          mat.getBaseColorTextureInfo().setWrapS(33071).setWrapT(33071); // CLAMP_TO_EDGE
+        }
         if (t.mask) mat.setAlphaMode('MASK').setAlphaCutoff(0.38);
       }
       materials.set(label, mat);

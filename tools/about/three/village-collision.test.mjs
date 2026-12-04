@@ -67,6 +67,36 @@ test('the shipped collision map keeps all twelve entrance approaches open',()=>{
  }
 });
 
+test('Bluebell footbridge carries walkers from Simmer Street to the bench and back', () => {
+ const street = [49.6, -29.7], landing = [68.585, -35.991];
+ const length = Math.hypot(landing[0]-street[0], landing[1]-street[1]);
+ const dx = (landing[0]-street[0])/length, dz = (landing[1]-street[1])/length;
+ const along = (distance, side=0) => [street[0]+dx*distance-dz*side, street[1]+dz*distance+dx*side];
+
+ for (const side of [-.45, 0, .45]) {
+  const walk = createWalkBody(surface, village), body = walk.spawn(...along(0, side));
+  for (const distance of [12.4, length, 12.4, 0]) {
+   const [x,z] = along(distance, side);
+   walk.move(body,x,z,0,0);
+   assert.ok(Math.hypot(body.x-x,body.z-z)<.01, 'clear walking lane in both directions');
+   if (distance===12.4) assert.ok(body.feet>surface.sample(x,z).floor+.75, 'standing on the raised deck');
+  }
+ }
+
+ const walk = createWalkBody(surface,village), body = walk.spawn(...street);
+ const [x,z] = along(12.4);
+ for (const side of [-1,1]) {
+  walk.move(body,x,z,0,0);
+  walk.move(body,...along(12.4,side*3),0,0);
+  const lateral = side*((body.z-z)*dx-(body.x-x)*dz);
+  assert.ok(lateral>.3 && lateral<1.18, 'handrail blocks walking off the deck');
+ }
+ walk.move(body,x,z,0,0);
+ walk.move(body,...along(24),0,0);
+ const travel=(body.x-street[0])*dx+(body.z-street[1])*dz;
+ assert.ok(travel>20 && travel<21.55, 'bench blocks onward travel across the landing');
+});
+
 test('the shipped kitchen furniture and cottage exterior block forward travel',()=>{
  for(const [x,z,tx,tz] of [[-30,45,-37.5,30],[-62,45,-62,33]]){
   const walk=createWalkBody(surface,village), body=walk.spawn(x,z);
