@@ -1,10 +1,10 @@
 {
   "glass_revision": "73ebbf5781d94203aad9738c8fd795b791f19295c0d00d31bccd4e3a047d3a6f",
   "clear_cottage_window_openings": 56,
-  "clear_backing_rays": 44,
+  "clear_backing_rays": 2,
   "native_world_reopened": true,
   "model_instances": 12,
-  "native_objects": 25888,
+  "native_objects": 26851,
   "shared_suns": 1,
   "lighting": {
     "sun_direction_y_up": [
@@ -47,9 +47,10 @@
   "portable_images": true,
   "external_libraries": 0,
   "walking_camera_preserved": true,
-  "sha256": "1c4899e94ef191937cca0f9fec845bf4ad7aaf5b3e11641dd459de85a7ea6145",
-  "bytes": 94256456,
+  "sha256": "b1b4de4d909343cdac7f1edb55a0261bee00278bc7c7aa51c96c3c1d3d386894",
+  "bytes": 89546961,
   "authored_campsite_window_rays": 24,
+  "authored_garden_window_rays": 16,
   "bedroom_revision": "c12d867b06204c8be0d0621b881f4e9cee3de10e73f9971e46db6058d1ae0572",
   "lunchroom_revision": "6308c4674b970fad46f805779ad36cecc47af2c7dc85f75da3856bd05b8c4ae4",
   "island_revision": "55413060d669b2f4399cf2e26ebe8ff67477b61d9e007bb9c666781c64997fa7",

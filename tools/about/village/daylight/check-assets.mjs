@@ -196,7 +196,23 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     }
   }
   const textures = unlit.map(m => m.getBaseColorTexture()).filter(Boolean);
-  if (['kitchen', 'bedroom', 'office', 'corporate-office', 'brick-kitchen', 'social-kitchen'].includes(id)) {
+  if (id === 'garden') {
+    assert.equal(receipt.garden_finish_samples, 2 * config.room_samples);
+    assert(root.listNodes().some(n => n.getName() === 'Baked garden garden-planting'));
+    const pastry = root.listMeshes().flatMap(m => m.listPrimitives())
+      .filter(p => p.getMaterial()?.getName().includes('egg-washed butter crust'));
+    assert(pastry.length && pastry.every(p => p.getAttribute('COLOR_0')), 'Missing croissant browning');
+    for (const name of ['Drinks · pressed lemonade', 'Drinks · brewed amber tea']) {
+      const liquid = root.listMaterials().find(m => m.getName().includes(name));
+      assert(liquid?.getExtension('KHR_materials_transmission')?.getTransmissionFactor() > .7, name);
+      assert(liquid.getRoughnessFactor() < .1, name);
+    }
+    // The optimizer can deduplicate these optically identical glass shaders.
+    for (const name of ['Clear cottage glass', 'Clear picnic tumbler glass', 'Clear handblown dispenser glass']) {
+      assert(Object.keys(receipt.glass.materials).some(material => material.includes(name)), name);
+    }
+  }
+  if (['kitchen', 'bedroom', 'office', 'corporate-office', 'brick-kitchen', 'social-kitchen', 'garden'].includes(id)) {
     const sizes = {
       kitchen: kitchenAtlasSizes,
       bedroom: bedroomAtlasSizes,
@@ -205,6 +221,10 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
       },
       'social-kitchen': {
         architecture: [2048, 2048], details: [2048, 2048], 'simmer-finishes': [1536, 1536],
+      },
+      garden: {
+        architecture: [2048, 2048], details: [2048, 2048],
+        'garden-finishes': [2048, 2048], 'garden-planting': [1024, 1024], 'garden-barbecue': [768, 768],
       },
       'corporate-office': {
         architecture: [2048, 2048], details: [2048, 2048], lunch: [1536, 1536], plaster: [1024, 1024],

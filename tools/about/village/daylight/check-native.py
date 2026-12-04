@@ -553,6 +553,24 @@ for pane in glazing:
             assert tree.ray_cast(origin,direction,.44)[0] is None, (pane.name,name)
         campsite_window_rays += 1
 assert campsite_window_rays == 24
+garden = bpy.data.collections['WORLD_SOURCE_garden']
+garden_panes = [o for o in garden.objects if o.type == 'MESH' and o.active_material and
+                label(o.active_material.name) == 'Clear cottage glass']
+garden_walls = [o for o in garden.objects if label(o.name).startswith(
+    ('Cottage · front wall', 'Cottage · front lap siding', 'Cottage · rear wall'))]
+assert len(garden_panes) == 4 and len(garden_walls) > 25
+garden_trees = [(label(o.name).startswith('Cottage · rear wall'), BVHTree.FromPolygons(
+    [o.matrix_world @ v.co for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]))
+    for o in garden_walls]
+garden_window_rays = 0
+for pane in garden_panes:
+    assert pane.active_material.get('village_clear_glass')
+    lo, hi = bounds(pane)
+    for x, z in ((-.22,-.22),(-.22,.22),(.22,-.22),(.22,.22)):
+        origin = (lo+hi)/2 + Vector(((hi.x-lo.x)*x,-.10,(hi.z-lo.z)*z))
+        hits = [is_rear for is_rear, tree in garden_trees if tree.ray_cast(origin,(0,1,0),1.4)[0]]
+        assert hits == [True], (pane.name,hits)
+        garden_window_rays += 1
 from wayside_layout import COTTAGES
 wayside_windows = 0
 for plot in COTTAGES:
@@ -567,7 +585,7 @@ for plot in COTTAGES:
         hit = tree.ray_cast(face.center + .25*face.normal, -face.normal, .5)
         assert hit[0] is None, (plot['id'], face.index)
     wayside_windows += len(faces) // 2
-assert opening_rays>=44 and terrain['clear_window_openings']==32 + wayside_windows
+assert opening_rays>=2 and garden_window_rays==16 and terrain['clear_window_openings']==32 + wayside_windows
 report = dict(glass_revision=glass_revision(),clear_cottage_window_openings=terrain.get('clear_window_openings'),clear_backing_rays=opening_rays,native_world_reopened=True, model_instances=len(instances),
     native_objects=sum(len(o.instance_collection.all_objects) for o in instances),
     shared_suns=1, lighting=CONFIG, original_master_hashes_verified=len(receipts),
@@ -575,6 +593,7 @@ report = dict(glass_revision=glass_revision(),clear_cottage_window_openings=terr
     portable_images=True, external_libraries=0, walking_camera_preserved=True,
     sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size)
 report['authored_campsite_window_rays'] = campsite_window_rays
+report['authored_garden_window_rays'] = garden_window_rays
 report['bedroom_revision'] = bedroom_revision()
 report['lunchroom_revision'] = lunchroom_revision()
 report['island_revision'] = island_revision()

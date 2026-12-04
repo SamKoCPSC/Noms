@@ -245,7 +245,7 @@
       ],
       "yaw": 0.087266,
       "width": 21,
-      "master": "assets/models/garden-cookout/models/garden-v6.blend",
+      "master": "assets/models/garden-cookout/models/the-noms-table.blend",
       "model": "assets/about/garden-baked.glb",
       "lighting": "assets/about/garden-lighting.json",
       "entrance": {

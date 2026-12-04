@@ -106,7 +106,7 @@ if MODEL in ('office', 'corporate-office'):
  for obj in opaque:
   if '::Joined back and window wall' in obj['source_object']:
    obj['bake_group'] = 'plaster'
-if MODEL == 'social-kitchen':
+if MODEL in ('social-kitchen', 'garden'):
  # Keep the transmitting surfaces visible to the camera but out of diffuse
  # reflection paths and prevent them from adding speckled caustic shadows.
  for obj in dynamic:
@@ -143,7 +143,10 @@ for label,(width,height) in atlas_sizes.items():
  else:
   uv=o.data.uv_layers.new(name='BakedLighting');o.data.uv_layers.active=uv
   bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT')
-  bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.001,margin_method='FRACTION');bpy.ops.object.mode_set(mode='OBJECT')
+  # Wider architecture gutters protect the bright trim. The more numerous prop
+  # and fabric islands need the normal spacing to fit inside their atlas.
+  margin = {'architecture': .003, 'garden-barbecue': .009}.get(label,.001) if MODEL == 'garden' else .001
+  bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=margin,margin_method='FRACTION');bpy.ops.object.mode_set(mode='OBJECT')
  # Dedicated copies prevent another atlas from changing these bake targets.
  for i,m in enumerate(list(o.data.materials)):o.data.materials[i]=m.copy()
  image=bpy.data.images.new(MODEL+' '+label+' lighting',width=width,height=height,alpha=False,float_buffer=True);image.colorspace_settings.name='Linear Rec.709'
@@ -162,10 +165,13 @@ for label,(width,height) in atlas_sizes.items():
    scene.cycles.samples = meta['finish_samples'] = 4 * CONFIG['room_samples']
   if MODEL == 'social-kitchen' and label == 'simmer-finishes':
    scene.cycles.samples = meta['simmer_finish_samples'] = 2 * CONFIG['room_samples']
+  if MODEL == 'garden' and label == 'garden-finishes':
+   scene.cycles.samples = meta['garden_finish_samples'] = 2 * CONFIG['room_samples']
   bpy.ops.object.bake(type='COMBINED',uv_layer='BakedLighting')
   scene.cycles.samples = CONFIG['room_samples']
   if (MODEL in ('bedroom', 'office', 'corporate-office') and label == 'plaster') or (
-      MODEL == 'social-kitchen' and label == 'simmer-finishes'):
+      MODEL == 'social-kitchen' and label == 'simmer-finishes') or (
+      MODEL == 'garden' and label == 'garden-finishes'):
    soften_plaster_bake(image)
   if MODEL == 'supermarket' and label == 'architecture':
    faces = smooth_shelf_faces(o.data, image)
