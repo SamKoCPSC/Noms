@@ -102,3 +102,5 @@ export function createVillage(canvas,catalog) {
  api.ready.catch(()=>{});
  return api;
 }
+
+export { mountReader } from './village-reader.js';

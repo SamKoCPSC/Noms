@@ -550,17 +550,28 @@ pub fn About() -> Element {
       span{class:"walk-help touch-walk-help","Move with the stick · Swipe to look"}
      }
      div{id:"village-walk-stick",aria_hidden:"true",span{}}
-     div{class:"village-utilities",
+     div{class:"reader-masthead",
+      div{class:"village-utilities",
       TourMusic {}
       button{id:"village-view-toggle",class:"village-view-toggle",r#type:"button",hidden:true,"Read as page"}
+     }
+      details{class:"reader-contents",
+       summary{"Contents"}
+       nav{aria_label:"Story chapters",ol{
+        for i in 0..IDS.len() {li{a{href:format!("#{}", IDS[i]),"{TITLES[i]}"}}}
+       }}
+      }
      }
      div{id:"story",class:"story",
       for i in 0..IDS.len() {
        article{id:"panel-{i}",class:"story-panel","data-panel":"{i}","data-model":"{MODEL_FOR_STOP[i]}",aria_labelledby:"title-{i}",
         span{id:"{IDS[i]}",class:"reader-anchor",aria_hidden:"true"}
         div{class:"panel-viewport",div{class:"panel-content",
+        div{class:"chapter-copy",
         div{class:"panel-meta",span{class:"eyebrow","{EYEBROWS[i]}"}span{class:"panel-number","{PARTS[i]}"}}
         if i==0{h1{id:"title-{i}",class:"brand-title",PageIcon{kind:PageIconKind::About} span{"{TITLES[i]}"}}}else{h2{id:"title-{i}","{TITLES[i]}"}}
+        for (j, paragraph) in CONTENT[i].iter().enumerate() {p{class:if j==0{"lead"}else{"detail"},"{paragraph}"}}
+        }
         if MODEL_FOR_STOP[i]==0 {figure{class:"kitchen-fallback",img{src:KITCHEN_POSTER,alt:"A kitchen for saving and developing recipes, with the Noms editor on a laptop and an open recipe book on the island",loading:"lazy",width:1080,height:945}}}
         if MODEL_FOR_STOP[i]==1 {figure{class:"office-fallback",img{src:OFFICE_POSTER,alt:"Sam’s office with three code monitors, a mesh chair, a glass-sided PC, coffee equipment and custom keyboards",loading:"lazy",width:1080,height:945}}}
         if MODEL_FOR_STOP[i]==2 {figure{class:"bedroom-fallback",img{src:BEDROOM_POSTER,alt:"Sam’s hobby bedroom with a custom keyboard workbench, badminton gear, collectible penguins and a cozy lounge",loading:"lazy",width:1080,height:945}}}
@@ -573,7 +584,7 @@ pub fn About() -> Element {
         if MODEL_FOR_STOP[i]==7 {figure{class:"office-fallback",img{src:SUPERMARKET_POSTER,alt:"A modern supermarket with a European deli, Asian pantry, produce and grocery aisles",loading:"lazy",width:1080,height:945}}}
         if MODEL_FOR_STOP[i]==5 {figure{class:"office-fallback",img{src:CORPORATE_OFFICE_POSTER,alt:"A corporate office with three personalized desks, humorous company posters, a kitchenette and a shared lunch table",loading:"lazy",width:1080,height:945}}}
         if MODEL_FOR_STOP[i]==4 {figure{class:"garden-fallback",img{src:GARDEN_POSTER,alt:"A garden cookout with shared picnic tables, barbecue food, a beer table, lawn chairs, a cedar fence and outdoor games",loading:"lazy",width:1080,height:945}}}
-        for (j, paragraph) in CONTENT[i].iter().enumerate() {p{class:if j==0{"lead"}else{"detail"},"{paragraph}"}}
+
 
         div{class:"card-actions",
         if i>0 {a{class:"back-link",href:format!("#{}",IDS[i-1]),"Back"}}
