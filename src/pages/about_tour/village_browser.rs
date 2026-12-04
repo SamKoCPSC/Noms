@@ -31,6 +31,8 @@ extern "C" {
         look: &[f32],
         walk: &[f32],
     ) -> Result<bool, JsValue>;
+    #[wasm_bindgen(js_name = setVillageReading)]
+    fn set_village_reading(root: &HtmlElement, enabled: bool, names: &str);
     #[wasm_bindgen(js_name = captureWalkMouse)]
     fn capture_walk_mouse(surface: &Element);
     #[wasm_bindgen(catch, js_name = disposeVillage)]
@@ -144,6 +146,7 @@ struct State {
 }
 impl Drop for State {
     fn drop(&mut self) {
+        set_village_reading(&self.root, false, "");
         if let Some(id) = self.raf {
             let _ = self.window.cancel_animation_frame(id);
         }
@@ -224,7 +227,13 @@ pub fn start() -> Result<(), JsValue> {
         ready: false,
         failed: false,
         generation: 0,
-        manual_read: false,
+        manual_read: window
+            .location()
+            .search()
+            .unwrap_or_default()
+            .trim_start_matches('?')
+            .split('&')
+            .any(|param| param == "view=read"),
         flying: false,
         progress: initial as f64,
         target: initial as f64,
@@ -533,8 +542,7 @@ impl State {
     }
     fn apply_mode(&mut self) {
         let was = self.flying;
-        self.flying = !self.manual_read
-            && !self.failed
+        let tour_available = !self.failed
             && !self.media.matches()
             && self
                 .window
@@ -543,6 +551,12 @@ impl State {
                 .and_then(|n| n.as_f64())
                 .unwrap_or(0.)
                 >= 600.;
+        self.flying = !self.manual_read && tour_available;
+        set_village_reading(
+            &self.root,
+            !self.flying && !self.failed && !self.media.matches(),
+            &MODELS.join(","),
+        );
         self.root.set_class_name(if self.flying {
             "about-tour is-flight"
         } else {
@@ -580,7 +594,7 @@ impl State {
             }
         }
         if let Ok(button) = el(&self.doc, "village-view-toggle") {
-            if self.failed || self.media.matches() {
+            if !tour_available {
                 let _ = button.set_attribute("hidden", "");
             } else {
                 let _ = button.remove_attribute("hidden");
@@ -588,7 +602,7 @@ impl State {
             button.set_text_content(Some(if self.flying {
                 "Read as page"
             } else {
-                "Back to tour"
+                "Explore the village"
             }));
         }
         if !self.flying {
@@ -608,7 +622,11 @@ impl State {
                 if let Some(id) = self.raf.take() {
                     let _ = self.window.cancel_animation_frame(id);
                 }
-                self.panels[self.active].scroll_into_view();
+                if self.active == 0 {
+                    self.window.scroll_to_with_x_and_y(0., 0.);
+                } else {
+                    self.panels[self.active].scroll_into_view();
+                }
             }
         } else {
             self.gate(!self.ready);

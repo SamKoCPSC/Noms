@@ -199,3 +199,35 @@ html:has(.about-tour[data-looking]),body:has(.about-tour[data-looking]){overflow
 .about-tour[data-looking] #tour-music-panel{top:calc(var(--tour-top) + 58px);bottom:auto}
 @media(max-width:700px){.about-tour .village-utilities{right:12px;bottom:8px}}
 @media print{.about-tour .village-utilities,.about-tour #tour-music-panel{display:none!important}}
+
+/* Illustrated reading edition */
+.about-tour .reader-masthead {display:contents}
+.about-tour.is-flight .reader-contents {display:none}
+.about-tour.is-reader .reader-masthead,
+.about-tour.is-reader .story {width:min(1080px,calc(100% - 48px));max-width:none;margin:0 auto;padding:0}
+.about-tour.is-reader .reader-masthead {display:block;padding:24px 0}
+.about-tour.is-reader .village-utilities {position:static;justify-content:flex-start}
+.about-tour.is-reader .reader-contents {margin-top:18px}
+.about-tour.is-reader .reader-contents summary {width:fit-content;font-weight:750;cursor:pointer}
+.about-tour.is-reader .reader-contents ol {padding-inline-start:1.7em;columns:2;column-gap:3rem}
+.about-tour.is-reader .reader-contents li {break-inside:avoid;padding:4px 0}
+.about-tour.is-reader .reader-contents a {text-decoration:underline;text-underline-offset:3px}
+.about-tour.is-reader .story-panel {margin:0;padding:clamp(28px,5vw,70px) 0;border:0;border-top:1px solid var(--border-color);border-radius:0;background:transparent;box-shadow:none}
+.about-tour.is-reader .story-panel::after,.about-tour.is-reader .card-actions,.about-tour.is-reader .panel-number {display:none}
+.about-tour.is-reader .panel-content {display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"copy room";align-items:center;gap:clamp(28px,5vw,76px)}
+.about-tour.is-reader .story-panel:nth-child(even) .panel-content {grid-template-areas:"room copy"}
+.about-tour.is-reader .chapter-copy {grid-area:copy}
+.about-tour.is-reader .panel-meta {margin-bottom:12px}
+.about-tour.is-reader .chapter-copy :is(h1,h2) {font-size:clamp(30px,4vw,48px);margin-bottom:18px}
+.about-tour.is-reader .chapter-copy .brand-title img {display:none}
+.about-tour.is-reader .chapter-copy p {font-size:clamp(16px,1.4vw,19px);line-height:1.65;margin:0 0 .75em}
+.about-tour.is-reader .chapter-copy p:last-child {margin:0}
+.about-tour.is-reader .story-panel figure {position:relative;grid-area:room;margin:0;aspect-ratio:1080/945}
+.about-tour.is-reader figure img,.about-tour.is-reader figure canvas {display:block;width:100%;height:100%;object-fit:contain}
+.about-tour.is-reader figure canvas {position:absolute;inset:0}
+.about-tour.is-reader figure:has(canvas) img {opacity:0}
+@media(max-width:700px){
+ .about-tour.is-reader .story-panel:nth-child(n) .panel-content {grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "room";gap:16px}
+ .about-tour.is-reader .reader-contents ol {columns:1}
+}
+@media print{.about-tour .reader-contents {display:none}}
