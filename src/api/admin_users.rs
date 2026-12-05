@@ -161,6 +161,7 @@ async fn load_activity(
 #[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct ThreadEntry {
     pub id: i64,
+    pub parent_id: Option<i64>,
     pub username: Option<String>,
     pub body: Option<String>,
     pub moderation_hidden: bool,
@@ -176,6 +177,10 @@ pub async fn comment_context(
     load_thread(&crate::db::get_pool(), author, comment).await
 }
 
+// Comment bodies are limited to 2,000 characters in the database.
+#[cfg(feature = "server")]
+const THREAD_CONTEXT_LIMIT: i32 = 20;
+
 #[cfg(feature = "server")]
 async fn load_thread(
     pool: &sqlx::PgPool,
@@ -184,17 +189,19 @@ async fn load_thread(
 ) -> Result<Vec<ThreadEntry>, ServerFnError> {
     sqlx::query_as(
         "WITH RECURSIVE thread AS (
-          SELECT m.id,m.recipe_id,m.parent_id,m.author_id,m.body,m.moderation_hidden
+          SELECT m.id,m.recipe_id,m.parent_id,m.author_id,m.body,m.moderation_hidden,1 AS depth
           FROM recipe_comments m JOIN recipes r ON r.id=m.recipe_id
           WHERE m.id=$1 AND m.author_id=$2 AND r.visibility='public'
-          UNION
-          SELECT p.id,p.recipe_id,p.parent_id,p.author_id,p.body,p.moderation_hidden
-          FROM recipe_comments p JOIN thread t ON t.parent_id=p.id AND t.recipe_id=p.recipe_id)
-        SELECT t.id,u.username,t.body,t.moderation_hidden FROM thread t
-        LEFT JOIN users u ON u.id=t.author_id ORDER BY t.id",
+          UNION ALL
+          SELECT p.id,p.recipe_id,p.parent_id,p.author_id,p.body,p.moderation_hidden,t.depth+1
+          FROM recipe_comments p JOIN thread t ON t.parent_id=p.id AND t.recipe_id=p.recipe_id
+          WHERE t.depth < $3)
+        SELECT t.id,t.parent_id,u.username,t.body,t.moderation_hidden FROM thread t
+        LEFT JOIN users u ON u.id=t.author_id ORDER BY t.depth DESC",
     )
     .bind(comment)
     .bind(author)
+    .bind(THREAD_CONTEXT_LIMIT)
     .fetch_all(pool)
     .await
     .map_err(db_error)
@@ -204,6 +211,38 @@ async fn load_thread(
 mod tests {
     use super::*;
     use crate::test_utils::{insert_test_user, setup_test_db};
+
+    #[tokio::test]
+    async fn admin_thread_context_keeps_the_nearest_entries_and_marks_an_omitted_parent() {
+        let (_db, pool) = setup_test_db().await;
+        let cook = insert_test_user(&pool).await.id;
+        let recipe = crate::test_utils::insert_test_recipe(&pool, cook, "public").await;
+        sqlx::query("INSERT INTO recipe_versions(recipe_id,version_number,snapshot) VALUES ($1,1,'{}') ON CONFLICT DO NOTHING")
+            .bind(recipe.id).execute(&pool).await.unwrap();
+        let limit = i64::from(THREAD_CONTEXT_LIMIT);
+        sqlx::query(
+            "INSERT INTO recipe_comments(id,request_id,recipe_id,version_number,author_id,body,parent_id)
+             SELECT i,gen_random_uuid(),$1,1,$2,repeat('x',2000),nullif(i-1,0)
+             FROM generate_series(1::bigint,$3) i",
+        )
+        .bind(recipe.id)
+        .bind(cook)
+        .bind(limit + 3)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        for selected in [limit, limit + 3] {
+            let rows = load_thread(&pool, cook, selected).await.unwrap();
+            let first = selected - limit + 1;
+            assert_eq!(
+                rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+                (first..=selected).collect::<Vec<_>>()
+            );
+            assert_eq!(rows[0].parent_id, (first > 1).then_some(first - 1));
+            assert_eq!(rows.last().unwrap().body.as_deref().unwrap().len(), 2000);
+        }
+    }
 
     #[tokio::test]
     async fn admin_account_activity_respects_visibility_and_keeps_report_evidence() {

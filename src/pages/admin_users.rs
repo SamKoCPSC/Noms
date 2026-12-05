@@ -376,6 +376,8 @@ fn Thread(actor: Uuid, id: Uuid, comment: i64) -> Element {
             Some(Ok(rows)) => rsx! {
                 if rows.is_empty() {
                     p { "Comment unavailable." }
+                } else if rows[0].parent_id.is_some() {
+                    p { "Earlier context omitted." }
                 }
                 for row in rows {
                     article { class: "neumo-card admin-card admin-activity-card", key: "{row.id}",
