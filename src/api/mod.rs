@@ -1,3 +1,4 @@
+pub mod admin_recipes;
 pub mod admin_users;
 pub mod collection;
 pub mod collection_portability;

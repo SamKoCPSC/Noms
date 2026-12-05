@@ -89,7 +89,7 @@ pub async fn find_users(
     if term.is_empty() || term.chars().count() > 100 {
         return Err(ServerFnError::new("Enter a name of 1 to 100 characters"));
     }
-    super::search::database_budget(crate::db::admin_user_search::search(
+    super::search::database_budget(crate::db::admin_directory_search::search_users(
         &crate::db::get_pool(),
         term,
         page,

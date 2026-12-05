@@ -16,7 +16,7 @@ use crate::types::{
 };
 
 const TITLE_WORDS: &str = "(r.title::pdb.simple('alias=recipe_title_words'))";
-const TITLE_PARTIAL: &str = "(r.title::pdb.ngram(2, 15, 'alias=recipe_title_partial'))";
+pub(super) const TITLE_PARTIAL: &str = "(r.title::pdb.ngram(2, 15, 'alias=recipe_title_partial'))";
 const DESCRIPTION_WORDS: &str = "(r.description::pdb.simple('alias=recipe_description_words'))";
 const DESCRIPTION_PARTIAL: &str =
     "(r.description::pdb.ngram(2, 15, 'alias=recipe_description_partial'))";

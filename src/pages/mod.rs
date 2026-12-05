@@ -1,3 +1,6 @@
+mod admin_directory;
+mod admin_recipes;
+pub use admin_recipes::AdminRecipes;
 mod admin_users;
 pub use admin_users::{AdminUser, AdminUserThread, AdminUsers};
 mod recipe_reports;
