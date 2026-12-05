@@ -170,7 +170,7 @@ pub struct ThreadEntry {
 #[server]
 pub async fn comment_context(
     expected: Option<Uuid>,
-    author: Uuid,
+    author: Option<Uuid>,
     comment: i64,
 ) -> Result<Vec<ThreadEntry>, ServerFnError> {
     super::moderation::moderator(expected).await?;
@@ -184,14 +184,14 @@ const THREAD_CONTEXT_LIMIT: i32 = 20;
 #[cfg(feature = "server")]
 async fn load_thread(
     pool: &sqlx::PgPool,
-    author: Uuid,
+    author: Option<Uuid>,
     comment: i64,
 ) -> Result<Vec<ThreadEntry>, ServerFnError> {
     sqlx::query_as(
         "WITH RECURSIVE thread AS (
           SELECT m.id,m.recipe_id,m.parent_id,m.author_id,m.body,m.moderation_hidden,1 AS depth
           FROM recipe_comments m JOIN recipes r ON r.id=m.recipe_id
-          WHERE m.id=$1 AND m.author_id=$2 AND r.visibility='public'
+          WHERE m.id=$1 AND ($2::uuid IS NULL OR m.author_id=$2) AND m.body IS NOT NULL AND r.visibility='public'
           UNION ALL
           SELECT p.id,p.recipe_id,p.parent_id,p.author_id,p.body,p.moderation_hidden,t.depth+1
           FROM recipe_comments p JOIN thread t ON t.parent_id=p.id AND t.recipe_id=p.recipe_id
@@ -233,7 +233,7 @@ mod tests {
         .unwrap();
 
         for selected in [limit, limit + 3] {
-            let rows = load_thread(&pool, cook, selected).await.unwrap();
+            let rows = load_thread(&pool, Some(cook), selected).await.unwrap();
             let first = selected - limit + 1;
             assert_eq!(
                 rows.iter().map(|row| row.id).collect::<Vec<_>>(),
@@ -283,12 +283,15 @@ mod tests {
         assert_eq!(comments.len(), 1);
         assert!(comments[0].moderation_hidden);
         assert_eq!(comments[0].parent_id, Some(root));
-        let thread = load_thread(&pool, cook, reply).await.unwrap();
+        let thread = load_thread(&pool, Some(cook), reply).await.unwrap();
         assert_eq!(
             thread.iter().map(|c| c.id).collect::<Vec<_>>(),
             [root, reply]
         );
-        assert!(load_thread(&pool, other, reply).await.unwrap().is_empty());
+        assert!(load_thread(&pool, Some(other), reply)
+            .await
+            .unwrap()
+            .is_empty());
         sqlx::query("INSERT INTO collections(owner_id,name,visibility) VALUES($1,'Public','public'),($1,'Private','private'),($2,'Other','public')")
             .bind(cook).bind(other).execute(&pool).await.unwrap();
         let (_, Activity::Collections(collections)) =
@@ -333,7 +336,10 @@ mod tests {
             panic!()
         };
         assert!(comments.is_empty());
-        assert!(load_thread(&pool, cook, reply).await.unwrap().is_empty());
+        assert!(load_thread(&pool, Some(cook), reply)
+            .await
+            .unwrap()
+            .is_empty());
         assert!(load_activity(&pool, Uuid::nil(), Section::Recipes, 0)
             .await
             .unwrap()

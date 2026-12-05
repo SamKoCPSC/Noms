@@ -40,7 +40,7 @@ macro_rules! define_app_routes {
 
             fn from_str(url: &str) -> Result<Self, Self::Err> {
                 let mut route = Self::from(url.parse::<$generated>()?);
-                if let Self::Search { query } | Self::AdminUsers { query } | Self::AdminRecipes { query } = &mut route {
+                if let Self::Search { query } | Self::AdminUsers { query } | Self::AdminRecipes { query } | Self::AdminComments { query } | Self::AdminCommentThread { query, .. } = &mut route {
                     // Match the path with Dioxus, but pass the untouched query
                     // to Search so its parser decodes each value exactly once.
                     let without_fragment = url.split_once('#').map_or(url, |(url, _)| url);

@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 pub(super) enum Directory {
     Users,
     Recipes,
+    Comments,
 }
 
 impl Directory {
@@ -21,6 +22,7 @@ impl Directory {
         match self {
             Self::Users => Route::AdminUsers { query },
             Self::Recipes => Route::AdminRecipes { query },
+            Self::Comments => Route::AdminComments { query },
         }
     }
 }
@@ -43,6 +45,10 @@ pub(super) fn SearchForm(directory: Directory, term: String) -> Element {
     let (label, max_len) = match directory {
         Directory::Users => ("Username or display name", 101),
         Directory::Recipes => ("Public recipe title", 255),
+        Directory::Comments => (
+            "Words in a comment or reply",
+            crate::search::MAX_SEARCH_TEXT_CHARS,
+        ),
     };
     rsx! {
         form {
@@ -52,7 +58,7 @@ pub(super) fn SearchForm(directory: Directory, term: String) -> Element {
                 let text = input();
                 let q = match directory {
                     Directory::Users => text.trim().trim_start_matches('@').trim(),
-                    Directory::Recipes => text.trim(),
+                    Directory::Recipes | Directory::Comments => text.trim(),
                 };
                 if !q.is_empty() {
                     navigator().push(directory.route(q, 0));
