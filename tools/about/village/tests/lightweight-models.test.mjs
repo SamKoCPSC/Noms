@@ -55,7 +55,7 @@ test('streamed models retain the full village, materials and texture detail', as
   }
 });
 
-test('opening previews keep the detailed model placements and fit in the opening budget', async () => {
+test('preview assets keep their detailed model placements and size savings', async () => {
   let openingBytes = 0;
   for (const id of ['world', 'kitchen', 'bedroom']) {
     const bytes = await readFile(dir + '/preview/preview-' + id + '.glb');

@@ -1,10 +1,12 @@
 // A preview is renderable while its detail tier is still waiting. Keep one
 // slot free so a visitor can jump past a slow background download.
-export function createRoomStream(stops, entry, loadRoom, changed, { entryDetailed = true, upgradeWorld } = {}) {
-  const rooms = stops.map((_, i) => ({ state: i === entry && entryDetailed ? 'ready' : 'waiting', attempts: 0 }));
+export function createRoomStream(stops, entry, loadRoom, changed, { detailedRooms = new Set([entry]), previews = new Set() } = {}) {
+  const rooms = stops.map((_, i) => ({
+    state: detailedRooms.has(i) ? 'ready' : previews.has(i) ? 'preview' : 'waiting',
+    attempts: 0,
+  }));
   const order = stops.map((_, i) => i);
-  let focus = entry, active = false, pending = 0, resident = Number(entryDetailed);
-  let worldAttempts = 0;
+  let focus = entry, active = false, pending = 0, resident = detailedRooms.size;
 
   function request(index) {
     const room = rooms[index];
@@ -26,22 +28,12 @@ export function createRoomStream(stops, entry, loadRoom, changed, { entryDetaile
   function pump() {
     if (!active) return;
     const room = rooms[focus];
-    if (pending < 2 && (room.state === 'waiting' || (room.state === 'failed' && room.attempts < 2))) {
+    if (pending < 2 && (room.state === 'waiting' || room.state === 'preview' || (room.state === 'failed' && room.attempts < 2))) {
       request(focus);
     }
     if (pending === 0) {
-      // Upgrade the landscape in the background. A visitor jumping to a new
-      // room can still use the other slot while the world is in flight.
-      if (upgradeWorld && worldAttempts < 2) {
-        worldAttempts++;
-        pending++;
-        upgradeWorld().then(() => { upgradeWorld = null; }, () => {}).finally(() => {
-          pending--;
-          changed();
-          pump();
-        });
-        return;
-      }
+      // A distant preview is already visible. Spend background bandwidth on
+      // missing rooms and upgrade the preview when it becomes the focused stop.
       const next = order.find(i => rooms[i].state === 'waiting');
       if (next !== undefined) request(next);
     }
@@ -50,10 +42,7 @@ export function createRoomStream(stops, entry, loadRoom, changed, { entryDetaile
   return {
     update(progress, backwards, position) {
       active = true;
-      if (resident === rooms.length) {
-        if (upgradeWorld && worldAttempts < 2) pump();
-        return null;
-      }
+      if (resident === rooms.length) return null;
       if (position) {
         // Distance to the footprint, so walking along a large building favors it.
         const distance = ({box: {min, max}}) =>

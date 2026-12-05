@@ -63,26 +63,24 @@ test('a failed prefetch gets a bounded retry on focus and can recover on revisit
   assert.equal(stream.update(1, false), null);
 });
 
-test('entry detail first, then a world upgrade with a slot free for a jump', async () => {
+test('the bedroom stays a preview until it becomes the nearest stop', async () => {
+  const stops = Array.from({length: 4}, (_, i) => ({box: {min: [i*10, 0, 0], max: [i*10+5, 5, 5]}}));
   const requests = [];
-  const load = key => new Promise((resolve, reject) => requests.push({ key, resolve, reject }));
-  const stream = createRoomStream([{}, {}, {}], 0, load, () => {}, {
-    entryDetailed: false, upgradeWorld: () => load('world'),
+  const stream = createRoomStream(stops, 0, i => new Promise(resolve => requests.push({i, resolve})), () => {}, {
+    detailedRooms: new Set([0]), previews: new Set([2]),
   });
-  assert.equal(stream.update(0, false).index, 0);
+  assert.equal(stream.update(0, false), null);
   requests[0].resolve();
   await settle();
+  // Prefetch both missing rooms before spending bandwidth on a visible preview.
+  assert.deepEqual(requests.map(r => r.i), [1, 3]);
+  requests[1].resolve();
+  await settle();
+  assert.equal(requests.length, 2);
+  assert.equal(stream.update(0, false, { x: 21, z: 1 }).index, 2);
   stream.update(2, false);
-  assert.deepEqual(requests.map(r => r.key), [0, 'world', 2]);
-  requests[1].reject(new Error('offline'));
+  assert.deepEqual(requests.map(r => r.i), [1, 3, 2]);
   requests[2].resolve();
   await settle();
-  assert.equal(requests[3].key, 'world');
-  requests[3].reject(new Error('still offline'));
-  await settle();
-  assert.equal(requests[4].key, 1);
-  requests[4].resolve();
-  await settle();
   assert.equal(stream.update(2, false), null);
-  assert.equal(requests.length, 5);
 });

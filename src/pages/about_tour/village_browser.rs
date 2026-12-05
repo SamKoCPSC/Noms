@@ -492,8 +492,6 @@ fn maybe_load(state: &StateRef) {
             "collision": url("data-village-collision-url"),
             "world": url("data-village-world-url"),
             "previews": {
-                "world": url("data-village-world-preview"),
-                "kitchen": url("data-village-kitchen-preview"),
                 "bedroom": url("data-village-bedroom-preview"),
             },
             "tabby": url("data-village-tabby-url"),

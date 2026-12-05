@@ -87,18 +87,16 @@ export function createVillage(canvas,catalog) {
    canvas.dataset.residentModels=String(visible.size - Number(visible.has('world')));
  }
  async function openModel(slot, previewUrl) {
-   if (previewUrl) {
-     try {
-       await loadModel(slot, previewUrl, { preview: true });
-       return;
-     } catch (error) {
-       if (disposed) throw error;
-       // An optional distant stop can stream normally. For the world and
-       // entry room fall through to the existing full model as a fallback.
-       if (slot !== 'world' && slot !== entry) return;
-     }
+   if (!previewUrl) {
+     await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
+     return;
    }
-   await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
+   try {
+     await loadModel(slot, previewUrl, { preview: true });
+   } catch (error) {
+     // A missing background preview can still load through normal room streaming.
+     if (disposed) throw error;
+   }
  }
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
@@ -136,7 +134,7 @@ export function createVillage(canvas,catalog) {
    const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
    const waiting=detail && !visible.has(detail.index) ? detail : null;
    preparation.update(!previousView.equals(camera.matrixWorld), Boolean(waiting),
-     previews.has('world') || previews.has(detail?.index));
+     previews.has(detail?.index));
    previousView.copy(camera.matrixWorld);
    canvas.dataset.waitingRoom=waiting ? String(waiting.index) : '';
    canvas.dataset.roomFailed=String(waiting?.state==='failed');
@@ -165,9 +163,13 @@ export function createVillage(canvas,catalog) {
    const outdoor=new THREE.Scene();outdoor.background=new THREE.Color(...settings.sky_color).multiplyScalar(settings.sky_strength);
    const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#56842e'}));ground.rotation.x=-Math.PI/2;ground.position.y=-15;outdoor.add(ground);
    const generator=new THREE.PMREMGenerator(renderer);environment=generator.fromScene(outdoor,.04);scene.environment=environment.texture;generator.dispose();disposeRoot(ground);
-   const opening = new Map([['world', catalog.previews?.world], [entry, undefined]]);
+   // The first stop is the Test Kitchen. Direct chapter links also open their
+   // destination in detail; only background rooms can take the preview tier.
+   const detailedRooms = new Set([0, entry]);
+   const opening = new Map([['world', null]]);
+   for (const index of detailedRooms) opening.set(index, null);
    layout.stops.forEach(({id}, i) => {
-     if (catalog.previews?.[id]) opening.set(i, catalog.previews[id]);
+     if (!detailedRooms.has(i) && catalog.previews?.[id]) opening.set(i, catalog.previews[id]);
    });
    canvas.dataset.openingModels = String(opening.size);
    notify();
@@ -175,10 +177,7 @@ export function createVillage(canvas,catalog) {
    if(disposed)throw new DOMException('Disposed','AbortError');
    stream=createRoomStream(layout.stops,entry,i=>loadModel(i, catalog.models[i], { streamed: true }),()=>{
      if(!disposed)notify();
-   }, {
-     entryDetailed: !previews.has(entry),
-     upgradeWorld: previews.has('world') ? () => loadModel('world', catalog.world, { streamed: true }) : null,
-   });
+   }, { detailedRooms, previews });
    return true;
   }catch(error){api.dispose();throw error;}
  })();

@@ -41,20 +41,16 @@ and stops movement. Resume tour eases back to the saved pose over 1.2 seconds.
 The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
 
-Entry loads the world, Test Kitchen and bedroom previews from
-`assets/about/village/preview/` (7.2 MB altogether before HTTP compression).
-A direct link to another stop also loads that room. The pilot previews keep
-the baked colors and placement, use simpler meshes and glass, and cap textures
-at 512 pixels on the longest side. Camera framing and collisions use the same
-data at both detail levels.
+The opening frame includes the detailed outdoor world, the detailed Test Kitchen,
+and a lower-detail bedroom in the background (19.2 MB of model files before HTTP
+compression). Direct links open their destination in detail as well. A direct
+link to the bedroom loads its detailed model once and skips its preview.
 
-The focused room upgrades first. The world then upgrades in the background,
-with a second slot available for a jump to a new stop. Guided mode favors
-nearby chapters in the direction of travel. Explore favors the nearest
-building footprint. A visible preview stays in place until its replacement is
-ready, including during retries. A stop without a visible model displays its
-illustration. If an opening preview fails, the world and the destination can
-fall back to their normal GLBs.
+The bedroom keeps its preview while other rooms stream in the background. Its
+detailed model is requested when it becomes the closest chapter on the guided
+route or the nearest room footprint in Explore. The preview stays visible
+through preparation and retries. A stop with no visible model displays its
+illustration. One download slot stays available for a jump past a slow prefetch.
 
 After entry, mesh decoding, texture uploads and shader preparation run in small
 batches. During travel, preview upgrades get occasional GPU time, and a
@@ -70,7 +66,7 @@ sizes and source hashes are recorded in `assets/about/village/receipts.json`.
 
 ```sh
 # Regenerate app GLBs only after changing the reviewed village/bakes:
-# This also regenerates the three opening previews.
+# This also regenerates the preview assets. Only the bedroom preview ships in the tour catalog.
 node tools/about/village/build-app-assets.mjs
 # To iterate on preview quality using the current detailed GLBs:
 node tools/about/village/build-preview-models.mjs
