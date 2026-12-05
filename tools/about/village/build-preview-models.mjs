@@ -1,5 +1,5 @@
 // Build the opening village from the same positioned and lit assets as the detail tier.
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsUnlit } from '@gltf-transform/extensions';
 import { compactPrimitive, prune, reorder, textureCompress, weldPrimitive } from '@gltf-transform/functions';
@@ -62,7 +62,8 @@ function simplify(doc, primitive, ground, ratio) {
   });
 }
 
-for (const id of ['world', 'kitchen', 'bedroom']) {
+const layout = JSON.parse(await readFile(directory + '/layout.json'));
+for (const id of ['world', ...layout.stops.map(stop => stop.id)]) {
   const doc = await io.read(directory + '/' + id + '.glb');
   const root = doc.getRoot();
   for (const material of root.listMaterials()) {

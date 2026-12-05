@@ -415,8 +415,7 @@ const _: &[u8] = include_bytes!("../../assets/about/village/social-kitchen.glb")
 const _: &[u8] = include_bytes!("../../assets/about/village/riverside-campsite.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/garden.glb");
 
-const _: &[u8] = include_bytes!("../../assets/about/village/preview/preview-bedroom.glb");
-const VILLAGE_BEDROOM_PREVIEW: Asset = asset!("/assets/about/village/preview/preview-bedroom.glb");
+const VILLAGE_PREVIEWS: Asset = asset!("/assets/about/village/preview", AssetOptions::folder());
 const VILLAGE_TABBY: Asset = asset!("/assets/about/village/tabby.glb");
 const VILLAGE_WORLD: Asset = asset!("/assets/about/village/world.glb");
 const VILLAGE_KITCHEN: Asset = asset!("/assets/about/village/kitchen.glb");
@@ -490,7 +489,7 @@ pub fn About() -> Element {
       PageMeta{title:"About Noms — The Ultimate Recipe Manager", description:"Meet Sam, learn why Noms was created, and explore the philosophy behind an easier way to save, develop and share recipes.",path:"/about"}
       document::Stylesheet{href:TOUR_CSS}
       div{id:"about-tour",class:"about-tour is-reader","data-kitchen-url":KITCHEN_MODEL,"data-kitchen-laptop-url":KITCHEN_LAPTOP,"data-kitchen-cookbook-url":KITCHEN_COOKBOOK,"data-kitchen-surface-color-url":KITCHEN_SURFACE_COLOR,"data-kitchen-surface-normal-url":KITCHEN_SURFACE_NORMAL,
-       "data-village-bedroom-preview":VILLAGE_BEDROOM_PREVIEW,
+       "data-village-previews-url":VILLAGE_PREVIEWS,
        "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-bridge-url":VILLAGE_BRIDGE,
     "data-village-kitchen-url":VILLAGE_KITCHEN,
     "data-village-library-url":VILLAGE_LIBRARY,

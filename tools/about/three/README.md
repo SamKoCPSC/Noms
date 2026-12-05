@@ -41,16 +41,17 @@ and stops movement. Resume tour eases back to the saved pose over 1.2 seconds.
 The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
 
-The opening frame includes the detailed outdoor world, the detailed Test Kitchen,
-and a lower-detail bedroom in the background (19.2 MB of model files before HTTP
-compression). Direct links open their destination in detail as well. A direct
-link to the bedroom loads its detailed model once and skips its preview.
+The loading curtain waits for the detailed outdoor world, the detailed Test
+Kitchen, and previews of all eleven other stops. Together they total 29.3 MB of
+model files before HTTP compression. Up to three models load concurrently. A
+direct chapter link loads its destination in detail and skips that room's preview.
+If a preview cannot load, the curtain waits for its detailed model. If both fail,
+the tour opens in reading mode.
 
-The bedroom keeps its preview while other rooms stream in the background. Its
-detailed model is requested when it becomes the closest chapter on the guided
-route or the nearest room footprint in Explore. The preview stays visible
-through preparation and retries. A stop with no visible model displays its
-illustration. One download slot stays available for a jump past a slow prefetch.
+Each room keeps its preview until it becomes the closest chapter on the guided
+route or the nearest room footprint in Explore. The preview stays visible while
+the detailed model downloads, prepares, or retries. A second download slot lets
+visitors jump to another room during a slow upgrade.
 
 After entry, mesh decoding, texture uploads and shader preparation run in small
 batches. During travel, preview upgrades get occasional GPU time, and a
@@ -66,7 +67,7 @@ sizes and source hashes are recorded in `assets/about/village/receipts.json`.
 
 ```sh
 # Regenerate app GLBs only after changing the reviewed village/bakes:
-# This also regenerates the preview assets. Only the bedroom preview ships in the tour catalog.
+# This also regenerates the previews for every stop.
 node tools/about/village/build-app-assets.mjs
 # To iterate on preview quality using the current detailed GLBs:
 node tools/about/village/build-preview-models.mjs

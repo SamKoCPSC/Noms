@@ -87,16 +87,16 @@ export function createVillage(canvas,catalog) {
    canvas.dataset.residentModels=String(visible.size - Number(visible.has('world')));
  }
  async function openModel(slot, previewUrl) {
-   if (!previewUrl) {
-     await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
-     return;
+   if (previewUrl) {
+     try {
+       await loadModel(slot, previewUrl, { preview: true });
+       return;
+     } catch (error) {
+       // Keep the opening complete even if a cached preview is unavailable.
+       if (disposed) throw error;
+     }
    }
-   try {
-     await loadModel(slot, previewUrl, { preview: true });
-   } catch (error) {
-     // A missing background preview can still load through normal room streaming.
-     if (disposed) throw error;
-   }
+   await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
  }
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
@@ -165,16 +165,24 @@ export function createVillage(canvas,catalog) {
    const generator=new THREE.PMREMGenerator(renderer);environment=generator.fromScene(outdoor,.04);scene.environment=environment.texture;generator.dispose();disposeRoot(ground);
    // The first stop is the Test Kitchen. Direct chapter links also open their
    // destination in detail; only background rooms can take the preview tier.
-   const detailedRooms = new Set([0, entry]);
-   const opening = new Map([['world', null]]);
-   for (const index of detailedRooms) opening.set(index, null);
+   const opening = new Map([['world', null], [0, null], [entry, null]]);
    layout.stops.forEach(({id}, i) => {
-     if (!detailedRooms.has(i) && catalog.previews?.[id]) opening.set(i, catalog.previews[id]);
+     if (!opening.has(i)) opening.set(i, catalog.previews?.[id]);
    });
    canvas.dataset.openingModels = String(opening.size);
    notify();
-   await Promise.all([...opening].map(([slot, url]) => openModel(slot, url).then(notify)));
+   // Limit simultaneous GLB decodes and image allocations on mobile. Each
+   // worker takes its next room from the same iterator as it finishes.
+   const pending = opening.entries();
+   async function loadOpeningModels() {
+     for (const [slot, url] of pending) {
+       await openModel(slot, url);
+       notify();
+     }
+   }
+   await Promise.all(Array.from({length: Math.min(3, opening.size)}, loadOpeningModels));
    if(disposed)throw new DOMException('Disposed','AbortError');
+   const detailedRooms = new Set(layout.stops.map((_, i) => i).filter(i => !previews.has(i)));
    stream=createRoomStream(layout.stops,entry,i=>loadModel(i, catalog.models[i], { streamed: true }),()=>{
      if(!disposed)notify();
    }, { detailedRooms, previews });
