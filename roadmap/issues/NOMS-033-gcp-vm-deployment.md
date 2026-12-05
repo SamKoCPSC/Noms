@@ -46,6 +46,10 @@ is not required. Retain Cloudflare R2 for media storage.
 - Record region/zone, staging and production domains, GCP projects, monthly budget,
   alert recipients, and acceptable downtime. Estimate compute, persistent disk,
   public IP, backups, registry, logs, and network egress before provisioning.
+- Name the bootstrap owner who creates the projects, links billing, and establishes
+  remote Terraform state and GitHub federation. Record which steps require that
+  owner's credentials. Give interactive agents a staging-only identity and require
+  human approval for production deployments.
 - Version Terraform infrastructure and host bootstrap configuration. Secure remote
   Terraform state and avoid placing secret values in configuration or state.
 - Provision VMs, separate database disks, static public IPs, Artifact Registry,
@@ -86,6 +90,9 @@ is not required. Retain Cloudflare R2 for media storage.
   Use fail-fast SQL execution, bounded locks/timeouts, and one migration executor.
 - Separate extension bootstrap/upgrades from routine application schema changes.
   Keep database-owner credentials out of the running app's environment.
+- On an empty database, exercise extension bootstrap, schema application, grants,
+  and the existing `seed-vocabulary` step. Then start the app with its runtime
+  database credential alone and verify seeded ingredient search works.
 - Validate runtime privileges, connection budgets, cleanup schedules, and all
   required extensions against the deployed database image.
 
@@ -108,6 +115,12 @@ is not required. Retain Cloudflare R2 for media storage.
   and production identities; avoid long-lived service-account keys.
 - Use a controlled deployment script over IAP/SSH. Serialize releases per environment,
   reject stale deployments, pre-pull images, and record current image/schema state.
+- Document the commands the IAP/SSH deploy identity may run and who may change
+  the deployment script and Compose files. Treat Docker group membership as host
+  root access when assigning these permissions.
+- Add a workflow to publish the tested PostgreSQL/search image to Artifact Registry.
+  Deploy the same database digest proven in staging. Record the digest in release
+  records and backup recovery instructions, and retain it for the recovery window.
 - Before schema changes, confirm backup/WAL health and review migration compatibility.
   Drain or stop the old app for incompatible migrations, run migrations once, start
   the candidate, and verify readiness plus smoke tests before restoring traffic.
@@ -131,6 +144,12 @@ is not required. Retain Cloudflare R2 for media storage.
   until measured. Document the actual result of an isolated point-in-time restore.
 - Retain compatible PostgreSQL/extension images and restore instructions for roles,
   configuration, secrets, and cron jobs. Verify search results after restore.
+- For the first drill, pull the recorded database image digest onto a clean VM.
+  Choose an R2 media recovery window and document how deleted objects are retained
+  and recovered. In staging, upload a photo to a recipe, record the restore point,
+  then delete the photo. Restore the database and media to isolated targets and open
+  the recipe to verify its photo loads. Give the drill and its cleanup jobs access
+  only to drill resources.
 - Schedule monthly isolated restore drills and clean up drill resources afterward.
   Document R2 recovery separately; database backups do not contain media objects.
 - Once real user data exists, do not copy production data into staging by default.
@@ -152,6 +171,11 @@ is not required. Retain Cloudflare R2 for media storage.
 
 - Deploy and validate staging before creating the equivalent production stack.
   Complete NOMS-021's production release gates before public launch.
+- Before provisioning production, build staging from an empty project using the
+  documented bootstrap. Seed vocabulary, sign in, create a recipe with a photo,
+  and find it through search. Reboot the VM and repeat the search and photo read.
+  Record the monthly cost estimate and peak memory during a representative search
+  index build. Approve the VM size or resize and repeat before proceeding.
 - Test OAuth/logout, recipe CRUD and imports, visibility rules, user/recipe/collection
   search including phrase and n-gram behavior, uploads/quotas/deletion, and cleanup.
 - Test representative load, reboot persistence, failed deployment, rollback, and an
@@ -164,6 +188,12 @@ is not required. Retain Cloudflare R2 for media storage.
 
 ## Acceptance criteria
 
+- [ ] The staging rehearsal passes before production provisioning, with cost and
+  index-build memory measurements recorded.
+- [ ] Fresh database bootstrap and vocabulary seeding succeed, and the app starts
+  and serves search with only its runtime database credential.
+- [ ] A clean-VM restore using the recorded database digest recovers a recipe and
+  its deleted photo within the documented database and media recovery windows.
 - [ ] Infrastructure and host setup are reproducible from versioned configuration.
 - [ ] Staging and production have independent VMs, persistent storage, and secrets.
 - [ ] Only the HTTPS proxy is publicly reachable; PostgreSQL remains private.
