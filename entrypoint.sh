@@ -3,8 +3,8 @@ set -euo pipefail
 
 # Railway can invoke preparation as a one-shot pre-deploy command. Keep the
 # same preparation at startup for image-sourced services without that hook.
-if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != '--prepare-database' ]; }; then
-    echo 'Usage: entrypoint.sh [--prepare-database]' >&2
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != '--prepare-database' ] && [ "$1" != '--serve-only' ]; }; then
+    echo 'Usage: entrypoint.sh [--prepare-database|--serve-only]' >&2
     exit 2
 fi
 
@@ -151,7 +151,6 @@ grant_runtime_access() {
 
 # Main entrypoint
 runtime_database_url="${DATABASE_URL:?DATABASE_URL environment variable is not set}"
-migration_database_url="${MIGRATION_DATABASE_URL:?MIGRATION_DATABASE_URL environment variable is not set}"
 
 {
     read -r APP_PGUSER
@@ -160,6 +159,17 @@ migration_database_url="${MIGRATION_DATABASE_URL:?MIGRATION_DATABASE_URL environ
     read -r APP_PGPORT
     read -r APP_PGDATABASE
 } < <(parse_database_url "$runtime_database_url")
+if [ "${1:-}" = '--serve-only' ]; then
+    if [ -n "${MIGRATION_DATABASE_URL:-}" ]; then
+        echo 'Refusing migration credentials in serve-only mode' >&2
+        exit 1
+    fi
+    PGPASSWORD="$APP_PGPASSWORD" psql -h "$APP_PGHOST" -p "$APP_PGPORT" -U "$APP_PGUSER" -d "$APP_PGDATABASE" -X -w -v ON_ERROR_STOP=1 \
+        -f /usr/local/app/migrations/verify-runtime.sql
+    export NOMS_MIGRATIONS_APPLIED=1
+    exec /usr/local/app/server
+fi
+migration_database_url="${MIGRATION_DATABASE_URL:?MIGRATION_DATABASE_URL environment variable is not set}"
 {
     read -r MIGRATION_PGUSER
     read -r MIGRATION_PGPASSWORD
@@ -177,6 +187,17 @@ if [ "$APP_PGHOST" != "$MIGRATION_PGHOST" ] \
     || [ "$APP_PGDATABASE" != "$MIGRATION_PGDATABASE" ]; then
     echo "DATABASE_URL and MIGRATION_DATABASE_URL must target the same database server and database." >&2
     exit 1
+fi
+
+# Explicit opt-in for a fresh Compose installation. Existing logins retain their
+# credentials. Use the deployment URL only in the bootstrap subprocess.
+if [ "${NOMS_BOOTSTRAP_RUNTIME_ROLE:-}" = 1 ]; then
+    PGPASSWORD="$MIGRATION_PGPASSWORD" NOMS_RUNTIME_PASSWORD="$APP_PGPASSWORD" \
+        psql -X -w -h "$MIGRATION_PGHOST" -p "$MIGRATION_PGPORT" -U "$MIGRATION_PGUSER" -d "$MIGRATION_PGDATABASE" -v ON_ERROR_STOP=1 -v runtime_role="$APP_PGUSER" <<'SQL'
+\getenv runtime_password NOMS_RUNTIME_PASSWORD
+SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'runtime_role', :'runtime_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'runtime_role') \gexec
+SQL
 fi
 
 apply_extensions
