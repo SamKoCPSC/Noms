@@ -1,4 +1,4 @@
-// Bake vertical solid spans from the exact meshes used by Explore, including glass.
+// Bake solid spans from the full-detail daylight meshes, including glass and authored grass faces.
 import {readFile, writeFile} from 'node:fs/promises';
 import {loadGrassFaces} from './grass-collision-filter.mjs';
 import {NodeIO} from '@gltf-transform/core';
@@ -98,9 +98,11 @@ const detail=makeGrid(stairX-halfSize,stairZ-halfSize,detailCell,unit/4,count,co
 
 await MeshoptDecoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
-for(const id of ['world',...layout.stops.map(s=>s.id)]){
+const sources = JSON.parse(await readFile('assets/models/terraced-village/layout.json'));
+const models = [{id: 'world', shared_model: sources.shared_lighting.environment}, ...sources.stops];
+for(const {id, shared_model} of models){
  const grass=id==='world' ? await loadGrassFaces() : null;
- const doc=await io.read(`${dir}/${id}.glb`);
+ const doc=await io.read(shared_model);
  for(const node of doc.getRoot().listNodes()){
   // The existing continuous walk surface already handles the meadow terrain.
   if(!node.getMesh() || (id==='world' && node.getName().startsWith('Daylight ground ')))continue;

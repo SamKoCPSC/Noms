@@ -50,19 +50,24 @@ existing illustration until its model arrives. A failed background room can be
 retried on focus or revisit. Reading mode pauses the queue, and route exit
 releases resident models and cancels outstanding requests.
 
-The app derivatives live in `assets/about/village/`: geometry and clear glass
-match the approved preview, with the same WebP quality 76, original-resolution
-baked atlases. The default entry requires about 34 MB of model files before HTTP compression. Native masters and full-quality bakes remain in the models archive.
+The tour streams lightweight GLBs from `assets/about/village/`. The world and
+Test Kitchen together use 16.1 MB before HTTP compression. All 13 models total
+47.7 MB. The packager simplifies dense geometry using UVs, surface normals and
+painted vertex colors to preserve detail. It keeps the full-resolution baked
+textures, ground tile boundaries and physical glass materials. The editable
+models and full-detail daylight bakes live in `assets/models/`. Those bakes
+also drive camera framing and walking collisions. The runtime geometry counts,
+sizes and source hashes are recorded in `assets/about/village/receipts.json`.
 
 ```sh
 # Regenerate app GLBs only after changing the reviewed village/bakes:
 node tools/about/village/build-app-assets.mjs
-# Rebuild the collision map from the shipped world and room meshes after geometry edits:
+# Rebuild the collision map from the full-detail daylight bakes after geometry edits:
 node tools/about/village/build-collision.mjs
 # Camera-only changes do not require repacking the GLBs:
 node tools/about/village/build-camera.mjs
 npm run about:three:build
-node --test tools/about/three/village-{camera,walk,collision}.test.mjs
+node --test tools/about/three/village-*.test.mjs tools/about/village/tests/lightweight-models.test.mjs
 cargo check --bin noms --target wasm32-unknown-unknown --no-default-features --features web
 python scripts/tests/test-about-village-browser.py http://127.0.0.1:8765/about /tmp/about-village-check
 ```

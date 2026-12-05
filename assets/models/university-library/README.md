@@ -41,4 +41,4 @@ python tools/about/village/daylight/run.py /tmp/noms-daylight --only library
 node tools/about/village/build-app-assets.mjs
 ```
 
-The daylight bake refreshes the library collection from the saved Blender file, adds the village Penguini, and keeps the small printed details at their authored UV resolution. The app packages that bake and builds walking collision from the same geometry.
+The daylight bake refreshes the library collection from the saved Blender file, adds the village Penguini, and keeps the small printed details at their authored UV resolution. The app streams a simplified copy of that bake. Walking collision uses the full-detail geometry, including the spiral stair rails.

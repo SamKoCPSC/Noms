@@ -1,453 +1,132 @@
 [
   {
+    "id": "world",
+    "source": "assets/models/terraced-village/daylight/models/world.glb",
+    "source_sha256": "225e58c3c661823e8471f42808d0a59c1eb31d516ab0f81e9e8dfe28453850a3",
+    "original_bytes": 47516696,
+    "original_triangles": 1679812,
+    "runtime_bytes": 13670068,
+    "runtime_triangles": 913979,
+    "sha256": "3d0dd4adee0072fe7e6590944d4e20ceea9cd8232732f6b5f2485a52f4276f48"
+  },
+  {
     "id": "kitchen",
+    "source": "assets/models/terraced-village/daylight/models/kitchen.glb",
     "source_sha256": "b801b9d263982a3141064de301f46ac1eab4849b6ceff9bfee9e27ff51fb4605",
     "original_bytes": 28655496,
-    "preview_bytes": 6856448,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        1320,
-        840
-      ],
-      [
-        2048,
-        1024
-      ],
-      [
-        1120,
-        700
-      ],
-      [
-        1536,
-        576
-      ],
-      [
-        1536,
-        1536
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        1024,
-        1024
-      ],
-      [
-        768,
-        768
-      ],
-      [
-        2048,
-        2048
-      ]
-    ],
-    "geometry_views_verified": 140,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "de83f68033a8c6ee62bec8962673f3ee536c475a53218d5cb433f0fc38b822b0"
+    "original_triangles": 537676,
+    "runtime_bytes": 2394332,
+    "runtime_triangles": 161659,
+    "sha256": "b42f3807be2943fda5a34acd3d71354c7987a596a28dd1e08181c005646f97dd"
   },
   {
     "id": "library",
+    "source": "assets/models/terraced-village/daylight/models/library.glb",
     "source_sha256": "34666184ce81ab036f4f4434ce7b4aa929cefd4f56961272962d4a1f7e142335",
     "original_bytes": 18836828,
-    "preview_bytes": 13016888,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ]
-    ],
-    "geometry_views_verified": 60,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "fb6492c74e4dd8291dfe97773baf18b3a276634f4555178564bf7ed417241f9b"
+    "original_triangles": 1083445,
+    "runtime_bytes": 3502768,
+    "runtime_triangles": 348451,
+    "sha256": "38ae0dec634f0bcba11ce202310e734440920d1af2e533fff6e7f9f3c5b27dd3"
   },
   {
     "id": "bedroom",
+    "source": "assets/models/terraced-village/daylight/models/bedroom.glb",
     "source_sha256": "e71ec19f79c284eef97121c165c6a5b2e367b5cd401ea53caa2418e2466bef3d",
     "original_bytes": 36897080,
-    "preview_bytes": 19145644,
-    "texture_dimensions": [
-      [
-        1536,
-        1024
-      ],
-      [
-        1536,
-        1024
-      ],
-      [
-        96,
-        256
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        1024,
-        1024
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        1024,
-        1024
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        1024,
-        1024
-      ],
-      [
-        1448,
-        1086
-      ],
-      [
-        1024,
-        1024
-      ],
-      [
-        1024,
-        1024
-      ]
-    ],
-    "geometry_views_verified": 261,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "147e7673f4636e573c3172045c8708b7a5911e0ea8e4b65c5ab6757c3f554c79"
+    "original_triangles": 1832688,
+    "runtime_bytes": 6639940,
+    "runtime_triangles": 611415,
+    "sha256": "063516ef6f02607c71a0b05830297e911b2ac4bf406dd066ba38f232e9e76761"
   },
   {
     "id": "supermarket",
+    "source": "assets/models/terraced-village/daylight/models/supermarket.glb",
     "source_sha256": "44cdb31e48cbaac92e136ee59e1ef32c54ada217bd81da630f1b047ebfa7268f",
     "original_bytes": 17163952,
-    "preview_bytes": 10069292,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ]
-    ],
-    "geometry_views_verified": 29,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "c638c55f7a7d0e97c2ef40b8d6cf88bdf6e3b193f8a267fc0ec99ca9dc8fdd82"
+    "original_triangles": 624611,
+    "runtime_bytes": 2717228,
+    "runtime_triangles": 196082,
+    "sha256": "3db03f36fdec14b89404270caff5405d05489281ef685abf7bb53344b6a6a447"
   },
   {
     "id": "office",
+    "source": "assets/models/terraced-village/daylight/models/office.glb",
     "source_sha256": "3d1093aa99aca941426c3ffee638cfaa41fae697f1c117f974f7c7653cf43528",
     "original_bytes": 27132752,
-    "preview_bytes": 13391176,
-    "texture_dimensions": [
-      [
-        960,
-        600
-      ],
-      [
-        320,
-        592
-      ],
-      [
-        1619,
-        971
-      ],
-      [
-        1024,
-        1024
-      ],
-      [
-        960,
-        600
-      ],
-      [
-        960,
-        600
-      ],
-      [
-        700,
-        800
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        1536,
-        1536
-      ]
-    ],
-    "geometry_views_verified": 108,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "2a23d00a913fefbbbba29580c5c809a5c693b9e469fab4816c1768979cf381ed"
+    "original_triangles": 925627,
+    "runtime_bytes": 3765992,
+    "runtime_triangles": 297863,
+    "sha256": "3984bb405cac89dc4d1e6a7a466250dd9f012752cdd380ab23d9df97264f2593"
   },
   {
     "id": "corporate-office",
+    "source": "assets/models/terraced-village/daylight/models/corporate-office.glb",
     "source_sha256": "bc667210cb1096c88f4709e3750fef135d1ddaefff836d2570b1801256d9f202",
     "original_bytes": 12648412,
-    "preview_bytes": 4204760,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        1024,
-        1024
-      ],
-      [
-        1536,
-        1536
-      ]
-    ],
-    "geometry_views_verified": 63,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "1345f5395edb8295d83f58a2f9adda1a7be23969da5702c11790b8b268f5984d"
+    "original_triangles": 280782,
+    "runtime_bytes": 1482352,
+    "runtime_triangles": 87713,
+    "sha256": "b29fcbcfb8a529c7ef7b642217f64e38e817eada688af828bfdc377f4e0b8b77"
   },
   {
     "id": "brick-kitchen",
+    "source": "assets/models/terraced-village/daylight/models/brick-kitchen.glb",
     "source_sha256": "148b5f1ab725162693e2b1cc75857c2afc3ecb5edbdd962284a05972f811c212",
     "original_bytes": 16394912,
-    "preview_bytes": 7528500,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        1440,
-        900
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        768,
-        768
-      ]
-    ],
-    "geometry_views_verified": 59,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "93869646aae9b42bd9e79a6f6263360be4c308c4497ef54a9452ddf1ae928187"
+    "original_triangles": 403319,
+    "runtime_bytes": 1576504,
+    "runtime_triangles": 121129,
+    "sha256": "50c5bc9dda081a020976a1665f3863103ddcd56a4ee5bb71083db2bec5114ceb"
   },
   {
     "id": "bakery",
+    "source": "assets/models/terraced-village/daylight/models/bakery.glb",
     "source_sha256": "81b9fb2f415c0661113eb16ce40d664e75132bf104f3fff268e333b24f144792",
     "original_bytes": 17748404,
-    "preview_bytes": 10536056,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ]
-    ],
-    "geometry_views_verified": 39,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "e78ae189b513f5dc76a7ffa0cd5449df402e4235964d1f15da5f73171ee792f1"
+    "original_triangles": 829593,
+    "runtime_bytes": 2359784,
+    "runtime_triangles": 216674,
+    "sha256": "f643995c18259e15944ea60d0c15b8976efa73f7cedfea8414bde4e187dbfe9c"
   },
   {
     "id": "farmers-market",
+    "source": "assets/models/terraced-village/daylight/models/farmers-market.glb",
     "source_sha256": "a4212d6b018e432032b83111c565e21718d37ecb3791c9adeae42f03cb7456de",
     "original_bytes": 19386668,
-    "preview_bytes": 11601108,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ]
-    ],
-    "geometry_views_verified": 114,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "c8f1f4d89125ad409b54e36083080fb8471f7a30c17b43a8e5de9421bca330c3"
+    "original_triangles": 726280,
+    "runtime_bytes": 2341136,
+    "runtime_triangles": 209780,
+    "sha256": "1f6664f643dc5b0306180f777009e027a194dd78711ec944c23084ac7e8cb8f1"
   },
   {
     "id": "social-kitchen",
+    "source": "assets/models/terraced-village/daylight/models/social-kitchen.glb",
     "source_sha256": "f00af8297346b6dc8d42eb0cef949dcf0c17eab29717f7d769832d1c01fae7ed",
     "original_bytes": 7949704,
-    "preview_bytes": 3353392,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        1536,
-        1536
-      ],
-      [
-        2048,
-        2048
-      ]
-    ],
-    "geometry_views_verified": 47,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "0fc2e6f2f8dd69ea1e0e94a6ad33ba8ad03c871d52e577cc4f13f95f8421e4d6"
+    "original_triangles": 266331,
+    "runtime_bytes": 946860,
+    "runtime_triangles": 72889,
+    "sha256": "1bdc81555843b1a17800551345a0de127f1e2e17959cc8d48fe424edc9cf592a"
   },
   {
     "id": "riverside-campsite",
+    "source": "assets/models/terraced-village/daylight/models/riverside-campsite.glb",
     "source_sha256": "ce886ea1aaef74e8d2419c07514418e280b3f00e10df8a46de9a1f4230a542c0",
     "original_bytes": 10965616,
-    "preview_bytes": 5220240,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ]
-    ],
-    "geometry_views_verified": 196,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "f5d3d834f3948cd53a12a61c0e55a7c58ac4afc793e76bbac258795e5bd5d062"
+    "original_triangles": 290044,
+    "runtime_bytes": 1502948,
+    "runtime_triangles": 99419,
+    "sha256": "08a7dd6b604f281ab84edf14bc51a6066d6028afb1b6ba05bac4586214acca00"
   },
   {
     "id": "garden",
+    "source": "assets/models/terraced-village/daylight/models/garden.glb",
     "source_sha256": "eb56bcad240d2a33852832a8a36ac34991ee6ce7d61c70b4f93acf2d6deb4767",
     "original_bytes": 25310188,
-    "preview_bytes": 14584268,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        768,
-        768
-      ],
-      [
-        1024,
-        1024
-      ]
-    ],
-    "geometry_views_verified": 95,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "b021c4dd1fe2c0aef07c7a2867ecaf0a7b7e37ffa89a758dac5036a20c8cbdc4"
-  },
-  {
-    "id": "world",
-    "source_sha256": "225e58c3c661823e8471f42808d0a59c1eb31d516ab0f81e9e8dfe28453850a3",
-    "original_bytes": 47516696,
-    "preview_bytes": 26869176,
-    "texture_dimensions": [
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        2048,
-        2048
-      ],
-      [
-        832,
-        1248
-      ],
-      [
-        832,
-        1248
-      ],
-      [
-        192,
-        192
-      ],
-      [
-        192,
-        192
-      ],
-      [
-        608,
-        320
-      ],
-      [
-        512,
-        128
-      ],
-      [
-        1024,
-        1024
-      ]
-    ],
-    "geometry_views_verified": 360,
-    "texture_format": "WebP quality 76, original resolution",
-    "sha256": "f6f63d7cc78355b5fc6ff579910b9e757f7261134be1c331d3f53c7d1f4014ee"
+    "original_triangles": 969827,
+    "runtime_bytes": 4754684,
+    "runtime_triangles": 312838,
+    "sha256": "cf3807a92298e99a14349e339f5158d6f5ed257cbe47d240cd64a793d8027624"
   }
 ]
