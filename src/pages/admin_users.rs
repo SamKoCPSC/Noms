@@ -50,7 +50,7 @@ fn UserSearch(actor: Uuid, term: String, page: u32) -> Element {
     });
     rsx! {
         h1 { "Users" }
-        SearchForm { directory: Directory::Users, term:term.clone() }
+        SearchForm { directory: Directory::Users, term: term.clone() }
         if !term.is_empty() {
             match &*results.read() {
                 None => rsx! {
@@ -77,7 +77,12 @@ fn UserSearch(actor: Uuid, term: String, page: u32) -> Element {
                             }
                         }
                     }
-                    ResultPages { directory: Directory::Users, term:term.clone(), page, has_next:users.len()>PAGE_SIZE }
+                    ResultPages {
+                        directory: Directory::Users,
+                        term: term.clone(),
+                        page,
+                        has_next: users.len() > PAGE_SIZE,
+                    }
                 },
             }
         }
@@ -231,47 +236,13 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
             },
             Activity::Comments(rows) => rsx! {
                 for item in rows.iter().take(PAGE_SIZE) {
-                    article { class: "neumo-card admin-card admin-activity-card",
-                        Link {
-                            to: Route::RecipeVersionDetail {
-                                id: item.recipe_id.to_string(),
-                                version_number: item.version_number,
-                            },
-                            "{item.title} · v{item.version_number}"
-                        }
-                        small {
-                            if item.parent_id.is_some() {
-                                "Reply"
-                            } else {
-                                "Comment"
-                            }
-                            " · {item.created_at.format(\"%b %d, %Y\")}"
-                        }
-                        p { "{item.body}" }
-                        if item.moderation_hidden {
-                            small { "Hidden from discussion" }
-                        }
-                        Link {
-                            to: Route::AdminUserThread {
-                                id,
-                                comment: item.id,
-                            },
-                            "View thread"
-                        }
-                        if let Some(case_id) = item.case_id {
-                            p {
-                                Link {
-                                    to: Route::ModerationCase {
-                                        id: case_id,
-                                        view: None,
-                                        page: None,
-                                    },
-                                    "View case #{case_id}"
-                                }
-                            }
-                        } else if item.reported {
-                            small { "Reported" }
-                        }
+                    CommentCard {
+                        key: "{item.id}",
+                        item: item.clone(),
+                        thread: Route::AdminUserThread {
+                            id,
+                            comment: item.id,
+                        },
                     }
                 }
             },
@@ -282,6 +253,49 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
             }
             if count > PAGE_SIZE {
                 Link { to: section_route(id, &tab, page + 1), "Next" }
+            }
+        }
+    }
+}
+
+#[component]
+pub(super) fn CommentCard(item: api::CommentItem, thread: Route, children: Element) -> Element {
+    rsx! {
+        article { class: "neumo-card admin-card admin-activity-card",
+            Link {
+                to: Route::RecipeVersionDetail {
+                    id: item.recipe_id.to_string(),
+                    version_number: item.version_number,
+                },
+                "{item.title} · v{item.version_number}"
+            }
+            {children}
+            small {
+                if item.parent_id.is_some() {
+                    "Reply"
+                } else {
+                    "Comment"
+                }
+                " · {item.created_at.format(\"%b %d, %Y\")}"
+            }
+            p { "{item.body}" }
+            if item.moderation_hidden {
+                small { "Hidden from discussion" }
+            }
+            Link { to: thread, "View thread" }
+            if let Some(case_id) = item.case_id {
+                p {
+                    Link {
+                        to: Route::ModerationCase {
+                            id: case_id,
+                            view: None,
+                            page: None,
+                        },
+                        "View case #{case_id}"
+                    }
+                }
+            } else if item.reported {
+                small { "Reported" }
             }
         }
     }
@@ -306,7 +320,7 @@ pub fn AdminUserThread(id: Uuid, comment: i64) -> Element {
 }
 
 #[component]
-fn Thread(actor: Uuid, id: Uuid, comment: i64) -> Element {
+pub(super) fn Thread(actor: Uuid, id: Option<Uuid>, comment: i64) -> Element {
     let mut rows = use_resource(move || api::comment_context(Some(actor), id, comment));
     rsx! {
         h1 { "Comment thread" }

@@ -32,6 +32,10 @@ const ADMIN_SECTIONS: &[AdminSection] = &[
         route: || Directory::Recipes.route("", 0),
     },
     AdminSection {
+        label: "Comments",
+        route: || Directory::Comments.route("", 0),
+    },
+    AdminSection {
         label: "Comment moderation",
         route: || queue_route(None, 0),
     },
