@@ -62,3 +62,27 @@ test('a failed prefetch gets a bounded retry on focus and can recover on revisit
   await settle();
   assert.equal(stream.update(1, false), null);
 });
+
+test('entry detail first, then a world upgrade with a slot free for a jump', async () => {
+  const requests = [];
+  const load = key => new Promise((resolve, reject) => requests.push({ key, resolve, reject }));
+  const stream = createRoomStream([{}, {}, {}], 0, load, () => {}, {
+    entryDetailed: false, upgradeWorld: () => load('world'),
+  });
+  assert.equal(stream.update(0, false).index, 0);
+  requests[0].resolve();
+  await settle();
+  stream.update(2, false);
+  assert.deepEqual(requests.map(r => r.key), [0, 'world', 2]);
+  requests[1].reject(new Error('offline'));
+  requests[2].resolve();
+  await settle();
+  assert.equal(requests[3].key, 'world');
+  requests[3].reject(new Error('still offline'));
+  await settle();
+  assert.equal(requests[4].key, 1);
+  requests[4].resolve();
+  await settle();
+  assert.equal(stream.update(2, false), null);
+  assert.equal(requests.length, 5);
+});

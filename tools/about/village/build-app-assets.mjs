@@ -6,6 +6,7 @@ import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extension
 import { compactPrimitive, listTextureInfoByMaterial, prune, reorder, textureCompress, weldPrimitive } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import { simplifySurfaceGeometry } from './simplify-surface.mjs';
 
 const layout = JSON.parse(await readFile('assets/models/terraced-village/layout.json'));
 const assets = [
@@ -71,37 +72,10 @@ function simplifySurface(primitive, doc, preserveTopology) {
   weldPrimitive(primitive, { overwrite: true });
   const indices = primitive.getIndices();
   if (indices.getCount() < 3000 || preserveTopology) return;
-  const positions = primitive.getAttribute('POSITION');
-  // Include UVs, vertex lighting and normals in the collapse cost to protect atlas seams,
-  // painted shadows and specular highlights when reducing curved or coplanar surfaces.
-  const attributes = [], weights = [];
-  for (const [semantic, weight] of [['TEXCOORD_0', 0.12], ['TEXCOORD_1', 0.12], ['COLOR_0', 0.2], ['NORMAL', 0.04]]) {
-    const attribute = primitive.getAttribute(semantic);
-    if (attribute) {
-      attributes.push(attribute);
-      weights.push(...Array(attribute.getElementSize()).fill(weight));
-    }
-  }
-  const points = new Float32Array(positions.getCount() * 3);
-  const values = new Float32Array(positions.getCount() * weights.length);
-  const value = [];
-  for (let i = 0, offset = 0; i < positions.getCount(); i++) {
-    positions.getElement(i, value);
-    for (let axis = 0; axis < 3; axis++) points[i * 3 + axis] = value[axis];
-    for (const attribute of attributes) {
-      attribute.getElement(i, value);
-      for (let k = 0; k < attribute.getElementSize(); k++) values[offset++] = value[k];
-    }
-  }
-  const source = Uint32Array.from(indices.getArray());
-  // Aim for one quarter of the triangles, stopping earlier at the visual error limit.
-  const target = Math.floor(indices.getCount() / 3 * 0.25) * 3;
-  const [simplified] = MeshoptSimplifier.simplifyWithAttributes(
-    source, points, 3, values, weights.length, weights, null, target, 0.0015,
-  );
-  if (simplified.length === source.length) return;
-  primitive.setIndices(doc.createAccessor().setType('SCALAR').setArray(simplified).setBuffer(indices.getBuffer()));
-  compactPrimitive(primitive);
+  simplifySurfaceGeometry(doc, primitive, {
+    ratio: 0.25, error: 0.0015,
+    attributeWeights: { TEXCOORD_0: 0.12, TEXCOORD_1: 0.12, COLOR_0: 0.2, NORMAL: 0.04 },
+  });
 }
 
 await mkdir(output, { recursive: true });
@@ -133,5 +107,6 @@ for (const { id, source } of assets) {
   console.log(id, packed.length, triangleCount(), '/', originalTriangles);
 }
 await writeFile(output + '/receipts.json', JSON.stringify(receipts, null, 2) + '\n');
+await import('./build-preview-models.mjs');
 await import('./build-camera.mjs');
 await import('./build-collision.mjs');

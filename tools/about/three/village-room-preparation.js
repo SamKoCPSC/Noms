@@ -30,7 +30,8 @@ export function createRoomPreparation(renderer) {
   const linearTarget = new WebGLRenderTarget(1, 1);
   const jobs = [], pendingPrograms = new Map();
   let frame = null, fence = null, paused = false, closed = false;
-  let quietAfter = 0, needsRoom = false;
+  let preparedGlassScene = false;
+  let quietAfter = 0, needsRoom = false, upgradingPreview = false, nextMovingStep = 0;
 
   function wake() {
     if (!closed && !paused && jobs.length && frame === null) frame = requestAnimationFrame(runNext);
@@ -40,7 +41,9 @@ export function createRoomPreparation(renderer) {
     frame = null;
     // During camera motion, leave GPU time for the visible village. A missing
     // destination always advances, including when both load slots are occupied.
-    if (!needsRoom && performance.now() < quietAfter) {
+    const now = performance.now();
+    const movingInVillage = !needsRoom && now < quietAfter;
+    if (movingInVillage && (!upgradingPreview || now < nextMovingStep)) {
       wake();
       return;
     }
@@ -61,6 +64,7 @@ export function createRoomPreparation(renderer) {
           job.work();
           fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
           gl.flush();
+          if (movingInVillage) nextMovingStep = performance.now() + 180;
         }
         job.resolve();
       } catch (error) { job.reject(error); }
@@ -82,11 +86,15 @@ export function createRoomPreparation(renderer) {
       // Give this its own frame before starting the shader and texture work.
       if (configureMaterials) await schedule(configureMaterials);
       const textures = new Set(), glass = [];
+      let hasTransmission = false;
       for (const material of materials) {
         for (const value of Object.values(material)) {
           if (value?.isTexture && !value.isRenderTargetTexture) textures.add(value);
         }
-        if (material.transmission > 0 && material.side === DoubleSide) glass.push(material);
+        if (material.transmission > 0) {
+          hasTransmission = true;
+          if (material.side === DoubleSide) glass.push(material);
+        }
       }
       let shaders;
       await schedule(() => {
@@ -95,6 +103,12 @@ export function createRoomPreparation(renderer) {
         const target = renderer.getRenderTarget();
         try {
           renderer.setRenderTarget(linearTarget);
+          // The first physical pane also draws the existing preview world
+          // into its refraction target, including the sky and instanced trees.
+          if (hasTransmission && !preparedGlassScene) {
+            renderer.compile(scene, camera);
+            preparedGlassScene = true;
+          }
           renderer.compile(root, camera, scene);
           // Three renders the backs of double-sided glass into the transmission target.
           if (glass.length && !renderer.extensions.has('WEBGL_multisampled_render_to_texture')) {
@@ -128,9 +142,10 @@ export function createRoomPreparation(renderer) {
       if (frame !== null) cancelAnimationFrame(frame);
       frame = null;
     },
-    update(moving, waiting) {
+    update(moving, waiting, replacingPreview = false) {
       if (moving) quietAfter = performance.now() + 150;
       needsRoom = waiting;
+      upgradingPreview = replacingPreview;
       paused = false;
       wake();
     },

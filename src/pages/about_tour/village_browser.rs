@@ -412,8 +412,13 @@ pub fn start() -> Result<(), JsValue> {
             .unwrap_or_default();
         if !s.ready {
             if let Ok(status) = el(&s.doc, "tour-loading-status") {
-                status
-                    .set_text_content(Some(&format!("Opening the village · {loaded} of 2 models")));
+                let total = s
+                    .canvas
+                    .get_attribute("data-opening-models")
+                    .unwrap_or_default();
+                status.set_text_content(Some(&format!(
+                    "Opening the village · {loaded} of {total} models"
+                )));
             }
         }
     })?;
@@ -482,7 +487,25 @@ fn maybe_load(state: &StateRef) {
             .iter()
             .map(|name| url(&format!("data-village-{name}-url")))
             .collect();
-        (s.canvas.clone(), serde_json::json!({"layout":url("data-village-layout-url"),"collision":url("data-village-collision-url"),"world":url("data-village-world-url"),"tabby":url("data-village-tabby-url"),"models":models,"initialStop":s.active}).to_string(), url("data-village-bridge-url"), s.generation)
+        let catalog = serde_json::json!({
+            "layout": url("data-village-layout-url"),
+            "collision": url("data-village-collision-url"),
+            "world": url("data-village-world-url"),
+            "previews": {
+                "world": url("data-village-world-preview"),
+                "kitchen": url("data-village-kitchen-preview"),
+                "bedroom": url("data-village-bedroom-preview"),
+            },
+            "tabby": url("data-village-tabby-url"),
+            "models": models,
+            "initialStop": s.active,
+        });
+        (
+            s.canvas.clone(),
+            catalog.to_string(),
+            url("data-village-bridge-url"),
+            s.generation,
+        )
     };
     let weak = Rc::downgrade(state);
     wasm_bindgen_futures::spawn_local(async move {

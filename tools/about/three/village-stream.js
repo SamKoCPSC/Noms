@@ -1,9 +1,10 @@
-// The entry room is already resident when streaming starts. Keep one slot free
-// so a visitor can jump past a slow background download.
-export function createRoomStream(stops, entry, loadRoom, changed) {
-  const rooms = stops.map((_, i) => ({ state: i === entry ? 'ready' : 'waiting', attempts: 0 }));
+// A preview is renderable while its detail tier is still waiting. Keep one
+// slot free so a visitor can jump past a slow background download.
+export function createRoomStream(stops, entry, loadRoom, changed, { entryDetailed = true, upgradeWorld } = {}) {
+  const rooms = stops.map((_, i) => ({ state: i === entry && entryDetailed ? 'ready' : 'waiting', attempts: 0 }));
   const order = stops.map((_, i) => i);
-  let focus = entry, active = false, pending = 0, resident = 1;
+  let focus = entry, active = false, pending = 0, resident = Number(entryDetailed);
+  let worldAttempts = 0;
 
   function request(index) {
     const room = rooms[index];
@@ -29,6 +30,18 @@ export function createRoomStream(stops, entry, loadRoom, changed) {
       request(focus);
     }
     if (pending === 0) {
+      // Upgrade the landscape in the background. A visitor jumping to a new
+      // room can still use the other slot while the world is in flight.
+      if (upgradeWorld && worldAttempts < 2) {
+        worldAttempts++;
+        pending++;
+        upgradeWorld().then(() => { upgradeWorld = null; }, () => {}).finally(() => {
+          pending--;
+          changed();
+          pump();
+        });
+        return;
+      }
       const next = order.find(i => rooms[i].state === 'waiting');
       if (next !== undefined) request(next);
     }
@@ -37,7 +50,10 @@ export function createRoomStream(stops, entry, loadRoom, changed) {
   return {
     update(progress, backwards, position) {
       active = true;
-      if (resident === rooms.length) return null;
+      if (resident === rooms.length) {
+        if (upgradeWorld && worldAttempts < 2) pump();
+        return null;
+      }
       if (position) {
         // Distance to the footprint, so walking along a large building favors it.
         const distance = ({box: {min, max}}) =>

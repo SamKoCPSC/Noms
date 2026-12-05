@@ -251,11 +251,11 @@ async def check_kitchen_collision(page):
 async def check_incremental_jump(browser, url):
     context = await browser.new_context(viewport={'width':393,'height':852})
     page = await context.new_page()
-    neighbor, destination = asyncio.Event(), asyncio.Event()
+    landscape, kitchen, library = asyncio.Event(), asyncio.Event(), asyncio.Event()
     attempts = 0
 
-    async def hold_neighbor(route):
-        await neighbor.wait()
+    async def hold(route, gate):
+        await gate.wait()
         await route.continue_()
 
     async def load_kitchen(route):
@@ -264,30 +264,35 @@ async def check_incremental_jump(browser, url):
         if attempts == 1:
             await route.abort()
         else:
-            await destination.wait()
-            await route.continue_()
+            await hold(route, kitchen)
 
     try:
-        await page.route('**/riverside-campsite*.glb', hold_neighbor)
+        await page.route('**/world*.glb', lambda route: hold(route, landscape))
         await page.route('**/kitchen*.glb', load_kitchen)
+        await page.route('**/library*.glb', lambda route: hold(route, library))
         await page.goto(url + '#gather', wait_until='domcontentloaded')
         await page.wait_for_selector('.is-flight[data-entry-state=ready][data-active-stop="11"]', timeout=90000)
         canvas = page.locator('#story-three-canvas')
-        assert await canvas.get_attribute('data-loaded-models') == '2'
+        assert await canvas.get_attribute('data-loaded-models') == '4'
+        assert await canvas.get_attribute('data-preview-models') == '3'
         assert attempts == 0
         await page.evaluate("location.hash = 'idea'")
-        await page.wait_for_selector('#village-room-poster:visible')
-        assert await page.locator('#village-room-status').text_content() == 'Loading stop 1…'
-        assert await canvas.get_attribute('data-ready') == 'true'
-        destination.set()
-        await page.wait_for_selector('#village-room-poster', state='hidden', timeout=90000)
+        await page.wait_for_selector('#about-tour[data-active-stop="0"]')
+        assert not await page.locator('#village-room-poster').is_visible()
+        kitchen.set()
+        await page.wait_for_selector('#story-three-canvas[data-preview-models="2"]', timeout=90000)
         assert attempts == 2
-        assert await canvas.get_attribute('data-loaded-models') == '3'
-        assert await page.locator('#village-room-status').text_content() == ''
-        print('PASS deep link, priority jump, room retry and redraw while idle', flush=True)
+        assert await canvas.get_attribute('data-loaded-models') == '4'
+        await page.evaluate("location.hash = 'why'")
+        await page.wait_for_selector('#village-room-poster:visible')
+        assert await page.locator('#village-room-status').text_content() == 'Loading stop 2…'
+        library.set()
+        await page.wait_for_selector('#village-room-poster', state='hidden', timeout=90000)
+        assert await canvas.get_attribute('data-loaded-models') == '5'
+        print('PASS deep link, visible preview during retry, and priority room arrival while world detail is stalled', flush=True)
     finally:
-        neighbor.set()
-        destination.set()
+        for gate in (landscape, kitchen, library):
+            gate.set()
         await context.close()
 
 async def main(url,out):
@@ -305,7 +310,7 @@ async def main(url,out):
             await route.continue_()
         await page.route('**/library*.glb', delay_library)
         await page.goto(url);await ready(page)
-        assert await page.locator('#story-three-canvas').get_attribute('data-loaded-models')=='2'
+        assert await page.locator('#story-three-canvas').get_attribute('data-opening-models')=='3'
         next_room.set()
         assert not any('/assets/about/' in u and '.glb' in u and '/village/' not in u for u in requests),'Legacy scenes fetched'
         # The loading curtain reveals a distant kitchen, then the camera
@@ -386,7 +391,7 @@ async def main(url,out):
                     await release.wait()
                     try:await route.abort()
                     except Exception:pass
-                await ctx.route('**/assets/about/village/*.glb',stall)
+                await ctx.route('**/assets/about/village/preview/*.glb',stall)
             await tab.goto(url)
             if case=='loading-exit':
                 await tab.wait_for_selector('#tour-loader-read',state='visible')
