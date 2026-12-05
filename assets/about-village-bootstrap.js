@@ -4,6 +4,7 @@ export async function loadVillage(canvas, catalog, bridge) {
 }
 export async function readyVillage(view) { return view.ready; }
 export function drawVillage(view, progress, width, height, slot, openingDistance, look, walk) { return view.draw(progress, width, height, Array.from(slot), openingDistance, look, walk); }
+export function pauseVillageStreaming(view) { view.pauseStreaming(); }
 export function disposeVillage(view) { view.dispose(); }
 
 export function captureWalkMouse(surface) {

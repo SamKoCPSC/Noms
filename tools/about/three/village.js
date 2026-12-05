@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { createCoffeeShelfReflection } from '../village/coffee-shelf-reflection.js';
 import { configureClearGlass } from '../village/clear-glass.js';
+import { createRoomStream } from './village-stream.js';
 import { createWalkingTurn, frameCamera } from './village-camera.js';
 
 import {createPerimeter} from '../village/perimeter.js';
@@ -30,7 +31,20 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let firstPerson,cat,solids,catWalk;
+ let firstPerson,cat,solids,catWalk,stream;
+ const entry=catalog.initialStop ?? 0;
+ async function loadModel(url, room) {
+   const bytes=await fetchAsset(url);
+   if(disposed)throw new DOMException('Disposed','AbortError');
+   const gltf=await loader.parseAsync(bytes,new URL('.',new URL(url,document.baseURI)).href);
+   if(disposed){disposeRoot(gltf.scene);throw new DOMException('Disposed','AbortError');}
+   gltf.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material)){
+     if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;
+     configureClearGlass(m);shelfReflection.apply(m);
+   }});
+   roots.push(gltf.scene);scene.add(gltf.scene);loaded++;
+   if(room)canvas.dataset.residentModels=String(Number(canvas.dataset.residentModels)+1);
+ }
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
    loadingCat=true;
@@ -53,7 +67,7 @@ export function createVillage(canvas,catalog) {
  const api={
   ready:null,
   draw(progress,width,height,slot,openingDistance=0,look,walk){
-   if(disposed||!layout||loaded!==catalog.models.length+1)return false;
+   if(disposed||!stream)return false;
    if(renderer.domElement.clientWidth!==width||renderer.domElement.clientHeight!==height||canvas.dataset.cssSize!==`${width},${height}`){renderer.setSize(width,height,false);canvas.dataset.cssSize=`${width},${height}`;}
    const {backwards, offset} = walkingTurn(layout, progress);
    frameCamera(camera,layout,progress,width,height,slot,backwards,openingDistance,look,offset);
@@ -63,6 +77,9 @@ export function createVillage(canvas,catalog) {
    else if(catalog.tabby && !cat && !loadingCat && !catLoadFailed) void loadCat();
    cat?.update(walk);
    renderer.render(scene,camera);
+   const waiting=stream.update(progress,backwards,walk?.length ? camera.position : null);
+   canvas.dataset.waitingRoom=waiting ? String(waiting.index) : '';
+   canvas.dataset.roomFailed=String(waiting?.state==='failed');
    canvas.dataset.progress=String(progress);canvas.dataset.renderer='three-village';canvas.dataset.ready='true';canvas.dataset.calls=String(renderer.info.render.calls);
    canvas.dataset.cameraEye=JSON.stringify(camera.position.toArray());canvas.dataset.projection=JSON.stringify(camera.projectionMatrix.elements);
    const index=Math.round(progress),projected=[];
@@ -70,9 +87,10 @@ export function createVillage(canvas,catalog) {
    canvas.dataset.modelBounds=JSON.stringify([Math.min(...projected.map(p=>p[0])),Math.min(...projected.map(p=>p[1])),Math.max(...projected.map(p=>p[0])),Math.max(...projected.map(p=>p[1]))]);
    return true;
   },
-  dispose(){if(disposed)return;disposed=true;cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.length=0;disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}
+  pauseStreaming(){stream?.pause();},
+  dispose(){if(disposed)return;disposed=true;stream?.pause();cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.length=0;disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}
  };
- canvas.dataset.renderer='three-village';canvas.dataset.animations='0';canvas.dataset.bakedShadows='true';canvas.dataset.totalModels=String(catalog.models.length+1);canvas.dataset.ready='false';notify();
+ canvas.dataset.renderer='three-village';canvas.dataset.animations='0';canvas.dataset.residentModels='0';canvas.dataset.bakedShadows='true';canvas.dataset.totalModels=String(catalog.models.length+1);canvas.dataset.ready='false';notify();
  api.ready=(async()=>{
   try{
    const [villageLayout,collision]=await Promise.all([fetchAsset(catalog.layout,true),fetchAsset(catalog.collision,true)]);
@@ -87,13 +105,13 @@ export function createVillage(canvas,catalog) {
    const outdoor=new THREE.Scene();outdoor.background=new THREE.Color(...settings.sky_color).multiplyScalar(settings.sky_strength);
    const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#56842e'}));ground.rotation.x=-Math.PI/2;ground.position.y=-15;outdoor.add(ground);
    const generator=new THREE.PMREMGenerator(renderer);environment=generator.fromScene(outdoor,.04);scene.environment=environment.texture;generator.dispose();disposeRoot(ground);
-   const urls=[catalog.world,...catalog.models];let next=0;
-   await Promise.all([0,1].map(async()=>{while(next<urls.length){const url=urls[next++],bytes=await fetchAsset(url);if(disposed)return;const gltf=await loader.parseAsync(bytes,new URL('.',new URL(url,document.baseURI)).href);if(disposed){disposeRoot(gltf.scene);return;}
-    gltf.scene.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.isMeshBasicMaterial||m.transmission>0)m.toneMapped=false;configureClearGlass(m);shelfReflection.apply(m);}});
-    roots.push(gltf.scene);scene.add(gltf.scene);loaded++;notify();
-   }}));
+   const bootModel=async (url,room)=>{await loadModel(url,room);notify();};
+   await Promise.all([bootModel(catalog.world,false),bootModel(catalog.models[entry],true)]);
    if(disposed)throw new DOMException('Disposed','AbortError');
-   canvas.dataset.residentModels=String(catalog.models.length);return true;
+   stream=createRoomStream(layout.stops,entry,i=>loadModel(catalog.models[i],true),()=>{
+     if(!disposed)notify();
+   });
+   return true;
   }catch(error){api.dispose();throw error;}
  })();
  // Attach a handler immediately; Rust also awaits the promise across wasm-bindgen.
