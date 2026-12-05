@@ -41,34 +41,35 @@ and stops movement. Resume tour eases back to the saved pose over 1.2 seconds.
 The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
 
-The loading curtain opens on the first rendered frame of the outdoor world and
-the entry room. A direct chapter link starts with that room. The remaining rooms
-stream one at a time in the background, with a second slot reserved for a newly
-requested stop. Guided mode favors nearby chapters in the direction of travel;
-Explore favors the nearest building footprint. An unloaded guided stop shows its
-existing illustration until its model arrives. A failed background room can be
-retried on focus or revisit. Reading mode pauses the queue, and route exit
-releases resident models and cancels outstanding requests.
+The opening frame includes the detailed outdoor world, the detailed Test Kitchen,
+and a lower-detail bedroom in the background (19.2 MB of model files before HTTP
+compression). Direct links open their destination in detail as well. A direct
+link to the bedroom loads its detailed model once and skips its preview.
 
-After entry, the loader decodes mesh buffers in short batches. Before adding a
-room to the scene it uploads its textures and prepares the shaders for direct
-lighting and glass refraction over multiple frames. Background GPU preparation
-waits for a pause in camera motion whenever the current room is ready. Jumping
-to an unloaded room allows preparation to continue during travel. The room
-appears as a whole once its materials are ready.
+The bedroom keeps its preview while other rooms stream in the background. Its
+detailed model is requested when it becomes the closest chapter on the guided
+route or the nearest room footprint in Explore. The preview stays visible
+through preparation and retries. A stop with no visible model displays its
+illustration. One download slot stays available for a jump past a slow prefetch.
 
-The tour streams lightweight GLBs from `assets/about/village/`. The world and
-Test Kitchen together use 16.1 MB before HTTP compression. All 13 models total
-47.7 MB. The packager simplifies dense geometry using UVs, surface normals and
-painted vertex colors to preserve detail. It keeps the full-resolution baked
-textures, ground tile boundaries and physical glass materials. The editable
+After entry, mesh decoding, texture uploads and shader preparation run in small
+batches. During travel, preview upgrades get occasional GPU time, and a
+destination with no visible model takes priority. Reading mode pauses
+preparation. Leaving the tour cancels outstanding work and releases both tiers.
+
+The 13 detailed runtime GLBs in `assets/about/village/` total 47.7 MB. They
+retain full-resolution baked textures, ground tile boundaries and physical
+glass materials. The editable
 models and full-detail daylight bakes live in `assets/models/`. Those bakes
 also drive camera framing and walking collisions. The runtime geometry counts,
 sizes and source hashes are recorded in `assets/about/village/receipts.json`.
 
 ```sh
 # Regenerate app GLBs only after changing the reviewed village/bakes:
+# This also regenerates the preview assets. Only the bedroom preview ships in the tour catalog.
 node tools/about/village/build-app-assets.mjs
+# To iterate on preview quality using the current detailed GLBs:
+node tools/about/village/build-preview-models.mjs
 # Rebuild the collision map from the full-detail daylight bakes after geometry edits:
 node tools/about/village/build-collision.mjs
 # Camera-only changes do not require repacking the GLBs:

@@ -62,3 +62,25 @@ test('a failed prefetch gets a bounded retry on focus and can recover on revisit
   await settle();
   assert.equal(stream.update(1, false), null);
 });
+
+test('the bedroom stays a preview until it becomes the nearest stop', async () => {
+  const stops = Array.from({length: 4}, (_, i) => ({box: {min: [i*10, 0, 0], max: [i*10+5, 5, 5]}}));
+  const requests = [];
+  const stream = createRoomStream(stops, 0, i => new Promise(resolve => requests.push({i, resolve})), () => {}, {
+    detailedRooms: new Set([0]), previews: new Set([2]),
+  });
+  assert.equal(stream.update(0, false), null);
+  requests[0].resolve();
+  await settle();
+  // Prefetch both missing rooms before spending bandwidth on a visible preview.
+  assert.deepEqual(requests.map(r => r.i), [1, 3]);
+  requests[1].resolve();
+  await settle();
+  assert.equal(requests.length, 2);
+  assert.equal(stream.update(0, false, { x: 21, z: 1 }).index, 2);
+  stream.update(2, false);
+  assert.deepEqual(requests.map(r => r.i), [1, 3, 2]);
+  requests[2].resolve();
+  await settle();
+  assert.equal(stream.update(2, false), null);
+});

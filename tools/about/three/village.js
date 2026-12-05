@@ -20,10 +20,15 @@ export function createVillage(canvas,catalog) {
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
  const camera=new THREE.PerspectiveCamera(60,1,.08,650),scene=new THREE.Scene();scene.background=new THREE.Color('#c6e0ed');scene.fog=new THREE.Fog('#c6e0ed',100,300);
  const sky=new THREE.Mesh(new THREE.SphereGeometry(480,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,toneMapped:false,uniforms:{top:{value:new THREE.Color('#70b6e1')},bottom:{value:new THREE.Color('#e4edcf')}},vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;uniform vec3 top;uniform vec3 bottom;void main(){float h=smoothstep(-.05,.65,normalize(v).y);gl_FragColor=vec4(mix(bottom,top,h),1.);\n#include <colorspace_fragment>\n}'}));scene.add(sky);
- let disposed=false,layout=null,loaded=0,environment=null;
+ let disposed=false,layout=null,environment=null;
  const shelfReflection=createCoffeeShelfReflection(renderer);
  const controllers=new Set(),roots=new Set();
- const notify=()=>{canvas.dataset.loadedModels=String(loaded);canvas.dispatchEvent(new Event('villageassetready'));};
+ const visible = new Map(), previews = new Set();
+ const notify=()=>{
+   canvas.dataset.loadedModels=String(visible.size);
+   canvas.dataset.previewModels=String(previews.size);
+   canvas.dispatchEvent(new Event('villageassetready'));
+ };
  async function fetchAsset(url,json=false){
   if(disposed)throw new DOMException('Disposed','AbortError');
   const controller=new AbortController();controllers.add(controller);const timer=setTimeout(()=>controller.abort(),60000);
@@ -37,7 +42,7 @@ export function createVillage(canvas,catalog) {
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
  const streamLoader = new GLTFLoader().setMeshoptDecoder(createStreamDecoder(MeshoptDecoder, lifetime.signal));
- async function loadModel(url, { room = false, streamed = false } = {}) {
+ async function loadModel(slot, url, { preview = false, streamed = false } = {}) {
    const bytes = await fetchAsset(url);
    if (disposed) throw new DOMException('Disposed', 'AbortError');
    const modelLoader = streamed ? streamLoader : loader;
@@ -52,8 +57,10 @@ export function createVillage(canvas,catalog) {
      const configureMaterials = () => {
        for (const material of materials) {
          if (material.isMeshBasicMaterial || material.transmission > 0) material.toneMapped = false;
-         configureClearGlass(material);
-         shelfReflection.apply(material);
+         if (!preview) {
+           configureClearGlass(material);
+           shelfReflection.apply(material);
+         }
        }
      };
      if (streamed) {
@@ -66,8 +73,30 @@ export function createVillage(canvas,catalog) {
      if (roots.delete(root)) disposeRoot(root);
      throw error;
    }
-   scene.add(root); loaded++;
-   if(room)canvas.dataset.residentModels=String(Number(canvas.dataset.residentModels)+1);
+   // Both tiers use the same world coordinates. Replace them together between
+   // draws, after the detailed materials are ready, then release the old tier.
+   const prior = visible.get(slot);
+   scene.add(root);
+   visible.set(slot, root);
+   if (preview) previews.add(slot); else previews.delete(slot);
+   if (prior) {
+     scene.remove(prior);
+     roots.delete(prior);
+     disposeRoot(prior);
+   }
+   canvas.dataset.residentModels=String(visible.size - Number(visible.has('world')));
+ }
+ async function openModel(slot, previewUrl) {
+   if (!previewUrl) {
+     await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
+     return;
+   }
+   try {
+     await loadModel(slot, previewUrl, { preview: true });
+   } catch (error) {
+     // A missing background preview can still load through normal room streaming.
+     if (disposed) throw error;
+   }
  }
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
@@ -102,8 +131,10 @@ export function createVillage(canvas,catalog) {
    else if(catalog.tabby && !cat && !loadingCat && !catLoadFailed) void loadCat();
    cat?.update(walk);
    renderer.render(scene,camera);
-   const waiting=stream.update(progress,backwards,walk?.length ? camera.position : null);
-   preparation.update(!previousView.equals(camera.matrixWorld), Boolean(waiting));
+   const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
+   const waiting=detail && !visible.has(detail.index) ? detail : null;
+   preparation.update(!previousView.equals(camera.matrixWorld), Boolean(waiting),
+     previews.has(detail?.index));
    previousView.copy(camera.matrixWorld);
    canvas.dataset.waitingRoom=waiting ? String(waiting.index) : '';
    canvas.dataset.roomFailed=String(waiting?.state==='failed');
@@ -115,9 +146,9 @@ export function createVillage(canvas,catalog) {
    return true;
   },
   pauseStreaming(){stream?.pause();preparation.pause();},
-  dispose(){if(disposed)return;disposed=true;stream?.pause();lifetime.abort();preparation.dispose();cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.clear();disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}
+  dispose(){if(disposed)return;disposed=true;stream?.pause();lifetime.abort();preparation.dispose();cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.clear();visible.clear();previews.clear();disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}
  };
- canvas.dataset.renderer='three-village';canvas.dataset.animations='0';canvas.dataset.residentModels='0';canvas.dataset.bakedShadows='true';canvas.dataset.totalModels=String(catalog.models.length+1);canvas.dataset.ready='false';notify();
+ canvas.dataset.renderer='three-village';canvas.dataset.animations='0';canvas.dataset.residentModels='0';canvas.dataset.loadedModels='0';canvas.dataset.previewModels='0';canvas.dataset.bakedShadows='true';canvas.dataset.totalModels=String(catalog.models.length+1);canvas.dataset.ready='false';
  api.ready=(async()=>{
   try{
    const [villageLayout,collision]=await Promise.all([fetchAsset(catalog.layout,true),fetchAsset(catalog.collision,true)]);
@@ -132,14 +163,21 @@ export function createVillage(canvas,catalog) {
    const outdoor=new THREE.Scene();outdoor.background=new THREE.Color(...settings.sky_color).multiplyScalar(settings.sky_strength);
    const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:'#56842e'}));ground.rotation.x=-Math.PI/2;ground.position.y=-15;outdoor.add(ground);
    const generator=new THREE.PMREMGenerator(renderer);environment=generator.fromScene(outdoor,.04);scene.environment=environment.texture;generator.dispose();disposeRoot(ground);
-   await Promise.all([
-     loadModel(catalog.world).then(notify),
-     loadModel(catalog.models[entry], { room: true }).then(notify),
-   ]);
-   if(disposed)throw new DOMException('Disposed','AbortError');
-   stream=createRoomStream(layout.stops,entry,i=>loadModel(catalog.models[i], { room: true, streamed: true }),()=>{
-     if(!disposed)notify();
+   // The first stop is the Test Kitchen. Direct chapter links also open their
+   // destination in detail; only background rooms can take the preview tier.
+   const detailedRooms = new Set([0, entry]);
+   const opening = new Map([['world', null]]);
+   for (const index of detailedRooms) opening.set(index, null);
+   layout.stops.forEach(({id}, i) => {
+     if (!detailedRooms.has(i) && catalog.previews?.[id]) opening.set(i, catalog.previews[id]);
    });
+   canvas.dataset.openingModels = String(opening.size);
+   notify();
+   await Promise.all([...opening].map(([slot, url]) => openModel(slot, url).then(notify)));
+   if(disposed)throw new DOMException('Disposed','AbortError');
+   stream=createRoomStream(layout.stops,entry,i=>loadModel(i, catalog.models[i], { streamed: true }),()=>{
+     if(!disposed)notify();
+   }, { detailedRooms, previews });
    return true;
   }catch(error){api.dispose();throw error;}
  })();

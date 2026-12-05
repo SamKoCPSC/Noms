@@ -88,8 +88,8 @@ test('double-sided glass is warmed for refraction and restored for the screen', 
   await f.tick();
   assert.deepEqual(f.compiled, []);
   await f.tick();
-  assert.deepEqual(f.compiled, ['linear', 'linear', 'screen']);
-  assert.deepEqual(f.sides, [DoubleSide, BackSide, DoubleSide]);
+  assert.deepEqual(f.compiled, ['linear', 'linear', 'linear', 'screen']);
+  assert.deepEqual(f.sides, [undefined, DoubleSide, BackSide, DoubleSide]);
   assert.equal(material.side, DoubleSide);
   await f.tick();
   await f.tick();
@@ -118,6 +118,24 @@ test('reading pauses pending uploads, and exit cancels work waiting on a GPU fen
   await assert.rejects(room, { name: 'AbortError' });
   assert.equal(f.frames.size, 0);
   assert.deepEqual(f.uploads, []);
+});
+
+test('a preview can upgrade during motion without uploading on consecutive frames', async t => {
+  const f = fixture(t);
+  const room = f.prep.prepare({}, {}, {}, [{ map: { isTexture: true, name: 'paint' } }]);
+  f.link();
+  f.prep.update(true, false, true);
+  await f.tick();
+  assert.equal(f.compiled.length, 2);
+  await f.tick();
+  assert.equal(f.warmed(), 0);
+  f.prep.update(true, true);
+  await f.tick();
+  assert.equal(f.warmed(), 1);
+  await f.tick();
+  await f.tick();
+  await room;
+  f.prep.dispose();
 });
 
 test('a failed mesh buffer does not poison the next request, and exit cancels queued decodes', async () => {

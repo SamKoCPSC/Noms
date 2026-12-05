@@ -54,3 +54,28 @@ test('streamed models retain the full village, materials and texture detail', as
     });
   }
 });
+
+test('preview assets keep their detailed model placements and size savings', async () => {
+  let openingBytes = 0;
+  for (const id of ['world', 'kitchen', 'bedroom']) {
+    const bytes = await readFile(dir + '/preview/preview-' + id + '.glb');
+    const preview = (await io.readBinary(bytes)).getRoot();
+    const detail = (await io.read(dir + '/' + id + '.glb')).getRoot();
+    const original = new Map(placements(detail).map(p => [p.name, p]));
+    for (const placement of placements(preview)) {
+      const matching = original.get(placement.name);
+      assert.deepEqual(placement.matrix, matching.matrix);
+      assert.deepEqual(placement.instances, matching.instances);
+    }
+    const receipt = receipts.find(r => r.id === id);
+    const triangles = preview.listMeshes().flatMap(m => m.listPrimitives())
+      .reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
+    assert(triangles > 0 && triangles < receipt.runtime_triangles);
+    assert(preview.listTextures().every(t => Math.max(...t.getSize()) <= 512));
+    assert(bytes.length < receipt.runtime_bytes);
+    openingBytes += bytes.length;
+  }
+  const previousOpening = receipts.filter(r => r.id === 'world' || r.id === 'kitchen')
+    .reduce((n, r) => n + r.runtime_bytes, 0);
+  assert(openingBytes < previousOpening / 2);
+});

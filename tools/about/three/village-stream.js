@@ -1,9 +1,12 @@
-// The entry room is already resident when streaming starts. Keep one slot free
-// so a visitor can jump past a slow background download.
-export function createRoomStream(stops, entry, loadRoom, changed) {
-  const rooms = stops.map((_, i) => ({ state: i === entry ? 'ready' : 'waiting', attempts: 0 }));
+// A preview is renderable while its detail tier is still waiting. Keep one
+// slot free so a visitor can jump past a slow background download.
+export function createRoomStream(stops, entry, loadRoom, changed, { detailedRooms = new Set([entry]), previews = new Set() } = {}) {
+  const rooms = stops.map((_, i) => ({
+    state: detailedRooms.has(i) ? 'ready' : previews.has(i) ? 'preview' : 'waiting',
+    attempts: 0,
+  }));
   const order = stops.map((_, i) => i);
-  let focus = entry, active = false, pending = 0, resident = 1;
+  let focus = entry, active = false, pending = 0, resident = detailedRooms.size;
 
   function request(index) {
     const room = rooms[index];
@@ -25,10 +28,12 @@ export function createRoomStream(stops, entry, loadRoom, changed) {
   function pump() {
     if (!active) return;
     const room = rooms[focus];
-    if (pending < 2 && (room.state === 'waiting' || (room.state === 'failed' && room.attempts < 2))) {
+    if (pending < 2 && (room.state === 'waiting' || room.state === 'preview' || (room.state === 'failed' && room.attempts < 2))) {
       request(focus);
     }
     if (pending === 0) {
+      // A distant preview is already visible. Spend background bandwidth on
+      // missing rooms and upgrade the preview when it becomes the focused stop.
       const next = order.find(i => rooms[i].state === 'waiting');
       if (next !== undefined) request(next);
     }
