@@ -1,24 +1,5 @@
 /* Kitchen journal landing page. Shared typography, controls and theme tokens are
    inherited from the app; all composition and motion stay within this route. */
-.main-content:has(.home-page.landing-page) {
-    --landing-hero-cream: #f9eedf;
-    --landing-hero-coral: #f4bcaa;
-    --landing-hero-gradient: linear-gradient(to right, var(--landing-hero-cream), var(--landing-hero-coral));
-    position: relative;
-}
-.dark .main-content:has(.home-page.landing-page) {
-    --landing-hero-cream: #2b2724;
-    --landing-hero-coral: #4b332e;
-}
-/* Paint the responsive space reserved for the floating navbar. */
-.main-content:has(.home-page.landing-page)::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    padding-top: inherit;
-    background: var(--landing-hero-gradient);
-    pointer-events: none;
-}
 .home-page.landing-page {
     --landing-bg: #f0e9dd;
     --landing-surface: #f3ede3;
@@ -55,7 +36,7 @@
 .landing-page :is(a,button):focus-visible { outline: 3px solid var(--landing-accent); outline-offset: 5px; }
 .landing-page .landing-eyebrow { color: var(--landing-accent); text-transform: uppercase; font-size: 11px; font-weight: 900; letter-spacing: 2px; margin: 0 0 16px; }
 .landing-hero-background {
-    background: linear-gradient(to bottom, transparent 52%, var(--landing-bg)), var(--landing-hero-gradient);
+    background: linear-gradient(to bottom, transparent 52%, var(--landing-bg)), var(--hero-gradient);
 }
 .landing-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 55px; align-items: center; padding-block: 65px 82px; min-height: 650px; }
 .landing-hero .btn-primary {

@@ -207,9 +207,9 @@ html:has(.about-tour[data-looking]),body:has(.about-tour[data-looking]){overflow
 /* Illustrated reading edition */
 .about-tour .reader-masthead {display:contents}
 .about-tour.is-flight .reader-contents {display:none}
-.about-tour.is-reader .reader-masthead,
-.about-tour.is-reader .story {width:min(1080px,calc(100% - 48px));max-width:none;margin:0 auto;padding:0}
-.about-tour.is-reader .reader-masthead {display:block;padding:24px 0}
+.about-tour.is-reader {--reader-gutter:max(24px,calc((100% - 1080px) / 2))}
+.about-tour.is-reader .story {width:100%;max-width:none;margin:0;padding:0}
+.about-tour.is-reader .reader-masthead {display:block;padding:24px var(--reader-gutter);background:var(--hero-gradient)}
 .about-tour.is-reader .village-utilities {position:static;justify-content:flex-start}
 .about-tour.is-reader .reader-contents {margin-top:18px}
 .about-tour.is-reader .reader-contents summary {width:fit-content;font-weight:750;cursor:pointer}
@@ -217,6 +217,13 @@ html:has(.about-tour[data-looking]),body:has(.about-tour[data-looking]){overflow
 .about-tour.is-reader .reader-contents li {break-inside:avoid;padding:4px 0}
 .about-tour.is-reader .reader-contents a {text-decoration:underline;text-underline-offset:3px}
 .about-tour.is-reader .story-panel {margin:0;padding:clamp(28px,5vw,70px) 0;border:0;border-top:1px solid var(--border-color);border-radius:0;background:transparent;box-shadow:none}
+.about-tour.is-reader .story-panel {margin-inline:var(--reader-gutter)}
+.about-tour.is-reader .story-panel:first-child {
+    margin-inline:0;
+    padding-inline:var(--reader-gutter);
+    border-top:0;
+    background:linear-gradient(to bottom,transparent 52%,var(--bg-base)),var(--hero-gradient);
+}
 .about-tour.is-reader .story-panel::after,.about-tour.is-reader .card-actions,.about-tour.is-reader .panel-number {display:none}
 .about-tour.is-reader .panel-content {display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"copy room";align-items:center;gap:clamp(28px,5vw,76px)}
 .about-tour.is-reader .story-panel:nth-child(even) .panel-content {grid-template-areas:"room copy"}
