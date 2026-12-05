@@ -1,0 +1,409 @@
+use super::admin::AdminShell;
+use crate::api::admin_users::{self as api, Activity, Section};
+use crate::api::moderation::PAGE_SIZE;
+use crate::auth::context::use_auth;
+use crate::components::base::{Avatar, AvatarSize};
+use crate::search_url::SearchRouteQuery;
+use crate::Route;
+use dioxus::prelude::*;
+use uuid::Uuid;
+
+pub(super) fn account_route(id: Uuid) -> Route {
+    Route::AdminUser {
+        id,
+        tab: None,
+        page: None,
+    }
+}
+
+pub(super) fn directory(q: &str, page: u32) -> Route {
+    let mut params = url::form_urlencoded::Serializer::new(String::new());
+    if !q.is_empty() {
+        params.append_pair("q", q);
+    }
+    if page > 0 {
+        params.append_pair("page", &page.to_string());
+    }
+    Route::AdminUsers {
+        query: SearchRouteQuery::new(params.finish()),
+    }
+}
+
+fn search_params(query: &SearchRouteQuery) -> (String, u32) {
+    let mut term = String::new();
+    let mut page = 0;
+    for (key, value) in url::form_urlencoded::parse(query.as_str().as_bytes()) {
+        match key.as_ref() {
+            "q" => term = value.into_owned(),
+            "page" => page = value.parse().unwrap_or_default(),
+            _ => {}
+        }
+    }
+    (term, page)
+}
+
+#[component]
+pub fn AdminUsers(query: SearchRouteQuery) -> Element {
+    let auth = use_auth();
+    let (term, page) = search_params(&query);
+    rsx! {
+        AdminShell {
+            for actor in auth.current_user_id {
+                UserSearch {
+                    key: "{actor}-{term}-{page}",
+                    actor,
+                    term: term.clone(),
+                    page,
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn UserSearch(actor: Uuid, term: String, page: u32) -> Element {
+    let mut input = use_signal(|| term.clone());
+    let submitted = term.clone();
+    let mut results = use_resource(move || {
+        let q = submitted.clone();
+        async move {
+            if q.is_empty() {
+                Ok(Vec::new())
+            } else {
+                api::find_users(Some(actor), q, page).await
+            }
+        }
+    });
+    rsx! {
+        h1 { "Users" }
+        form {
+            class: "admin-user-search",
+            onsubmit: move |event| {
+                event.prevent_default();
+                let text = input();
+                let q = text.trim().trim_start_matches('@').trim();
+                if !q.is_empty() {
+                    navigator().push(directory(q, 0));
+                }
+            },
+            label { r#for: "admin-user-query", "Username or display name" }
+            div {
+                input {
+                    id: "admin-user-query",
+                    r#type: "search",
+                    maxlength: "101",
+                    required: true,
+                    value: input(),
+                    oninput: move |e| input.set(e.value()),
+                }
+                button { r#type: "submit", class: "btn btn-primary", "Search" }
+            }
+        }
+        if !term.is_empty() {
+            match &*results.read() {
+                None => rsx! {
+                    p { role: "status", "Searching…" }
+                },
+                Some(Err(_)) => rsx! {
+                    p { role: "alert", "Unable to search users." }
+                    button { class: "btn", onclick: move |_| results.restart(), "Retry" }
+                },
+                Some(Ok(users)) => rsx! {
+                    if users.is_empty() {
+                        p { role: "status", "No users found on this page." }
+                    }
+                    for user in users.iter().take(PAGE_SIZE) {
+                        article { class: "neumo-card admin-card admin-identity", key: "{user.id}",
+                            Avatar {
+                                src: user.avatar_url.clone(),
+                                username: user.name().to_owned(),
+                                size: AvatarSize::Small,
+                            }
+                            div {
+                                Link { to: account_route(user.id), "{user.name()}" }
+                                small { "@{user.username}" }
+                            }
+                        }
+                    }
+                    nav { class: "admin-filters", aria_label: "Search result pages",
+                        if page > 0 {
+                            Link { to: directory(&term, page - 1), "Previous" }
+                        }
+                        if users.len() > PAGE_SIZE {
+                            Link { to: directory(&term, page + 1), "Next" }
+                        }
+                    }
+                },
+            }
+        }
+    }
+}
+
+const SECTIONS: [(&str, &str, Section); 3] = [
+    ("recipes", "Recipes", Section::Recipes),
+    ("collections", "Collections", Section::Collections),
+    ("comments", "Comments", Section::Comments),
+];
+
+fn section_route(id: Uuid, tab: &str, page: u32) -> Route {
+    Route::AdminUser {
+        id,
+        tab: Some(tab.to_owned()),
+        page: (page > 0).then_some(page),
+    }
+}
+
+#[component]
+pub fn AdminUser(id: Uuid, tab: Option<String>, page: Option<u32>) -> Element {
+    let auth = use_auth();
+    let page = page.unwrap_or_default();
+    let (slug, _, section) = SECTIONS
+        .iter()
+        .copied()
+        .find(|(key, _, _)| Some(*key) == tab.as_deref())
+        .unwrap_or(SECTIONS[0]);
+    rsx! {
+        AdminShell {
+            Link { to: directory("", 0), "← User search" }
+            for actor in auth.current_user_id {
+                Account {
+                    key: "{actor}-{id}-{slug}-{page}",
+                    actor,
+                    id,
+                    tab: slug.to_owned(),
+                    section,
+                    page,
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> Element {
+    let mut data = use_resource(move || api::account_activity(Some(actor), id, section, page));
+    let read = data.read();
+    let (user, items) = match &*read {
+        None => {
+            return rsx! {
+                p { role: "status", "Loading account…" }
+            }
+        }
+        Some(Err(_)) => {
+            return rsx! {
+                p { role: "alert", "Unable to load this account." }
+                button { class: "btn", onclick: move |_| data.restart(), "Retry" }
+            }
+        }
+        Some(Ok(None)) => {
+            return rsx! {
+                p { "Account unavailable." }
+            }
+        }
+        Some(Ok(Some(value))) => value,
+    };
+    let count = match items {
+        Activity::Recipes(v) => v.len(),
+        Activity::Collections(v) => v.len(),
+        Activity::Comments(v) => v.len(),
+    };
+    rsx! {
+        header { class: "admin-identity",
+            Avatar {
+                src: user.avatar_url.clone(),
+                username: user.name().to_owned(),
+                size: AvatarSize::Large,
+            }
+            div {
+                h1 { "{user.name()}" }
+                Link {
+                    to: Route::UserProfile {
+                        username: user.username.clone(),
+                    },
+                    "@{user.username}"
+                }
+            }
+        }
+        if let Some(bio) = &user.bio {
+            p { "{bio}" }
+        }
+        nav { class: "admin-filters", aria_label: "Account activity",
+            for (key, label, _) in SECTIONS {
+                Link {
+                    to: section_route(id, key, 0),
+                    aria_current: if tab == key { "page" } else { "false" },
+                    "{label}"
+                }
+            }
+        }
+        if count == 0 {
+            p { "No {tab} on this page." }
+        }
+        match items {
+            Activity::Recipes(rows) => rsx! {
+                for item in rows.iter().take(PAGE_SIZE) {
+                    article { class: "neumo-card admin-card admin-activity-card",
+                        if let Some(recipe) = item.id {
+                            Link {
+                                to: Route::RecipeDetail {
+                                    id: recipe.to_string(),
+                                },
+                                "{item.title}"
+                            }
+                        } else {
+                            strong { "{item.title}" }
+                            small { "Retained report evidence" }
+                        }
+                        small { "{item.date.format(\"%b %d, %Y\")}" }
+                        if let Some(report) = item.report_id {
+                            p {
+                                Link {
+                                    to: Route::RecipeReportCase {
+                                        id: report,
+                                    },
+                                    "View report #{report}"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            Activity::Collections(rows) => rsx! {
+                for item in rows.iter().take(PAGE_SIZE) {
+                    article { class: "neumo-card admin-card admin-activity-card",
+                        Link {
+                            to: Route::CollectionDetail {
+                                id: item.id.to_string(),
+                            },
+                            "{item.name}"
+                        }
+                        if let Some(desc) = &item.description {
+                            p { "{desc}" }
+                        }
+                        small { "Public recipes · {item.recipes}" }
+                    }
+                }
+            },
+            Activity::Comments(rows) => rsx! {
+                for item in rows.iter().take(PAGE_SIZE) {
+                    article { class: "neumo-card admin-card admin-activity-card",
+                        Link {
+                            to: Route::RecipeVersionDetail {
+                                id: item.recipe_id.to_string(),
+                                version_number: item.version_number,
+                            },
+                            "{item.title} · v{item.version_number}"
+                        }
+                        small {
+                            if item.parent_id.is_some() {
+                                "Reply"
+                            } else {
+                                "Comment"
+                            }
+                            " · {item.created_at.format(\"%b %d, %Y\")}"
+                        }
+                        p { "{item.body}" }
+                        if item.moderation_hidden {
+                            small { "Hidden from discussion" }
+                        }
+                        Link {
+                            to: Route::AdminUserThread {
+                                id,
+                                comment: item.id,
+                            },
+                            "View thread"
+                        }
+                        if let Some(case_id) = item.case_id {
+                            p {
+                                Link {
+                                    to: Route::ModerationCase {
+                                        id: case_id,
+                                        view: None,
+                                        page: None,
+                                    },
+                                    "View case #{case_id}"
+                                }
+                            }
+                        } else if item.reported {
+                            small { "Reported" }
+                        }
+                    }
+                }
+            },
+        }
+        nav { class: "admin-filters", aria_label: "Account activity pages",
+            if page > 0 {
+                Link { to: section_route(id, &tab, page - 1), "Previous" }
+            }
+            if count > PAGE_SIZE {
+                Link { to: section_route(id, &tab, page + 1), "Next" }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn AdminUserThread(id: Uuid, comment: i64) -> Element {
+    let auth = use_auth();
+    rsx! {
+        AdminShell {
+            Link { to: section_route(id, "comments", 0), "← Account comments" }
+            for actor in auth.current_user_id {
+                Thread {
+                    key: "{actor}-{id}-{comment}",
+                    actor,
+                    id,
+                    comment,
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn Thread(actor: Uuid, id: Uuid, comment: i64) -> Element {
+    let mut rows = use_resource(move || api::comment_context(Some(actor), id, comment));
+    rsx! {
+        h1 { "Comment thread" }
+        match &*rows.read() {
+            None => rsx! {
+                p { role: "status", "Loading thread…" }
+            },
+            Some(Err(_)) => rsx! {
+                p { role: "alert", "Unable to load thread." }
+                button { class: "btn", onclick: move |_| rows.restart(), "Retry" }
+            },
+            Some(Ok(rows)) => rsx! {
+                if rows.is_empty() {
+                    p { "Comment unavailable." }
+                }
+                for row in rows {
+                    article { class: "neumo-card admin-card admin-activity-card", key: "{row.id}",
+                        strong { "{row.username.as_deref().unwrap_or(\"Former member\")}" }
+                        if row.id == comment {
+                            small { "Selected comment" }
+                        }
+                        if row.moderation_hidden {
+                            small { "Hidden from discussion" }
+                        }
+                        p { "{row.body.as_deref().unwrap_or(\"Comment deleted\")}" }
+                    }
+                }
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn admin_user_directory_url_preserves_name_and_page() {
+        let route = directory("Baker & Co + 10%", 2);
+        let Route::AdminUsers { query } = route.to_string().parse::<Route>().unwrap() else {
+            panic!("expected the directory route");
+        };
+        assert_eq!(search_params(&query), ("Baker & Co + 10%".into(), 2));
+    }
+}

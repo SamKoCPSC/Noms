@@ -41,12 +41,13 @@ mod worker;
 use auth::context::build_context_from_fullstack;
 use components::{AppLayout, ErrorFallback, KitchenLayout};
 use pages::{
-    About, AdminHome, CollectionDetail, CollectionEdit, CollectionList, CollectionNew,
-    CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromPantry, GroceryListNew,
-    GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue, NotFound, Pantry,
-    PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew,
-    RecipeReportCase, RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search,
-    SettingsAccounts, SettingsProfile, UserProfile,
+    About, AdminHome, AdminUser, AdminUserThread, AdminUsers, CollectionDetail, CollectionEdit,
+    CollectionList, CollectionNew, CommunityHome, Dashboard, Explore, GroceryListDetail,
+    GroceryListFromPantry, GroceryListNew, GroceryLists, Home, HowTo, Login, MobileYou,
+    ModerationCase, ModerationQueue, NotFound, Pantry, PantryDetail, PantryNew, RecipeDetail,
+    RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew, RecipeReportCase, RecipeReportQueue,
+    RecipeVersionDetail, RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile,
+    UserProfile,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -67,6 +68,12 @@ enum GeneratedRoute {
         Login {},
         #[route("/admin")]
         AdminHome {},
+        #[route("/admin/users?:..query")]
+        AdminUsers { query: crate::search_url::SearchRouteQuery },
+        #[route("/admin/users/:id?:tab&:page")]
+        AdminUser { id: uuid::Uuid, tab: Option<String>, page: Option<u32> },
+        #[route("/admin/users/:id/comments/:comment")]
+        AdminUserThread { id: uuid::Uuid, comment: i64 },
         #[route("/admin/moderation/comments?:view&:page")]
         ModerationQueue { view: Option<String>, page: Option<u32> },
         #[route("/admin/moderation/comments/:id?:view&:page")]
@@ -415,6 +422,9 @@ mod server_tests {
         let app = production_dioxus_router(pool).await;
         for path in [
             "/admin",
+            "/admin/users?q=baker",
+            "/admin/users/00000000-0000-0000-0000-000000000001",
+            "/admin/users/00000000-0000-0000-0000-000000000001/comments/1",
             "/admin/moderation/comments?view=mine",
             "/admin/moderation/comments/1",
             "/admin/moderation/recipes",

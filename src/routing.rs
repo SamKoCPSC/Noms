@@ -1,7 +1,7 @@
 //! Application route boundary around Dioxus's generated URL handling.
 
 /// Keep one route inventory while retaining Dioxus's generated display, layout,
-/// site map and path matching. Only Search owns an encoded whole-query parser:
+/// site map and path matching. Search routes use the raw query string:
 /// Dioxus 0.7.9 decodes that query before `FromQuery`, losing the distinction
 /// between parameter separators and encoded characters inside values.
 macro_rules! define_app_routes {
@@ -40,7 +40,7 @@ macro_rules! define_app_routes {
 
             fn from_str(url: &str) -> Result<Self, Self::Err> {
                 let mut route = Self::from(url.parse::<$generated>()?);
-                if let Self::Search { query } = &mut route {
+                if let Self::Search { query } | Self::AdminUsers { query } = &mut route {
                     // Match the path with Dioxus, but pass the untouched query
                     // to Search so its parser decodes each value exactly once.
                     let without_fragment = url.split_once('#').map_or(url, |(url, _)| url);

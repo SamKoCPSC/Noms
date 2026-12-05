@@ -158,7 +158,9 @@ fn ReportReview(actor: Uuid, id: i64) -> Element {
     rsx! {
         Link {to:queue(resolved,0),"← Recipe reports"}
         h1 {"Recipe report #{id}"}
-        article {class:"neumo-card admin-card", h2 {"Report from {reporter}"} p {"{report.reason}"} small {"Recipe author · {author}"} }
+        article {class:"neumo-card admin-card", h2 {"Report from {reporter}"} p {"{report.reason}"} small {"Recipe author · "
+            if let Some(id)=report.author_id {Link {to:super::admin_users::account_route(id),"@{author}"}} else {"{author}"}
+        } }
         div {class:"admin-report-versions",
             Snapshot { label:format!("Reported version · v{}",report.version_number),data:report.snapshot.clone() }
             if let (Some(version),Some(snapshot))=(current,&report.current_snapshot) {
