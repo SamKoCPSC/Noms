@@ -7,8 +7,10 @@ import * as THREE from 'three';
 import {readFile,writeFile} from 'node:fs/promises';
 const dir='assets/about/village',layout=JSON.parse(await readFile(`${dir}/layout.json`,'utf8'));
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
+const sources = JSON.parse(await readFile('assets/models/terraced-village/layout.json'));
+const models = new Map(sources.stops.map(stop => [stop.id, stop.shared_model]));
 for(const stop of layout.stops){
- const doc=await io.read(`${dir}/${stop.id}.glb`),camera=new THREE.PerspectiveCamera();
+ const doc=await io.read(models.get(stop.id)),camera=new THREE.PerspectiveCamera();
  camera.position.fromArray(stop.pose.eye);camera.lookAt(new THREE.Vector3(...stop.pose.target));camera.updateMatrixWorld(true);
  const min=[Infinity,Infinity],max=[-Infinity,-Infinity],extrema=[null,null,null,null],point=new THREE.Vector3(),worldPoint=new THREE.Vector3();
  for(const node of doc.getRoot().listNodes()){
