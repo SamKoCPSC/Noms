@@ -53,6 +53,7 @@ a:not(.btn):not(.navbar-link):hover {
     --content-max-width: 1760px;
     /* Backgrounds */
     --bg-base: #FAF7F2;
+    --hero-gradient: linear-gradient(to right, #f9eedf, #f4bcaa);
     --surface: #F5F0E8;
 
     /* Neumorphic shadows */
@@ -132,6 +133,7 @@ a:not(.btn):not(.navbar-link):hover {
    ============================================================ */
 .dark {
     --bg-base: #1E1C18;
+    --hero-gradient: linear-gradient(to right, #2b2724, #4b332e);
     --surface: #242220;
     --shadow-light: #33302A;
     --shadow-dark: #0F0E0B;
@@ -497,6 +499,17 @@ select.input:focus-visible {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+}
+
+/* Continue the opening section through the space reserved for the floating navbar. */
+.main-content:has(.landing-page, .about-tour.is-reader) { position: relative; }
+.main-content:has(.landing-page, .about-tour.is-reader)::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    padding-top: inherit;
+    background: var(--hero-gradient);
+    pointer-events: none;
 }
 
 .main-content {
