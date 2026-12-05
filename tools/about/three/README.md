@@ -50,6 +50,13 @@ existing illustration until its model arrives. A failed background room can be
 retried on focus or revisit. Reading mode pauses the queue, and route exit
 releases resident models and cancels outstanding requests.
 
+After entry, the loader decodes mesh buffers in short batches. Before adding a
+room to the scene it uploads its textures and prepares the shaders for direct
+lighting and glass refraction over multiple frames. Background GPU preparation
+waits for a pause in camera motion whenever the current room is ready. Jumping
+to an unloaded room allows preparation to continue during travel. The room
+appears as a whole once its materials are ready.
+
 The tour streams lightweight GLBs from `assets/about/village/`. The world and
 Test Kitchen together use 16.1 MB before HTTP compression. All 13 models total
 47.7 MB. The packager simplifies dense geometry using UVs, surface normals and
