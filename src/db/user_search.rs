@@ -15,9 +15,10 @@ use crate::types::{
 };
 
 const USERNAME_WORDS: &str = "(u.username::pdb.simple('alias=user_username_words'))";
-const USERNAME_PARTIAL: &str = "(u.username::pdb.ngram(2, 20, 'alias=user_username_partial'))";
+pub(super) const USERNAME_PARTIAL: &str =
+    "(u.username::pdb.ngram(2, 20, 'alias=user_username_partial'))";
 const DISPLAY_NAME_WORDS: &str = "(u.display_name::pdb.simple('alias=user_display_name_words'))";
-const DISPLAY_NAME_PARTIAL: &str =
+pub(super) const DISPLAY_NAME_PARTIAL: &str =
     "(u.display_name::pdb.ngram(2, 20, 'alias=user_display_name_partial'))";
 const BIO_WORDS: &str = "(u.bio::pdb.simple('alias=user_bio_words'))";
 

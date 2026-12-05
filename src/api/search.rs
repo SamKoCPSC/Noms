@@ -12,7 +12,7 @@ fn enforce_budget(
 }
 
 #[cfg(feature = "server")]
-async fn database_budget<T: serde::Serialize>(
+pub(super) async fn database_budget<T: serde::Serialize>(
     operation: impl std::future::Future<Output = Result<T, crate::db::DbError>>,
 ) -> Result<T, ServerFnError> {
     // Admission happens before the operation is polled. One permit and one deadline

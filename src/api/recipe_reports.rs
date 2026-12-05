@@ -28,6 +28,7 @@ pub struct Report {
     pub current_version: Option<i32>,
     pub current_snapshot: Option<serde_json::Value>,
     pub author: Option<String>,
+    pub author_id: Option<Uuid>,
     pub reporter: Option<String>,
     pub reason: String,
     pub status: String,
@@ -180,7 +181,7 @@ pub async fn recipe_report_detail(
 async fn read_report(pool: &sqlx::PgPool, id: i64) -> Result<Report, ServerFnError> {
     sqlx::query_as("SELECT e.recipe_id,e.version_number,e.snapshot,v.version_number AS current_version,
         CASE WHEN v.version_number<>e.version_number THEN v.snapshot END AS current_snapshot,
-        a.username AS author,u.username AS reporter,r.reason,r.status,m.username AS reviewer,r.rationale,r.resolved_at
+        e.author_id,a.username AS author,u.username AS reporter,r.reason,r.status,m.username AS reviewer,r.rationale,r.resolved_at
         FROM recipe_reports r JOIN recipe_report_versions e ON e.id=r.evidence_id
         LEFT JOIN recipes live ON live.id=e.recipe_id AND live.visibility='public'
         LEFT JOIN LATERAL (SELECT version_number,snapshot FROM recipe_versions WHERE recipe_id=live.id

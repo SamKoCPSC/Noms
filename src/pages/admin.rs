@@ -23,6 +23,10 @@ struct AdminSection {
 
 const ADMIN_SECTIONS: &[AdminSection] = &[
     AdminSection {
+        label: "Users",
+        route: || super::admin_users::directory("", 0),
+    },
+    AdminSection {
         label: "Comment moderation",
         route: || queue_route(None, 0),
     },
@@ -250,7 +254,11 @@ fn EvidenceList(detail: Detail, page: u32) -> Element {
         for (i,report) in evidence.iter().take(PAGE_SIZE).enumerate() {
             if i==0 || (report.reported_body.as_str(),report.recipe_version)!=(evidence[i-1].reported_body.as_str(),evidence[i-1].recipe_version) {
                 h3 {"Reported text · Recipe version {report.recipe_version}"}
-                small { {report.author.as_deref().unwrap_or("Former member")} }
+                small {
+                    if let (Some(id),Some(name))=(report.author_id,&report.author) {
+                        Link {to:super::admin_users::account_route(id),"@{name}"}
+                    } else {"Former member"}
+                }
                 blockquote { "{report.reported_body}" }
             }
             p { strong {"Report {page as usize * PAGE_SIZE+i+1} · "} "{report.reason}" }

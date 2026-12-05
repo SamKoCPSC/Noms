@@ -24,6 +24,7 @@ pub struct Case {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct Evidence {
+    pub author_id: Option<Uuid>,
     pub author: Option<String>,
     pub reported_body: String,
     pub recipe_version: i32,
@@ -172,7 +173,7 @@ pub async fn case_detail(
         WHERE c.id=$1 AND c.queued_at IS NOT NULL").bind(id).fetch_optional(&mut *tx).await.map_err(db_error)?
         .ok_or_else(||ServerFnError::new("Case unavailable"))?;
     let evidence = sqlx::query_as(
-        "SELECT u.username AS author,r.reported_body,r.recipe_version,r.reason,r.reported_at FROM comment_reports r LEFT JOIN users u ON u.id=r.reported_author_id
+        "SELECT r.reported_author_id AS author_id,u.username AS author,r.reported_body,r.recipe_version,r.reason,r.reported_at FROM comment_reports r LEFT JOIN users u ON u.id=r.reported_author_id
         WHERE case_id=$1 ORDER BY reported_body,recipe_version,r.id LIMIT 21 OFFSET $2",
     )
     .bind(id)
