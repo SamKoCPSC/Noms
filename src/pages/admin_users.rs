@@ -1,4 +1,5 @@
 use super::admin::AdminShell;
+use super::admin_directory::{search_params, Directory, ResultPages, SearchForm};
 use crate::api::admin_users::{self as api, Activity, Section};
 use crate::api::moderation::PAGE_SIZE;
 use crate::auth::context::use_auth;
@@ -14,32 +15,6 @@ pub(super) fn account_route(id: Uuid) -> Route {
         tab: None,
         page: None,
     }
-}
-
-pub(super) fn directory(q: &str, page: u32) -> Route {
-    let mut params = url::form_urlencoded::Serializer::new(String::new());
-    if !q.is_empty() {
-        params.append_pair("q", q);
-    }
-    if page > 0 {
-        params.append_pair("page", &page.to_string());
-    }
-    Route::AdminUsers {
-        query: SearchRouteQuery::new(params.finish()),
-    }
-}
-
-fn search_params(query: &SearchRouteQuery) -> (String, u32) {
-    let mut term = String::new();
-    let mut page = 0;
-    for (key, value) in url::form_urlencoded::parse(query.as_str().as_bytes()) {
-        match key.as_ref() {
-            "q" => term = value.into_owned(),
-            "page" => page = value.parse().unwrap_or_default(),
-            _ => {}
-        }
-    }
-    (term, page)
 }
 
 #[component]
@@ -62,7 +37,6 @@ pub fn AdminUsers(query: SearchRouteQuery) -> Element {
 
 #[component]
 fn UserSearch(actor: Uuid, term: String, page: u32) -> Element {
-    let mut input = use_signal(|| term.clone());
     let submitted = term.clone();
     let mut results = use_resource(move || {
         let q = submitted.clone();
@@ -76,29 +50,7 @@ fn UserSearch(actor: Uuid, term: String, page: u32) -> Element {
     });
     rsx! {
         h1 { "Users" }
-        form {
-            class: "admin-user-search",
-            onsubmit: move |event| {
-                event.prevent_default();
-                let text = input();
-                let q = text.trim().trim_start_matches('@').trim();
-                if !q.is_empty() {
-                    navigator().push(directory(q, 0));
-                }
-            },
-            label { r#for: "admin-user-query", "Username or display name" }
-            div {
-                input {
-                    id: "admin-user-query",
-                    r#type: "search",
-                    maxlength: "101",
-                    required: true,
-                    value: input(),
-                    oninput: move |e| input.set(e.value()),
-                }
-                button { r#type: "submit", class: "btn btn-primary", "Search" }
-            }
-        }
+        SearchForm { directory: Directory::Users, term:term.clone() }
         if !term.is_empty() {
             match &*results.read() {
                 None => rsx! {
@@ -125,14 +77,7 @@ fn UserSearch(actor: Uuid, term: String, page: u32) -> Element {
                             }
                         }
                     }
-                    nav { class: "admin-filters", aria_label: "Search result pages",
-                        if page > 0 {
-                            Link { to: directory(&term, page - 1), "Previous" }
-                        }
-                        if users.len() > PAGE_SIZE {
-                            Link { to: directory(&term, page + 1), "Next" }
-                        }
-                    }
+                    ResultPages { directory: Directory::Users, term:term.clone(), page, has_next:users.len()>PAGE_SIZE }
                 },
             }
         }
@@ -164,7 +109,7 @@ pub fn AdminUser(id: Uuid, tab: Option<String>, page: Option<u32>) -> Element {
         .unwrap_or(SECTIONS[0]);
     rsx! {
         AdminShell {
-            Link { to: directory("", 0), "← User search" }
+            Link { to: Directory::Users.route("", 0), "← User search" }
             for actor in auth.current_user_id {
                 Account {
                     key: "{actor}-{id}-{slug}-{page}",
@@ -402,7 +347,7 @@ mod tests {
 
     #[test]
     fn admin_user_directory_url_preserves_name_and_page() {
-        let route = directory("Baker & Co + 10%", 2);
+        let route = Directory::Users.route("Baker & Co + 10%", 2);
         let Route::AdminUsers { query } = route.to_string().parse::<Route>().unwrap() else {
             panic!("expected the directory route");
         };

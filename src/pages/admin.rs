@@ -1,3 +1,4 @@
+use super::admin_directory::Directory;
 use crate::api::moderation::{self, Action, Detail, Queue, PAGE_SIZE};
 use crate::auth::context::use_auth;
 use crate::Route;
@@ -24,7 +25,11 @@ struct AdminSection {
 const ADMIN_SECTIONS: &[AdminSection] = &[
     AdminSection {
         label: "Users",
-        route: || super::admin_users::directory("", 0),
+        route: || Directory::Users.route("", 0),
+    },
+    AdminSection {
+        label: "Recipes",
+        route: || Directory::Recipes.route("", 0),
     },
     AdminSection {
         label: "Comment moderation",
