@@ -1,8 +1,26 @@
 /* Kitchen journal landing page. Shared typography, controls and theme tokens are
    inherited from the app; all composition and motion stay within this route. */
+.main-content:has(.home-page.landing-page) {
+    --landing-hero-cream: #f9eedf;
+    --landing-hero-coral: #f4bcaa;
+    --landing-hero-gradient: linear-gradient(to right, var(--landing-hero-cream), var(--landing-hero-coral));
+    position: relative;
+}
+.dark .main-content:has(.home-page.landing-page) {
+    --landing-hero-cream: #2b2724;
+    --landing-hero-coral: #4b332e;
+}
+/* Paint the responsive space reserved for the floating navbar. */
+.main-content:has(.home-page.landing-page)::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    padding-top: inherit;
+    background: var(--landing-hero-gradient);
+    pointer-events: none;
+}
 .home-page.landing-page {
     --landing-bg: #f0e9dd;
-    --landing-hero-bg: #cfe3bf;
     --landing-surface: #f3ede3;
     --landing-ink: #302d25;
     --landing-muted: #666153;
@@ -17,7 +35,6 @@
 }
 .dark .home-page.landing-page {
     --landing-bg: var(--bg-base);
-    --landing-hero-bg: #272d23;
     --landing-surface: var(--neumo-surface);
     --landing-ink: var(--text-primary);
     --landing-muted: var(--text-secondary);
@@ -37,8 +54,15 @@
 .landing-page :where(.landing-chapters) .btn-secondary { color: var(--landing-ink); border: 1px solid var(--landing-line); background: transparent; }
 .landing-page :is(a,button):focus-visible { outline: 3px solid var(--landing-accent); outline-offset: 5px; }
 .landing-page .landing-eyebrow { color: var(--landing-accent); text-transform: uppercase; font-size: 11px; font-weight: 900; letter-spacing: 2px; margin: 0 0 16px; }
-.landing-hero-background { background: linear-gradient(var(--landing-hero-bg) 72%, var(--landing-bg)); }
+.landing-hero-background {
+    background: linear-gradient(to bottom, transparent 52%, var(--landing-bg)), var(--landing-hero-gradient);
+}
 .landing-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 55px; align-items: center; padding-block: 65px 82px; min-height: 650px; }
+.landing-hero .btn-primary {
+    --accent: #adc69d;
+    --accent-hover: #9bb88b;
+    --on-accent: #20341f;
+}
 .landing-hero-copy { min-width: 0; }
 .landing-page .landing-hero h1 { font-size: clamp(44px,4.65vw,72px); line-height: 1.06; letter-spacing: -.035em; margin-bottom: 25px; }
 .landing-hero-welcome { display: block; margin-bottom: .4em; font-size: clamp(20px,2.2vw,32px); letter-spacing: -.02em; }
