@@ -224,3 +224,15 @@ is not required. Retain Cloudflare R2 for media storage.
   [deployment pipeline federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines).
 - [pgBackRest user guide](https://pgbackrest.org/user-guide.html) and
   [configuration reference](https://pgbackrest.org/configuration.html).
+
+### Rehearse production Compose locally
+
+Build the images and run the smoke test from the repository root with Docker Compose v2.
+
+```sh
+docker build -t noms-app:smoke .
+docker build -t noms-db:smoke docker/postgres
+APP_IMAGE=noms-app:smoke DB_IMAGE=noms-db:smoke bash scripts/smoke-production-compose.sh
+```
+
+The script creates a temporary database volume, checks startup against an empty database, runs preparation twice, and verifies a recipe and seeded ingredient vocabulary after recreating the containers. It uses disposable credentials and omits the public proxy and external OAuth and object-storage calls. See `.env.compose.example` for deployment inputs.

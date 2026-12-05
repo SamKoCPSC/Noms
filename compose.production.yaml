@@ -1,10 +1,8 @@
 # NOMS-033 draft for one VM. Supply environment-specific paths and image digests.
 # Host prerequisite: systemd must require the PostgreSQL disk mount before Compose
 # starts. Create PG_DATA_DIR as a subdirectory on that disk, never on the boot disk.
-# Fresh database bootstrap must provision a separate non-owner runtime login before
-# preparation. Both database URLs must use the service hostname "db" and the same DB.
-# App image prerequisite: implement --serve-only with schema/privilege verification.
-# The current image rejects that flag. Keep the verification in the entrypoint.
+# Migration creates the runtime login if missing; both URLs must target the same
+# database on host "db". See .env.compose.example for the required inputs.
 # For each release serialize: up -d db; run --rm migrate; on success, up -d app proxy.
 
 x-app-image: &app-image "${APP_REPOSITORY:?required}@sha256:${APP_DIGEST_HEX:?required}"
@@ -18,6 +16,7 @@ services:
   db:
     image: "${POSTGRES_REPOSITORY:?use the Noms extension image}@sha256:${POSTGRES_DIGEST_HEX:?required}"
     restart: unless-stopped
+    command: ["postgres", "-c", "cron.database_name=${POSTGRES_DB:?required}"]
     environment:
       POSTGRES_DB: "${POSTGRES_DB:?required}"
       POSTGRES_USER: "${POSTGRES_BOOTSTRAP_USER:?required}"
@@ -30,7 +29,7 @@ services:
         bind:
           create_host_path: false
     healthcheck:
-      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 10s
       timeout: 5s
       retries: 12
@@ -42,6 +41,8 @@ services:
     image: *app-image
     profiles: [release]
     command: ["--prepare-database"]
+    environment:
+      NOMS_BOOTSTRAP_RUNTIME_ROLE: "1"
     # Restricted host file containing DATABASE_URL and MIGRATION_DATABASE_URL.
     env_file: ["${MIGRATION_ENV_FILE:?required}"]
     depends_on:
