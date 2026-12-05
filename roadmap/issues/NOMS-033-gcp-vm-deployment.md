@@ -1,0 +1,196 @@
+# NOMS-033: GCP VM Deployment and Railway Migration
+
+**Status:** 🔵 Ready
+**Phase:** Production infrastructure
+**Created:** 2026-12-05
+**Related work:** NOMS-021 production readiness; revalidate deployment gates before public launch
+
+## Objective
+
+Move Noms from Railway to Google Cloud Compute Engine, running the app and
+PostgreSQL with its search extensions in separate containers on one VM per
+environment. Establish staging first, then production, with repeatable provisioning,
+CI/CD, backups, recovery procedures, and monitoring.
+
+Noms is unreleased and has no users or critical data to preserve. Start with a
+fresh database and intentional seed data; a historical Railway database migration
+is not required. Retain Cloudflare R2 for media storage.
+
+## Architecture and operating limits
+
+- Separate staging and production VMs, preferably in separate GCP projects, with
+  independent databases, credentials, OAuth configuration, backup buckets, and R2
+  buckets. Staging must not be a replica of production.
+- Each VM runs a supported Ubuntu LTS release, Docker Engine and Compose, a Caddy
+  HTTPS reverse proxy, one Noms application replica, and PostgreSQL. Run migrations
+  and backups as dedicated tasks. Build images in CI, not on the serving VM.
+- Use the repository's pinned PostgreSQL image and extension set: `pg_search`,
+  `pg_trgm`, `vector`, `timescaledb`, `pg_cron`, and `pgcrypto`. Verify current pins
+  and compatibility during implementation; preserve existing search behavior.
+- Store PostgreSQL data on a separate persistent disk. Keep backups outside the VM
+  in Cloud Storage. Keep durable user media in R2.
+- A staging e2-medium (4 GiB RAM) and production 2 vCPU / 8 GiB configuration are
+  initial sizing candidates, subject to build-independent load and memory tests.
+- This topology has a single point of failure per environment. Reboots, maintenance,
+  and app migrations can cause downtime. Automatic container restarts and backups
+  do not provide multi-zone high availability.
+- Start with vertical scaling. Before adding application replicas, remove the
+  process-local OAuth rate-limit and media-lock constraints. Moving PostgreSQL to
+  its own VM is a later capacity option; replication and automatic failover require
+  a separately designed HA project.
+
+## Implementation checkpoints
+
+### CP1: Confirm deployment inputs and provision infrastructure
+
+- Record region/zone, staging and production domains, GCP projects, monthly budget,
+  alert recipients, and acceptable downtime. Estimate compute, persistent disk,
+  public IP, backups, registry, logs, and network egress before provisioning.
+- Version Terraform infrastructure and host bootstrap configuration. Secure remote
+  Terraform state and avoid placing secret values in configuration or state.
+- Provision VMs, separate database disks, static public IPs, Artifact Registry,
+  Secret Manager, Cloud Storage backup buckets, service accounts, and budget alerts.
+- Enable appropriate Shielded VM features, production deletion protection, and
+  data-disk retention when deleting or replacing the VM.
+- Expose only HTTP/HTTPS publicly. Use OS Login and IAP for SSH administration;
+  restrict SSH ingress to IAP. Do not expose PostgreSQL or app container ports.
+- Give each VM and deployment identity only the permissions needed for its own
+  environment. Retrieve secrets at runtime without writing them into images/logs.
+- Verify a clean environment can be recreated from versioned configuration.
+
+### CP2: Create the production container stack
+
+- Add a production Compose definition separate from the development stack, which
+  contains mocks and development credentials. Pin images by immutable digest.
+- Configure Caddy routing and certificate persistence, internal container networks,
+  health checks, restart policies, resource limits, and bounded log rotation.
+- Run the application as non-root and do not mount the Docker socket into it.
+  Leave sufficient memory and disk headroom for PostgreSQL and search index builds.
+- Mount the data disk by stable identity. Make systemd startup depend on that mount
+  and fail closed if it is absent, preventing PostgreSQL from initializing an empty
+  database on the boot disk. Never run volume-removing Compose commands in deployment.
+- Verify reboot recovery, certificate persistence, and database persistence.
+
+### CP3: Adapt configuration and database deployment
+
+- Enforce `NOMS_ENV=production` in both deployed environments and follow
+  [production security requirements](../../docs/production-security.md): HTTPS
+  `BASE_URL`, strong session secrets, real OAuth configuration, and separate runtime
+  and migration database roles. Prefer host-only cookies.
+- Replace Railway-specific proxy assumptions with the actual trusted reverse proxy
+  addresses. Sanitize forwarded headers and verify client identity/rate limiting.
+- Move schema application from ordinary app startup to an explicit, serialized
+  deployment migration task. Preserve fail-closed schema and privilege verification;
+  do not bypass startup checks by merely setting a migration marker.
+- Review the schema plan against the actual target database before application.
+  Use fail-fast SQL execution, bounded locks/timeouts, and one migration executor.
+- Separate extension bootstrap/upgrades from routine application schema changes.
+  Keep database-owner credentials out of the running app's environment.
+- Validate runtime privileges, connection budgets, cleanup schedules, and all
+  required extensions against the deployed database image.
+
+### CP4: Configure domains, HTTPS, and external integrations
+
+- Configure DNS, automatic certificate issuance/renewal, HTTPS redirects, and exact
+  Google/GitHub OAuth callback URLs for each environment.
+- Configure separate R2 buckets/credentials, public media URLs, and appropriate CORS.
+- Protect staging with an access gate compatible with OAuth redirects. Add noindex
+  as a discovery precaution, not as access control.
+- Verify authentication, logout, cookies, media upload/read/delete, and proxy behavior.
+
+### CP5: Implement GitHub Actions CI/CD
+
+- Retain existing CI gates and run required checks against the exact release commit.
+  Build the application image once, push to Artifact Registry, deploy its digest to
+  staging, and promote the same tested digest to production after approval.
+- Authenticate GitHub Actions with OIDC Workload Identity Federation, restricting
+  trust to the repository and approved deployment contexts. Use separate staging
+  and production identities; avoid long-lived service-account keys.
+- Use a controlled deployment script over IAP/SSH. Serialize releases per environment,
+  reject stale deployments, pre-pull images, and record current image/schema state.
+- Before schema changes, confirm backup/WAL health and review migration compatibility.
+  Drain or stop the old app for incompatible migrations, run migrations once, start
+  the candidate, and verify readiness plus smoke tests before restoring traffic.
+  Keep PostgreSQL running during ordinary application deployments.
+- Roll back the application digest only when the database schema remains compatible.
+  Failed schema changes require a documented forward fix or recovery procedure;
+  reverting an image does not revert a migration.
+- Keep PostgreSQL/extension upgrades in a separate reviewed workflow. Test failed
+  deployments, concurrent deployment attempts, and compatible app rollback.
+
+### CP6: Automate backups and prove recovery
+
+- Configure pgBackRest with Cloud Storage, weekly full backups, daily differential
+  backups, continuous WAL archiving, and at least 14 days of recoverability.
+- Coordinate backup retention with WAL retention; do not apply bucket lifecycle rules
+  that independently delete files needed for recovery. Protect backup access with
+  narrowly scoped credentials and document deletion/recovery safeguards.
+- Alert on failed or stale backups, WAL archive failures, and low disk space. WAL
+  accumulation during archive outages must be included in capacity monitoring.
+- Target RPO under 15 minutes and RTO under two hours initially; treat these as goals
+  until measured. Document the actual result of an isolated point-in-time restore.
+- Retain compatible PostgreSQL/extension images and restore instructions for roles,
+  configuration, secrets, and cron jobs. Verify search results after restore.
+- Schedule monthly isolated restore drills and clean up drill resources afterward.
+  Document R2 recovery separately; database backups do not contain media objects.
+- Once real user data exists, do not copy production data into staging by default.
+
+### CP7: Establish monitoring and maintenance
+
+- Configure HTTPS/readiness monitoring and alerts for VM memory/disk, container
+  restarts, database connections, slow queries, backup/WAL health, cleanup jobs,
+  certificate expiry, and spending. Set log retention and redact sensitive values.
+- Document monthly OS/container patch review, maintenance-window reboots, PostgreSQL
+  minor/extension update testing, autovacuum/index-growth checks, and capacity review.
+- Treat major PostgreSQL upgrades as planned migrations with extension compatibility
+  and restore validation. Do not automatically deploy new database image tags.
+- Write runbooks for a full disk, app failure, database failure, lost VM, failed
+  migration, certificate failure, secret rotation, and restoration from backups.
+- Confirm alerts reach an owner; automation must surface failures requiring judgment.
+
+### CP8: Validate production and cut over from Railway
+
+- Deploy and validate staging before creating the equivalent production stack.
+  Complete NOMS-021's production release gates before public launch.
+- Test OAuth/logout, recipe CRUD and imports, visibility rules, user/recipe/collection
+  search including phrase and n-gram behavior, uploads/quotas/deletion, and cleanup.
+- Test representative load, reboot persistence, failed deployment, rollback, and an
+  isolated database restore. Record resource headroom and measured recovery times.
+- Initialize production with reviewed seed data, validate on a temporary hostname,
+  then update final DNS/OAuth configuration and run post-cutover smoke tests.
+- Keep Railway available for a defined observation period, then retire its services
+  and credentials after GCP validation. Once GCP accepts writes, switching back to
+  Railway requires data reconciliation; DNS reversal alone is not a safe rollback.
+
+## Acceptance criteria
+
+- [ ] Infrastructure and host setup are reproducible from versioned configuration.
+- [ ] Staging and production have independent VMs, persistent storage, and secrets.
+- [ ] Only the HTTPS proxy is publicly reachable; PostgreSQL remains private.
+- [ ] All existing database extensions and search behavior work on the pinned image.
+- [ ] The app and database recover correctly after reboot without silent empty initialization.
+- [ ] CI deploys a tested immutable image to staging and promotes that digest to production.
+- [ ] Migration serialization, deployment failure handling, and compatible rollback are tested.
+- [ ] Backups and WAL archiving are monitored, and an isolated restore has measured RPO/RTO.
+- [ ] Monitoring reaches an owner and maintenance/recovery runbooks are usable.
+- [ ] Production release gates and end-to-end smoke tests pass before Railway retirement.
+- [ ] Actual operating costs, sizing, downtime expectations, and scaling triggers are recorded.
+
+## Out of scope
+
+- Multi-zone HA, automatic database failover, cross-region replication, or Kubernetes.
+- Replacing PostgreSQL search with a separate search engine or migrating to Cloud SQL.
+- Moving media storage away from R2 or preserving disposable Railway development data.
+- Provisioning or changing live infrastructure as part of the roadmap-documentation PR.
+
+## Implementation references
+
+- [Existing application image](../../Dockerfile), [database image](../../docker/postgres/Dockerfile),
+  [extension bootstrap](../../migrations/extensions.sql), and [startup script](../../entrypoint.sh).
+- [Existing CI](../../.github/workflows/ci.yml) and
+  [production readiness task](NOMS-021-production-readiness-follow-ups.md).
+- [IAP SSH access](https://docs.cloud.google.com/compute/docs/connect/ssh-using-iap),
+  [OS Login](https://docs.cloud.google.com/compute/docs/oslogin/set-up-oslogin), and
+  [deployment pipeline federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines).
+- [pgBackRest user guide](https://pgbackrest.org/user-guide.html) and
+  [configuration reference](https://pgbackrest.org/configuration.html).
