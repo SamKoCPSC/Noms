@@ -41,19 +41,18 @@ and stops movement. Resume tour eases back to the saved pose over 1.2 seconds.
 The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
 
-The loader waits for all thirteen world-space GLBs and the first rendered frame.
-Two asset requests run concurrently. Unlike the old adapter, the whole village
-stays resident because other locations remain visible during a walk; it does not
-also load the legacy GLBs. The renderer sleeps at rest and disposes geometry,
-textures, reflection targets and pending requests on route exit. Unavailable
-WebGL, failed assets, lost context, reduced motion and very short viewports use
-the still-image reading page. A reading escape remains available while loading.
+The loading curtain opens on the first rendered frame of the outdoor world and
+the entry room. A direct chapter link starts with that room. The remaining rooms
+stream one at a time in the background, with a second slot reserved for a newly
+requested stop. Guided mode favors nearby chapters in the direction of travel;
+Explore favors the nearest building footprint. An unloaded guided stop shows its
+existing illustration until its model arrives. A failed background room can be
+retried on focus or revisit. Reading mode pauses the queue, and route exit
+releases resident models and cancels outstanding requests.
 
 The app derivatives live in `assets/about/village/`: geometry and clear glass
 match the approved preview, with the same WebP quality 76, original-resolution
-baked atlases. The package is about 136 MB before HTTP compression, so this still
-needs physical-phone memory/frame-rate profiling before making performance
-claims. Native masters and full-quality bakes remain in the models archive.
+baked atlases. The default entry requires about 34 MB of model files before HTTP compression. Native masters and full-quality bakes remain in the models archive.
 
 ```sh
 # Regenerate app GLBs only after changing the reviewed village/bakes:

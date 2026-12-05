@@ -31,6 +31,8 @@ extern "C" {
         look: &[f32],
         walk: &[f32],
     ) -> Result<bool, JsValue>;
+    #[wasm_bindgen(js_name = pauseVillageStreaming)]
+    fn pause_village_streaming(view: &JsValue);
     #[wasm_bindgen(js_name = setVillageReading)]
     fn set_village_reading(root: &HtmlElement, enabled: bool, names: &str);
     #[wasm_bindgen(js_name = captureWalkMouse)]
@@ -123,6 +125,7 @@ struct State {
     slot: Element,
     view: Option<JsValue>,
     requested: bool,
+    room_feedback: Option<(usize, bool, bool)>,
     ready: bool,
     failed: bool,
     generation: u32,
@@ -224,6 +227,7 @@ pub fn start() -> Result<(), JsValue> {
         slot: el(&doc, "tour-scene-framing")?,
         view: None,
         requested: false,
+        room_feedback: None,
         ready: false,
         failed: false,
         generation: 0,
@@ -406,10 +410,11 @@ pub fn start() -> Result<(), JsValue> {
             .canvas
             .get_attribute("data-loaded-models")
             .unwrap_or_default();
-        if let Ok(status) = el(&s.doc, "tour-loading-status") {
-            status.set_text_content(Some(&format!(
-                "Preparing the village · {loaded} of 13 places"
-            )));
+        if !s.ready {
+            if let Ok(status) = el(&s.doc, "tour-loading-status") {
+                status
+                    .set_text_content(Some(&format!("Opening the village · {loaded} of 2 models")));
+            }
         }
     })?;
     for (target, name) in [(window.as_ref(), "resize"), (media.as_ref(), "change")] {
@@ -477,7 +482,7 @@ fn maybe_load(state: &StateRef) {
             .iter()
             .map(|name| url(&format!("data-village-{name}-url")))
             .collect();
-        (s.canvas.clone(), serde_json::json!({"layout":url("data-village-layout-url"),"collision":url("data-village-collision-url"),"world":url("data-village-world-url"),"tabby":url("data-village-tabby-url"),"models":models}).to_string(), url("data-village-bridge-url"), s.generation)
+        (s.canvas.clone(), serde_json::json!({"layout":url("data-village-layout-url"),"collision":url("data-village-collision-url"),"world":url("data-village-world-url"),"tabby":url("data-village-tabby-url"),"models":models,"initialStop":s.active}).to_string(), url("data-village-bridge-url"), s.generation)
     };
     let weak = Rc::downgrade(state);
     wasm_bindgen_futures::spawn_local(async move {
@@ -609,6 +614,9 @@ impl State {
             self.clear_look();
             self.opening = OpeningShot::Finished;
             self.generation += 1;
+            if let Some(view) = &self.view {
+                pause_village_streaming(view);
+            }
             if !self.ready || self.failed {
                 self.ready = false;
                 if let Some(view) = self.view.take() {
@@ -706,6 +714,50 @@ impl State {
         self.focus = true;
         self.align_scroll();
     }
+    fn update_room_feedback(&mut self) {
+        let waiting = self
+            .canvas
+            .get_attribute("data-waiting-room")
+            .and_then(|s| s.parse::<usize>().ok())
+            .filter(|&i| i < self.panels.len());
+        let feedback = waiting.map(|i| {
+            let failed = self.canvas.get_attribute("data-room-failed").as_deref() == Some("true");
+            let show_poster = self.look.is_none() && (self.progress - i as f64).abs() < 0.15;
+            (i, failed, show_poster)
+        });
+        if self.room_feedback == feedback {
+            return;
+        }
+        self.room_feedback = feedback;
+        if let Ok(poster) = el(&self.doc, "village-room-poster") {
+            let source = feedback.filter(|(_, _, show)| *show).and_then(|(i, _, _)| {
+                self.panels[i]
+                    .query_selector("figure img")
+                    .ok()
+                    .flatten()?
+                    .get_attribute("src")
+            });
+            if let Some(url) = source {
+                let _ = poster.set_attribute("src", &url);
+                let _ = poster.remove_attribute("hidden");
+            } else {
+                let _ = poster.set_attribute("hidden", "");
+            }
+        }
+        if let Ok(status) = el(&self.doc, "village-room-status") {
+            let message = feedback.map(|(i, failed, _)| {
+                if failed {
+                    format!(
+                        "Stop {} couldn’t load. You can continue or read as a page.",
+                        i + 1
+                    )
+                } else {
+                    format!("Loading stop {}…", i + 1)
+                }
+            });
+            status.set_text_content(message.as_deref());
+        }
+    }
     fn tick(&mut self, now: f64) -> bool {
         self.raf = None;
         if !self.flying || !self.ready {
@@ -776,6 +828,7 @@ impl State {
         });
         match drawn {
             Some(Ok(true)) => {
+                self.update_room_feedback();
                 self.look_button
                     .set_hidden(!matches!(self.opening, OpeningShot::Finished));
                 if self.root.get_attribute("data-entry-state").as_deref() == Some("loading") {

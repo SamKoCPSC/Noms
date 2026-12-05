@@ -542,7 +542,8 @@ pub fn About() -> Element {
        button{id:"mode-toggle",r#type:"button",disabled:true,aria_pressed:"false","Reading view"}
       }
      }
-     div{id:"world",class:"world",aria_hidden:"true",canvas{id:"story-canvas",tabindex:"-1"}canvas{id:"story-three-canvas",tabindex:"-1"}div{id:"tour-scene-framing"}div{class:"world-vignette"}}
+     div{id:"world",class:"world",aria_hidden:"true",canvas{id:"story-canvas",tabindex:"-1"}canvas{id:"story-three-canvas",tabindex:"-1"}div{id:"tour-scene-framing",img{id:"village-room-poster",alt:"",hidden:true}}div{class:"world-vignette"}}
+     span{id:"village-room-status",role:"status"}
      div{id:"village-look-surface",aria_hidden:"true"}
      button{id:"village-look-toggle",class:"village-view-toggle",r#type:"button",hidden:true,aria_describedby:"village-look-hint","Explore village"}
      span{id:"village-look-hint",

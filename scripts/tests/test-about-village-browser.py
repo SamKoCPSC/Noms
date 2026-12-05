@@ -248,6 +248,48 @@ async def check_kitchen_collision(page):
     await page.evaluate('step(1)'); await page.evaluate('step(1,1201)')
     print('PASS kitchen furniture blocks travel and allows retreat',flush=True)
 
+async def check_incremental_jump(browser, url):
+    context = await browser.new_context(viewport={'width':393,'height':852})
+    page = await context.new_page()
+    neighbor, destination = asyncio.Event(), asyncio.Event()
+    attempts = 0
+
+    async def hold_neighbor(route):
+        await neighbor.wait()
+        await route.continue_()
+
+    async def load_kitchen(route):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            await route.abort()
+        else:
+            await destination.wait()
+            await route.continue_()
+
+    try:
+        await page.route('**/riverside-campsite*.glb', hold_neighbor)
+        await page.route('**/kitchen*.glb', load_kitchen)
+        await page.goto(url + '#gather', wait_until='domcontentloaded')
+        await page.wait_for_selector('.is-flight[data-entry-state=ready][data-active-stop="11"]', timeout=90000)
+        canvas = page.locator('#story-three-canvas')
+        assert await canvas.get_attribute('data-loaded-models') == '2'
+        assert attempts == 0
+        await page.evaluate("location.hash = 'idea'")
+        await page.wait_for_selector('#village-room-poster:visible')
+        assert await page.locator('#village-room-status').text_content() == 'Loading stop 1…'
+        assert await canvas.get_attribute('data-ready') == 'true'
+        destination.set()
+        await page.wait_for_selector('#village-room-poster', state='hidden', timeout=90000)
+        assert attempts == 2
+        assert await canvas.get_attribute('data-loaded-models') == '3'
+        assert await page.locator('#village-room-status').text_content() == ''
+        print('PASS deep link, priority jump, room retry and redraw while idle', flush=True)
+    finally:
+        neighbor.set()
+        destination.set()
+        await context.close()
+
 async def main(url,out):
     assert urlsplit(url).hostname in ['127.0.0.1','localhost'];out.mkdir(parents=True,exist_ok=True)
     async with async_playwright() as p:
@@ -256,8 +298,15 @@ async def main(url,out):
         context=await browser.new_context(viewport=initial_viewport,device_scale_factor=1)
         await context.add_init_script(CLOCK);page=await context.new_page();page.set_default_timeout(120000)
         errors=[];requests=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:requests.append(r.url))
+        # Hold the next stop off the network. The kitchen must still become interactive.
+        next_room = asyncio.Event()
+        async def delay_library(route):
+            await next_room.wait()
+            await route.continue_()
+        await page.route('**/library*.glb', delay_library)
         await page.goto(url);await ready(page)
-        assert await page.locator('#story-three-canvas').get_attribute('data-loaded-models')=='13'
+        assert await page.locator('#story-three-canvas').get_attribute('data-loaded-models')=='2'
+        next_room.set()
         assert not any('/assets/about/' in u and '.glb' in u and '/village/' not in u for u in requests),'Legacy scenes fetched'
         # The loading curtain reveals a distant kitchen, then the camera
         # reaches exactly the ordinary first-stop pose without scrolling.
@@ -326,6 +375,7 @@ async def main(url,out):
         print('PASS button timing, wheel over text, reading return, context loss',flush=True)
         (out/'geometry.json').write_text(json.dumps(results,indent=2))
         await context.close()
+        await check_incremental_jump(browser,url)
         for case in ['reduced','failure','loading-exit']:
             ctx=await browser.new_context(viewport={'width':393,'height':852},reduced_motion='reduce' if case=='reduced' else 'no-preference')
             tab=await ctx.new_page();seen=[];tab.on('request',lambda r:seen.append(r.url))
