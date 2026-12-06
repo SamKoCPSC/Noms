@@ -238,6 +238,7 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
                 for item in rows.iter().take(PAGE_SIZE) {
                     CommentCard {
                         key: "{item.id}",
+                        actor,
                         item: item.clone(),
                         thread: Route::AdminUserThread {
                             id,
@@ -259,7 +260,12 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
 }
 
 #[component]
-pub(super) fn CommentCard(item: api::CommentItem, thread: Route, children: Element) -> Element {
+pub(super) fn CommentCard(
+    actor: Uuid,
+    item: api::CommentItem,
+    thread: Route,
+    children: Element,
+) -> Element {
     rsx! {
         article { class: "neumo-card admin-card admin-activity-card",
             Link {
@@ -282,20 +288,66 @@ pub(super) fn CommentCard(item: api::CommentItem, thread: Route, children: Eleme
             if item.moderation_hidden {
                 small { "Hidden from discussion" }
             }
-            Link { to: thread, "View thread" }
-            if let Some(case_id) = item.case_id {
-                p {
-                    Link {
-                        to: Route::ModerationCase {
-                            id: case_id,
-                            view: None,
-                            page: None,
-                        },
-                        "View case #{case_id}"
+            p { Link { to: thread, "View thread" } }
+            if item.reported && item.case_id.is_none() { small { "Reported" } }
+            CommentCaseActions { actor, comment: item.id, body: item.body,
+                case_id: item.case_id, active: item.case_active }
+
+        }
+    }
+}
+
+#[component]
+fn CommentCaseActions(
+    actor: Uuid,
+    comment: i64,
+    body: String,
+    case_id: Option<i64>,
+    active: bool,
+) -> Element {
+    let nav = use_navigator();
+    let mut editing = use_signal(|| false);
+    let mut reason = use_signal(String::new);
+    let mut busy = use_signal(|| false);
+    let mut message = use_signal(String::new);
+    rsx! {
+        if let Some(id) = case_id {
+            p { Link { to: Route::ModerationCase { id, view: None, page: None }, "View case #{id}" } }
+        }
+        if !active {
+            if editing() {
+                form { onsubmit: move |event| {
+                    event.prevent_default();
+                    if busy() || reason.read().trim().is_empty() { return; }
+                    busy.set(true);
+                    message.set(String::new());
+                    let observed = body.clone();
+                    let note = reason();
+                    spawn(async move {
+                        match crate::api::moderation::open_comment_case(Some(actor), comment, observed, case_id, note).await {
+                            Ok(id) => { nav.push(Route::ModerationCase { id, view: None, page: None }); }
+                            Err(ServerFnError::ServerError { message: error, .. }) => message.set(error),
+                            Err(_) => message.set("Unable to open the case. Try again.".into()),
+                        }
+                        busy.set(false);
+                    });
+                },
+                    label { "Reason for opening this case"
+                        textarea { required: true, maxlength: "2000", value: reason(), disabled: busy(),
+                            oninput: move |event| reason.set(event.value()) }
+                    }
+                    if !message.read().is_empty() { p { role: "alert", "{message}" } }
+                    div { class: "admin-filters",
+                        button { class: "btn btn-primary", r#type: "submit", disabled: busy() || reason.read().trim().is_empty(), "Open case" }
+                        button { class: "btn", r#type: "button", disabled: busy(), onclick: move |_| {
+                            editing.set(false);
+                            reason.set(String::new());
+                            message.set(String::new());
+                        }, "Cancel" }
                     }
                 }
-            } else if item.reported {
-                small { "Reported" }
+            } else {
+                button { class: "btn", onclick: move |_| editing.set(true), "Open moderation case" }
             }
         }
     }
@@ -348,6 +400,10 @@ pub(super) fn Thread(actor: Uuid, id: Option<Uuid>, comment: i64) -> Element {
                             small { "Hidden from discussion" }
                         }
                         p { "{row.body.as_deref().unwrap_or(\"Comment deleted\")}" }
+                        if let Some(body) = &row.body {
+                            CommentCaseActions { actor, comment: row.id, body: body.clone(),
+                                case_id: row.case_id, active: row.case_active }
+                        }
                     }
                 }
             },

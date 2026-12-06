@@ -214,7 +214,16 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
             if info.hidden {p {"Hidden from the discussion"}}
             p { {info.body.as_deref().unwrap_or("Comment deleted")} }
         }
-        EvidenceList { detail:detail.clone(),page:page() }
+        if let Some(opening) = &detail.opening {
+            article { class: "neumo-card admin-card",
+                h3 { "Evidence at case opening · Recipe version {opening.recipe_version}" }
+                if let (Some(author_id), Some(name)) = (opening.author_id, &opening.author) {
+                    Link { to: super::admin_users::account_route(author_id), "@{name}" }
+                } else { small { "Former member" } }
+                blockquote { "{opening.observed_body}" }
+            }
+        }
+        if !detail.evidence.is_empty() { EvidenceList { detail:detail.clone(),page:page() } }
         nav {class:"admin-filters", aria_label:"Report pages",
             if page()>0 { button {class:"btn",onclick:move |_|page-=1,"Previous reports"} }
             if detail.evidence.len()>PAGE_SIZE { button {class:"btn",onclick:move |_|page+=1,"More reports"} }
@@ -230,9 +239,10 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
                     if mine {
                         button {class:"btn btn-primary",disabled:busy()||reason.read().trim().is_empty(),
                             onclick:move |_|act(if hide() && can_hide {Action::UpholdAndHide} else {Action::Uphold}),
-                            if hide() && can_hide {"Uphold and hide comment"} else {"Uphold report"}
+                            if hide() && can_hide {"Uphold and hide comment"} else if detail.opening.is_some() {"Uphold case"} else {"Uphold report"}
                         }
-                        button {class:"btn",disabled:busy()||reason.read().trim().is_empty(),onclick:move |_|dismiss(Action::Dismiss),"Dismiss report"}
+                        button {class:"btn",disabled:busy()||reason.read().trim().is_empty(),onclick:move |_|dismiss(Action::Dismiss),
+                            if detail.opening.is_some() {"Dismiss case"} else {"Dismiss report"}}
                     }
                     button {class:"btn",disabled:busy()||reason.read().trim().is_empty(),onclick:move |_|release(Action::Release),"Release claim"}
                 }
@@ -248,9 +258,16 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
             }
         }
         h2 {"Case history"}
-        if detail.history.is_empty() {p {"No review actions yet."}}
+        if detail.history.is_empty() && detail.opening.is_none() {p {"No review actions yet."}}
         for entry in &detail.history {
             article { class:"admin-history",strong {"{entry.actor} · {entry.action}"} small {"{stamp(entry.created_at)}"} p {"{entry.rationale}"} }
+        }
+        if let Some(opening) = &detail.opening {
+            article { class: "admin-history",
+                strong { "{opening.moderator} · Opened case" }
+                small { "{stamp(opening.opened_at)}" }
+                p { "{opening.reason}" }
+            }
         }
     }
 }

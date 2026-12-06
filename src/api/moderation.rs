@@ -56,8 +56,21 @@ pub struct CaseInfo {
 }
 
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "server", derive(sqlx::FromRow))]
+pub struct CaseOpening {
+    pub moderator: String,
+    pub reason: String,
+    pub opened_at: chrono::DateTime<chrono::Utc>,
+    pub observed_body: String,
+    pub recipe_version: i32,
+    pub author_id: Option<Uuid>,
+    pub author: Option<String>,
+}
+
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Detail {
     pub info: CaseInfo,
+    pub opening: Option<CaseOpening>,
     pub evidence: Vec<Evidence>,
     pub history: Vec<Entry>,
 }
@@ -142,8 +155,9 @@ pub async fn list_cases(
     // Only fixed SQL fragments are selected above. The actor and pagination offset are bound.
     let sql = format!("SELECT c.id, r.title, c.status::text AS status, c.queued_at,
         (SELECT count(*) FROM comment_reports WHERE case_id=c.id) AS reports,
-        COALESCE((SELECT left(reported_body,160) FROM comment_reports WHERE case_id=c.id ORDER BY id LIMIT 1),'') AS excerpt
+        COALESCE(left(o.observed_body,160),(SELECT left(reported_body,160) FROM comment_reports WHERE case_id=c.id ORDER BY id LIMIT 1),'') AS excerpt
         FROM comment_review_cases c JOIN recipes r ON r.id=c.recipe_id
+        LEFT JOIN comment_case_openings o ON o.case_id=c.id
         WHERE $1::uuid IS NOT NULL AND c.queued_at IS NOT NULL AND {filter}
         ORDER BY {order} LIMIT 21 OFFSET $2");
     sqlx::query_as(&sql)
@@ -161,7 +175,16 @@ pub async fn case_detail(
     evidence_page: u32,
 ) -> Result<Detail, ServerFnError> {
     moderator(expected).await?;
-    let mut tx = crate::db::get_pool().begin().await.map_err(db_error)?;
+    load_case_detail(&crate::db::get_pool(), id, evidence_page).await
+}
+
+#[cfg(feature = "server")]
+async fn load_case_detail(
+    pool: &sqlx::PgPool,
+    id: i64,
+    evidence_page: u32,
+) -> Result<Detail, ServerFnError> {
+    let mut tx = pool.begin().await.map_err(db_error)?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         .execute(&mut *tx)
         .await
@@ -172,6 +195,16 @@ pub async fn case_detail(
         LEFT JOIN recipe_comments m ON m.id=c.comment_id LEFT JOIN recipe_comments p ON p.id=COALESCE(m.parent_id,c.reported_parent_id)
         WHERE c.id=$1 AND c.queued_at IS NOT NULL").bind(id).fetch_optional(&mut *tx).await.map_err(db_error)?
         .ok_or_else(||ServerFnError::new("Case unavailable"))?;
+    let opening = sqlx::query_as(
+        "SELECT COALESCE(m.username,'Former moderator') AS moderator, o.reason, o.opened_at,
+                o.observed_body, o.recipe_version, o.author_id, u.username AS author
+         FROM comment_case_openings o LEFT JOIN users m ON m.id=o.moderator_id
+         LEFT JOIN users u ON u.id=o.author_id WHERE o.case_id=$1",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db_error)?;
     let evidence = sqlx::query_as(
         "SELECT r.reported_author_id AS author_id,u.username AS author,r.reported_body,r.recipe_version,r.reason,r.reported_at FROM comment_reports r LEFT JOIN users u ON u.id=r.reported_author_id
         WHERE case_id=$1 ORDER BY reported_body,recipe_version,r.id LIMIT 21 OFFSET $2",
@@ -193,9 +226,128 @@ pub async fn case_detail(
     tx.commit().await.map_err(db_error)?;
     Ok(Detail {
         info,
+        opening,
         evidence,
         history,
     })
+}
+
+// Callers hold the recipe lock, shared with comment edits, reports and review decisions.
+#[cfg(feature = "server")]
+pub(super) async fn active_comment_case(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    recipe: Uuid,
+    comment: i64,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "INSERT INTO comment_review_cases (recipe_id,comment_id,reported_parent_id)
+         SELECT recipe_id,id,parent_id FROM recipe_comments WHERE recipe_id=$1 AND id=$2
+         ON CONFLICT (comment_id) WHERE resolved_at IS NULL
+         DO UPDATE SET comment_id=EXCLUDED.comment_id RETURNING id",
+    )
+    .bind(recipe)
+    .bind(comment)
+    .fetch_one(&mut **tx)
+    .await
+}
+
+#[server]
+pub async fn open_comment_case(
+    expected: Option<Uuid>,
+    comment: i64,
+    observed: String,
+    previous_case: Option<i64>,
+    reason: String,
+) -> Result<i64, ServerFnError> {
+    let actor = moderator(expected).await?;
+    crate::security::enforce_user_request_budget(actor, crate::security::RequestClass::Mutation)
+        .map_err(|_| ServerFnError::new("Please try again later"))?;
+    queue_comment(
+        &crate::db::get_pool(),
+        actor,
+        comment,
+        &observed,
+        previous_case,
+        &reason,
+    )
+    .await
+}
+
+#[cfg(feature = "server")]
+async fn queue_comment(
+    pool: &sqlx::PgPool,
+    actor: Uuid,
+    comment: i64,
+    observed: &str,
+    previous_case: Option<i64>,
+    reason: &str,
+) -> Result<i64, ServerFnError> {
+    let reason = reason.trim();
+    if reason.is_empty() || reason.chars().count() > 2000 {
+        return Err(ServerFnError::new(
+            "Enter a reason of up to 2000 characters",
+        ));
+    }
+    let unavailable =
+        || ServerFnError::new("Comment changed or unavailable. Refresh before opening a case.");
+    let mut tx = pool.begin().await.map_err(db_error)?;
+    let recipe: Uuid = sqlx::query_scalar(
+        "SELECT r.id FROM recipes r JOIN recipe_comments m ON m.recipe_id=r.id
+         WHERE m.id=$1 AND r.visibility='public' FOR UPDATE OF r",
+    )
+    .bind(comment)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db_error)?
+    .ok_or_else(unavailable)?;
+    let (version, author): (i32, Option<Uuid>) = sqlx::query_as(
+        "SELECT version_number, author_id FROM recipe_comments WHERE id=$1 AND recipe_id=$2 AND body=$3",
+    )
+    .bind(comment)
+    .bind(recipe)
+    .bind(observed)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db_error)?
+    .ok_or_else(unavailable)?;
+
+    // A retry from an older screen must still land on the case it originally opened,
+    // even if a reviewer has since resolved it.
+    let latest: Option<(i64, bool)> = sqlx::query_as(
+        "SELECT id, resolved_at IS NULL FROM comment_review_cases
+         WHERE comment_id=$1 AND queued_at IS NOT NULL ORDER BY id DESC LIMIT 1",
+    )
+    .bind(comment)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db_error)?;
+    if let Some((id, active)) = latest {
+        if active || Some(id) != previous_case {
+            tx.commit().await.map_err(db_error)?;
+            return Ok(id);
+        }
+    }
+
+    let id = active_comment_case(&mut tx, recipe, comment)
+        .await
+        .map_err(db_error)?;
+    sqlx::query(
+        "INSERT INTO comment_case_openings(case_id,moderator_id,reason,observed_body,recipe_version,author_id)
+         VALUES($1,$2,$3,$4,$5,$6)",
+    )
+    .bind(id)
+    .bind(actor)
+    .bind(reason)
+    .bind(observed)
+    .bind(version)
+    .bind(author)
+    .execute(&mut *tx)
+    .await
+    .map_err(db_error)?;
+    sqlx::query("UPDATE comment_review_cases SET status='queued',queued_at=now(),revision=revision+1 WHERE id=$1")
+        .bind(id).execute(&mut *tx).await.map_err(db_error)?;
+    tx.commit().await.map_err(db_error)?;
+    Ok(id)
 }
 
 #[server]
@@ -338,6 +490,101 @@ mod tests {
         assert!(permitted(moderator, &format!("unknown, {moderator}")));
         assert!(!permitted(member, &moderator.to_string()));
         assert!(!permitted(member, ""));
+    }
+
+    #[tokio::test]
+    async fn moderation_direct_open_preserves_evidence_and_reuses_active_cases() {
+        use crate::test_utils::{insert_test_recipe, insert_test_user, setup_test_db};
+        let (_db, pool) = setup_test_db().await;
+        let cook = insert_test_user(&pool).await;
+        let alice = insert_test_user(&pool).await;
+        let bob = insert_test_user(&pool).await;
+        let recipe = insert_test_recipe(&pool, cook.id, "public").await;
+        sqlx::query("INSERT INTO recipe_versions(recipe_id,version_number,snapshot) VALUES($1,1,'{}') ON CONFLICT DO NOTHING")
+            .bind(recipe.id).execute(&pool).await.unwrap();
+        let comment: i64 = sqlx::query_scalar(
+            "INSERT INTO recipe_comments(request_id,recipe_id,version_number,author_id,body)
+             VALUES(gen_random_uuid(),$1,1,$2,'Original') RETURNING id",
+        )
+        .bind(recipe.id)
+        .bind(cook.id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        let open = |actor, prior| {
+            queue_comment(&pool, actor, comment, "Original", prior, " Needs review ")
+        };
+        for (body, reason) in [("Stale text", "Review"), ("Original", "   ")] {
+            assert!(queue_comment(&pool, alice.id, comment, body, None, reason)
+                .await
+                .is_err());
+        }
+        for visibility in ["private", "unlisted"] {
+            sqlx::query("UPDATE recipes SET visibility=$2 WHERE id=$1")
+                .bind(recipe.id)
+                .bind(visibility)
+                .execute(&pool)
+                .await
+                .unwrap();
+            assert!(open(alice.id, None).await.is_err());
+        }
+        sqlx::query("UPDATE recipes SET visibility='public' WHERE id=$1")
+            .bind(recipe.id)
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        let (a, b) = tokio::try_join!(open(alice.id, None), open(bob.id, None)).unwrap();
+        assert_eq!(a, b);
+        let detail = load_case_detail(&pool, a, 0).await.unwrap();
+        let opening = detail.opening.unwrap();
+        assert_eq!(detail.info.status, "queued");
+        assert!(detail.info.claimant.is_none() && detail.evidence.is_empty());
+        assert!(opening.moderator == alice.username || opening.moderator == bob.username);
+        assert_eq!(opening.author_id, Some(cook.id));
+        assert_eq!(opening.reason, "Needs review");
+        assert_eq!(opening.recipe_version, 1);
+        assert_eq!(opening.observed_body, "Original");
+        let revision = detail.info.revision;
+        transition(&pool, alice.id, a, revision, Action::Claim, "", None)
+            .await
+            .unwrap();
+        assert_eq!(open(bob.id, None).await.unwrap(), a);
+        transition(
+            &pool,
+            alice.id,
+            a,
+            revision + 1,
+            Action::Dismiss,
+            "Reviewed",
+            Some("Original"),
+        )
+        .await
+        .unwrap();
+        assert_eq!(open(bob.id, None).await.unwrap(), a);
+
+        // Promote a below-threshold case without creating a second case or a member report.
+        let collecting: i64 = sqlx::query_scalar(
+            "INSERT INTO comment_review_cases(recipe_id,comment_id) VALUES($1,$2) RETURNING id",
+        )
+        .bind(recipe.id)
+        .bind(comment)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO comment_reports(case_id,reporter_id,reason,reported_body,recipe_version) VALUES($1,$2,'Flag','Original',1)")
+            .bind(collecting).bind(bob.id).execute(&pool).await.unwrap();
+        assert_eq!(open(alice.id, Some(a)).await.unwrap(), collecting);
+        sqlx::query("DELETE FROM recipe_comments WHERE id=$1")
+            .bind(comment)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(open(alice.id, Some(collecting)).await.is_err());
+        let detail = load_case_detail(&pool, collecting, 0).await.unwrap();
+        assert!(detail.info.body.is_none());
+        assert_eq!(detail.evidence.len(), 1);
+        assert_eq!(detail.opening.unwrap().observed_body, "Original");
     }
 
     #[tokio::test]
