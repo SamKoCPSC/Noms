@@ -1,4 +1,5 @@
 mod admin_comments;
+mod admin_restrictions;
 pub use admin_comments::{AdminCommentThread, AdminComments};
 mod admin_directory;
 mod admin_recipes;

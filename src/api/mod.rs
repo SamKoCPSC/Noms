@@ -3,6 +3,7 @@ pub mod admin_recipes;
 pub mod admin_users;
 pub mod collection;
 pub mod collection_portability;
+pub mod commenting_restrictions;
 pub mod comments;
 pub mod grocery_list;
 pub mod moderation;

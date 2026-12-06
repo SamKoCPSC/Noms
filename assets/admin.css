@@ -37,3 +37,13 @@
     border: 1px solid var(--border-color);
     border-radius: .6rem;
 }
+.admin-restriction-form select, .admin-restriction-form input {
+    display: block;
+    margin-block: .35rem;
+    max-width: 100%;
+    padding: .5rem;
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: .6rem;
+}
