@@ -487,13 +487,21 @@ fn maybe_load(state: &StateRef) {
             .iter()
             .map(|name| url(&format!("data-village-{name}-url")))
             .collect();
+        let preview_dir = url("data-village-previews-url");
+        let previews: serde_json::Map<_, _> = MODELS[1..]
+            .iter()
+            .map(|&name| {
+                (
+                    name.to_owned(),
+                    format!("{preview_dir}/preview-{name}.glb").into(),
+                )
+            })
+            .collect();
         let catalog = serde_json::json!({
             "layout": url("data-village-layout-url"),
             "collision": url("data-village-collision-url"),
             "world": url("data-village-world-url"),
-            "previews": {
-                "bedroom": url("data-village-bedroom-preview"),
-            },
+            "previews": previews,
             "tabby": url("data-village-tabby-url"),
             "models": models,
             "initialStop": s.active,

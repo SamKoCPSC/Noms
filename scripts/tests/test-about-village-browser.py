@@ -251,8 +251,11 @@ async def check_kitchen_collision(page):
 async def check_incremental_jump(browser, url):
     context = await browser.new_context(viewport={'width':393,'height':852})
     page = await context.new_page()
-    neighbor, bedroom, library = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    last_preview, bedroom, library = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    retry_started = asyncio.Event()
     attempts = 0
+    requests = []
+    page.on('request', lambda request: requests.append(request.url))
 
     async def hold(route, gate):
         await gate.wait()
@@ -264,35 +267,67 @@ async def check_incremental_jump(browser, url):
         if attempts == 1:
             await route.abort()
         else:
+            retry_started.set()
             await hold(route, bedroom)
 
     try:
-        await page.route('**/riverside-campsite*.glb', lambda route: hold(route, neighbor))
+        await page.route('**/preview-riverside-campsite.glb', lambda route: hold(route, last_preview))
         await page.route('**/bedroom*.glb', load_bedroom)
         await page.route('**/library*.glb', lambda route: hold(route, library))
         await page.goto(url + '#gather', wait_until='domcontentloaded')
-        await page.wait_for_selector('.is-flight[data-entry-state=ready][data-active-stop="11"]', timeout=90000)
         canvas = page.locator('#story-three-canvas')
-        assert await canvas.get_attribute('data-loaded-models') == '4'
-        assert await canvas.get_attribute('data-preview-models') == '1'
+        root = page.locator('#about-tour')
+        await page.wait_for_selector('#story-three-canvas[data-loaded-models="12"]', state='attached', timeout=120000)
+        assert await root.get_attribute('data-entry-state') == 'loading'
+        assert '12 of 13' in await page.locator('#tour-loading-status').inner_text()
+        last_preview.set()
+        await page.wait_for_selector('.is-flight[data-entry-state=ready][data-active-stop="11"]', timeout=120000)
+        assert await canvas.get_attribute('data-loaded-models') == '13'
+        assert await canvas.get_attribute('data-preview-models') == '10'
+        assert requests.count(urljoin(page.url, await root.get_attribute('data-village-garden-url'))) == 1
+        assert not any(u.endswith('/preview-garden.glb') for u in requests)
         assert attempts == 0
+
         await page.evaluate("location.hash = 'creator'")
-        await page.wait_for_selector('#about-tour[data-active-stop="2"]')
-        assert not await page.locator('#village-room-poster').is_visible()
-        bedroom.set()
-        await page.wait_for_selector('#story-three-canvas[data-preview-models="0"]', timeout=90000)
+        await asyncio.wait_for(retry_started.wait(), timeout=90)
         assert attempts == 2
-        assert await canvas.get_attribute('data-loaded-models') == '4'
+        assert not await page.locator('#village-room-poster').is_visible()
+        assert await canvas.get_attribute('data-preview-models') == '10'
         await page.evaluate("location.hash = 'why'")
-        await page.wait_for_selector('#village-room-poster:visible')
-        assert await page.locator('#village-room-status').text_content() == 'Loading stop 2…'
+        await page.wait_for_selector('#about-tour[data-active-stop="1"]')
+        assert not await page.locator('#village-room-poster').is_visible()
         library.set()
-        await page.wait_for_selector('#village-room-poster', state='hidden', timeout=90000)
-        assert await canvas.get_attribute('data-loaded-models') == '5'
-        print('PASS deep link, bedroom preview during retry, and priority room arrival during a stalled prefetch', flush=True)
+        await page.wait_for_selector('#story-three-canvas[data-preview-models="9"]', timeout=90000)
+        bedroom.set()
+        await page.wait_for_selector('#story-three-canvas[data-preview-models="8"]', timeout=90000)
+        assert await canvas.get_attribute('data-loaded-models') == '13'
+        print('PASS entry waits for the last preview, deep link opens in detail, and previews stay visible during retries and jumps', flush=True)
     finally:
-        for gate in (neighbor, bedroom, library):
+        for gate in (last_preview, bedroom, library):
             gate.set()
+        await context.close()
+
+async def check_preview_fallback(browser, url):
+    context = await browser.new_context(viewport={'width':393,'height':852})
+    page = await context.new_page()
+    release = asyncio.Event()
+    async def delay_detail(route):
+        await release.wait()
+        await route.continue_()
+    try:
+        await page.route('**/preview-garden.glb', lambda route: route.abort())
+        await page.route('**/garden*.glb', delay_detail)
+        await page.goto(url, wait_until='domcontentloaded')
+        await page.wait_for_selector('#story-three-canvas[data-loaded-models="12"]', state='attached', timeout=120000)
+        assert await page.locator('#about-tour').get_attribute('data-entry-state') == 'loading'
+        release.set()
+        await page.wait_for_selector('.is-flight[data-entry-state=ready]', timeout=120000)
+        canvas = page.locator('#story-three-canvas')
+        assert await canvas.get_attribute('data-loaded-models') == '13'
+        assert await canvas.get_attribute('data-preview-models') == '10'
+        print('PASS failed preview replaced by detail before opening', flush=True)
+    finally:
+        release.set()
         await context.close()
 
 async def main(url,out):
@@ -303,25 +338,25 @@ async def main(url,out):
         context=await browser.new_context(viewport=initial_viewport,device_scale_factor=1)
         await context.add_init_script(CLOCK);page=await context.new_page();page.set_default_timeout(120000)
         errors=[];requests=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:requests.append(r.url))
-        # Hold the next stop off the network. The kitchen must still become interactive.
-        next_room = asyncio.Event()
-        async def delay_library(route):
-            await next_room.wait()
-            await route.continue_()
-        await page.route('**/library*.glb', delay_library)
         await page.goto(url);await ready(page)
-        assert await page.locator('#story-three-canvas').get_attribute('data-opening-models')=='3'
-        assert await page.locator('#story-three-canvas').get_attribute('data-preview-models')=='1'
         root = page.locator('#about-tour')
-        for attr in ['data-village-world-url', 'data-village-kitchen-url', 'data-village-bedroom-preview']:
+        canvas = page.locator('#story-three-canvas')
+        assert await canvas.get_attribute('data-opening-models') == '13'
+        assert await canvas.get_attribute('data-loaded-models') == '13'
+        assert await canvas.get_attribute('data-preview-models') == '11'
+        assert await canvas.get_attribute('data-resident-models') == '12'
+        for attr in ['data-village-world-url', 'data-village-kitchen-url']:
             assert requests.count(urljoin(page.url, await root.get_attribute(attr))) == 1, attr
-        assert urljoin(page.url, await root.get_attribute('data-village-bedroom-url')) not in requests
-        next_room.set()
         assert not any('/assets/about/' in u and '.glb' in u and '/village/' not in u for u in requests),'Legacy scenes fetched'
+        layout_url = await root.get_attribute('data-village-layout-url')
+        layout = await (await page.request.get(urljoin(page.url,layout_url))).json()
+        preview_dir = urljoin(page.url, await root.get_attribute('data-village-previews-url')).rstrip('/')
+        for stop in layout['stops'][1:]:
+            name = stop['id']
+            assert requests.count(f'{preview_dir}/preview-{name}.glb') == 1, name
+            assert urljoin(page.url, await root.get_attribute(f'data-village-{name}-url')) not in requests, name
         # The loading curtain reveals a distant kitchen, then the camera
         # reaches exactly the ordinary first-stop pose without scrolling.
-        layout_url=await page.locator('#about-tour').get_attribute('data-village-layout-url')
-        layout=await (await page.request.get(urljoin(page.url,layout_url))).json()
         first=layout['stops'][0]['pose']
         async def eye():
             return json.loads(await page.locator('#story-three-canvas').get_attribute('data-camera-eye'))
@@ -386,6 +421,7 @@ async def main(url,out):
         (out/'geometry.json').write_text(json.dumps(results,indent=2))
         await context.close()
         await check_incremental_jump(browser,url)
+        await check_preview_fallback(browser,url)
         for case in ['reduced','failure','loading-exit']:
             ctx=await browser.new_context(viewport={'width':393,'height':852},reduced_motion='reduce' if case=='reduced' else 'no-preference')
             tab=await ctx.new_page();seen=[];tab.on('request',lambda r:seen.append(r.url))
@@ -396,7 +432,7 @@ async def main(url,out):
                     await release.wait()
                     try:await route.abort()
                     except Exception:pass
-                await ctx.route('**/assets/about/village/preview/*.glb',stall)
+                await ctx.route('**/preview-*.glb',stall)
             await tab.goto(url)
             if case=='loading-exit':
                 await tab.wait_for_selector('#tour-loader-read',state='visible')
