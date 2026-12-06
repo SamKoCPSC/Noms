@@ -38,13 +38,29 @@ async fn search(
 ) -> Result<Vec<CommentHit>, crate::db::DbError> {
     let limit = super::moderation::PAGE_SIZE as i64;
     sqlx::query_as(
-        "WITH hits AS MATERIALIZED (
-            SELECT m.id, strpos(lower(m.body COLLATE pg_c_utf8),lower($1 COLLATE pg_c_utf8))>0 AS phrase,
+        "WITH words AS MATERIALIZED (
+            SELECT unnest(pdb.tokenize_simple($1::text::pdb.simple)) AS word
+         ), hits AS MATERIALIZED (
+            SELECT m.id, mismatch.typos, strpos(lower(m.body COLLATE pg_c_utf8),lower($1 COLLATE pg_c_utf8))>0 AS phrase,
                    pdb.score(m.id) AS score
             FROM recipe_comments m JOIN recipes r ON r.id=m.recipe_id
-            WHERE r.visibility='public' AND m.body IS NOT NULL
-              AND (m.body::pdb.simple('alias=comment_body_words')) @@@ pdb.match_conjunction($1::text)
-            ORDER BY phrase DESC, score DESC, m.id DESC LIMIT $2 OFFSET $3
+            CROSS JOIN LATERAL (
+                SELECT count(*) AS typos FROM words
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM unnest(pdb.tokenize_simple(m.body::pdb.simple)) AS body_word
+                    WHERE body_word = words.word
+                )
+            ) mismatch
+            WHERE r.visibility='public' AND m.body IS NOT NULL AND mismatch.typos <= 1
+              AND m.id @@@ (
+                  SELECT coalesce(paradedb.boolean(must => array_agg(
+                      CASE WHEN char_length(word) >= 5 THEN
+                          paradedb.fuzzy_term('comment_body_words', word, 1, true, false)
+                      ELSE paradedb.term('comment_body_words', word) END
+                  ), should => ARRAY[paradedb.match_conjunction('comment_body_words', $1::text)]),
+                  paradedb.empty()) FROM words
+              )
+            ORDER BY typos, phrase DESC, score DESC, m.id DESC LIMIT $2 OFFSET $3
          )
          SELECT m.id,r.title,m.recipe_id,m.version_number,m.body,m.parent_id,m.moderation_hidden,m.created_at,
                 m.author_id,u.username,c.case_id,c.reported
@@ -54,7 +70,7 @@ async fn search(
             SELECT max(c.id) FILTER (WHERE c.queued_at IS NOT NULL) AS case_id, count(*)>0 AS reported
             FROM comment_review_cases c WHERE c.comment_id=m.id
          ) c
-         ORDER BY h.phrase DESC,h.score DESC,h.id DESC",
+         ORDER BY h.typos,h.phrase DESC,h.score DESC,h.id DESC",
     )
     .bind(term)
     .bind(limit + 1)
@@ -133,6 +149,39 @@ mod tests {
         assert_eq!(hits[0].comment.case_id, Some(case));
         assert_eq!(hits[0].author_id, Some(cook.id));
 
+        let near = insert(public, format!("oranges {word}"), None, false)
+            .await
+            .unwrap();
+        let ranked = search(&pool, &phrase, 0).await.unwrap();
+        assert_eq!(
+            ranked.iter().map(|h| h.comment.id).collect::<Vec<_>>(),
+            [reply, root, near]
+        );
+
+        // Insertion, deletion, substitution and an adjacent transposition.
+        for query_word in ["orrange", "ornge", "orxnge", "ornage"] {
+            let hits = search(&pool, &format!("{word}, {query_word}"), 0)
+                .await
+                .unwrap();
+            assert!(hits.iter().any(|h| h.comment.id == reply), "{query_word}");
+        }
+        for query in [
+            format!("ornage {word}x"), // one typo in each word
+            format!("orxxge {word}"),  // two edits in the same word
+            format!("lime {word}"),    // missing word
+            "!!!".to_string(),
+        ] {
+            assert!(
+                search(&pool, &query, 0).await.unwrap().is_empty(),
+                "{query}"
+            );
+        }
+        let short = insert(public, format!("salt {word}"), None, false)
+            .await
+            .unwrap();
+        let hits = search(&pool, &format!("selt {word}"), 0).await.unwrap();
+        assert!(!hits.iter().any(|h| h.comment.id == short));
+
         sqlx::query("UPDATE recipe_comments SET author_id=NULL WHERE id=$1")
             .bind(root)
             .execute(&pool)
@@ -144,10 +193,11 @@ mod tests {
         let first = search(&pool, &phrase, 0).await.unwrap();
         let second = search(&pool, &phrase, 1).await.unwrap();
         assert_eq!(first.len(), 21);
-        assert_eq!(second.len(), 2);
+        assert_eq!(second.len(), 3);
         assert_eq!(first[20].comment.id, second[0].comment.id);
         assert_eq!(second[1].comment.id, root);
         assert!(second[1].username.is_none());
+        assert_eq!(second[2].comment.id, near);
         sqlx::query("DELETE FROM users WHERE id=$1")
             .bind(cook.id)
             .execute(&pool)
