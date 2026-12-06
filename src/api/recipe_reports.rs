@@ -6,6 +6,8 @@ use uuid::Uuid;
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Decision {
     Uphold,
+    UpholdAndHide,
+    Restore,
     Dismiss,
 }
 
@@ -17,6 +19,8 @@ pub struct Summary {
     pub version_number: i32,
     pub status: String,
     pub reported_at: DateTime<Utc>,
+    pub hid_recipe: bool,
+    pub restored: bool,
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -35,6 +39,11 @@ pub struct Report {
     pub reviewer: Option<String>,
     pub rationale: Option<String>,
     pub resolved_at: Option<DateTime<Utc>>,
+    pub visibility_after_restore: Option<String>,
+    pub hid_recipe: bool,
+    pub restored_at: Option<DateTime<Utc>>,
+    pub restored_by: Option<String>,
+    pub restoration_reason: Option<String>,
 }
 
 #[cfg(feature = "server")]
@@ -157,7 +166,8 @@ pub async fn list_recipe_reports(
 ) -> Result<Vec<Summary>, ServerFnError> {
     super::moderation::moderator(expected).await?;
     sqlx::query_as(
-        "SELECT r.id,COALESCE(e.snapshot->>'title','Untitled recipe') AS title,e.version_number,r.status,r.reported_at
+        "SELECT r.id,COALESCE(e.snapshot->>'title','Untitled recipe') AS title,e.version_number,r.status,r.reported_at,
+        r.hid_recipe,r.restored_at IS NOT NULL AS restored
         FROM recipe_reports r JOIN recipe_report_versions e ON e.id=r.evidence_id
         WHERE (r.resolved_at IS NULL)=$1 ORDER BY r.id DESC LIMIT 21 OFFSET $2",
     )
@@ -181,12 +191,15 @@ pub async fn recipe_report_detail(
 async fn read_report(pool: &sqlx::PgPool, id: i64) -> Result<Report, ServerFnError> {
     sqlx::query_as("SELECT e.recipe_id,e.version_number,e.snapshot,v.version_number AS current_version,
         CASE WHEN v.version_number<>e.version_number THEN v.snapshot END AS current_snapshot,
-        e.author_id,a.username AS author,u.username AS reporter,r.reason,r.status,m.username AS reviewer,r.rationale,r.resolved_at
+        e.author_id,a.username AS author,u.username AS reporter,r.reason,r.status,m.username AS reviewer,r.rationale,r.resolved_at,
+        live.visibility_after_restore,r.hid_recipe,
+        r.restored_at,restorer.username AS restored_by,r.restoration_reason
         FROM recipe_reports r JOIN recipe_report_versions e ON e.id=r.evidence_id
-        LEFT JOIN recipes live ON live.id=e.recipe_id AND live.visibility='public'
+        LEFT JOIN recipes live ON live.id=e.recipe_id
         LEFT JOIN LATERAL (SELECT version_number,snapshot FROM recipe_versions WHERE recipe_id=live.id
-            ORDER BY version_number DESC LIMIT 1) v ON true
+            ORDER BY version_number DESC LIMIT 1) v ON COALESCE(live.visibility_after_restore,live.visibility)='public'
         LEFT JOIN users a ON a.id=e.author_id LEFT JOIN users u ON u.id=r.reporter_id
+        LEFT JOIN users restorer ON restorer.id=r.restored_by
         LEFT JOIN users m ON m.id=r.reviewer_id WHERE r.id=$1")
         .bind(id).fetch_one(pool).await.map_err(db_error)
 }
@@ -223,13 +236,20 @@ async fn decide(
 ) -> Result<(), ServerFnError> {
     let rationale = validate_reason(rationale)?;
     let mut tx = pool.begin().await.map_err(db_error)?;
-    let public_recipe: Option<Uuid> = sqlx::query_scalar("SELECT CASE WHEN live.visibility='public' THEN live.id END FROM recipes live
-        JOIN recipe_report_versions e ON e.recipe_id=live.id JOIN recipe_reports r ON r.evidence_id=e.id
-        WHERE r.id=$1 FOR SHARE OF live")
-        .bind(id).fetch_optional(&mut *tx).await.map_err(db_error)?.flatten();
+    // Publication, visibility changes and competing moderation actions serialize on this row.
+    let recipe: Option<(Uuid, bool)> = sqlx::query_as(
+        "SELECT live.id, COALESCE(live.visibility_after_restore,live.visibility)='public'
+         FROM recipes live JOIN recipe_report_versions e ON e.recipe_id=live.id
+         JOIN recipe_reports r ON r.evidence_id=e.id WHERE r.id=$1 FOR NO KEY UPDATE OF live",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db_error)?;
+    let reviewable_recipe = recipe.filter(|(_, public)| *public).map(|(id, _)| id);
     let latest: Option<i32> =
         sqlx::query_scalar("SELECT max(version_number) FROM recipe_versions WHERE recipe_id=$1")
-            .bind(public_recipe)
+            .bind(reviewable_recipe)
             .fetch_one(&mut *tx)
             .await
             .map_err(db_error)?;
@@ -238,23 +258,66 @@ async fn decide(
             "The recipe changed. Review the latest version before deciding.",
         ));
     }
-    let status = match decision {
-        Decision::Uphold => "upheld",
-        Decision::Dismiss => "dismissed",
-    };
-    let updated = sqlx::query(
-        "UPDATE recipe_reports SET status=$2,reviewer_id=$3,rationale=$4,resolved_at=now()
-        WHERE id=$1 AND status='queued'",
-    )
-    .bind(id)
-    .bind(status)
-    .bind(actor)
-    .bind(rationale)
-    .execute(&mut *tx)
-    .await
-    .map_err(db_error)?;
-    if updated.rows_affected() != 1 {
-        return Err(ServerFnError::new("This report has already been reviewed."));
+    if matches!(decision, Decision::Restore) {
+        let restored = sqlx::query(
+            "UPDATE recipe_reports SET restored_by=$2,restoration_reason=$3,restored_at=now()
+             WHERE id=$1 AND hid_recipe AND restored_at IS NULL",
+        )
+        .bind(id)
+        .bind(actor)
+        .bind(rationale)
+        .execute(&mut *tx)
+        .await
+        .map_err(db_error)?;
+        if restored.rows_affected() != 1 {
+            return Err(ServerFnError::new(
+                "This report has no active recipe hide to restore.",
+            ));
+        }
+        let updated = sqlx::query(
+            "UPDATE recipes SET visibility=visibility_after_restore, visibility_after_restore=NULL,
+             updated_at=now() WHERE id=$1 AND visibility_after_restore IS NOT NULL",
+        )
+        .bind(recipe.map(|(id, _)| id))
+        .execute(&mut *tx)
+        .await
+        .map_err(db_error)?;
+        if updated.rows_affected() != 1 {
+            return Err(ServerFnError::new(
+                "The hidden recipe is no longer available.",
+            ));
+        }
+    } else {
+        let hide = matches!(decision, Decision::UpholdAndHide);
+        if hide {
+            let hidden = sqlx::query(
+                "UPDATE recipes SET visibility_after_restore=visibility, visibility='private',
+                 updated_at=now() WHERE id=$1 AND visibility='public'",
+            )
+            .bind(reviewable_recipe)
+            .execute(&mut *tx)
+            .await
+            .map_err(db_error)?;
+            if latest.is_none() || hidden.rows_affected() != 1 {
+                return Err(ServerFnError::new(
+                    "Only a currently public recipe can be hidden.",
+                ));
+            }
+        }
+        let status = if matches!(decision, Decision::Dismiss) {
+            "dismissed"
+        } else {
+            "upheld"
+        };
+        let updated = sqlx::query(
+            "UPDATE recipe_reports SET status=$2,reviewer_id=$3,rationale=$4,resolved_at=now(),hid_recipe=$5
+             WHERE id=$1 AND status='queued'",
+        )
+        .bind(id).bind(status).bind(actor).bind(rationale).bind(hide)
+        .execute(&mut *tx).await.map_err(db_error)?;
+        if updated.rows_affected() != 1 {
+            return Err(ServerFnError::new("This report has already been reviewed."));
+        }
     }
     tx.commit().await.map_err(db_error)
 }
@@ -262,6 +325,169 @@ async fn decide(
 #[cfg(all(test, feature = "server"))]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn moderation_hide_survives_publication_and_restores_owner_visibility() {
+        use crate::db;
+        let (_db, pool) = crate::test_utils::setup_test_db().await;
+        let users: Vec<Uuid> = sqlx::query_scalar(
+            "INSERT INTO users(username,display_name,email)
+             SELECT 'cook'||n,'Cook '||n,n||'@example.test' FROM generate_series(1,3) n RETURNING id",
+        ).fetch_all(&pool).await.unwrap();
+        let (owner, reviewer, restorer) = (users[0], users[1], users[2]);
+        let (recipe, updated_at): (Uuid, DateTime<Utc>) = sqlx::query_as(
+            r#"INSERT INTO recipes(user_id,title,visibility,ingredients,instructions)
+             VALUES($1,'Bean soup','public','[{"name":"beans","amount":"1","unit":"cup"}]','[{"text":"Cook"}]')
+             RETURNING id,updated_at"#,
+        ).bind(owner).fetch_one(&pool).await.unwrap();
+        let original = db::get_recipe_by_id_public(&pool, recipe)
+            .await
+            .unwrap()
+            .unwrap();
+        let mut snapshot = db::diff::recipe_to_snapshot(&original, vec![]);
+        sqlx::query(
+            "INSERT INTO recipe_versions(recipe_id,version_number,snapshot) VALUES($1,1,$2)",
+        )
+        .bind(recipe)
+        .bind(serde_json::to_value(&snapshot).unwrap())
+        .execute(&pool)
+        .await
+        .unwrap();
+        let collection: Uuid = sqlx::query_scalar(
+            "INSERT INTO collections(owner_id,name,visibility) VALUES($1,'Dinner','public') RETURNING id",
+        ).bind(restorer).fetch_one(&pool).await.unwrap();
+        db::add_recipe_to_collection(&pool, collection, restorer, recipe)
+            .await
+            .unwrap();
+        let shared = || db::get_collection_contents_for_viewer(&pool, collection, None, 0, 10);
+        assert_eq!(shared().await.unwrap().unwrap().recipes.total_count, 1);
+        for reporter in [reviewer, restorer] {
+            submit(
+                &pool,
+                reporter,
+                recipe,
+                Some(1),
+                updated_at,
+                "Review attribution",
+            )
+            .await
+            .unwrap();
+        }
+        let reports: Vec<i64> = sqlx::query_scalar("SELECT id FROM recipe_reports ORDER BY id")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        let hide = |id, version| {
+            decide(
+                &pool,
+                reviewer,
+                id,
+                Some(version),
+                Decision::UpholdAndHide,
+                "Attribution missing",
+            )
+        };
+        let restore = |id, version| {
+            decide(
+                &pool,
+                restorer,
+                id,
+                version,
+                Decision::Restore,
+                "Correction verified",
+            )
+        };
+        let (a, b) = tokio::join!(hide(reports[0], 1), hide(reports[1], 1));
+        assert_ne!(a.is_ok(), b.is_ok());
+        let (active, other) = if a.is_ok() {
+            (reports[0], reports[1])
+        } else {
+            (reports[1], reports[0])
+        };
+        assert!(restore(other, Some(1)).await.is_err());
+        assert!(db::get_recipe_by_id_public(&pool, recipe)
+            .await
+            .unwrap()
+            .is_none());
+        assert!(db::get_user_public_recipes(&pool, owner, 10, 0)
+            .await
+            .unwrap()
+            .is_empty());
+        assert!(
+            db::get_public_recipes_filtered_paginated(&pool, 0, 10, "Bean")
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(shared().await.unwrap().unwrap().recipes.total_count, 0);
+        for viewer in [None, Some(restorer)] {
+            assert!(matches!(
+                db::get_initial_recipe_version_graph(&pool, recipe, viewer).await,
+                Err(db::DbError::RecipeNotFound(id)) if id == recipe
+            ));
+        }
+        let hidden = db::get_recipe_by_id_and_owner(&pool, recipe, owner)
+            .await
+            .unwrap();
+        assert_eq!(hidden.visibility, "private");
+        assert_eq!(hidden.owner_visibility(), "public");
+        snapshot.title = "Credited bean soup".into();
+        let edited = db::publish_snapshot(&pool, recipe, owner, 1, &snapshot, None)
+            .await
+            .unwrap();
+        assert_eq!(edited.visibility, "private");
+        let report = read_report(&pool, active).await.unwrap();
+        assert!(report.hid_recipe);
+        assert_eq!(report.visibility_after_restore.as_deref(), Some("public"));
+        assert_eq!(report.snapshot["title"], "Bean soup");
+        assert_eq!(
+            report.current_snapshot.unwrap()["title"],
+            "Credited bean soup"
+        );
+        assert!(restore(active, Some(1)).await.is_err());
+        restore(active, Some(2)).await.unwrap();
+        let restored = read_report(&pool, active).await.unwrap();
+        assert!(
+            restored.visibility_after_restore.is_none()
+                && restored.restored_at.is_some()
+                && restored.resolved_at.is_some()
+        );
+        assert_eq!(restored.rationale.as_deref(), Some("Attribution missing"));
+        assert_eq!(restored.reviewer.as_deref(), Some("cook2"));
+        assert_eq!(
+            restored.restoration_reason.as_deref(),
+            Some("Correction verified")
+        );
+        assert_eq!(restored.restored_by.as_deref(), Some("cook3"));
+        assert_eq!(shared().await.unwrap().unwrap().recipes.total_count, 1);
+
+        hide(other, 2).await.unwrap();
+        assert!(restore(active, Some(2)).await.is_err());
+        for visibility in ["unlisted", "public", "private"] {
+            let saved = db::update_recipe_visibility(&pool, recipe, owner, visibility)
+                .await
+                .unwrap();
+            assert_eq!(saved.owner_visibility(), visibility);
+            assert_eq!(saved.visibility, "private");
+            assert!(db::get_recipe_by_id_public(&pool, recipe)
+                .await
+                .unwrap()
+                .is_none());
+        }
+        assert!(read_report(&pool, other)
+            .await
+            .unwrap()
+            .current_snapshot
+            .is_none());
+        assert!(restore(other, Some(2)).await.is_err());
+        restore(other, None).await.unwrap();
+        let private = db::get_recipe_by_id_and_owner(&pool, recipe, owner)
+            .await
+            .unwrap();
+        assert_eq!(private.visibility, "private");
+        assert!(private.visibility_after_restore.is_none());
+        assert_eq!(shared().await.unwrap().unwrap().recipes.total_count, 0);
+    }
+
     #[tokio::test]
     async fn retains_version_evidence_and_resolves_each_report_once() {
         let (_db, pool) = crate::test_utils::setup_test_db().await;

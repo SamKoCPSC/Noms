@@ -249,6 +249,7 @@ pub async fn apply_test_schema(pool: &PgPool) {
          description TEXT,\
          commentary TEXT,\
          visibility VARCHAR(20) NOT NULL DEFAULT 'private',\
+         visibility_after_restore VARCHAR(20) CONSTRAINT valid_hidden_recipe_visibility CHECK ( visibility_after_restore IS NULL OR (visibility='private' AND visibility_after_restore IN ('private','unlisted','public')) ),\
          prep_time_minutes INT,\
          cook_time_minutes INT,\
          servings INT,\

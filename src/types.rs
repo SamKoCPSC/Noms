@@ -275,13 +275,25 @@ pub struct Recipe {
     pub instructions: Vec<RecipeStep>,
     pub equipment: Vec<RecipeEquipment>,
     pub images: Vec<RecipeImage>,
+    /// Effective visibility for access checks.
     pub visibility: String,
+    /// The owner's selected visibility while a moderator has hidden this recipe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility_after_restore: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub author_username: String,
     pub author_avatar_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub engagement: Option<RecipeCounts>,
+}
+
+impl Recipe {
+    pub fn owner_visibility(&self) -> &str {
+        self.visibility_after_restore
+            .as_deref()
+            .unwrap_or(&self.visibility)
+    }
 }
 
 /// The bounded fields needed to render one recipe card.

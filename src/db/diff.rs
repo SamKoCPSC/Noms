@@ -276,6 +276,7 @@ mod tests {
             updated_at: Utc::now(),
             author_username: "owner".to_string(),
             author_avatar_url: None,
+            visibility_after_restore: None,
             engagement: None,
         }
     }

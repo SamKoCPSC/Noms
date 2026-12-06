@@ -93,6 +93,7 @@ fn ReportList(actor: Uuid, resolved: bool, page: u32) -> Element {
                     article { class:"neumo-card admin-card",key:"{item.id}",
                         Link { to:Route::RecipeReportCase{id:item.id},"{item.title} · v{item.version_number}" }
                         p { "Report #{item.id} · {item.status} · {item.reported_at}" }
+                        if item.restored {p {"Recipe restored"}} else if item.hid_recipe {p {"Recipe hidden by this decision"}}
                     }
                 }
                 nav { class:"admin-filters",aria_label:"Queue pages",
@@ -149,6 +150,8 @@ fn ReportReview(actor: Uuid, id: i64) -> Element {
             api::decide_recipe_report(Some(actor), id, current, decision, reason()).await
         {
             error.set(feedback(err));
+        } else {
+            reason.set(String::new());
         }
         detail.restart();
         busy.set(false);
@@ -164,26 +167,45 @@ fn ReportReview(actor: Uuid, id: i64) -> Element {
         div {class:"admin-report-versions",
             Snapshot { label:format!("Reported version · v{}",report.version_number),data:report.snapshot.clone() }
             if let (Some(version),Some(snapshot))=(current,&report.current_snapshot) {
-                Snapshot {label:format!("Current public version · v{version}"),data:snapshot.clone()}
+                Snapshot {label:format!("Current version · v{version}"),data:snapshot.clone()}
             }
         }
         if let (Some(recipe),Some(version))=(report.recipe_id,current) {
-            if version==report.version_number {p {"The public recipe is still on the reported version."}}
-            nav {class:"admin-filters",aria_label:"Recipe versions",
-                Link {to:Route::RecipeVersionDetail{id:recipe.to_string(), version_number:report.version_number},"Read reported version"}
-                Link {to:Route::RecipeDetail{id:recipe.to_string()},"Open current recipe"}
+            if version==report.version_number {p {"The reported version is the current version."}}
+            if report.visibility_after_restore.is_none() {
+                nav {class:"admin-filters",aria_label:"Recipe versions",
+                    Link {to:Route::RecipeVersionDetail{id:recipe.to_string(), version_number:report.version_number},"Read reported version"}
+                    Link {to:Route::RecipeDetail{id:recipe.to_string()},"Open current recipe"}
+                }
             }
-        } else {p {"The recipe is no longer public."}}
+        } else {p {"No current public version is available for review."}}
+        if report.visibility_after_restore.is_some() {p {"This recipe is hidden by moderation."}}
         if resolved {
-            article {class:"neumo-card admin-card",h2 {"Decision · {report.status}"} p {"{report.rationale.as_deref().unwrap_or_default()}"}
+            article {class:"neumo-card admin-card",h2 {if report.hid_recipe {"Upheld and hid recipe"} else {"Decision · {report.status}"}} p {"{report.rationale.as_deref().unwrap_or_default()}"}
                 small {"{report.reviewer.as_deref().unwrap_or(\"Former moderator\")} · {report.resolved_at.map(|t|t.to_string()).unwrap_or_default()}"}
             }
+            if let Some(when) = report.restored_at {
+                article { class:"neumo-card admin-card", h2 {"Recipe restored"}
+                    p {"{report.restoration_reason.as_deref().unwrap_or_default()}"}
+                    small {"{report.restored_by.as_deref().unwrap_or(\"Former moderator\")} · {when}"}
+                }
+            } else if report.hid_recipe && report.visibility_after_restore.is_some() {
+                article { class:"neumo-card admin-card", h2 {"Restore recipe"}
+                    p {"Restoring applies the author’s current visibility setting ({report.visibility_after_restore.as_deref().unwrap_or_default()})."}
+                    label {"Restoration reason" textarea {maxlength:"2000",disabled:busy(),value:reason(),oninput:move |e|reason.set(e.value())}}
+                    button {class:"btn btn-primary",disabled:busy() || reason.read().trim().is_empty(),onclick:move |_|decide(Decision::Restore),"Restore recipe"}
+                }
+            }
         } else {
-            article {class:"neumo-card admin-card", h2 {"Review decision"} p {"Record whether this report is valid. Either decision keeps the recipe’s current visibility."}
+            article {class:"neumo-card admin-card", h2 {"Review decision"}
+                p {"Upholding records a violation. Choose “Uphold and hide recipe” to also remove the recipe and its versions from public view."}
                 label {"Decision reason" textarea {maxlength:"2000",disabled:busy(),value:reason(),oninput:move |e|reason.set(e.value())}}
                 div { class:"admin-filters",
                     button {class:"btn",disabled:busy() || reason.read().trim().is_empty(),onclick:move |_|decide(Decision::Dismiss),"Dismiss report"}
                     button {class:"btn btn-primary",disabled:busy() || reason.read().trim().is_empty(),onclick:move |_|decide(Decision::Uphold),"Uphold report"}
+                    if current.is_some() && report.visibility_after_restore.is_none() {
+                        button {class:"btn",disabled:busy() || reason.read().trim().is_empty(),onclick:move |_|decide(Decision::UpholdAndHide),"Uphold and hide recipe"}
+                    }
                 }
             }
         }
