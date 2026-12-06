@@ -2,6 +2,8 @@
 
 Start in a full checkout of the release commit containing this guide. Use Bash, Git, gcloud, Terraform 1.5+ (1.x), and Docker Buildx on an operator workstation with an amd64-capable builder. The first apply creates billable resources. Use a **new staging project and a dedicated hostname**. The example starts with an e2-medium VM, two 30 GiB disks and one regional IPv4 address. Check the Google Cloud pricing calculator for your region before applying.
 
+**Media implementation status.** The target is one VM running the app, PostgreSQL and S3-compatible media storage. The current Terraform and Compose files provision the VM and database stack. Before deploying the full stack, complete the media service, disk or quota, HTTPS media route and off-VM backup steps in the [migration plan](../roadmap/issues/NOMS-033-gcp-vm-deployment.md). The commands below do not yet provision those components.
+
 ## 1. Bootstrap the project as its billing and infrastructure owner
 
 Replace the example values and keep this shell open for all workstation steps. Choose a globally unique project ID short enough to append `-pgbackups` as a bucket name.
@@ -76,7 +78,7 @@ docker buildx imagetools inspect caddy:2
 
 Use the top-level digest from each result. In a private directory outside the checkout, copy `.env.compose.example` to `compose.env`. Fill in both image repositories, the three **64-character digest values without the sha256 prefix**, and `PUBLIC_HOST`. Keep the example VM paths and DB names for the commands below. Add an A record for the staging hostname pointing to `$IP`; remove any stale AAAA record. Use DNS-only resolution for initial Caddy certificate issuance.
 
-Register a Google web OAuth client and a GitHub OAuth App for staging. Set their callback URLs to `https://HOST/auth/google/callback` and `https://HOST/auth/github/callback`, replacing HOST. Configure Google test users if the OAuth consent screen is in testing. Create staging R2 credentials scoped to the staging media bucket and configure its public media URL and CORS for the staging origin.
+Register a Google web OAuth client and a GitHub OAuth App for staging. Set their callback URLs to `https://HOST/auth/google/callback` and `https://HOST/auth/github/callback`, replacing HOST. Configure Google test users if the OAuth consent screen is in testing. Once the on-VM store is provisioned, use credentials scoped to its staging media bucket. Set the existing R2-prefixed application variables to the tested S3 endpoint, bucket, credentials and public media URL. Verify uploads, reads, deletes and CORS from the staging origin.
 
 In the private directory, create `app.env`, `migration.env`, and `owner-password` using the exact keys and endpoint values in the comments of the template. Generate separate values with `openssl rand -hex 32` for the session secret and both database passwords. Write the raw owner password as a single line. Both env files use the identical runtime URL. Only migration.env also receives the owner URL. Upload these files without putting their contents in shell arguments.
 
@@ -204,6 +206,6 @@ In GitHub, create the **staging** environment, restrict deployment branches to m
 
 From outside the VM, verify HTTP redirects to HTTPS, an unauthenticated HTTPS request returns 401, and the staging credentials open the site. Sign in through Google and GitHub. Create a recipe with a photo, search for it, and record its URL. Reboot the staging VM, reconnect over IAP, check `findmnt /mnt/noms` and Compose health, and repeat the recipe search and photo read.
 
-The provisioned backup bucket still needs pgBackRest, WAL archiving and a scoped backup identity. Complete the isolated restore drill, monitoring, cost and memory checks, and release automation in checkpoints 5–8 before provisioning production. Keep staging accessible for the rehearsal only as long as intended. Stopping the VM leaves disks and the reserved IP billable. Review a Terraform destroy plan before teardown; the database disk and backup bucket have destruction protection. The state bucket, project, billing budget and manually bootstrapped federation are managed separately.
+The provisioned backup bucket still needs pgBackRest, WAL archiving, independent version-retaining media backups and scoped backup access. Complete the isolated restore drill, monitoring, cost and memory checks, and release automation in checkpoints 5–8 before provisioning production. Keep staging accessible for the rehearsal only as long as intended. Stopping the VM leaves disks and the reserved IP billable. Review a Terraform destroy plan before teardown; the database disk and backup bucket have destruction protection. The state bucket, project, billing budget and manually bootstrapped federation are managed separately.
 
 [Migration plan and production acceptance checks](../roadmap/issues/NOMS-033-gcp-vm-deployment.md)

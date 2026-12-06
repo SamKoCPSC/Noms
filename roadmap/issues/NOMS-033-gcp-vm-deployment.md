@@ -8,27 +8,27 @@
 ## Objective
 
 Move Noms from Railway to Google Cloud Compute Engine, running the app and
-PostgreSQL with its search extensions in separate containers on one VM per
+PostgreSQL with its search extensions, and an S3-compatible media service in separate containers on one VM per
 environment. Establish staging first, then production, with repeatable provisioning,
 CI/CD, backups, recovery procedures, and monitoring.
 
 Noms is unreleased and has no users or critical data to preserve. Start with a
 fresh database and intentional seed data; a historical Railway database migration
-is not required. Retain Cloudflare R2 for media storage.
+is not required. Host recipe photos on the VM initially. Use staging to learn the operational workload and measure cost before considering a managed object store.
 
 ## Architecture and operating limits
 
 - Separate staging and production VMs, preferably in separate GCP projects, with
-  independent databases, credentials, OAuth configuration, backup buckets, and R2
+  independent databases, credentials, OAuth configuration, backup buckets, and media
   buckets. Staging must not be a replica of production.
 - Each VM runs a supported Ubuntu LTS release, Docker Engine and Compose, a Caddy
-  HTTPS reverse proxy, one Noms application replica, and PostgreSQL. Run migrations
+  HTTPS reverse proxy, one Noms application replica, PostgreSQL, and an S3-compatible object store. Run migrations
   and backups as dedicated tasks. Build images in CI, not on the serving VM.
 - Use the repository's pinned PostgreSQL image and extension set: `pg_search`,
   `pg_trgm`, `vector`, `timescaledb`, `pg_cron`, and `pgcrypto`. Verify current pins
   and compatibility during implementation; preserve existing search behavior.
 - Store PostgreSQL data on a separate persistent disk. Keep backups outside the VM
-  in Cloud Storage. Keep durable user media in R2.
+  in Cloud Storage for both PostgreSQL and media. Give media a separate persistent disk or a hard filesystem quota on the data disk. Reserve space for PostgreSQL and alert before either allocation fills.
 - A staging e2-medium (4 GiB RAM) and production 2 vCPU / 8 GiB configuration are
   initial sizing candidates, subject to build-independent load and memory tests.
 - This topology has a single point of failure per environment. Reboots, maintenance,
@@ -101,7 +101,9 @@ Follow the [staging bootstrap runbook](../../docs/gcp-staging-bootstrap.md) for 
 
 - Configure DNS, automatic certificate issuance/renewal, HTTPS redirects, and exact
   Google/GitHub OAuth callback URLs for each environment.
-- Configure separate R2 buckets/credentials, public media URLs, and appropriate CORS.
+- Select a maintained S3-compatible server after checking licensing, memory use, and compatibility with the app. Pin its image by digest, mount its persistent data, and verify the correct mount before startup. Keep the management interface private.
+- Use an environment-specific bucket and scoped application credentials. Route public photo reads through Caddy on a project-controlled HTTPS media hostname. Test signed requests, browser uploads and CORS against the actual client flow. Preserve stable object keys and public URLs.
+- In staging, copy sample objects to a second S3-compatible service, check sizes and checksums, switch the endpoint and media routing, then open an existing recipe and test a new upload. Switch back after the drill. Record the steps for a later move if costs, availability needs or maintenance effort change.
 - Protect staging with an access gate compatible with OAuth redirects. Add noindex
   as a discovery precaution, not as access control.
 - Verify authentication, logout, cookies, media upload/read/delete, and proxy behavior.
@@ -146,13 +148,12 @@ Follow the [staging bootstrap runbook](../../docs/gcp-staging-bootstrap.md) for 
 - Retain compatible PostgreSQL/extension images and restore instructions for roles,
   configuration, secrets, and cron jobs. Verify search results after restore.
 - For the first drill, pull the recorded database image digest onto a clean VM.
-  Choose an R2 media recovery window and document how deleted objects are retained
-  and recovered. In staging, upload a photo to a recipe, record the restore point,
+  Schedule independent, version-retaining media backups to Cloud Storage. Set the backup frequency and retention to cover the agreed media recovery window, alert on missed copies, and ensure a source deletion cannot erase recoverable versions. In staging, upload a photo to a recipe, record the restore point,
   then delete the photo. Restore the database and media to isolated targets and open
   the recipe to verify its photo loads. Give the drill and its cleanup jobs access
   only to drill resources.
 - Schedule monthly isolated restore drills and clean up drill resources afterward.
-  Document R2 recovery separately; database backups do not contain media objects.
+  Record media backup age and measured restore time separately; database backups do not contain media objects.
 - Once real user data exists, do not copy production data into staging by default.
 
 ### CP7: Establish monitoring and maintenance
@@ -190,16 +191,17 @@ Follow the [staging bootstrap runbook](../../docs/gcp-staging-bootstrap.md) for 
 ## Acceptance criteria
 
 - [ ] The staging rehearsal passes before production provisioning, with cost and
-  index-build memory measurements recorded.
+  peak memory during uploads and index builds recorded. Compare VM sizing, disks, backups and photo egress with managed storage at the observed usage.
 - [ ] Fresh database bootstrap and vocabulary seeding succeed, and the app starts
   and serves search with only its runtime database credential.
+- [ ] Existing photo URLs survive the staging portability drill, and the media quota or separate disk protects database capacity.
 - [ ] A clean-VM restore using the recorded database digest recovers a recipe and
   its deleted photo within the documented database and media recovery windows.
 - [ ] Infrastructure and host setup are reproducible from versioned configuration.
 - [ ] Staging and production have independent VMs, persistent storage, and secrets.
 - [ ] Only the HTTPS proxy is publicly reachable; PostgreSQL remains private.
 - [ ] All existing database extensions and search behavior work on the pinned image.
-- [ ] The app and database recover correctly after reboot without silent empty initialization.
+- [ ] The app, database and object store recover correctly after reboot without silent empty initialization.
 - [ ] CI deploys a tested immutable image to staging and promotes that digest to production.
 - [ ] Migration serialization, deployment failure handling, and compatible rollback are tested.
 - [ ] Backups and WAL archiving are monitored, and an isolated restore has measured RPO/RTO.
@@ -211,7 +213,7 @@ Follow the [staging bootstrap runbook](../../docs/gcp-staging-bootstrap.md) for 
 
 - Multi-zone HA, automatic database failover, cross-region replication, or Kubernetes.
 - Replacing PostgreSQL search with a separate search engine or migrating to Cloud SQL.
-- Moving media storage away from R2 or preserving disposable Railway development data.
+- A production cutover to a managed object store or preservation of disposable Railway development data.
 - Provisioning or changing live infrastructure as part of the roadmap-documentation PR.
 
 ## Implementation references
