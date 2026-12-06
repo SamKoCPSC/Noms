@@ -63,11 +63,13 @@ async fn search(
             ORDER BY typos, phrase DESC, score DESC, m.id DESC LIMIT $2 OFFSET $3
          )
          SELECT m.id,r.title,m.recipe_id,m.version_number,m.body,m.parent_id,m.moderation_hidden,m.created_at,
-                m.author_id,u.username,c.case_id,c.reported
+                m.author_id,u.username,c.case_id,c.case_active,c.reported
          FROM hits h JOIN recipe_comments m ON m.id=h.id JOIN recipes r ON r.id=m.recipe_id
          LEFT JOIN users u ON u.id=m.author_id
          CROSS JOIN LATERAL (
-            SELECT max(c.id) FILTER (WHERE c.queued_at IS NOT NULL) AS case_id, count(*)>0 AS reported
+            SELECT max(c.id) FILTER (WHERE c.queued_at IS NOT NULL) AS case_id,
+                   count(*) FILTER (WHERE c.queued_at IS NOT NULL AND c.resolved_at IS NULL)>0 AS case_active,
+                   count(*)>0 AS reported
             FROM comment_review_cases c WHERE c.comment_id=m.id
          ) c
          ORDER BY h.typos,h.phrase DESC,h.score DESC,h.id DESC",

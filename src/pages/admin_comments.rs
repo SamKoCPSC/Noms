@@ -53,6 +53,7 @@ fn CommentLookup(actor: Uuid, query: SearchRouteQuery) -> Element {
                     for row in rows.iter().take(PAGE_SIZE) {
                         CommentCard {
                             key: "{row.comment.id}",
+                            actor,
                             item: row.comment.clone(),
                             thread: Route::AdminCommentThread {
                                 comment: row.comment.id,

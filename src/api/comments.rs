@@ -229,17 +229,9 @@ async fn apply(
             .await
             .map_err(failure)?
             .ok_or_else(|| ServerFnError::new("Comment changed or unavailable"))?;
-            let case_id: i64 = sqlx::query_scalar(
-                "INSERT INTO comment_review_cases (recipe_id,comment_id,reported_parent_id)
-                 SELECT recipe_id,id,parent_id FROM recipe_comments WHERE recipe_id=$1 AND id=$2
-                 ON CONFLICT (comment_id) WHERE resolved_at IS NULL
-                 DO UPDATE SET comment_id=EXCLUDED.comment_id RETURNING id",
-            )
-            .bind(recipe)
-            .bind(id)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(failure)?;
+            let case_id = super::moderation::active_comment_case(&mut tx, recipe, id)
+                .await
+                .map_err(failure)?;
             let inserted = sqlx::query("INSERT INTO comment_reports (case_id,reporter_id,reason,reported_body,recipe_version,reported_author_id)
                          VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (case_id,reporter_id) DO NOTHING")
                 .bind(case_id).bind(user).bind(reason).bind(observed_body).bind(version).bind(author_id)

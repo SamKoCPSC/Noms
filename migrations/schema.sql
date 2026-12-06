@@ -560,6 +560,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_comment_review_active
 CREATE INDEX IF NOT EXISTS idx_comment_review_queue
     ON comment_review_cases(queued_at, id) WHERE queued_at IS NOT NULL AND resolved_at IS NULL;
 
+CREATE INDEX IF NOT EXISTS idx_comment_review_history
+    ON comment_review_cases(comment_id, id DESC);
+
+-- Opening a case directly preserves the evidence independently of member reports.
+CREATE TABLE IF NOT EXISTS comment_case_openings (
+    case_id BIGINT PRIMARY KEY REFERENCES comment_review_cases(id) ON DELETE CASCADE,
+    moderator_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    reason TEXT NOT NULL CHECK (char_length(trim(reason)) BETWEEN 1 AND 2000),
+    opened_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    observed_body TEXT NOT NULL,
+    recipe_version INTEGER NOT NULL,
+    author_id UUID REFERENCES users(id) ON DELETE SET NULL
+);
+
 CREATE TABLE IF NOT EXISTS comment_review_events (
     id BIGSERIAL PRIMARY KEY,
     case_id BIGINT NOT NULL REFERENCES comment_review_cases(id) ON DELETE CASCADE,

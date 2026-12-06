@@ -59,6 +59,7 @@ pub struct CommentItem {
     pub parent_id: Option<i64>,
     pub moderation_hidden: bool,
     pub case_id: Option<i64>,
+    pub case_active: bool,
     pub reported: bool,
     pub created_at: DateTime<Utc>,
 }
@@ -146,9 +147,10 @@ async fn load_activity(
             .bind(id).bind(offset).fetch_all(pool).await.map_err(db_error)?),
         Section::Comments => Activity::Comments(sqlx::query_as(
             "SELECT m.id,r.title,m.recipe_id,m.version_number,m.body,m.parent_id,m.moderation_hidden,
-                    c.case_id, c.reported,m.created_at
+                    c.case_id, c.case_active, c.reported,m.created_at
              FROM recipe_comments m JOIN recipes r ON r.id=m.recipe_id
              CROSS JOIN LATERAL (SELECT max(c.id) FILTER (WHERE c.queued_at IS NOT NULL) AS case_id,
+                 count(*) FILTER (WHERE c.queued_at IS NOT NULL AND c.resolved_at IS NULL)>0 AS case_active,
                  count(*)>0 AS reported FROM comment_review_cases c WHERE c.comment_id=m.id) c
              WHERE m.author_id=$1 AND m.body IS NOT NULL AND r.visibility='public'
              ORDER BY m.created_at DESC,m.id DESC LIMIT 21 OFFSET $2")
@@ -161,6 +163,8 @@ async fn load_activity(
 #[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct ThreadEntry {
     pub id: i64,
+    pub case_id: Option<i64>,
+    pub case_active: bool,
     pub parent_id: Option<i64>,
     pub username: Option<String>,
     pub body: Option<String>,
@@ -196,7 +200,12 @@ async fn load_thread(
           SELECT p.id,p.recipe_id,p.parent_id,p.author_id,p.body,p.moderation_hidden,t.depth+1
           FROM recipe_comments p JOIN thread t ON t.parent_id=p.id AND t.recipe_id=p.recipe_id
           WHERE t.depth < $3)
-        SELECT t.id,t.parent_id,u.username,t.body,t.moderation_hidden FROM thread t
+        SELECT t.id,t.parent_id,u.username,t.body,t.moderation_hidden,c.id AS case_id,
+               (c.id IS NOT NULL AND c.resolved_at IS NULL) AS case_active FROM thread t
+        LEFT JOIN LATERAL (
+            SELECT id,resolved_at FROM comment_review_cases
+            WHERE comment_id=t.id AND queued_at IS NOT NULL ORDER BY id DESC LIMIT 1
+        ) c ON true
         LEFT JOIN users u ON u.id=t.author_id ORDER BY t.depth DESC",
     )
     .bind(comment)
