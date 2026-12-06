@@ -531,7 +531,7 @@ pub fn About() -> Element {
        h2{id:"tour-loader-title","Setting the scene"}
        p{id:"tour-loading-status",aria_hidden:"true","{LOADING_PHRASES[0]}"}
        span{class:"sr-only",role:"status",aria_live:"polite","Loading the 3D story. The tour will open when it is ready."}
-       div{class:"tour-loader-track",aria_hidden:"true",span{}}
+       progress{id:"tour-loading-progress",class:"tour-loader-track",aria_label:"Tour loading progress"}
        button{id:"tour-loader-read",r#type:"button","Click here if the page takes too long to load"}
       }
      }

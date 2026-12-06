@@ -279,9 +279,13 @@ async def check_incremental_jump(browser, url):
         root = page.locator('#about-tour')
         await page.wait_for_selector('#story-three-canvas[data-loaded-models="12"]', state='attached', timeout=120000)
         assert await root.get_attribute('data-entry-state') == 'loading'
-        assert '12 of 13' in await page.locator('#tour-loading-status').inner_text()
+        bar = page.get_by_role('progressbar', name='Tour loading progress')
+        assert await bar.is_visible()
+        assert await bar.evaluate('p => p.value === 12 && p.max === 13')
         last_preview.set()
         await page.wait_for_selector('.is-flight[data-entry-state=ready][data-active-stop="11"]', timeout=120000)
+        assert await page.locator('#tour-loading-progress').evaluate('p => p.position === 1')
+        assert not await bar.is_visible()
         assert await canvas.get_attribute('data-loaded-models') == '13'
         assert await canvas.get_attribute('data-preview-models') == '10'
         assert requests.count(urljoin(page.url, await root.get_attribute('data-village-garden-url'))) == 1

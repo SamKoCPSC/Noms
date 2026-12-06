@@ -119,6 +119,7 @@ struct State {
     doc: Document,
     root: HtmlElement,
     canvas: HtmlCanvasElement,
+    loading_bar: Element,
     media: MediaQueryList,
     panels: Vec<HtmlElement>,
     anchors: Vec<Element>,
@@ -217,6 +218,7 @@ pub fn start() -> Result<(), JsValue> {
         doc: doc.clone(),
         root: root.clone(),
         canvas: canvas.clone(),
+        loading_bar: el(&doc, "tour-loading-progress")?,
         media: media.clone(),
         panels: (0..IDS.len())
             .map(|i| el(&doc, &format!("panel-{i}"))?.dyn_into())
@@ -406,20 +408,15 @@ pub fn start() -> Result<(), JsValue> {
     )?;
     listen(&state, canvas.as_ref(), "villageassetready", |state, _| {
         let s = state.borrow();
-        let loaded = s
-            .canvas
-            .get_attribute("data-loaded-models")
-            .unwrap_or_default();
-        if !s.ready {
-            if let Ok(status) = el(&s.doc, "tour-loading-status") {
-                let total = s
-                    .canvas
-                    .get_attribute("data-opening-models")
-                    .unwrap_or_default();
-                status.set_text_content(Some(&format!(
-                    "Opening the village · {loaded} of {total} models"
-                )));
-            }
+        if s.ready {
+            return;
+        }
+        if let (Some(total), Some(loaded)) = (
+            s.canvas.get_attribute("data-opening-models"),
+            s.canvas.get_attribute("data-loaded-models"),
+        ) {
+            let _ = s.loading_bar.set_attribute("max", &total);
+            let _ = s.loading_bar.set_attribute("value", &loaded);
         }
     })?;
     for (target, name) in [(window.as_ref(), "resize"), (media.as_ref(), "change")] {
@@ -482,6 +479,7 @@ fn maybe_load(state: &StateRef) {
             return;
         }
         s.requested = true;
+        let _ = s.loading_bar.set_attribute("value", "0");
         let url = |key: &str| s.root.get_attribute(key).unwrap_or_default();
         let models: Vec<_> = MODELS
             .iter()
