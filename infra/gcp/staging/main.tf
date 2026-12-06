@@ -97,7 +97,7 @@ resource "google_storage_bucket" "backups" {
   lifecycle { prevent_destroy = true }
 }
 resource "google_secret_manager_secret" "config" {
-  for_each  = toset(["app-env", "migration-env", "owner-password"])
+  for_each  = toset(["app-env", "garage-env", "migration-env", "owner-password"])
   secret_id = "noms-${each.key}"
   replication {
     auto {}

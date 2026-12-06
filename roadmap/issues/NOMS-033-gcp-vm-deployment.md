@@ -7,9 +7,7 @@
 
 ## Objective
 
-Move Noms from Railway to Google Cloud Compute Engine, running the app and
-PostgreSQL with its search extensions, and an S3-compatible media service in separate containers on one VM per
-environment. Establish staging first, then production, with repeatable provisioning,
+Move Noms from Railway to Google Cloud Compute Engine, running the app, PostgreSQL with its search extensions, and Garage in separate containers on one VM per environment. Establish staging first, then production, with repeatable provisioning,
 CI/CD, backups, recovery procedures, and monitoring.
 
 Noms is unreleased and has no users or critical data to preserve. Start with a
@@ -22,7 +20,7 @@ is not required. Host recipe photos on the VM initially. Use staging to learn th
   independent databases, credentials, OAuth configuration, backup buckets, and media
   buckets. Staging must not be a replica of production.
 - Each VM runs a supported Ubuntu LTS release, Docker Engine and Compose, a Caddy
-  HTTPS reverse proxy, one Noms application replica, PostgreSQL, and an S3-compatible object store. Run migrations
+  HTTPS reverse proxy, one Noms application replica, PostgreSQL, and single-node Garage. Run migrations
   and backups as dedicated tasks. Build images in CI, not on the serving VM.
 - Use the repository's pinned PostgreSQL image and extension set: `pg_search`,
   `pg_trgm`, `vector`, `timescaledb`, `pg_cron`, and `pgcrypto`. Verify current pins
@@ -113,9 +111,9 @@ Follow the [staging bootstrap runbook](../../docs/gcp-staging-bootstrap.md) for 
 
 - Configure DNS, automatic certificate issuance/renewal, HTTPS redirects, and exact
   Google/GitHub OAuth callback URLs for each environment.
-- Select a maintained S3-compatible server after checking licensing, memory use, and compatibility with the app. Pin its image by digest, mount its persistent data, and verify the correct mount before startup. Keep the management interface private.
+- Use Garage (AGPLv3) in single-node mode with replication factor one. Measure peak memory alongside PostgreSQL and verify the application photo workflow in staging. Pin its image by digest, mount its persistent data, and verify the correct mount before startup. Keep the management interface private.
 - Use an environment-specific bucket and scoped application credentials. Route public photo reads through Caddy on a project-controlled HTTPS media hostname. Test signed requests, browser uploads and CORS against the actual client flow. Preserve stable object keys and public URLs.
-- In staging, copy sample objects to a second S3-compatible service, check sizes and checksums, switch the endpoint and media routing, then open an existing recipe and test a new upload. Switch back after the drill. Record the steps for a later move if costs, availability needs or maintenance effort change.
+- In staging, copy sample objects to the existing development MinIO instance or another S3-compatible service, check sizes and checksums, switch the endpoint and media routing, then open an existing recipe and test a new upload. Switch back after the drill. Record the steps for a later move if costs, availability needs or maintenance effort change.
 - Protect staging with an access gate compatible with OAuth redirects. Add noindex
   as a discovery precaution, not as access control.
 - Verify authentication, logout, cookies, media upload/read/delete, and proxy behavior.
@@ -230,6 +228,7 @@ Follow the [staging bootstrap runbook](../../docs/gcp-staging-bootstrap.md) for 
 
 ## Implementation references
 
+- [Garage single-node configuration](../../deploy/garage.toml), [HTTPS media routes](../../deploy/Caddyfile), and [Garage documentation](https://garagehq.deuxfleurs.fr/documentation/).
 - [Existing application image](../../Dockerfile), [database image](../../docker/postgres/Dockerfile),
   [extension bootstrap](../../migrations/extensions.sql), and [startup script](../../entrypoint.sh).
 - [Existing CI](../../.github/workflows/ci.yml) and
@@ -242,7 +241,7 @@ Follow the [staging bootstrap runbook](../../docs/gcp-staging-bootstrap.md) for 
 
 ### Rehearse production Compose locally
 
-Build the images and run the smoke test from the repository root with Docker Compose v2.
+Build the images and run the smoke test from the repository root with Docker Compose 2.24.4 or later.
 
 ```sh
 docker build -t noms-app:smoke .
@@ -250,4 +249,4 @@ docker build -t noms-db:smoke docker/postgres
 APP_IMAGE=noms-app:smoke DB_IMAGE=noms-db:smoke bash scripts/smoke-production-compose.sh
 ```
 
-The script creates a temporary database volume, checks startup against an empty database, runs preparation twice, and verifies a recipe and seeded ingredient vocabulary after recreating the containers. It uses disposable credentials and omits the public proxy and external OAuth and object-storage calls. See `.env.compose.example` for deployment inputs.
+The script creates temporary database and Garage volumes, runs database preparation twice, and verifies a recipe and seeded vocabulary after recreating the containers. It exercises signed S3 operations and the read-only media route through Caddy with a local test CA. Credentials are disposable and no host ports are published. External OAuth, public certificate issuance and off-VM backups require a staging rehearsal. See `.env.compose.example` for deployment inputs.

@@ -2,7 +2,7 @@
 
 Start in a full checkout of the release commit containing this guide. Use Bash, Git, gcloud, Terraform 1.5+ (1.x), and Docker Buildx on an operator workstation with an amd64-capable builder. The first apply creates billable resources. Use a **new staging project and a dedicated hostname**. The example starts with an e2-medium VM, two 30 GiB disks and one regional IPv4 address. For the proposed e2-micro trial, adjust the VM size and both disk definitions before the first apply. See the [staging Free Tier estimate and sizing test](../roadmap/issues/NOMS-033-gcp-vm-deployment.md#staging-free-tier-estimate).
 
-**Media implementation status.** The target is one VM running the app, PostgreSQL and S3-compatible media storage. The current Terraform and Compose files provision the VM and database stack. Before deploying the full stack, complete the media service, disk or quota, HTTPS media route and off-VM backup steps in the [migration plan](../roadmap/issues/NOMS-033-gcp-vm-deployment.md). The commands below do not yet provision those components.
+**Media storage.** Compose runs Garage 2.6.0 in single-node mode. Noms signs requests to its private S3 route through Caddy using HTTPS and region `us-east-1`. Caddy accepts signed S3 requests from the app container’s fixed frontend address. A separate HTTPS media hostname exposes read-only photo objects. Use disposable photos in staging; anyone with a photo URL can read it. Schedule independent off-VM media backups before storing valuable photos.
 
 ## 1. Bootstrap the project as its billing and infrastructure owner
 
@@ -76,21 +76,30 @@ done
 docker buildx imagetools inspect caddy:2
 ```
 
-Use the top-level digest from each result. In a private directory outside the checkout, copy `.env.compose.example` to `compose.env`. Fill in both image repositories, the three **64-character digest values without the sha256 prefix**, and `PUBLIC_HOST`. Keep the example VM paths and DB names for the commands below. Add an A record for the staging hostname pointing to `$IP`; remove any stale AAAA record. Use DNS-only resolution for initial Caddy certificate issuance.
+Use the top-level digest from each result. In a private directory outside the checkout, copy `.env.compose.example` to `compose.env`. Fill in both image repositories, the three **64-character digest values without the sha256 prefix**, and `PUBLIC_HOST`. Keep the example VM paths and DB names for the commands below. Set MEDIA_HOST, S3_HOST and MEDIA_BUCKET in compose.env. Add A records for all three hostnames pointing to `$IP`; remove any stale AAAA record. Use DNS-only resolution for initial Caddy certificate issuance.
 
-Register a Google web OAuth client and a GitHub OAuth App for staging. Set their callback URLs to `https://HOST/auth/google/callback` and `https://HOST/auth/github/callback`, replacing HOST. Configure Google test users if the OAuth consent screen is in testing. Once the on-VM store is provisioned, use credentials scoped to its staging media bucket. Set the existing R2-prefixed application variables to the tested S3 endpoint, bucket, credentials and public media URL. Verify uploads, reads, deletes and CORS from the staging origin.
+Register a Google web OAuth client and a GitHub OAuth App for staging. Set their callback URLs to `https://HOST/auth/google/callback` and `https://HOST/auth/github/callback`, replacing HOST. Configure Google test users if the OAuth consent screen is in testing. Generate garage.env in your private directory with the commands below. Leave R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY out of the initial app.env; the first-install block adds the generated pair. Follow .env.compose.example for the two HTTPS URLs and bucket name. Keep the RPC secret exclusive to Garage.
 
 In the private directory, create `app.env`, `migration.env`, and `owner-password` using the exact keys and endpoint values in the comments of the template. Generate separate values with `openssl rand -hex 32` for the session secret and both database passwords. Write the raw owner password as a single line. Both env files use the identical runtime URL. Only migration.env also receives the owner URL. Upload these files without putting their contents in shell arguments.
 
 ```bash
 export PRIVATE=/absolute/path/to/private-directory
 chmod 700 "$PRIVATE"
+umask 077
+# First installation only. Keep these values on subsequent releases.
+( set -C; printf 'GARAGE_RPC_SECRET=%s\nGARAGE_DEFAULT_ACCESS_KEY=GK%s\nGARAGE_DEFAULT_SECRET_KEY=%s\n' \
+    "$(openssl rand -hex 32)" "$(openssl rand -hex 12)" "$(openssl rand -hex 32)" > "$PRIVATE/garage.env" )
+# Immutable first-install key pair, shared only by the app and its Garage bucket.
+source "$PRIVATE/garage.env"
+if ! grep -q '^R2_ACCESS_KEY_ID=\|^R2_SECRET_ACCESS_KEY=' "$PRIVATE/app.env"; then
+  printf 'R2_ACCESS_KEY_ID=%s\nR2_SECRET_ACCESS_KEY=%s\n' "$GARAGE_DEFAULT_ACCESS_KEY" "$GARAGE_DEFAULT_SECRET_KEY" >> "$PRIVATE/app.env"
+fi
 chmod 600 "$PRIVATE"/*
-for pair in 'app-env app.env' 'migration-env migration.env' 'owner-password owner-password'; do
+for pair in 'garage-env garage.env' 'app-env app.env' 'migration-env migration.env' 'owner-password owner-password'; do
   read -r secret filename <<< "$pair"
   gcloud secrets versions add "noms-$secret" --project="$PROJECT" --data-file="$PRIVATE/$filename"
 done
-"${scpvm[@]}" compose.production.yaml "$PRIVATE/compose.env" "$VM:~/"
+"${scpvm[@]}" compose.production.yaml deploy/garage.toml deploy/Caddyfile "$PRIVATE/compose.env" "$VM:~/"
 ```
 
 ## 4. Prepare the host and mount the database disk
@@ -112,15 +121,26 @@ echo "UUID=$uuid /mnt/noms ext4 defaults 0 2" | sudo tee -a /etc/fstab
 sudo mount /mnt/noms
 findmnt /mnt/noms
 mountpoint -q /mnt/noms && sudo mkdir -p /mnt/noms/postgres
+# First install only: reserve a bounded 2 GiB media filesystem on the data disk.
+# Check available space for PostgreSQL and resize this allocation for your workload.
+sudo mkdir -p /mnt/noms/garage
+if sudo test ! -e /mnt/noms/garage.ext4; then
+  sudo fallocate -l 2G /mnt/noms/garage.ext4 && sudo mkfs.ext4 -F /mnt/noms/garage.ext4
+fi
+echo '/mnt/noms/garage.ext4 /mnt/noms/garage ext4 loop,x-systemd.requires-mounts-for=/mnt/noms 0 0' | sudo tee -a /etc/fstab
+sudo mount /mnt/noms/garage
+findmnt /mnt/noms/garage
 sudo apt-get update
 sudo apt-get install -y docker.io docker-compose-v2 apache2-utils
 sudo install -d -m 755 /etc/systemd/system/docker.service.d
-printf '[Unit]\nRequiresMountsFor=/mnt/noms\n' | sudo tee /etc/systemd/system/docker.service.d/noms.conf
+printf '[Unit]\nRequiresMountsFor=/mnt/noms /mnt/noms/garage\n' | sudo tee /etc/systemd/system/docker.service.d/noms.conf
 sudo systemctl daemon-reload
 sudo systemctl enable --now docker
 sudo systemctl restart docker
 sudo install -d -m 700 /etc/noms
 sudo install -m 600 ~/compose.env /etc/noms/compose.env
+sudo install -d -m 700 /etc/noms/deploy
+sudo install -m 644 ~/garage.toml ~/Caddyfile /etc/noms/deploy/
 sudo install -m 644 ~/compose.production.yaml /etc/noms/compose.production.yaml
 ```
 
@@ -131,7 +151,7 @@ sudo -i
 cd /etc/noms
 export PROJECT=your-unique-staging-project REGION=us-central1
 umask 077
-for pair in 'app-env app.env' 'migration-env migration.env' 'owner-password owner-password'; do
+for pair in 'garage-env garage.env' 'app-env app.env' 'migration-env migration.env' 'owner-password owner-password'; do
   read -r secret filename <<< "$pair"
   gcloud secrets versions access latest --secret="noms-$secret" --project="$PROJECT" --out-file="$filename"
 done
@@ -146,30 +166,31 @@ gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
 Continue in the root shell in /etc/noms. Caddy can request the TLS certificate on the public ports. Require a staging password before forwarding requests, including the browser OAuth callbacks. Generate a bcrypt hash interactively, then configure Caddy to remove the gateway credential before proxying.
 
 ```bash
-read -r -p 'Staging DNS hostname: ' hostname
 hash=$(htpasswd -nBC 12 tester | cut -d: -f2-)
-cat > Caddyfile <<EOF_CADDY
-$hostname {
-    basic_auth {
-        tester $hash
-    }
-    header X-Robots-Tag "noindex"
-    reverse_proxy app:8080 {
-        header_up -Authorization
-    }
+cat > staging.caddy <<EOF_CADDY
+basic_auth {
+    tester $hash
 }
+request_header -Authorization
+header X-Robots-Tag "noindex"
 EOF_CADDY
-chmod 644 Caddyfile
 cat > staging.yaml <<'YAML'
 services:
   proxy:
-    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./staging.caddy:/etc/caddy/site.d/staging.caddy:ro
 YAML
 dc=(docker compose --project-name noms --env-file compose.env -f compose.production.yaml -f staging.yaml)
 "${dc[@]}" config --quiet
 "${dc[@]}" --profile release pull
+"${dc[@]}" up -d --wait garage
+# compose.env and garage.env here contain the simple shell-safe values from this guide.
+source compose.env
+source garage.env
+g=("${dc[@]}" exec -T garage /garage)
+"${g[@]}" bucket info "$MEDIA_BUCKET" || "${g[@]}" bucket create "$MEDIA_BUCKET"
+"${g[@]}" bucket allow --read --write --key "$GARAGE_DEFAULT_ACCESS_KEY" "$MEDIA_BUCKET"
+"${g[@]}" bucket website --allow "$MEDIA_BUCKET"
 "${dc[@]}" up -d --wait db && "${dc[@]}" run --rm migrate && "${dc[@]}" up -d --wait app proxy
 "${dc[@]}" ps
 ```

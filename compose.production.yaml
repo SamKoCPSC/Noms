@@ -13,6 +13,26 @@ x-logging: &logging
     max-file: "3"
 
 services:
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    command: ["/garage", "server", "--single-node", "--default-access-key"]
+    env_file: ["${GARAGE_ENV_FILE:?required}"]
+    restart: unless-stopped
+    volumes:
+      - ./deploy/garage.toml:/etc/garage.toml:ro
+      - type: bind
+        source: "${GARAGE_DATA_DIR:?required}"
+        target: /var/lib/garage
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [media]
+    logging: *logging
+
   db:
     image: "${POSTGRES_REPOSITORY:?use the Noms extension image}@sha256:${POSTGRES_DIGEST_HEX:?required}"
     restart: unless-stopped
@@ -62,28 +82,50 @@ services:
       BASE_URL: "https://${PUBLIC_HOST:?required}"
       IP: "0.0.0.0"
       PORT: "8080"
+      NO_PROXY: "localhost,127.0.0.1,db,${S3_HOST:?required},${MEDIA_HOST:?required}"
+      no_proxy: "localhost,127.0.0.1,db,${S3_HOST:?required},${MEDIA_HOST:?required}"
       TRUSTED_PROXIES: "${PROXY_IP:?required}"
     depends_on:
       db:
         condition: service_healthy
-    networks: [frontend, database]
+    networks:
+      database: {}
+      frontend:
+        ipv4_address: "${APP_IP:?required}"
     logging: *logging
 
   proxy:
     image: "${CADDY_REPOSITORY:?required}@sha256:${CADDY_DIGEST_HEX:?required}"
     restart: unless-stopped
-    command: ["caddy", "reverse-proxy", "--from", "${PUBLIC_HOST:?required}", "--to", "app:8080"]
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      NO_PROXY: "localhost,127.0.0.1,app,garage"
+      no_proxy: "localhost,127.0.0.1,app,garage"
+      PUBLIC_HOST: "${PUBLIC_HOST:?required}"
+      MEDIA_HOST: "${MEDIA_HOST:?required}"
+      S3_HOST: "${S3_HOST:?required}"
+      MEDIA_BUCKET: "${MEDIA_BUCKET:?required}"
+      APP_IP: "${APP_IP:?required}"
     ports: ["80:80", "443:443"]
-    volumes: [caddy_data:/data, caddy_config:/config]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
       app:
         condition: service_healthy
+      garage:
+        condition: service_healthy
     networks:
+      media: {}
       frontend:
+        aliases: ["${S3_HOST:?required}"]
         ipv4_address: "${PROXY_IP:?required}"
     logging: *logging
 
 networks:
+  media:
+    internal: true
   frontend:
     ipam:
       config:
