@@ -1,6 +1,6 @@
 # Bring up Noms staging on Google Cloud
 
-Start in a full checkout of the release commit containing this guide. Use Bash, Git, gcloud, Terraform 1.5+ (1.x), and Docker Buildx on an operator workstation with an amd64-capable builder. The first apply creates billable resources. Use a **new staging project and a dedicated hostname**. The example starts with an e2-medium VM, two 30 GiB disks and one regional IPv4 address. Check the Google Cloud pricing calculator for your region before applying.
+Start in a full checkout of the release commit containing this guide. Use Bash, Git, gcloud, Terraform 1.5+ (1.x), and Docker Buildx on an operator workstation with an amd64-capable builder. The first apply creates billable resources. Use a **new staging project and a dedicated hostname**. The example starts with an e2-medium VM, two 30 GiB disks and one regional IPv4 address. For the proposed e2-micro trial, adjust the VM size and both disk definitions before the first apply. See the [staging Free Tier estimate and sizing test](../roadmap/issues/NOMS-033-gcp-vm-deployment.md#staging-free-tier-estimate).
 
 **Media implementation status.** The target is one VM running the app, PostgreSQL and S3-compatible media storage. The current Terraform and Compose files provision the VM and database stack. Before deploying the full stack, complete the media service, disk or quota, HTTPS media route and off-VM backup steps in the [migration plan](../roadmap/issues/NOMS-033-gcp-vm-deployment.md). The commands below do not yet provision those components.
 

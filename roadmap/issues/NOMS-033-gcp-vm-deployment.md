@@ -29,8 +29,7 @@ is not required. Host recipe photos on the VM initially. Use staging to learn th
   and compatibility during implementation; preserve existing search behavior.
 - Store PostgreSQL data on a separate persistent disk. Keep backups outside the VM
   in Cloud Storage for both PostgreSQL and media. Give media a separate persistent disk or a hard filesystem quota on the data disk. Reserve space for PostgreSQL and alert before either allocation fills.
-- A staging e2-medium (4 GiB RAM) and production 2 vCPU / 8 GiB configuration are
-  initial sizing candidates, subject to build-independent load and memory tests.
+- Try an e2-micro for hobby staging first. Keep the e2-medium as the fallback. Size production separately, starting with a 2 vCPU / 8 GiB candidate.
 - This topology has a single point of failure per environment. Reboots, maintenance,
   and app migrations can cause downtime. Automatic container restarts and backups
   do not provide multi-zone high availability.
@@ -38,6 +37,19 @@ is not required. Host recipe photos on the VM initially. Use staging to learn th
   process-local OAuth rate-limit and media-lock constraints. Moving PostgreSQL to
   its own VM is a later capacity option; replication and automatic failover require
   a separately designed HA project.
+
+## Staging Free Tier estimate
+
+December 2026 planning estimate in USD for Iowa (`us-central1`), assuming 730 running hours per month, unused billing-account allowances, and no trial credits.
+
+| Staging configuration | Estimated monthly VM, disk and IPv4 cost |
+| --- | --- |
+| First trial: one non-Spot e2-micro (1 GiB RAM), boot and data disks totaling at most 30 GB of `pd-standard`, one in-use public IPv4 | About **$3.65** for IPv4. Eligible compute and disk usage fit the ongoing Free Tier. |
+| Current Terraform: e2-medium (4 GiB RAM), 30 GB boot disk, 30 GB balanced database disk, one in-use public IPv4 | About **$31–34**: $24.46 compute, $3 balanced disk, $0–3 boot disk depending on type and allowance, and $3.65 IPv4. |
+
+The compute allowance covers one e2-micro's worth of monthly hours across eligible regions (Iowa, Oregon and South Carolina). The 30 GB-month disk allowance is shared across eligible standard disks. Allow for Docker images, PostgreSQL indexes and photos within that space. The Compute Engine allowance includes 1 GB/month of eligible outbound traffic; about 1,000 uncached 1 MB photo downloads alone would consume it. Price off-VM backups, registry storage and excess traffic separately. Recheck rates and account usage before provisioning. [Free Tier](https://docs.cloud.google.com/free/docs/free-cloud-features) · [Compute](https://cloud.google.com/products/compute/pricing/general-purpose) · [Disks](https://cloud.google.com/compute/disks-image-pricing) · [Network](https://cloud.google.com/vpc/network-pricing)
+
+Before the first apply, select the trial VM size and standard disk types and sizes in Terraform. Build images off-host. On the micro, run the full stack through database seeding, search index creation, photo upload and retrieval, and an off-VM backup. Record peak memory, swap activity, free disk space and responsiveness. If processes run out of memory or sustained swapping makes staging unusable, repeat on the e2-medium. For occasional use, 100 running hours on the medium costs about $3.35 in compute; disks and the reserved IPv4 continue accruing charges while stopped.
 
 ## Implementation checkpoints
 
