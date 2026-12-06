@@ -80,6 +80,10 @@ Use the top-level digest from each result. In a private directory outside the ch
 
 Register a Google web OAuth client and a GitHub OAuth App for staging. Set their callback URLs to `https://HOST/auth/google/callback` and `https://HOST/auth/github/callback`, replacing HOST. Configure Google test users if the OAuth consent screen is in testing. Generate garage.env in your private directory with the commands below. Leave R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY out of the initial app.env; the first-install block adds the generated pair. Follow .env.compose.example for the two HTTPS URLs and bucket name. Keep the RPC secret exclusive to Garage.
 
+Leave `NOMS_STAGING_LOGIN_ENABLED` and `NOMS_STAGING_LOGIN_SECRET` unset on GCP. The special test login checks the Railway project, service, environment and origin. Enabling it on GCP causes startup validation to fail. The staging banner uses the same Railway check and stays hidden on GCP. Use ordinary Google or GitHub OAuth behind the staging access gate.
+
+Compose sets `NOMS_ENV=production`, derives `BASE_URL` from `PUBLIC_HOST`, and sets `TRUSTED_PROXIES` to Caddy’s fixed `PROXY_IP`. Leave `COOKIE_DOMAIN` unset for host-only session cookies.
+
 In the private directory, create `app.env`, `migration.env`, and `owner-password` using the exact keys and endpoint values in the comments of the template. Generate separate values with `openssl rand -hex 32` for the session secret and both database passwords. Write the raw owner password as a single line. Both env files use the identical runtime URL. Only migration.env also receives the owner URL. Upload these files without putting their contents in shell arguments.
 
 ```bash
@@ -225,7 +229,7 @@ In GitHub, create the **staging** environment, restrict deployment branches to m
 
 ## 7. Verify before moving to production
 
-From outside the VM, verify HTTP redirects to HTTPS, an unauthenticated HTTPS request returns 401, and the staging credentials open the site. Sign in through Google and GitHub. Create a recipe with a photo, search for it, and record its URL. Reboot the staging VM, reconnect over IAP, check `findmnt /mnt/noms` and Compose health, and repeat the recipe search and photo read.
+From outside the VM, verify HTTP redirects to HTTPS, an unauthenticated HTTPS request returns 401, and the staging credentials open the site. Sign in through Google and GitHub. Upload a photo through the recipe editor, save the recipe, and confirm both the full image and its thumbnail load from the configured media hostname. Search for the recipe and record its URL. Reboot the staging VM, reconnect over IAP, check `findmnt /mnt/noms` and Compose health, and repeat the recipe search and photo read.
 
 The provisioned backup bucket still needs pgBackRest, WAL archiving, independent version-retaining media backups and scoped backup access. Complete the isolated restore drill, monitoring, cost and memory checks, and release automation in checkpoints 5–8 before provisioning production. Keep staging accessible for the rehearsal only as long as intended. Stopping the VM leaves disks and the reserved IP billable. Review a Terraform destroy plan before teardown; the database disk and backup bucket have destruction protection. The state bucket, project, billing budget and manually bootstrapped federation are managed separately.
 

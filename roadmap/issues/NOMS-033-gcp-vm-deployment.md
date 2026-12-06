@@ -114,6 +114,7 @@ Follow the [staging bootstrap runbook](../../docs/gcp-staging-bootstrap.md) for 
 - Use Garage (AGPLv3) in single-node mode with replication factor one. Measure peak memory alongside PostgreSQL and verify the application photo workflow in staging. Pin its image by digest, mount its persistent data, and verify the correct mount before startup. Keep the management interface private.
 - Use an environment-specific bucket and scoped application credentials. Route public photo reads through Caddy on a project-controlled HTTPS media hostname. Test signed requests, browser uploads and CORS against the actual client flow. Preserve stable object keys and public URLs.
 - In staging, copy sample objects to the existing development MinIO instance or another S3-compatible service, check sizes and checksums, switch the endpoint and media routing, then open an existing recipe and test a new upload. Switch back after the drill. Record the steps for a later move if costs, availability needs or maintenance effort change.
+- If the staging banner is needed on GCP, give its display a separate deployment setting. Keep the Railway-only test-login authorization independent and disabled on GCP.
 - Protect staging with an access gate compatible with OAuth redirects. Add noindex
   as a discovery precaution, not as access control.
 - Verify authentication, logout, cookies, media upload/read/delete, and proxy behavior.
