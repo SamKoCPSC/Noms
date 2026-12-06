@@ -41,13 +41,13 @@ mod worker;
 use auth::context::build_context_from_fullstack;
 use components::{AppLayout, ErrorFallback, KitchenLayout};
 use pages::{
-    About, AdminHome, AdminRecipes, AdminUser, AdminUserThread, AdminUsers, CollectionDetail,
-    CollectionEdit, CollectionList, CollectionNew, CommunityHome, Dashboard, Explore,
-    GroceryListDetail, GroceryListFromPantry, GroceryListNew, GroceryLists, Home, HowTo, Login,
-    MobileYou, ModerationCase, ModerationQueue, NotFound, Pantry, PantryDetail, PantryNew,
-    RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew, RecipeReportCase,
-    RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search, SettingsAccounts,
-    SettingsProfile, UserProfile,
+    About, AdminCommentThread, AdminComments, AdminHome, AdminRecipes, AdminUser, AdminUserThread,
+    AdminUsers, CollectionDetail, CollectionEdit, CollectionList, CollectionNew, CommunityHome,
+    Dashboard, Explore, GroceryListDetail, GroceryListFromPantry, GroceryListNew, GroceryLists,
+    Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue, NotFound, Pantry, PantryDetail,
+    PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew,
+    RecipeReportCase, RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search,
+    SettingsAccounts, SettingsProfile, UserProfile,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -68,6 +68,10 @@ enum GeneratedRoute {
         Login {},
         #[route("/admin")]
         AdminHome {},
+        #[route("/admin/comments?:..query")]
+        AdminComments { query: crate::search_url::SearchRouteQuery },
+        #[route("/admin/comments/:comment?:..query")]
+        AdminCommentThread { comment:i64, query: crate::search_url::SearchRouteQuery },
         #[route("/admin/recipes?:..query")]
         AdminRecipes { query: crate::search_url::SearchRouteQuery },
         #[route("/admin/users?:..query")]
@@ -426,6 +430,8 @@ mod server_tests {
             "/admin",
             "/admin/users?q=baker",
             "/admin/recipes?q=loaf",
+            "/admin/comments?q=lemon",
+            "/admin/comments/1",
             "/admin/users/00000000-0000-0000-0000-000000000001",
             "/admin/users/00000000-0000-0000-0000-000000000001/comments/1",
             "/admin/moderation/comments?view=mine",

@@ -516,6 +516,13 @@ CREATE TABLE IF NOT EXISTS recipe_comments (
 CREATE INDEX IF NOT EXISTS idx_recipe_comments_thread
     ON recipe_comments(recipe_id, parent_id, id);
 
+CREATE INDEX IF NOT EXISTS idx_recipe_comments_search
+ON recipe_comments USING bm25 (
+    id,
+    (body::pdb.simple('alias=comment_body_words'))
+)
+WITH (key_field = 'id');
+
 CREATE TABLE IF NOT EXISTS recipe_likes (
     recipe_id UUID NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
