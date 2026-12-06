@@ -1,3 +1,4 @@
+use crate::api::commenting_restrictions::{my_posting_pause, PostingPause};
 use crate::api::comments::{change, recipe_engagement, thread, Change, Comment};
 use crate::components::base::{Avatar, AvatarSize, PageIcon, PageIconKind};
 use dioxus::prelude::*;
@@ -63,11 +64,24 @@ pub fn RecipeDiscussionScope(recipe: Uuid) -> Element {
     rsx! { RecipeDiscussion { recipe } }
 }
 
+type PostingAccess = Resource<Result<Option<PostingPause>, ServerFnError>>;
+
 #[component]
 fn RecipeDiscussion(recipe: Uuid) -> Element {
     let auth = crate::auth::context::use_auth();
     let revision = use_signal(|| 0_u64);
     use_context_provider(|| revision);
+    let viewer = auth.current_user_id;
+    let mut access = use_resource(move || async move {
+        if viewer.is_some() {
+            my_posting_pause(viewer).await
+        } else {
+            Ok(None)
+        }
+    });
+    use_context_provider(|| access);
+    let posting = access.read();
+    let can_reply = auth.is_authenticated && matches!(posting.as_ref(), Some(Ok(None)));
     rsx! {
         section { class: "neumo-card recipe-discussion", aria_label: "Recipe discussion",
             header { class: "discussion-heading",
@@ -81,11 +95,38 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
             }
             RecipeEngagementBar { recipe }
             if auth.is_authenticated {
-                Composer { recipe, parent: None }
+                match posting.as_ref() {
+                    Some(Ok(Some(pause))) => rsx! { PauseNotice { key: "{pause.ends_at:?}", pause: *pause } },
+                    Some(Ok(None)) => rsx! { Composer { recipe, parent: None } },
+                    Some(Err(_)) => rsx! { button { class: "btn", onclick: move |_| access.restart(), "Retry loading commenting access" } },
+                    None => rsx! { p { role: "status", "Loading commenting access…" } },
+                }
             }
-            ThreadPage { recipe, parent: None, depth: 0, after: 0 }
+            ThreadPage { recipe, parent: None, depth: 0, after: 0, can_reply }
         }
     }
+}
+
+#[component]
+fn PauseNotice(pause: PostingPause) -> Element {
+    let mut access = use_context::<PostingAccess>();
+    #[cfg(target_arch = "wasm32")]
+    use_future(move || async move {
+        loop {
+            // Recheck early lifts as well as expiry. PostgreSQL decides when posting resumes.
+            let delay = pause.ends_at.map_or(60_000, |end| {
+                (end - chrono::Utc::now())
+                    .num_milliseconds()
+                    .clamp(1_000, 60_000) as u32
+            });
+            gloo_timers::future::TimeoutFuture::new(delay).await;
+            access.restart();
+        }
+    });
+    rsx! { div {
+        p { role: "status", "{pause.message()}" }
+        button { class: "discussion-action", onclick: move |_| access.restart(), "Check commenting access" }
+    } }
 }
 
 #[component]
@@ -150,7 +191,13 @@ fn RecipeEngagementBar(recipe: Uuid) -> Element {
 }
 
 #[component]
-fn ThreadPage(recipe: Uuid, parent: Option<i64>, depth: usize, after: i64) -> Element {
+fn ThreadPage(
+    recipe: Uuid,
+    parent: Option<i64>,
+    depth: usize,
+    after: i64,
+    can_reply: bool,
+) -> Element {
     let revision = use_context::<Signal<u64>>();
     let mut state = use_context::<Signal<DiscussionState>>();
     let page = Panel::NextPage(parent, after);
@@ -171,11 +218,11 @@ fn ThreadPage(recipe: Uuid, parent: Option<i64>, depth: usize, after: i64) -> El
         Some(Ok((loaded_revision, items))) => rsx! {
             if items.is_empty() && parent.is_none() && after == 0 { p { "No comments yet." } }
             for item in items.iter().take(20) {
-                CommentRow { key: "{item.id}", recipe, item: item.clone(), depth, parent, loaded_revision: *loaded_revision }
+                CommentRow { key: "{item.id}", recipe, item: item.clone(), depth, parent, can_reply, loaded_revision: *loaded_revision }
             }
             if items.len()>20 {
                 if state.read().open.contains(&page) {
-                    ThreadPage { key: "{items[19].id}", recipe, parent, depth, after: items[19].id }
+                    ThreadPage { key: "{items[19].id}", recipe, parent, depth, after: items[19].id, can_reply }
                 } else {
                     button { class: "btn", onclick: move |_| { state.write().open.insert(page); }, "Load more comments" }
                 }
@@ -191,6 +238,7 @@ fn CommentRow(
     depth: usize,
     parent: Option<i64>,
     loaded_revision: u64,
+    #[props(default = true)] can_reply: bool,
 ) -> Element {
     let auth = crate::auth::context::use_auth();
     let account = crate::auth::account_binding::use_form_account();
@@ -271,7 +319,7 @@ fn CommentRow(
                             span { class: "discussion-like-count", "{count} {noun}" }
                         }
                     }
-                    if auth.is_authenticated {
+                    if auth.is_authenticated && can_reply {
                         button { class: "discussion-action", aria_expanded: state.read().open.contains(&reply),
                             onclick: move |_| state.write().toggle(reply), "Reply" }
                     }
@@ -301,10 +349,10 @@ fn CommentRow(
                         Composer { recipe, edit: Some(id), initial: body.clone() }
                     }
                 }
-                if auth.is_authenticated && state.read().open.contains(&reply) {
+                if auth.is_authenticated && can_reply && state.read().open.contains(&reply) {
                     Composer { recipe, parent: Some(id) }
                 }
-                if item.has_replies && expanded { ThreadPage { recipe, parent: Some(id), depth: depth+1, after: 0 } }
+                if item.has_replies && expanded { ThreadPage { recipe, parent: Some(id), depth: depth+1, after: 0, can_reply } }
             }
         }
     }
@@ -393,6 +441,7 @@ fn Composer(
     let mut error = use_signal(String::new);
     let account = crate::auth::account_binding::use_form_account();
     let mut revision = use_context::<Signal<u64>>();
+    let mut access = use_context::<PostingAccess>();
     let label = if edit.is_some() {
         "Edit comment"
     } else if parent.is_some() {
@@ -422,7 +471,12 @@ fn Composer(
                     state.write().saved(editor, request_id);
                     revision += 1;
                 }
-                Err(_) => error.set("Could not save. Your text is still here.".into()),
+                Err(_) => {
+                    if edit.is_none() {
+                        access.restart();
+                    }
+                    error.set("Could not save. Your text is still here.".into());
+                }
             }
             busy.set(false);
         }

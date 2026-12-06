@@ -177,6 +177,7 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
         if let Some(bio) = &user.bio {
             p { "{bio}" }
         }
+        super::admin_restrictions::RestrictionPanel { actor, user: id }
         nav { class: "admin-filters", aria_label: "Account activity",
             for (key, label, _) in SECTIONS {
                 Link {

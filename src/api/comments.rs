@@ -122,7 +122,7 @@ pub async fn change(
 }
 
 #[cfg(feature = "server")]
-async fn apply(
+pub(super) async fn apply(
     pool: &sqlx::PgPool,
     user: Uuid,
     recipe: Uuid,
@@ -130,6 +130,9 @@ async fn apply(
 ) -> Result<(), ServerFnError> {
     let failure = |_| ServerFnError::new("Comment could not be saved");
     let mut tx = pool.begin().await.map_err(failure)?;
+    if matches!(action, Change::Publish { .. }) {
+        super::commenting_restrictions::require_posting_access(&mut tx, user).await?;
+    }
     // Serialize visibility, publication and deletion with changes to this thread.
     sqlx::query("SELECT id FROM recipes WHERE id=$1 AND visibility='public' FOR UPDATE")
         .bind(recipe)
