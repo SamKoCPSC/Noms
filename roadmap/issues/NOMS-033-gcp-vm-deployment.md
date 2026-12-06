@@ -42,6 +42,7 @@ is not required. Retain Cloudflare R2 for media storage.
 ## Implementation checkpoints
 
 ### CP1: Confirm deployment inputs and provision infrastructure
+Follow the [staging bootstrap runbook](../../docs/gcp-staging-bootstrap.md) for the first GCP deployment.
 
 - Record region/zone, staging and production domains, GCP projects, monthly budget,
   alert recipients, and acceptable downtime. Estimate compute, persistent disk,
