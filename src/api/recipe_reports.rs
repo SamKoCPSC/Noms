@@ -187,9 +187,17 @@ pub async fn recipe_report_detail(
     read_report(&crate::db::get_pool(), id).await
 }
 
+// Only the case that hid the recipe can review an unlisted version for restoration.
+#[cfg(feature = "server")]
+const VERSION_AVAILABLE_FOR_REVIEW: &str = "(
+    COALESCE(live.visibility_after_restore,live.visibility)='public'
+    OR (r.hid_recipe AND r.restored_at IS NULL
+        AND live.visibility_after_restore IS NOT DISTINCT FROM 'unlisted')
+)";
+
 #[cfg(feature = "server")]
 async fn read_report(pool: &sqlx::PgPool, id: i64) -> Result<Report, ServerFnError> {
-    sqlx::query_as("SELECT e.recipe_id,e.version_number,e.snapshot,v.version_number AS current_version,
+    sqlx::query_as(&format!("SELECT e.recipe_id,e.version_number,e.snapshot,v.version_number AS current_version,
         CASE WHEN v.version_number<>e.version_number THEN v.snapshot END AS current_snapshot,
         e.author_id,a.username AS author,u.username AS reporter,r.reason,r.status,m.username AS reviewer,r.rationale,r.resolved_at,
         live.visibility_after_restore,r.hid_recipe,
@@ -197,10 +205,10 @@ async fn read_report(pool: &sqlx::PgPool, id: i64) -> Result<Report, ServerFnErr
         FROM recipe_reports r JOIN recipe_report_versions e ON e.id=r.evidence_id
         LEFT JOIN recipes live ON live.id=e.recipe_id
         LEFT JOIN LATERAL (SELECT version_number,snapshot FROM recipe_versions WHERE recipe_id=live.id
-            ORDER BY version_number DESC LIMIT 1) v ON COALESCE(live.visibility_after_restore,live.visibility)='public'
+            ORDER BY version_number DESC LIMIT 1) v ON {VERSION_AVAILABLE_FOR_REVIEW}
         LEFT JOIN users a ON a.id=e.author_id LEFT JOIN users u ON u.id=r.reporter_id
         LEFT JOIN users restorer ON restorer.id=r.restored_by
-        LEFT JOIN users m ON m.id=r.reviewer_id WHERE r.id=$1")
+        LEFT JOIN users m ON m.id=r.reviewer_id WHERE r.id=$1"))
         .bind(id).fetch_one(pool).await.map_err(db_error)
 }
 
@@ -237,16 +245,18 @@ async fn decide(
     let rationale = validate_reason(rationale)?;
     let mut tx = pool.begin().await.map_err(db_error)?;
     // Publication, visibility changes and competing moderation actions serialize on this row.
-    let recipe: Option<(Uuid, bool)> = sqlx::query_as(
-        "SELECT live.id, COALESCE(live.visibility_after_restore,live.visibility)='public'
+    let recipe: Option<(Uuid, bool)> = sqlx::query_as(&format!(
+        "SELECT live.id, {VERSION_AVAILABLE_FOR_REVIEW}
          FROM recipes live JOIN recipe_report_versions e ON e.recipe_id=live.id
          JOIN recipe_reports r ON r.evidence_id=e.id WHERE r.id=$1 FOR NO KEY UPDATE OF live",
-    )
+    ))
     .bind(id)
     .fetch_optional(&mut *tx)
     .await
     .map_err(db_error)?;
-    let reviewable_recipe = recipe.filter(|(_, public)| *public).map(|(id, _)| id);
+    let reviewable_recipe = recipe
+        .filter(|(_, reviewable)| *reviewable)
+        .map(|(id, _)| id);
     let latest: Option<i32> =
         sqlx::query_scalar("SELECT max(version_number) FROM recipe_versions WHERE recipe_id=$1")
             .bind(reviewable_recipe)
@@ -259,6 +269,11 @@ async fn decide(
         ));
     }
     if matches!(decision, Decision::Restore) {
+        if reviewable_recipe.is_some() && latest.is_none() {
+            return Err(ServerFnError::new(
+                "A published version is required to restore this recipe.",
+            ));
+        }
         let restored = sqlx::query(
             "UPDATE recipe_reports SET restored_by=$2,restoration_reason=$3,restored_at=now()
              WHERE id=$1 AND hid_recipe AND restored_at IS NULL",
@@ -486,6 +501,79 @@ mod tests {
         assert_eq!(private.visibility, "private");
         assert!(private.visibility_after_restore.is_none());
         assert_eq!(shared().await.unwrap().unwrap().recipes.total_count, 0);
+    }
+
+    #[tokio::test]
+    async fn restoring_to_unlisted_requires_the_latest_reviewed_version() {
+        use crate::{db, test_utils};
+        let (_db, pool) = test_utils::setup_test_db().await;
+        let owner = test_utils::insert_test_user(&pool).await.id;
+        let moderator = test_utils::insert_test_user(&pool).await.id;
+        let recipe = test_utils::create_test_published_recipe(&pool, owner, "Bean soup")
+            .await
+            .id;
+        let set_visibility =
+            |visibility| db::update_recipe_visibility(&pool, recipe, owner, visibility);
+        let public = set_visibility("public").await.unwrap();
+        submit(
+            &pool,
+            moderator,
+            recipe,
+            Some(1),
+            public.updated_at,
+            "Missing credit",
+        )
+        .await
+        .unwrap();
+        let id = sqlx::query_scalar("SELECT id FROM recipe_reports")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        let review =
+            |version, action| decide(&pool, moderator, id, version, action, "Checked attribution");
+
+        set_visibility("unlisted").await.unwrap();
+        assert!(read_report(&pool, id)
+            .await
+            .unwrap()
+            .current_version
+            .is_none());
+        assert!(review(None, Decision::UpholdAndHide).await.is_err());
+        set_visibility("public").await.unwrap();
+        review(Some(1), Decision::UpholdAndHide).await.unwrap();
+        set_visibility("unlisted").await.unwrap();
+        let first = read_report(&pool, id).await.unwrap();
+        assert_eq!(first.current_version, Some(1));
+
+        let correction = test_utils::test_recipe_snapshot("Credited bean soup");
+        db::publish_snapshot(&pool, recipe, owner, 1, &correction, None)
+            .await
+            .unwrap();
+        assert!(review(first.current_version, Decision::Restore)
+            .await
+            .is_err());
+        assert!(review(None, Decision::Restore).await.is_err());
+        assert!(db::get_recipe_by_id_public(&pool, recipe)
+            .await
+            .unwrap()
+            .is_none());
+
+        let refreshed = read_report(&pool, id).await.unwrap();
+        assert!(refreshed.restored_at.is_none());
+        assert_eq!(refreshed.current_version, Some(2));
+        assert_eq!(
+            refreshed.current_snapshot.unwrap()["title"],
+            "Credited bean soup"
+        );
+        review(refreshed.current_version, Decision::Restore)
+            .await
+            .unwrap();
+        let restored = db::get_recipe_by_id_public(&pool, recipe)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(restored.visibility, "unlisted");
+        assert_eq!(restored.title, "Credited bean soup");
     }
 
     #[tokio::test]

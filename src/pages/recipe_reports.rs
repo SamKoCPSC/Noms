@@ -178,7 +178,7 @@ fn ReportReview(actor: Uuid, id: i64) -> Element {
                     Link {to:Route::RecipeDetail{id:recipe.to_string()},"Open current recipe"}
                 }
             }
-        } else {p {"No current public version is available for review."}}
+        } else {p {"No current version is available for review."}}
         if report.visibility_after_restore.is_some() {p {"This recipe is hidden by moderation."}}
         if resolved {
             article {class:"neumo-card admin-card",h2 {if report.hid_recipe {"Upheld and hid recipe"} else {"Decision · {report.status}"}} p {"{report.rationale.as_deref().unwrap_or_default()}"}
