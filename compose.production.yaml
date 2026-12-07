@@ -2,7 +2,7 @@
 # Host prerequisite: systemd must require the PostgreSQL disk mount before Compose
 # starts. Create PG_DATA_DIR as a subdirectory on that disk, never on the boot disk.
 # Migration creates the runtime login if missing; both URLs must target the same
-# database on host "db". See .env.compose.example for the required inputs.
+# database on host "db". See compose.env.example for the required inputs.
 # For each release serialize: up -d db; run --rm migrate; on success, up -d app proxy.
 
 x-app-image: &app-image "${APP_REPOSITORY:?required}@sha256:${APP_DIGEST_HEX:?required}"

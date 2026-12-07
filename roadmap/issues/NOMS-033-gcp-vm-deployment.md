@@ -250,4 +250,4 @@ docker build -t noms-db:smoke docker/postgres
 APP_IMAGE=noms-app:smoke DB_IMAGE=noms-db:smoke bash scripts/smoke-production-compose.sh
 ```
 
-The script creates temporary database and Garage volumes, runs database preparation twice, and verifies a recipe and seeded vocabulary after recreating the containers. It exercises signed S3 operations and the read-only media route through Caddy with a local test CA. Credentials are disposable and no host ports are published. External OAuth, public certificate issuance and off-VM backups require a staging rehearsal. See `.env.compose.example` for deployment inputs.
+The script creates temporary database and Garage volumes, runs database preparation twice, and verifies a recipe and seeded vocabulary after recreating the containers. It exercises signed S3 operations and the read-only media route through Caddy with a local test CA. Credentials are disposable and no host ports are published. External OAuth, public certificate issuance and off-VM backups require a staging rehearsal. See `compose.env.example` for deployment inputs.
