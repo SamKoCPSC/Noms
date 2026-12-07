@@ -1,0 +1,22 @@
+{$PUBLIC_HOST} {
+	import /etc/caddy/site.d/*.caddy
+	reverse_proxy app:8080
+}
+
+{$MEDIA_HOST} {
+	@read method GET HEAD
+	handle @read {
+		reverse_proxy garage:3902 {
+			header_up Host {$MEDIA_BUCKET}.web.garage.local
+		}
+	}
+	respond 405
+}
+
+{$S3_HOST} {
+	@internal remote_ip {$APP_IP}
+	handle @internal {
+		reverse_proxy garage:3900
+	}
+	respond 403
+}

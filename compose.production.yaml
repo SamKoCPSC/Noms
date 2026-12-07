@@ -1,0 +1,142 @@
+# NOMS-033 draft for one VM. Supply environment-specific paths and image digests.
+# Host prerequisite: systemd must require the PostgreSQL disk mount before Compose
+# starts. Create PG_DATA_DIR as a subdirectory on that disk, never on the boot disk.
+# Migration creates the runtime login if missing; both URLs must target the same
+# database on host "db". See compose.env.example for the required inputs.
+# For each release serialize: up -d db; run --rm migrate; on success, up -d app proxy.
+
+x-app-image: &app-image "${APP_REPOSITORY:?required}@sha256:${APP_DIGEST_HEX:?required}"
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    command: ["/garage", "server", "--single-node", "--default-access-key"]
+    env_file: ["${GARAGE_ENV_FILE:?required}"]
+    restart: unless-stopped
+    volumes:
+      - ./deploy/garage.toml:/etc/garage.toml:ro
+      - type: bind
+        source: "${GARAGE_DATA_DIR:?required}"
+        target: /var/lib/garage
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [media]
+    logging: *logging
+
+  db:
+    image: "${POSTGRES_REPOSITORY:?use the Noms extension image}@sha256:${POSTGRES_DIGEST_HEX:?required}"
+    restart: unless-stopped
+    command: ["postgres", "-c", "cron.database_name=${POSTGRES_DB:?required}"]
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:?required}"
+      POSTGRES_USER: "${POSTGRES_BOOTSTRAP_USER:?required}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - type: bind
+        source: "${PG_DATA_DIR:?required}"
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    stop_grace_period: 1m
+    networks: [database]
+    logging: *logging
+
+  migrate:
+    image: *app-image
+    profiles: [release]
+    command: ["--prepare-database"]
+    environment:
+      NOMS_BOOTSTRAP_RUNTIME_ROLE: "1"
+    # Restricted host file containing DATABASE_URL and MIGRATION_DATABASE_URL.
+    env_file: ["${MIGRATION_ENV_FILE:?required}"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [database]
+    logging: *logging
+
+  app:
+    image: *app-image
+    restart: unless-stopped
+    command: ["--serve-only"]
+    # Runtime DATABASE_URL, OAuth, R2 and session settings. Exclude owner credentials.
+    env_file: ["${APP_ENV_FILE:?required}"]
+    environment:
+      NOMS_ENV: production
+      BASE_URL: "https://${PUBLIC_HOST:?required}"
+      IP: "0.0.0.0"
+      PORT: "8080"
+      NO_PROXY: "localhost,127.0.0.1,db,${S3_HOST:?required},${MEDIA_HOST:?required}"
+      no_proxy: "localhost,127.0.0.1,db,${S3_HOST:?required},${MEDIA_HOST:?required}"
+      TRUSTED_PROXIES: "${PROXY_IP:?required}"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      database: {}
+      frontend:
+        ipv4_address: "${APP_IP:?required}"
+    logging: *logging
+
+  proxy:
+    image: "${CADDY_REPOSITORY:?required}@sha256:${CADDY_DIGEST_HEX:?required}"
+    restart: unless-stopped
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      NO_PROXY: "localhost,127.0.0.1,app,garage"
+      no_proxy: "localhost,127.0.0.1,app,garage"
+      PUBLIC_HOST: "${PUBLIC_HOST:?required}"
+      MEDIA_HOST: "${MEDIA_HOST:?required}"
+      S3_HOST: "${S3_HOST:?required}"
+      MEDIA_BUCKET: "${MEDIA_BUCKET:?required}"
+      APP_IP: "${APP_IP:?required}"
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      garage:
+        condition: service_healthy
+    networks:
+      media: {}
+      frontend:
+        aliases: ["${S3_HOST:?required}"]
+        ipv4_address: "${PROXY_IP:?required}"
+    logging: *logging
+
+networks:
+  media:
+    internal: true
+  frontend:
+    ipam:
+      config:
+        - subnet: "${FRONTEND_SUBNET:?choose a non-overlapping subnet containing PROXY_IP}"
+  database:
+    internal: true
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+secrets:
+  postgres_password:
+    file: "${POSTGRES_PASSWORD_PATH:?required}"

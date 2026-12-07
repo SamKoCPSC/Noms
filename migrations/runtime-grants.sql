@@ -67,6 +67,9 @@ SELECT format(
     :'runtime_database'
 ) \gexec
 
+-- Serve-only startup reuses the ownership checks above without issuing grants.
+\if :{?verify_runtime_only}
+\else
 REVOKE CREATE, TEMPORARY ON DATABASE :"runtime_database" FROM PUBLIC;
 REVOKE ALL PRIVILEGES ON DATABASE :"runtime_database" FROM :"runtime_role";
 GRANT CONNECT ON DATABASE :"runtime_database" TO :"runtime_role";
@@ -94,3 +97,4 @@ REVOKE ALL ON SEQUENCE vocabulary_seed_runs_id_seq FROM :"runtime_role";
 -- Trigger execution is automatic; runtime cannot call or replace its owner-only
 -- write capability. Fixed search_path and qualified relations protect definer SQL.
 REVOKE ALL ON FUNCTION maintain_ingredient_recipe_counts() FROM PUBLIC, :"runtime_role";
+\endif
