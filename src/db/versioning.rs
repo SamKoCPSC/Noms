@@ -2997,7 +2997,7 @@ async fn lock_owned_recipe(
     user_id: Uuid,
 ) -> Result<String, DbError> {
     sqlx::query_scalar(
-        "SELECT visibility FROM recipes
+        "SELECT COALESCE(visibility_after_restore, visibility) FROM recipes
          WHERE id = $1 AND user_id = $2
          FOR UPDATE",
     )

@@ -2284,9 +2284,12 @@ fn RecipeDetailContents(id: String) -> Element {
             // Only a new recipe result should resynchronize the selection.
             // Subscribing to pending completion would erase a failed edit.
             if !*is_saving_visibility.peek()
-                && visibility_selection_differs_from_recipe(selected_visibility, &recipe.visibility)
+                && visibility_selection_differs_from_recipe(
+                    selected_visibility,
+                    recipe.owner_visibility(),
+                )
             {
-                selected_visibility.set(recipe.visibility);
+                selected_visibility.set(recipe.owner_visibility().to_owned());
             }
         }
     });
@@ -2661,7 +2664,7 @@ fn RecipeDetailContents(id: String) -> Element {
 
                 // Meta row
                 div { class: "recipe-detail__meta-row",
-                    span { class: "recipe-album__badge", "{recipe.visibility}" }
+                    span { class: "recipe-album__badge", if recipe.visibility_after_restore.is_some() { "Hidden by moderation" } else { "{recipe.visibility}" } }
                     if let Some(current) = versions.iter().find(|version| version.is_current) {
                         span { class: "recipe-album__badge", "v{current.version_number} · Current" }
                     }
@@ -2679,9 +2682,12 @@ fn RecipeDetailContents(id: String) -> Element {
                 if is_owner {
                     div {
                         class: "recipe-detail__visibility-control neumo-inset",
+                        if recipe.visibility_after_restore.is_some() {
+                            p { "Other cooks can no longer open this recipe. You can edit and publish corrections. If a moderator restores it, your selected visibility will apply." }
+                        }
                         label {
                             r#for: "recipe-visibility",
-                            "Recipe visibility"
+                            if recipe.visibility_after_restore.is_some() { "Visibility after restoration" } else { "Recipe visibility" }
                         }
                         select {
                             id: "recipe-visibility",
@@ -2698,7 +2704,7 @@ fn RecipeDetailContents(id: String) -> Element {
                         }
                         RecipeActionControl {
                             pending: is_saving_visibility(),
-                            unavailable: selected_visibility() == recipe.visibility,
+                            unavailable: selected_visibility() == recipe.owner_visibility(),
                             on_action: save_visibility,
                             label: "Save visibility",
                             pending_label: "Saving visibility…",

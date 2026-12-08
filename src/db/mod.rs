@@ -531,6 +531,7 @@ impl sqlx::FromRow<'_, sqlx::postgres::PgRow> for Recipe {
                 .map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
             images,
             visibility: row.try_get("visibility")?,
+            visibility_after_restore: row.try_get("visibility_after_restore")?,
             created_at: row.try_get("created_at")?,
             updated_at: row.try_get("updated_at")?,
             author_username: row.try_get("author_username")?,
@@ -3228,7 +3229,7 @@ pub(crate) fn recipe_read_columns(recipe_alias: &str, user_alias: &str) -> Strin
          {recipe_alias}.prep_time_minutes, {recipe_alias}.cook_time_minutes, \
          {recipe_alias}.servings, {recipe_alias}.ingredients, \
          {recipe_alias}.instructions, {recipe_alias}.equipment, {recipe_alias}.images, \
-         {recipe_alias}.visibility, {recipe_alias}.created_at, {recipe_alias}.updated_at, \
+         {recipe_alias}.visibility, {recipe_alias}.visibility_after_restore, {recipe_alias}.created_at, {recipe_alias}.updated_at, \
          {user_alias}.username AS author_username, \
          {author_avatar_url} AS author_avatar_url, \
          {media_asset_urls} AS media_asset_urls"
@@ -3260,7 +3261,7 @@ pub async fn insert_recipe(
     let row = sqlx::query(
         "INSERT INTO recipes (user_id, title, description, commentary, prep_time_minutes, cook_time_minutes, servings, ingredients, instructions, equipment, images, visibility) \
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) \
-         RETURNING id, user_id, title, description, commentary, prep_time_minutes, cook_time_minutes, servings, ingredients, instructions, equipment, images, visibility, created_at, updated_at, \
+         RETURNING id, user_id, title, description, commentary, prep_time_minutes, cook_time_minutes, servings, ingredients, instructions, equipment, images, visibility, visibility_after_restore, created_at, updated_at, \
             (SELECT username FROM users WHERE users.id = $1) AS author_username, \
             (SELECT avatar_url FROM users WHERE users.id = $1) AS author_avatar_url, \
             'null'::jsonb AS media_asset_urls",
@@ -3377,10 +3378,11 @@ pub async fn update_recipe(
         "UPDATE recipes \
          SET title = $3, description = $4, commentary = $5, prep_time_minutes = $6, cook_time_minutes = $7, \
              servings = $8, ingredients = $9, instructions = $10, equipment = $11, images = $12, \
-             visibility = COALESCE($13::VARCHAR, recipes.visibility), \
+             visibility = CASE WHEN visibility_after_restore IS NULL THEN COALESCE($13::VARCHAR, visibility) ELSE visibility END, \
+             visibility_after_restore = CASE WHEN visibility_after_restore IS NOT NULL THEN COALESCE($13::VARCHAR, visibility_after_restore) END, \
              updated_at = NOW() \
          WHERE id = $1 AND user_id = $2 \
-         RETURNING id, user_id, title, description, commentary, prep_time_minutes, cook_time_minutes, servings, ingredients, instructions, equipment, images, visibility, created_at, updated_at, \
+         RETURNING id, user_id, title, description, commentary, prep_time_minutes, cook_time_minutes, servings, ingredients, instructions, equipment, images, visibility, visibility_after_restore, created_at, updated_at, \
             (SELECT username FROM users WHERE users.id = $2) AS author_username, \
             (SELECT avatar_url FROM users WHERE users.id = $2) AS author_avatar_url, \
             'null'::jsonb AS media_asset_urls",
@@ -3418,7 +3420,8 @@ pub async fn update_recipe_visibility(
     versioning::validate_recipe_visibility(visibility)?;
     let mut transaction = pool.begin().await.map_err(DbError::Query)?;
     let rows = sqlx::query(
-        "UPDATE recipes SET visibility = $3, updated_at = NOW() \
+        "UPDATE recipes SET visibility = CASE WHEN visibility_after_restore IS NULL THEN $3 ELSE visibility END, \
+         visibility_after_restore = CASE WHEN visibility_after_restore IS NOT NULL THEN $3::VARCHAR END, updated_at = NOW() \
          WHERE id = $1 AND user_id = $2",
     )
     .bind(id)

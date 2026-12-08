@@ -170,6 +170,12 @@ CREATE TABLE IF NOT EXISTS recipes (
     images JSONB NOT NULL DEFAULT '[]'::jsonb,
     visibility VARCHAR(20) NOT NULL DEFAULT 'private'
         CONSTRAINT valid_recipe_visibility CHECK (visibility IN ('private', 'unlisted', 'public')),
+    -- During a moderation hide, visibility stays private and this stores the owner's current choice.
+    visibility_after_restore VARCHAR(20)
+        CONSTRAINT valid_hidden_recipe_visibility CHECK (
+            visibility_after_restore IS NULL OR
+            (visibility='private' AND visibility_after_restore IN ('private','unlisted','public'))
+        ),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -641,6 +647,11 @@ CREATE TABLE IF NOT EXISTS recipe_reports (
     reviewer_id UUID REFERENCES users(id) ON DELETE SET NULL,
     rationale TEXT CHECK (char_length(trim(rationale)) BETWEEN 1 AND 2000),
     resolved_at TIMESTAMPTZ,
+    hid_recipe BOOLEAN NOT NULL DEFAULT false CHECK (NOT hid_recipe OR status='upheld'),
+    restored_at TIMESTAMPTZ,
+    restored_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    restoration_reason TEXT CHECK (char_length(trim(restoration_reason)) BETWEEN 1 AND 2000),
+    CHECK ((restored_at IS NULL) = (restoration_reason IS NULL) AND (restored_at IS NULL OR hid_recipe)),
     CHECK ((status='queued' AND resolved_at IS NULL AND rationale IS NULL)
         OR (status IN ('upheld','dismissed') AND resolved_at IS NOT NULL AND rationale IS NOT NULL)),
     UNIQUE (evidence_id, reporter_id)
