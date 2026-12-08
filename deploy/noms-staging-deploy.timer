@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a CI-tested Noms staging release every five minutes
+
+[Timer]
+OnActiveSec=10s
+OnUnitInactiveSec=5min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
