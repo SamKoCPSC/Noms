@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use uuid::Uuid;
 
-fn feedback(err: ServerFnError) -> String {
+pub(super) fn feedback(err: ServerFnError) -> String {
     if let ServerFnError::ServerError { message, .. } = err {
         return message;
     }
@@ -92,7 +92,7 @@ fn ReportList(actor: Uuid, resolved: bool, page: u32) -> Element {
                 for item in items.iter().take(crate::api::moderation::PAGE_SIZE) {
                     article { class:"neumo-card admin-card",key:"{item.id}",
                         Link { to:Route::RecipeReportCase{id:item.id},"{item.title} · v{item.version_number}" }
-                        p { "Report #{item.id} · {item.status} · {item.reported_at}" }
+                        p { if item.moderator_opened { "Moderator case" } else { "Report" } " #{item.id} · {item.status} · {item.reported_at}" }
                         if item.restored {p {"Recipe restored"}} else if item.hid_recipe {p {"Recipe hidden by this decision"}}
                     }
                 }
@@ -157,11 +157,12 @@ fn ReportReview(actor: Uuid, id: i64) -> Element {
         busy.set(false);
     };
     let reporter = report.reporter.as_deref().unwrap_or("Former member");
+    let opener = report.opened_by.as_deref().unwrap_or("Former moderator");
     let author = report.author.as_deref().unwrap_or("Former member");
     rsx! {
         Link {to:queue(resolved,0),"← Recipe reports"}
-        h1 {"Recipe report #{id}"}
-        article {class:"neumo-card admin-card", h2 {"Report from {reporter}"} p {"{report.reason}"} small {"Recipe author · "
+        h1 { if report.moderator_opened { "Recipe moderation case #{id}" } else { "Recipe report #{id}" } }
+        article {class:"neumo-card admin-card", h2 { if report.moderator_opened { "Opened by moderator · {opener}" } else { "Report from {reporter}" } } p {"{report.reason}"} small {"Recipe author · "
             if let Some(id)=report.author_id {Link {to:super::admin_users::account_route(id),"@{author}"}} else {"{author}"}
         } }
         div {class:"admin-report-versions",
