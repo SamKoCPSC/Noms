@@ -6,6 +6,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{KeyboardEvent, PointerEvent};
 
 const LOOK_SENSITIVITY: f32 = 1.0 / 3.0;
+const TOUCH_PAN_MULTIPLIER: f32 = 5.0;
 
 #[derive(Default)]
 pub(super) struct Look {
@@ -17,8 +18,11 @@ pub(super) struct Look {
 }
 
 impl Look {
-    pub(super) fn walk_turn(&mut self, dx: i32, dy: i32) {
-        self.turn(-(dx as f32) * 0.003, -(dy as f32) * 0.002);
+    pub(super) fn walk_turn(&mut self, dx: i32, dy: i32, multiplier: f32) {
+        self.turn(
+            -(dx as f32) * 0.003 * multiplier,
+            -(dy as f32) * 0.002 * multiplier,
+        );
     }
 
     fn turn(&mut self, yaw: f32, tilt: f32) {
@@ -139,7 +143,12 @@ pub(super) fn bind_drag(state: &StateRef) -> Result<(), JsValue> {
                 }
                 ("pointermove", Some((active, prev_x, prev_y))) if id == active => {
                     if !locked {
-                        look.walk_turn(x - prev_x, y - prev_y);
+                        let multiplier = if pointer.pointer_type() == "touch" {
+                            TOUCH_PAN_MULTIPLIER
+                        } else {
+                            1.0
+                        };
+                        look.walk_turn(x - prev_x, y - prev_y, multiplier);
                     }
                     look.drag = Some((id, x, y));
                     drop(s);
