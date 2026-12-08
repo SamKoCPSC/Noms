@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Exercise a failed rollout without disturbing the live app.
+set -euo pipefail
+source_script=${1:-"$(dirname "$0")/../deploy-staging-app"}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/config" "$tmp/bin"
+sed -e "s|/etc/noms|$tmp/config|g" -e "s|/run/lock/noms-staging-release|$tmp/lock|" "$source_script" > "$tmp/deploy"
+export TEST_DIR=$tmp PATH="$tmp/bin:$PATH"
+export REV OLD NEW
+REV=$(printf 'a%.0s' {1..40})
+OLD="ghcr.io/samkocpsc/noms@sha256:$(printf '1%.0s' {1..64})"
+NEW="ghcr.io/samkocpsc/noms@sha256:$(printf '2%.0s' {1..64})"
+printf '    image: %s\n' "$OLD" > "$tmp/config/app-compose.yaml"
+touch "$tmp/config/caddy-tester-password"
+cat > "$tmp/bin/curl" <<'MOCK'
+#!/usr/bin/env bash
+case "$*" in
+    *commits/main*) printf '{"sha":"%s"}' "$REV" ;;
+    *workflows/ci.yml*) printf '{"workflow_runs":[{"id":1,"head_sha":"%s","head_branch":"main","event":"push"}]}' "$REV" ;;
+    *nomsrecipes.com*) if test -f "$TEST_DIR/fail" && grep -Fxq "$NEW" "$TEST_DIR/live"; then echo 503; else echo 200; fi ;;
+    *) exit 90 ;;
+esac
+MOCK
+cat > "$tmp/bin/docker" <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+case "$1" in
+    compose)
+        while [[ $1 != -f ]]; do shift; done
+        file=$2; shift 2
+        case "$1" in
+            config) awk '/image:/ {print $2}' "$file" ;;
+            up) awk '/image:/ {print $2}' "$file" > "$TEST_DIR/live"; echo up >> "$TEST_DIR/log" ;;
+            *) exit 91 ;;
+        esac ;;
+    inspect) printf '%s healthy\n' "$(cat "$TEST_DIR/live")" ;;
+    image)
+        case "$*" in
+            *RepoDigests*) echo "$NEW" ;;
+            *opencontainers*) echo "$REV" ;;
+            *inspect*) exit 1 ;;
+            *) exit 92 ;;
+        esac ;;
+    run) if [[ -f "$TEST_DIR/schema" && "$*" == *"$NEW"* ]]; then echo changed; else echo schema; fi ;;
+    pull) : ;;
+    *) exit 93 ;;
+esac
+MOCK
+printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/mountpoint"
+chmod +x "$tmp/bin/"*
+touch "$tmp/schema"
+if bash "$tmp/deploy"; then exit 1; fi
+test ! -e "$tmp/log"
+rm "$tmp/schema"
+touch "$tmp/fail"
+if bash "$tmp/deploy"; then exit 1; fi
+grep -Fq "$OLD" "$tmp/config/app-compose.yaml"
+grep -Fxq "$OLD" "$tmp/live"
+if bash "$tmp/deploy"; then exit 1; fi
+test "$(wc -l < "$tmp/log")" -eq 2
+rm "$tmp/fail" "$tmp/config/staging-release-failed"
+bash "$tmp/deploy"
+grep -Fxq "$NEW" "$tmp/live"
+bash "$tmp/deploy"
+test "$(wc -l < "$tmp/log")" -eq 3
+echo 'PASS: migration hold, rollback, suppressed retry, successful rollout and duplicate delivery'

@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Installed root-owned on noms-staging. All release inputs come from fixed sources.
+set -euo pipefail
+umask 077
+[[ $# == 0 ]] || { echo "No arguments expected" >&2; exit 2; }
+cd /etc/noms
+exec 9>/run/lock/noms-staging-release
+flock -w 120 9
+mountpoint -q /mnt/noms
+mountpoint -q /mnt/noms/garage
+repo=ghcr.io/samkocpsc/noms
+api=https://api.github.com/repos/SamKoCPSC/Noms
+main_revision() {
+    curl -fsS --retry 2 --max-time 20 "$api/commits/main" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])'
+}
+revision=$(main_revision)
+[[ $revision =~ ^[0-9a-f]{40}$ ]]
+# A push without a passing release workflow must never deploy. An earlier green
+# run for a different commit cannot satisfy this lookup.
+run_id=$(curl -fsS --retry 2 --max-time 20 "$api/actions/workflows/ci.yml/runs?branch=main&head_sha=$revision&status=success&per_page=20" |
+    python3 -c 'import json,sys; print(next((r["id"] for r in json.load(sys.stdin)["workflow_runs"] if r["head_sha"]==sys.argv[1] and r["head_branch"]=="main" and r["event"] in ("push","workflow_dispatch")), ""))' "$revision")
+if [[ -z $run_id ]]; then echo "Waiting for a successful main CI release at $revision"; exit 0; fi
+dc=(docker compose -p noms-staging-app -f app-compose.yaml)
+current=$("${dc[@]}" config --images)
+[[ $current =~ ^ghcr\.io/samkocpsc/noms@sha256:[a-f0-9]{64}$ ]]
+state=/etc/noms/staging-release
+failed=/etc/noms/staging-release-failed
+if [[ -f $state && $(cat "$state") == "$revision $current $run_id" &&
+      $(docker inspect -f '{{.Config.Image}} {{.State.Health.Status}}' noms-app) == "$current healthy" ]]; then
+    echo "Already deployed $revision (CI $run_id)"; exit 0
+fi
+if [[ -f $failed && $(cat "$failed") == "$revision $run_id" ]]; then
+    echo "Previously rolled back $revision; inspect the journal before retrying." >&2
+    exit 1
+fi
+tag="$repo:sha-$revision"
+# Track only image tags introduced by this deployment command. Keep the live
+# and preceding app releases, and one candidate while it is under evaluation.
+ledger=/etc/noms/staging-managed-images
+previous=/etc/noms/staging-previous-image
+last_image=$current
+if [[ -s $previous ]]; then read -r last_image < "$previous"; fi
+touch "$ledger"
+while read -r managed; do
+    [[ $managed =~ ^ghcr\.io/samkocpsc/noms:sha-[0-9a-f]{40}$ ]] || exit 1
+    [[ $managed != "$tag" ]] || continue
+    refs=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$managed" 2>/dev/null) || refs=
+    if [[ -n $refs ]] && ! grep -Fxq -e "$current" -e "$last_image" <<< "$refs"; then
+        docker image rm "$managed"
+    fi
+done < "$ledger"
+if ! docker image inspect "$tag" >/dev/null 2>&1 && ! grep -Fxq "$tag" "$ledger"; then
+    echo "$tag" >> "$ledger"
+fi
+docker pull -q "$tag"
+digest=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$tag" | awk '/^ghcr.io\/samkocpsc\/noms@sha256:/ {print; exit}')
+[[ $digest =~ ^ghcr\.io/samkocpsc/noms@sha256:[a-f0-9]{64}$ ]]
+[[ $(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$digest") == "$revision" ]]
+# Database changes require a separately reviewed migration and recovery plan.
+database_inputs() {
+    docker run --rm --network none --read-only --entrypoint sh "$1" -ec \
+        'cd /usr/local/app && test -d migrations && test -d data/vocabulary &&
+         files=$(find migrations data/vocabulary -type f -exec sha256sum {} +) &&
+         test -n "$files" && printf "%s\n" "$files" | sort'
+}
+before=$(database_inputs "$current")
+after=$(database_inputs "$digest")
+if [[ -z $before || $before != "$after" ]]; then echo "Database inputs changed; review and apply the migration before deployment." >&2; exit 1; fi
+[[ $(main_revision) == "$revision" ]] || { echo 'Main advanced during preflight'; exit 1; }
+tmp=$(mktemp -d .release.XXXXXX)
+trap 'rm -rf -- "$tmp"' EXIT
+
+sed "s|^    image: $repo@sha256:[a-f0-9]*$|    image: $digest|" app-compose.yaml > "$tmp/candidate"
+candidate=$(docker compose --project-directory /etc/noms -p noms-staging-app -f "$tmp/candidate" config --images)
+[[ $candidate == "$digest" ]]
+# Use the trial definition until the candidate passes every health check. The
+# canonical Compose definition remains the last known good version after a crash.
+trial=(docker compose --project-directory /etc/noms -p noms-staging-app -f "$tmp/candidate")
+smoke() {
+    local code
+    code=$(curl -fsS --max-time 20 --config - -o /dev/null -w '%{http_code}' https://gcp-staging.nomsrecipes.com/ \
+        <<< "user = \"tester:$(cat caddy-tester-password)\"") && [[ $code == 200 ]]
+}
+if "${trial[@]}" up -d --no-deps --force-recreate --wait --wait-timeout 100 app && smoke; then
+    printf '%s\n' "$current" > "$tmp/previous-image"
+    mv "$tmp/previous-image" "$previous"
+    mv "$tmp/candidate" app-compose.yaml
+    printf '%s %s %s\n' "$revision" "$digest" "$run_id" > "$tmp/state"
+    mv "$tmp/state" "$state"
+    echo "Deployed $revision, CI $run_id, $digest; app healthy and HTTPS passed"
+else
+    echo "Release failed; restoring $current" >&2
+    "${dc[@]}" up -d --no-deps --wait --wait-timeout 100 app
+    smoke
+    printf '%s %s\n' "$revision" "$run_id" > "$tmp/failed"
+    mv "$tmp/failed" "$failed"
+    exit 1
+fi
