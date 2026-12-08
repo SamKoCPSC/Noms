@@ -52,6 +52,18 @@ fn RecipeLookup(actor: Uuid, term: String, page: u32) -> Element {
             }
         }
     });
+    // Keep mutation outcomes in the same rows that a search refresh replaces.
+    let case_found = move |(recipe, version, id): (Uuid, i32, i64)| {
+        if let Some(Ok(rows)) = results.write().as_mut() {
+            if let Some(row) = rows
+                .iter_mut()
+                .find(|row| row.id == recipe && row.version == Some(version))
+            {
+                row.open_case_id = Some(id);
+                row.report_id = row.report_id.max(Some(id));
+            }
+        }
+    };
     rsx! {
         h1 { "Recipes" }
         SearchForm { directory: Directory::Recipes, term: term.clone() }
@@ -96,7 +108,7 @@ fn RecipeLookup(actor: Uuid, term: String, page: u32) -> Element {
                                 OpenCaseForm {
                                     key: "{recipe.id}-{version}-{recipe.updated_at}",
                                     actor, recipe: recipe.id, version, observed_update: recipe.updated_at, drafts, open_case: recipe.open_case_id,
-                                    last_seen_case: recipe.report_id, refresh: move |_| results.restart(),
+                                    last_seen_case: recipe.report_id, case_found, refresh: move |_| results.restart(),
                                 }
                             }
                         }
@@ -129,17 +141,16 @@ fn OpenCaseForm(
     last_seen_case: Option<i64>,
     open_case: Option<i64>,
     mut drafts: Signal<BTreeMap<Uuid, CaseDraft>>,
+    case_found: EventHandler<(Uuid, i32, i64)>,
     refresh: EventHandler<()>,
 ) -> Element {
-    let mut reused = use_signal(|| None::<i64>);
     let mut busy = use_signal(|| false);
     let mut error = use_signal(String::new);
     let nav = use_navigator();
-    let existing = open_case.or(reused());
     let Some(draft) = drafts.read().get(&recipe).cloned() else {
         return rsx! {
-            if let Some(id) = existing {
-                Link { to: Route::RecipeReportCase { id }, "View open case #{id}" }
+            if let Some(id) = open_case {
+                Link { to: Route::RecipeReportCase { id }, new_tab: !drafts.read().is_empty(), "View open case #{id}" }
             } else {
                 button { class: "btn", onclick: move |_| {
                     drafts.write().insert(recipe, CaseDraft { reviewed_version: version, reason: String::new() });
@@ -148,7 +159,7 @@ fn OpenCaseForm(
         };
     };
     let needs_review = draft.reviewed_version != version;
-    let blocked = existing.is_some() || needs_review || draft.reason.trim().is_empty();
+    let blocked = open_case.is_some() || needs_review || draft.reason.trim().is_empty();
     rsx! {
         form {
             onsubmit: move |event| async move {
@@ -158,8 +169,15 @@ fn OpenCaseForm(
                 busy.set(true);
                 error.set(String::new());
                 match open_recipe_case(Some(actor), recipe, version, observed_update, last_seen_case, reason).await {
-                    Ok(OpenCaseOutcome::Created(id)) => { drafts.write().remove(&recipe); nav.push(Route::RecipeReportCase { id }); }
-                    Ok(OpenCaseOutcome::Existing(id)) => reused.set(Some(id)),
+                    Ok(OpenCaseOutcome::Created(id)) => {
+                        drafts.write().remove(&recipe);
+                        if drafts.peek().is_empty() {
+                            nav.push(Route::RecipeReportCase { id });
+                        } else {
+                            case_found.call((recipe, version, id));
+                        }
+                    }
+                    Ok(OpenCaseOutcome::Existing(id)) => case_found.call((recipe, version, id)),
                     Err(err) => error.set(super::recipe_reports::feedback(err)),
                 }
                 busy.set(false);
@@ -169,9 +187,10 @@ fn OpenCaseForm(
                     if let Some(draft) = drafts.write().get_mut(&recipe) { draft.reason = e.value(); }
                 } }
             }
-            if let Some(id) = existing {
+            if let Some(id) = open_case {
                 p { role: "status", "Case #{id} is already open. Your reason is still a draft and has not been added to the case." }
                 Link { to: Route::RecipeReportCase { id }, new_tab: true, "View open case #{id} in a new tab" }
+                button { class: "btn", r#type: "button", disabled: busy(), onclick: move |_| refresh.call(()), "Refresh case status" }
             } else if needs_review {
                 p { role: "status", "You wrote this reason for v{draft.reviewed_version}. Review v{version} before opening a case." }
                 button { class: "btn", r#type: "button", onclick: move |_| {
@@ -185,7 +204,7 @@ fn OpenCaseForm(
                     drafts.write().remove(&recipe);
                     error.set(String::new());
                 }, "Discard draft" }
-                if existing.is_none() {
+                if open_case.is_none() {
                     button { class: "btn btn-primary", r#type: "submit", disabled: busy() || blocked, "Open case" }
                 }
             }
