@@ -64,6 +64,7 @@ fn RecipeLookup(actor: Uuid, term: String, page: u32) -> Element {
             }
         }
     };
+    let has_drafts = !drafts.read().is_empty();
     rsx! {
         h1 { "Recipes" }
         SearchForm { directory: Directory::Recipes, term: term.clone() }
@@ -86,22 +87,23 @@ fn RecipeLookup(actor: Uuid, term: String, page: u32) -> Element {
                                 to: Route::RecipeDetail {
                                     id: recipe.id.to_string(),
                                 },
+                                new_tab: has_drafts,
                                 "{recipe.title}"
                             }
                             p {
                                 "By "
-                                Link { to: account_route(recipe.author_id), "@{recipe.username}" }
+                                Link { to: account_route(recipe.author_id), new_tab: has_drafts, "@{recipe.username}" }
                             }
                             div { class: "admin-filters",
                                 if let Some(version) = recipe.version {
                                     Link {
                                         to: Route::RecipeVersionDetail { id: recipe.id.to_string(), version_number: version },
-                                        new_tab: drafts.read().contains_key(&recipe.id),
+                                        new_tab: has_drafts,
                                         "Read version {version}"
                                     }
                                 }
                                 if let Some(id) = recipe.report_id.filter(|id| Some(*id) != recipe.open_case_id) {
-                                    Link { to: Route::RecipeReportCase { id }, "Latest case #{id}" }
+                                    Link { to: Route::RecipeReportCase { id }, new_tab: has_drafts, "Latest case #{id}" }
                                 }
                             }
                             if let Some(version) = recipe.version {
