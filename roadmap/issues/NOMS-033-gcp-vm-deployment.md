@@ -1,6 +1,6 @@
 # NOMS-033: GCP VM Deployment and Railway Migration
 
-**Status:** 🔵 Ready
+**Status:** 🟡 In Progress
 **Phase:** Production infrastructure
 **Created:** 2026-12-05
 **Related work:** NOMS-021 production readiness; revalidate deployment gates before public launch
@@ -13,6 +13,30 @@ CI/CD, backups, recovery procedures, and monitoring.
 Noms is unreleased and has no users or critical data to preserve. Start with a
 fresh database and intentional seed data; a historical Railway database migration
 is not required. Host recipe photos on the VM initially. Use staging to learn the operational workload and measure cost before considering a managed object store.
+
+## Staging evidence through December 8, 2026
+
+The GCP rehearsal uses `gcp-staging.nomsrecipes.com`. The numbered steps below refer to the operator’s annotated HTML staging runbook. Production and the canonical staging hostname have separate acceptance checks.
+
+- [x] **Host and database (steps 1–17).** Provisioned the Iowa e2-micro with IAP SSH, Docker and a UUID-mounted data disk. Verified a BM25 query, applied the schema and runtime grants, seeded 13,617 vocabulary entries and queried the database as `noms_app`.
+- [x] **DNS, HTTPS and media (steps 21–44).** Cloudflare’s authoritative servers returned the reserved address for the parallel app, media and S3 names. Caddy served their certificates. Verified a signed Garage upload and public HTTPS read, then uploaded a photo through the recipe editor and fetched the saved image without app credentials.
+- [x] **Authentication (steps 39–50).** GitHub sign-in survived reload. Linked Google to the same account, signed out, signed back in with Google and reloaded the authenticated dashboard.
+- [x] **Automatic staging releases (steps 51–64).** The five-minute VM timer waited for passing main CI and deployed the matching GHCR digest. PR #183 produced commit `3da4326`, verified healthy over HTTPS with the database, Garage and Caddy still running. This is the implemented staging path for CP5. [CI run 48142957241](https://github.com/SamKoCPSC/Noms/actions/runs/48142957241) · [Deployment procedure](../../docs/gcp-staging-bootstrap.md#automatic-app-releases-on-the-running-staging-vm)
+- [x] **Off-VM backups and isolated recovery (steps 65–82).** Verified pgBackRest full and differential backups, WAL archiving and scheduled Garage copies. Recovered PostgreSQL to a named restore point, found the recipe using pg_search, rebuilt Garage and read the matching image. The drill used a separate recovery target.
+- [x] **Budget and alert delivery (steps 83–104).** Verified a CA$10 monthly project budget. The low-traffic estimate including monitoring was CA$7.10 before tax. App, disk and backup probes were enabled. A temporary content mismatch triggered incident and recovery emails for the same incident while live regional app checks passed. Removed the test resources and checked the homepage and all three probes.
+
+## Cutover checklist for staging.nomsrecipes.com
+
+- [ ] **Rehearse on the parallel host.** Search for a seeded ingredient and the saved recipe through the app. Reboot in a staging maintenance window, verify the correct data mount and service health, then repeat the search and photo read. Record memory, swap and disk headroom during search/indexing and upload on the micro.
+- [ ] **Prepare the switch and fallback.** Record Railway’s current Cloudflare record type, target, proxy setting and TTL, plus the working callback and origin settings. Set a write cutoff, choose an observation window and name the person who can revert. GCP has its own staging database and media. Decide how to handle any test writes made after the switch before sending users back to Railway.
+- [ ] **Configure the canonical origin.** Prepare Caddy for the canonical app hostname and its access gate, and coordinate the app’s HTTPS `BASE_URL`, proxy’s `PUBLIC_HOST` and container recreation. Register the exact canonical `/auth/google/callback` and `/auth/github/callback` with their respective providers. Preserve a working Railway credential/callback combination for fallback. Keep the verified GCP media and S3 hostnames unless deliberately migrating them, and check existing photo URLs and any allowed origins.
+- [ ] **Make health checks cover the canonical app.** The [VM release script](../../scripts/deploy-staging-app) checks the parallel hostname. Update its health URL and the live monitor’s app target for the cutover, retaining an independent way to test the GCP origin. Verify the timer uses the reviewed script.
+- [ ] **Switch and verify.** Point the canonical app record at the reserved GCP IP `35.209.145.197`. Verify authoritative DNS, certificate and redirect, unauthenticated access gate and authenticated HTTP 200. On the canonical host, sign in separately with each provider, reload and sign out, then search, upload a new photo and open an existing one. Check app, disk and backup probes and confirm the next deploy checks the intended host.
+- [ ] **Observe before retiring Railway.** Keep the previous deployment and credentials available through the agreed window. If rollback is necessary, reconcile or explicitly discard affected staging writes, restore the saved DNS and provider/origin settings, and verify sign-in and media on Railway. Retire Railway staging only after acceptance.
+
+### Remaining work before production
+
+The broader CP1–CP8 criteria below remain open where they require additional evidence. Outstanding rehearsals include provisioning from versioned configuration, media portability and deleted-photo recovery on a clean VM using the recorded database image, measured database RPO/RTO and media backup age, monthly restore drills, and failed/concurrent deployment and compatible rollback tests. Complete the broader search, CRUD, import, visibility and quota tests, maintenance procedures, production isolation and promotion, and NOMS-021 launch gates before their respective production milestones.
 
 ## Architecture and operating limits
 
