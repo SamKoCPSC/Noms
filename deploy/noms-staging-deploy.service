@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy the CI-tested Noms staging app
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+RequiresMountsFor=/mnt/noms /mnt/noms/garage
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/noms-deploy-staging
+TimeoutStartSec=10min

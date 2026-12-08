@@ -234,3 +234,39 @@ From outside the VM, verify HTTP redirects to HTTPS, an unauthenticated HTTPS re
 The provisioned backup bucket still needs pgBackRest, WAL archiving, independent version-retaining media backups and scoped backup access. Complete the isolated restore drill, monitoring, cost and memory checks, and release automation in checkpoints 5–8 before provisioning production. Keep staging accessible for the rehearsal only as long as intended. Stopping the VM leaves disks and the reserved IP billable. Review a Terraform destroy plan before teardown; the database disk and backup bucket have destruction protection. The state bucket, project, billing budget and manually bootstrapped federation are managed separately.
 
 [Migration plan and production acceptance checks](../roadmap/issues/NOMS-033-gcp-vm-deployment.md)
+
+## Automatic app releases on the running staging VM
+
+The live VM uses the existing GitHub CI release job and GHCR. A root-owned
+systemd timer checks main every five minutes and deploys its SHA-tagged image
+by digest after the matching CI run succeeds. This staging setup uses
+`/etc/noms/app-compose.yaml` and the `noms-staging-app` Compose project.
+The staging VM needs outbound access to the public GitHub API and GHCR.
+
+Install from a reviewed checkout on the VM:
+
+```sh
+sudo install -m 0755 scripts/deploy-staging-app /usr/local/sbin/noms-deploy-staging
+sudo install -m 0644 deploy/noms-staging-deploy.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now noms-staging-deploy.timer
+sudo systemctl list-timers noms-staging-deploy.timer
+sudo journalctl -u noms-staging-deploy.service -n 25 --no-pager
+```
+
+The release command serializes runs, checks database input compatibility,
+recreates the app, waits for container health and verifies an authenticated
+HTTP 200 through Caddy. The canonical Compose definition changes only after
+the trial passes. A failed trial restores the prior app. After a successful
+rollback, the failed revision and CI run are held in
+`/etc/noms/staging-release-failed`. After correcting the cause, remove that
+marker and start the service to retry. The last successful revision, digest
+and GitHub run ID are in `/etc/noms/staging-release`.
+
+When migrations or vocabulary data change, the timer leaves the live app
+running and reports a migration hold. Pause the timer, review the migration,
+backup and rollback requirements, and complete the release using the VM's
+database preparation procedure before updating the pinned app image and
+resuming the timer. To pause future checks use
+`sudo systemctl disable --now noms-staging-deploy.timer`; inspect
+`systemctl status noms-staging-deploy.service` for any rollout already in progress.
