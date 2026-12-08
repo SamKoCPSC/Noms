@@ -181,6 +181,12 @@ async fn capture_evidence(
     Ok((evidence, version))
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum OpenCaseOutcome {
+    Created(i64),
+    Existing(i64),
+}
+
 #[server]
 pub async fn open_recipe_case(
     expected: Option<Uuid>,
@@ -189,7 +195,7 @@ pub async fn open_recipe_case(
     observed_update: DateTime<Utc>,
     last_seen_case: Option<i64>,
     reason: String,
-) -> Result<i64, ServerFnError> {
+) -> Result<OpenCaseOutcome, ServerFnError> {
     let actor = super::moderation::moderator(expected).await?;
     mutation_budget(actor)?;
     open_case(
@@ -213,7 +219,7 @@ async fn open_case(
     observed_update: DateTime<Utc>,
     last_seen_case: Option<i64>,
     reason: &str,
-) -> Result<i64, ServerFnError> {
+) -> Result<OpenCaseOutcome, ServerFnError> {
     let reason = validate_reason(reason)?;
     let mut tx = pool.begin().await.map_err(db_error)?;
     // Evidence capture locks the recipe until commit, including concurrent opens and decisions.
@@ -221,26 +227,28 @@ async fn open_case(
     let (queued, latest): (Option<i64>, Option<i64>) = sqlx::query_as(
         "SELECT min(id) FILTER (WHERE status='queued'), max(id) FROM recipe_reports WHERE evidence_id=$1",
     ).bind(evidence).fetch_one(&mut *tx).await.map_err(db_error)?;
-    let id =
+    let outcome =
         match queued {
-            Some(id) => id,
+            Some(id) => OpenCaseOutcome::Existing(id),
             // A retry from before another case was opened and resolved must not reopen it.
             None if latest > last_seen_case => return Err(ServerFnError::new(
                 "A case on this version was reviewed. Refresh results before opening another case.",
             )),
-            None => sqlx::query_scalar(
-                "INSERT INTO recipe_reports(evidence_id,moderator_opened,opened_by,reason)
+            None => OpenCaseOutcome::Created(
+                sqlx::query_scalar(
+                    "INSERT INTO recipe_reports(evidence_id,moderator_opened,opened_by,reason)
              VALUES($1,true,$2,$3) RETURNING id",
-            )
-            .bind(evidence)
-            .bind(actor)
-            .bind(reason)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(db_error)?,
+                )
+                .bind(evidence)
+                .bind(actor)
+                .bind(reason)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(db_error)?,
+            ),
         };
     tx.commit().await.map_err(db_error)?;
-    Ok(id)
+    Ok(outcome)
 }
 
 #[server]
@@ -461,7 +469,15 @@ mod tests {
         assert!(open(alice.id, " ").await.is_err());
         let (first, second) =
             tokio::try_join!(open(alice.id, "Check credit"), open(bob.id, "Check photo")).unwrap();
-        assert_eq!(first, second);
+        let (first, opener, reason) = match (first, second) {
+            (OpenCaseOutcome::Created(id), OpenCaseOutcome::Existing(other)) if id == other => {
+                (id, &alice, "Check credit")
+            }
+            (OpenCaseOutcome::Existing(other), OpenCaseOutcome::Created(id)) if id == other => {
+                (id, &bob, "Check photo")
+            }
+            outcomes => panic!("Expected one created case and one reuse, got {outcomes:?}"),
+        };
         let hits = db::admin_directory_search::search_recipes(&pool, "t", 0)
             .await
             .unwrap();
@@ -469,12 +485,8 @@ mod tests {
         let case = read_report(&pool, first).await.unwrap();
         assert!(case.moderator_opened);
         assert!(case.reporter.is_none());
-        assert!(
-            matches!((case.opened_by.as_deref(), case.reason.as_str()),
-            (Some(name), "Check credit") if name == alice.username)
-                || matches!((case.opened_by.as_deref(), case.reason.as_str()),
-            (Some(name), "Check photo") if name == bob.username)
-        );
+        assert_eq!(case.opened_by.as_deref(), Some(opener.username.as_str()));
+        assert_eq!(case.reason, reason);
         assert_eq!(case.status, "queued");
         assert_eq!(case.snapshot["title"], "Tomato soup");
         assert!(db::get_recipe_by_id_public(&pool, recipe)
@@ -496,7 +508,9 @@ mod tests {
         decide(&pool, bob.id, first, Some(1), Decision::Dismiss, "Reviewed")
             .await
             .unwrap();
-        let existing = open(bob.id, "Second look").await.unwrap();
+        let OpenCaseOutcome::Existing(existing) = open(bob.id, "Second look").await.unwrap() else {
+            panic!("Expected the queued member report");
+        };
         assert_ne!(existing, first);
         let case = read_report(&pool, existing).await.unwrap();
         assert!(!case.moderator_opened);
@@ -535,7 +549,7 @@ mod tests {
         )
         .await
         .is_err());
-        let next = open_case(
+        let OpenCaseOutcome::Created(next) = open_case(
             &pool,
             bob.id,
             recipe,
@@ -545,7 +559,9 @@ mod tests {
             "Check correction",
         )
         .await
-        .unwrap();
+        .unwrap() else {
+            panic!("Expected a new case for v2");
+        };
         assert_ne!(existing, next);
         let next_case = read_report(&pool, next).await.unwrap();
         assert_eq!(next_case.version_number, 2);
