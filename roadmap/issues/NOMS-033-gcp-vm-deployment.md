@@ -1,6 +1,6 @@
 # NOMS-033: GCP VM Deployment and Railway Migration
 
-**Status:** 🔵 Ready
+**Status:** 🟡 In Progress
 **Phase:** Production infrastructure
 **Created:** 2026-12-05
 **Related work:** NOMS-021 production readiness; revalidate deployment gates before public launch
@@ -13,6 +13,38 @@ CI/CD, backups, recovery procedures, and monitoring.
 Noms is unreleased and has no users or critical data to preserve. Start with a
 fresh database and intentional seed data; a historical Railway database migration
 is not required. Host recipe photos on the VM initially. Use staging to learn the operational workload and measure cost before considering a managed object store.
+
+## Staging evidence through December 8, 2026
+
+The GCP rehearsal uses `gcp-staging.nomsrecipes.com`. The numbered steps below refer to the operator’s annotated HTML staging runbook. Production and the canonical staging hostname have separate acceptance checks.
+
+- [x] **Host and database (steps 1–17).** Provisioned the Iowa e2-micro with IAP SSH, Docker and a UUID-mounted data disk. Verified a BM25 query, applied the schema and runtime grants, seeded 13,617 vocabulary entries and queried the database as `noms_app`.
+- [x] **DNS, HTTPS and media (steps 21–44).** Cloudflare’s authoritative servers returned the reserved address for the parallel app, media and S3 names. Caddy served their certificates. Verified a signed Garage upload and public HTTPS read, then uploaded a photo through the recipe editor and fetched the saved image without app credentials.
+- [x] **Authentication (steps 39–50).** GitHub sign-in survived reload. Linked Google to the same account, signed out, signed back in with Google and reloaded the authenticated dashboard.
+- [x] **Automatic staging releases (steps 51–64).** The five-minute VM timer waited for passing main CI and deployed the matching GHCR digest. PR #183 produced commit `3da4326`, verified healthy over HTTPS with the database, Garage and Caddy still running. This is the implemented staging path for CP5. [CI run 48142957241](https://github.com/SamKoCPSC/Noms/actions/runs/48142957241) · [Deployment procedure](../../docs/gcp-staging-bootstrap.md#automatic-app-releases-on-the-running-staging-vm)
+- [x] **Off-VM backups and isolated recovery (steps 65–82).** Verified pgBackRest full and differential backups, WAL archiving and scheduled Garage copies. Recovered PostgreSQL to a named restore point, found the recipe using pg_search, rebuilt Garage and read the matching image. The drill used a separate recovery target.
+- [x] **Budget and alert delivery (steps 83–104).** Verified a CA$10 monthly project budget. The low-traffic estimate including monitoring was CA$7.10 before tax. App, disk and backup probes were enabled. A temporary content mismatch triggered incident and recovery emails for the same incident while live regional app checks passed. Removed the test resources and checked the homepage and all three probes.
+
+## Cutover checklist for staging.nomsrecipes.com
+
+- [x] **Reboot and persistence (runbook steps 105–111).** Confirmed a new boot ID, identical data and Garage filesystem UUIDs, the same private recipe search result, and an identical HTTPS photo checksum. All three probes passed within 2 min 33 s of requesting reboot. Root/data/media free space was 7.6/14/1.8 GiB before and after. Available RAM was 380/406 MiB with no swap.
+- [x] **Seeded search and e2-micro memory rehearsal (steps 112–116).** Selected seeded garlic in the editor. A 2400 × 2400 JPEG upload and draft save left at least 358.1 MiB available. Building the deployed BM25 definition on 5,000 synthetic recipes took 2.061 s and left at least 315.2 MiB available. Each workload ran separately. The live index remained valid after the scratch transaction rolled back.
+- [x] **Record the Railway rollback baseline (steps 117–118).** Cloudflare app record was CNAME `staging` → `qxdsakyx.up.railway.app`, Proxied, Auto TTL. Railway’s BASE_URL was `https://staging.nomsrecipes.com`. Matched the configured clients to GitHub **Noms-Staging** and Google **Noms** and verified the canonical callback on each. Preserve Railway’s domain binding, verification TXT, credentials and R2 media.
+- [x] **Canonical origin and release checks (steps 120–128).** Both GCP OAuth clients retain their parallel callbacks and accept their canonical callbacks. Caddy serves both app names. The installed release smoke check and monitoring collector exercise the tester gate on both hosts. The running app uses `BASE_URL=https://staging.nomsrecipes.com`.
+- [x] **Canonical staging cutover complete (steps 127–136).** Both Cloudflare authorities returned the DNS-only A record for `35.209.145.197` (Auto TTL). Public TLS passed, the anonymous tester gate returned 401, and the authenticated check returned 200. GitHub and Google each signed into the same account and survived reload. Private search found the existing recipe and its photo. A fresh private draft retained its uploaded photo after reload, and the full WebP returned HTTPS 200. The app, disk and backup probes passed.
+
+### Before retiring Railway staging
+
+Railway remains the fallback. Keep its app, database, custom domain, verification TXT, OAuth registrations and R2 media available until an explicit retirement decision.
+
+- [ ] **Set the observation window and name the rollback owner.** Record the end time and who makes the go/no-go decision. GCP receives canonical staging writes. Before fallback, pause writes and record which post-switch recipes, drafts and media to copy or explicitly discard. The two stores are independent.
+- [ ] **Verify a normal release after cutover.** Record the next CI-tested main commit, the digest deployed by the VM timer, and the dual-host smoke result. The installed check passed during cutover; an earlier timer deployment was verified on the parallel hostname.
+- [ ] **Review the full observation window.** Check app, disk and backup probe history and incidents, and confirm successful scheduled PostgreSQL/WAL and Garage backups covering post-switch writes. The earlier isolated restore passed. The December 8 spot check reached the canonical gate at the reserved IP with valid TLS and all three external probes returned their expected success markers.
+- [ ] **Sign off on fallback and retirement scope.** Recheck the Railway domain binding, rollback DNS target and access to the old services against steps 117–119. Record any Railway-only data to retain and confirm the scope is staging before decommissioning. If reverting, restore the saved proxied CNAME and verify both sign-ins and a Railway-backed photo on the canonical host.
+
+### Remaining work before production
+
+The broader CP1–CP8 criteria below remain open where they require additional evidence. Outstanding rehearsals include provisioning from versioned configuration, media portability and deleted-photo recovery on a clean VM using the recorded database image, measured database RPO/RTO and media backup age, monthly restore drills, and failed/concurrent deployment and compatible rollback tests. Complete the broader search, CRUD, import, visibility and quota tests, maintenance procedures, production isolation and promotion, and NOMS-021 launch gates before their respective production milestones.
 
 ## Architecture and operating limits
 

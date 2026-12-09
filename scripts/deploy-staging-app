@@ -77,9 +77,7 @@ candidate=$(docker compose --project-directory /etc/noms -p noms-staging-app -f 
 # canonical Compose definition remains the last known good version after a crash.
 trial=(docker compose --project-directory /etc/noms -p noms-staging-app -f "$tmp/candidate")
 smoke() {
-    local code
-    code=$(curl -fsS --max-time 20 --config - -o /dev/null -w '%{http_code}' https://gcp-staging.nomsrecipes.com/ \
-        <<< "user = \"tester:$(cat caddy-tester-password)\"") && [[ $code == 200 ]]
+    /usr/local/sbin/noms-check-staging-origins
 }
 if "${trial[@]}" up -d --no-deps --force-recreate --wait --wait-timeout 100 app && smoke; then
     printf '%s\n' "$current" > "$tmp/previous-image"
