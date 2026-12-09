@@ -50,12 +50,12 @@ The [November delivery review](reviews/2026-11-18-delivery-reconciliation.md) li
 | [NOMS-030](issues/NOMS-030-weekly-meal-planning.md) | Weekly meal planning | ⚪ Backlog | Schedule recipes and servings by day, then generate a grocery list with an optional pantry check. |
 | [NOMS-031](issues/NOMS-031-community-interaction.md) | Community posts, comments and replies | ⚪ Backlog | Add member posts, recipe and post comments, and replies. |
 | [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | ⚪ Backlog | Account creation, unfamiliar sign-ins, community activity, opt-in newsletters and delivery preferences. |
-| [NOMS-033](issues/NOMS-033-gcp-vm-deployment.md) | GCP VM deployment and Railway migration | 🟡 In Progress | Parallel GCP staging verified through deployment, restore and alert delivery. Canonical staging cutover and production remain open. |
+| [NOMS-033](issues/NOMS-033-gcp-vm-deployment.md) | GCP VM deployment and Railway migration | 🟡 In Progress | Canonical staging cutover complete. Railway staging remains available for rollback during observation. Production remains open. |
 
 ## Open work
 
 NOMS-019 and NOMS-029 through NOMS-032 are in Backlog. Give future work a new
-NOMS ID and link back to related delivery records as needed. NOMS-033 tracks the [remaining staging hostname cutover steps](issues/NOMS-033-gcp-vm-deployment.md#cutover-checklist-for-stagingnomsrecipescom).
+NOMS ID and link back to related delivery records as needed. NOMS-033 tracks the [checks before retiring Railway staging](issues/NOMS-033-gcp-vm-deployment.md#before-retiring-railway-staging).
 
 ## Conventions
 
