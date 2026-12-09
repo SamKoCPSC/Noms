@@ -243,9 +243,13 @@ by digest after the matching CI run succeeds. This staging setup uses
 `/etc/noms/app-compose.yaml` and the `noms-staging-app` Compose project.
 The staging VM needs outbound access to the public GitHub API and GHCR.
 
+The dual-host check requires both Caddy app routes. Before DNS cutover, configure the canonical route with Caddy internal TLS and place its public root certificate at `/etc/noms/canonical-preview-root.crt`. The canonical check uses loopback with explicit TLS verification. After public certificate issuance, archive that file to switch to the reserved GCP address with public trust. Check ordinary public DNS separately during cutover.
+
 Install from a reviewed checkout on the VM:
 
 ```sh
+sudo install -m 0755 scripts/check-staging-origins /usr/local/sbin/noms-check-staging-origins
+sudo /usr/local/sbin/noms-check-staging-origins
 sudo install -m 0755 scripts/deploy-staging-app /usr/local/sbin/noms-deploy-staging
 sudo install -m 0644 deploy/noms-staging-deploy.{service,timer} /etc/systemd/system/
 sudo systemctl daemon-reload
