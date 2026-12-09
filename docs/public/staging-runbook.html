@@ -6,7 +6,7 @@
 <p>Move a containerized recipe app from Railway to Google Compute Engine with PostgreSQL search and Garage object storage. Bring up a parallel hostname first so the original deployment can serve as a fallback.</p>
 <p>This public edition describes the procedure and acceptance checks. The screenshots are cropped excerpts from the original console captures. Solid black bars cover identifying values. Supply environment-specific values from your own private deployment record.</p></header>
 <nav aria-label="Contents"><ul>
-<li><a href="#host">Host and storage</a></li><li><a href="#db">Database and search</a></li><li><a href="#edge">DNS and HTTPS</a></li><li><a href="#media">Object storage</a></li><li><a href="#app">Application and sign-in</a></li><li><a href="#release">Automatic releases</a></li><li><a href="#backup">Backup and recovery</a></li><li><a href="#ops">Cost and monitoring</a></li><li><a href="#rehearse">Reboot and capacity</a></li><li><a href="#switch">Cutover and rollback</a></li></ul></nav>
+<li><a href="#host">Host and storage</a></li><li><a href="#db">Database and search</a></li><li><a href="#edge">DNS and HTTPS</a></li><li><a href="#media">Object storage</a></li><li><a href="#app">Application and sign-in</a></li><li><a href="#release">Automatic releases</a></li><li><a href="#backup">Backup and recovery</a></li><li><a href="#ops">Cost and monitoring</a></li><li><a href="#rehearse">Reboot and capacity</a></li><li><a href="#switch">Cutover and rollback</a></li><li><a href="#procedure">Numbered procedure (1–136)</a></li></ul></nav>
 <main><section id="host"><h2>Host and storage</h2><ol>
 <li>Link the staging project to billing, set a budget alert, then enable Compute Engine. Create a dedicated network, subnet and staging VM with a boot disk and a separate persistent data disk.</li>
 <li>Restrict administrative SSH to Identity-Aware Proxy (IAP). Scope the firewall rule to the staging VM and test an IAP SSH session before proceeding.</li>
@@ -60,4 +60,186 @@ docker compose version</code></pre></section>
 <li>Add the canonical callback to each staging OAuth client while preserving the parallel callbacks. Prepare the canonical Caddy route and both release and monitoring checks. Test the new origin with the intended hostname before changing public DNS.</li>
 <li>Switch the canonical record to the reserved address, enable publicly trusted TLS and set the app’s canonical base URL. Verify authoritative DNS, a normal external lookup, certificate validation and both tester-gate responses.</li>
 <li>Sign in separately with both providers and reload each session. Find the existing private recipe, read its saved photo and upload a fresh one. Reload and verify the saved objects over HTTPS.</li>
-<li>Keep the old deployment available through observation. Verify the next automatic release, incident history and scheduled backups covering new writes. If reverting, pause writes, reconcile or explicitly discard staging changes, restore the prior DNS and origin settings, then test sign-in and media on the old host. Retire old services only after sign-off.</li></ol></section></main></body></html>
+<li>Keep the old deployment available through observation. Verify the next automatic release, incident history and scheduled backups covering new writes. If reverting, pause writes, reconcile or explicitly discard staging changes, restore the prior DNS and origin settings, then test sign-in and media on the old host. Retire old services only after sign-off.</li></ol></section><section id="procedure"><h2>Numbered operator procedure</h2><p>Step numbers follow the private operator record. Set shell variables to your own environment values before running the example checks. Keep actual identifiers, credentials and raw command output in your private deployment record.</p><ul>
+<li><a href="#group-1">1–10. Provision the VM and mount storage</a></li>
+<li><a href="#group-11">11–20. Bootstrap the database and runtime</a></li>
+<li><a href="#group-21">21–32. Publish the parallel DNS, proxy and media routes</a></li>
+<li><a href="#group-33">33–50. Deploy the app and exercise both identities</a></li>
+<li><a href="#group-51">51–64. Rehearse and observe automatic deployment</a></li>
+<li><a href="#group-65">65–82. Back up and restore the database and media</a></li>
+<li><a href="#group-83">83–96. Verify cost and health monitoring</a></li>
+<li><a href="#group-97">97–104. Exercise incident delivery and recovery</a></li>
+<li><a href="#group-105">105–116. Rehearse reboot and measure capacity</a></li>
+<li><a href="#group-117">117–126. Prepare the canonical hostname and fallback</a></li>
+<li><a href="#group-127">127–136. Switch and validate staging</a></li>
+</ul>
+<h3 id="group-1">Provision the VM and mount storage</h3><ol start="1">
+<li id="step-1">Choose the staging project in Billing, link its billing account, and create a project-scoped monthly budget. Reopen the budget and confirm the project filter and notification recipients privately.</li>
+<li id="step-2">Enable the Compute Engine API in that project. Confirm the VM instances page is available before provisioning resources.</li>
+<li id="step-3">Create the staging VPC and regional subnet. Use a dedicated network tag so later firewall rules apply only to the intended VM.</li>
+<li id="step-4">Create the small staging VM with separate boot and persistent data disks. Record both disk identities privately. Set the data disk retention policy deliberately before creating the instance.</li>
+<li id="step-5">Create an ingress rule for TCP 22 from Google’s IAP TCP forwarding range to the staging network tag. Check that broader SSH rules do not also target the VM.</li>
+<li id="step-6">Connect with gcloud compute ssh using --tunnel-through-iap and explicit project and zone arguments. Verify the intended host and attached disks from inside the SSH session.<pre><code>gcloud compute ssh &quot;$VM&quot; --project=&quot;$PROJECT&quot; --zone=&quot;$ZONE&quot; --tunnel-through-iap</code></pre></li>
+<li id="step-7">Run lsblk -f and inspect the persistent disk symlinks. Identify the existing root filesystem first, then match the data disk to the attachment recorded in Compute Engine.</li>
+<li id="step-8">For a confirmed empty data disk, create its filesystem once. Add its UUID to fstab, mount it, and use findmnt to compare the mounted UUID and filesystem type with the intended disk.<pre><code>lsblk -o NAME,SIZE,FSTYPE,UUID,MOUNTPOINTS
+findmnt --mountpoint &quot;$DATA_MOUNT&quot; -o SOURCE,UUID,FSTYPE,OPTIONS</code></pre></li>
+<li id="step-9">Install Docker Engine and the Compose v2 plugin for the VM distribution. Enable the Docker service and verify both the server and Compose CLI respond.</li>
+<li id="step-10">Confirm Docker starts after the required mounts. Check the mount is writable, the expected capacity is available and Docker is active before creating stateful containers.</li>
+</ol>
+<h3 id="group-11">Bootstrap the database and runtime</h3><ol start="11">
+<li id="step-11">Inspect the data mount and existing directory contents. If a database already exists, identify its version and ownership before starting a container against it.</li>
+<li id="step-12">Build the PostgreSQL image with the required pg_search extension. Capture the exact image identity and PostgreSQL major version for the recovery procedure.</li>
+<li id="step-13">Start PostgreSQL with private networking and the data directory bind-mounted from the data disk. Inspect the resolved mount and run pg_isready inside the container.</li>
+<li id="step-14">Within a transaction, create a small test table and BM25 index, search for a term present in only one row, verify the result, then roll back.</li>
+<li id="step-15">Pull the application release by immutable digest. Use the migration and seed files shipped in that release so the database matches the selected application build.</li>
+<li id="step-16">Apply extension setup, schema migrations, intentional seed data and runtime grants in the prescribed release order. Record which migration completed before retrying a partial run.</li>
+<li id="step-17">Connect from the application network using the runtime role. Verify the active database and role, read a seeded record, and run the release’s privilege checks.</li>
+<li id="step-18">In Railway, inventory the app origin, database connection, OAuth clients and media settings. Record variable names in the procedure and keep their values in the private configuration.</li>
+<li id="step-19">Prepare root-owned runtime files for the app and object store with mode 600. Generate independent credentials privately and verify owner, mode and variable presence.</li>
+<li id="step-20">Choose a parallel HTTPS app hostname. Plan separate S3 and media routes so the original staging app can continue serving while the new stack is exercised.</li>
+</ol>
+<h3 id="group-21">Publish the parallel DNS, proxy and media routes</h3><ol start="21">
+<li id="step-21">Identify the authoritative DNS zone and the three intended record names. Check for existing records before making changes.</li>
+<li id="step-22">Reserve the VM’s existing regional IPv4 address. Confirm it is attached to the instance, then publish DNS-only app, media and S3 A records with automatic TTL.</li>
+<li id="step-23">Query each authoritative server for each A record. Compare all answers to the reserved address before troubleshooting DNS caches or certificate issuance.<pre><code>dig +short NS &quot;$DNS_ZONE&quot;
+dig @&quot;$AUTHORITATIVE_NS&quot; &quot;$APP_HOST&quot; A +noall +answer</code></pre></li>
+<li id="step-24">Define Caddy routes for the app, media reader and signed S3 API. Validate the Caddyfile with the same Caddy image that will run it.</li>
+<li id="step-25">Allow TCP 80 and 443 to the staging VM tag. Start Caddy with persistent certificate storage and inspect its published ports.</li>
+<li id="step-26">Probe all three names from outside the VM using normal certificate validation. Check the certificate name and distinguish an expected access-gate response from a TLS error.<pre><code>openssl s_client -connect &quot;$APP_HOST:443&quot; -servername &quot;$APP_HOST&quot; -verify_hostname &quot;$APP_HOST&quot; -verify_return_error &lt;/dev/null</code></pre></li>
+<li id="step-27">Create a bounded media filesystem on persistent storage and configure its mount dependency. Check its usable space independently of the database filesystem.</li>
+<li id="step-28">Start Garage with persistent storage on its private network. Inspect node status and confirm the single-node layout has usable capacity.</li>
+<li id="step-29">Create the media bucket and scoped application key. Enable public reads through the intended website route and verify the bucket permissions.</li>
+<li id="step-30">From the application network, use a signed S3 PUT to upload a disposable test object. Check the response and retain the source bytes for comparison.</li>
+<li id="step-31">Recreate the Garage container against the same storage. Verify node health, bucket existence and object presence afterward.</li>
+<li id="step-32">Fetch the test object from the public HTTPS reader without S3 credentials. Compare the bytes with the original payload.<pre><code>curl --fail --silent --show-error &quot;$PUBLIC_TEST_OBJECT_URL&quot; -o &quot;$TEST_DOWNLOAD&quot;
+sha256sum &quot;$TEST_SOURCE&quot; &quot;$TEST_DOWNLOAD&quot;</code></pre></li>
+</ol>
+<h3 id="group-33">Deploy the app and exercise both identities</h3><ol start="33">
+<li id="step-33">Compare app and Garage bucket settings privately. Verify that required OAuth variables exist using presence checks that do not print their values.</li>
+<li id="step-34">Add the parallel callback URI to the staging GitHub registration. Save it and reopen the configuration to verify the exact scheme, host and path.</li>
+<li id="step-35">Add the corresponding authorized redirect URI to the Google web client. Verify the saved callback separately from the app’s base URL.</li>
+<li id="step-36">Prepare the app service with its pinned image, protected environment file and private networks. Validate the Compose configuration without exposing expanded secrets.</li>
+<li id="step-37">Enter the provider secret through a private input channel. Verify only its presence and confirm the runtime file is still readable only by its owner.</li>
+<li id="step-38">Start the app and check container health, database connectivity and the external HTTPS route through the tester gate.</li>
+<li id="step-39">Start each provider flow. Inspect the redirect destination and callback host and path without saving authorization codes, cookies or state values.</li>
+<li id="step-40">Open the parallel app through the tester gate. Confirm the app login page offers both providers and the browser trusts the app hostname.</li>
+<li id="step-41">Complete GitHub sign-in, open the private dashboard and reload. Confirm the same account can still access its library.</li>
+<li id="step-42">Create a private draft, select a non-sensitive test image, inspect the editor preview and confirm the selection.</li>
+<li id="step-43">Save the draft explicitly. Reopen the saved recipe and verify the image is available after a reload.</li>
+<li id="step-44">Fetch the saved photo over HTTPS without app credentials. Verify that the response is a decodable image and record a private checksum for later drills.</li>
+<li id="step-45">Sign out, then start a fresh Google sign-in from the app. Record whether the callback returns a dashboard or an account-linking prompt.</li>
+<li id="step-46">If the callback reports an existing account, identify the correct signed-in account before linking. Do not treat the prompt alone as a successful login.</li>
+<li id="step-47">Authenticate using the previously linked provider, open account settings and initiate Google linking from that account.</li>
+<li id="step-48">Return to account settings after the callback. Verify both provider connections belong to the intended staging account.</li>
+<li id="step-49">Sign out fully and start Google login again from the signed-out page. Verify that it returns to the existing library.</li>
+<li id="step-50">Reload the authenticated dashboard. Confirm access to private data persists through the new page request.</li>
+</ol>
+<h3 id="group-51">Rehearse and observe automatic deployment</h3><ol start="51">
+<li id="step-51">Before enabling automatic deployment, record the current commit, running digest and start times for the app, database and object store.</li>
+<li id="step-52">Install the VM-side deployment command and restrict writes to its configuration. Check which branch, CI workflow and registry image it accepts.</li>
+<li id="step-53">Run the deployment service once against a CI-tested main commit. Verify its selected digest, app health, database probe and HTTPS check.</li>
+<li id="step-54">Run it again against the same commit. Confirm the already-deployed path returns successfully and compare container start times.</li>
+<li id="step-55">Enable the systemd timer and inspect its next scheduled run. The staging configuration polls every five minutes.<pre><code>systemctl list-timers &quot;$DEPLOY_TIMER&quot; --all
+journalctl -u &quot;$DEPLOY_SERVICE&quot; --since today --no-pager</code></pre></li>
+<li id="step-56">Read the service journal after a timer invocation. Verify the recorded commit and digest, then confirm the timer has scheduled another check.</li>
+<li id="step-57">Reload the private dashboard after deployment. Verify an existing recipe and its media remain accessible.</li>
+<li id="step-58">Review the proposed timer, service and deployment script together. Confirm they wait for passing main CI and avoid parallel deployment operations.</li>
+<li id="step-59">Record the live release marker and service start times immediately before testing a merge so the next deployment can be identified.</li>
+<li id="step-60">Verify the required PR checks passed for the revision under review. Keep the resulting main-branch CI check as a separate deployment gate.</li>
+<li id="step-61">Merge the tested change and capture the resulting main commit. Use that commit for subsequent comparisons, even if it differs from the PR head.</li>
+<li id="step-62">Watch a timer run while main CI is pending. Verify staging continues serving the previous release.</li>
+<li id="step-63">After main CI passes, record the published image digest and compare its revision label with the main commit.</li>
+<li id="step-64">Inspect the next successful timer run. Match the deployed digest to CI and verify the app’s health and the database and object store start times.</li>
+</ol>
+<h3 id="group-65">Back up and restore the database and media</h3><ol start="65">
+<li id="step-65">Check database and object-store health, mounted filesystems, free space and the current image identities before changing backup configuration.</li>
+<li id="step-66">Create an off-VM recovery point and wait for it to become ready. Record the source disk and recovery point privately.</li>
+<li id="step-67">Create an isolated recovery VM and attach a separate disk restored from that point. Confirm its disk identity differs from the live staging disk.</li>
+<li id="step-68">Prepare separate private backup destinations for database archives and media. Check retention, versioning where applicable and scoped access.</li>
+<li id="step-69">On the snapshot copy, start isolated recovery containers, query the recipe index and verify a stored photo checksum.</li>
+<li id="step-70">Attach the backup identity to the staging VM during the maintenance window. Verify its bucket access and check staging health after restart.</li>
+<li id="step-71">Give the media backup process a read-only Garage key. Copy source objects to the off-VM destination and record the manifest.</li>
+<li id="step-72">Configure pgBackRest and WAL archiving, validate the stanza and run the archive check. Inspect pg_stat_archiver for recent successes and failures.<pre><code>docker exec -u postgres &quot;$DB_CONTAINER&quot; pgbackrest --stanza=&quot;$STANZA&quot; check</code></pre></li>
+<li id="step-73">Download the backup into an isolated location and compare every media object against the source manifest. Check both file count and checksum.</li>
+<li id="step-74">Initialize fresh Garage storage on the recovery target. Recreate the bucket and import the verified objects using recovery-only configuration.</li>
+<li id="step-75">Enable the full, differential and media timers. Run the initial PostgreSQL full backup and verify pgBackRest lists a usable full backup.<pre><code>docker exec -u postgres &quot;$DB_CONTAINER&quot; pgbackrest --stanza=&quot;$STANZA&quot; info</code></pre></li>
+<li id="step-76">Complete a differential backup, create a named PostgreSQL restore point, switch WAL and verify the required segment reaches the archive.</li>
+<li id="step-77">Check that all three backup timers have future runs. Verify the app responds while the backup configuration is active.</li>
+<li id="step-78">Restore into a separate database directory with the recorded recovery image. Target the named restore point and verify recovery reaches it.</li>
+<li id="step-79">Use a recovered recipe row to find its media key. Fetch that object from the rebuilt Garage bucket and compare the checksum with the source.</li>
+<li id="step-80">Read the journal of a scheduled media backup and confirm both the completion marker and successful systemd result.<pre><code>systemctl show &quot;$MEDIA_BACKUP_SERVICE&quot; -p Result -p ExecMainStatus
+journalctl --utc -u &quot;$MEDIA_BACKUP_SERVICE&quot; --since today --no-pager</code></pre></li>
+<li id="step-81">Store the tested database recovery image off the VM by digest. Verify it can be pulled independently of the staging host.</li>
+<li id="step-82">Confirm the identities of temporary drill resources before removal. Recheck the live VM, its disks, backup repositories and external health.</li>
+</ol>
+<h3 id="group-83">Verify cost and health monitoring</h3><ol start="83">
+<li id="step-83">In Billing reports, filter to the staging project and relevant service dates. Record posted costs separately from estimates and allow for reporting lag.</li>
+<li id="step-84">Open the monthly budget and inspect its amount, thresholds and notification settings. Treat it as an alert rather than an enforced spending limit.</li>
+<li id="step-85">Verify that the budget applies to the staging project. Check the notification destination privately.</li>
+<li id="step-86">Inventory the VM, disks, reserved IPv4, backup storage and recurring backup operations. Include temporary recovery resources when estimating drill costs.</li>
+<li id="step-87">Estimate a full month using expected usage and applicable rates. Keep the estimate’s assumptions separate from the posted billing report.</li>
+<li id="step-88">Create distinct external uptime checks for app, disk and backup status. Configure an operator notification channel and verify its destination privately.</li>
+<li id="step-89">Collect app and database health, filesystem capacity and inode use, backup success and failure markers, and collector freshness. Serve minimal status responses.</li>
+<li id="step-90">Probe each health endpoint from outside the VM. Verify its expected status and content marker, then verify the staging app still requires the tester gate.</li>
+<li id="step-91">Exercise failure and stale-state detection using isolated test state. Verify the production-facing collector still reports the actual state.</li>
+<li id="step-92">Configure incident-open and recovery notifications on each alert policy. Read back the policy and channel settings.</li>
+<li id="step-93">Inspect the latest WAL archive time, failed archive count and latest PostgreSQL backup. A successful media copy cannot verify WAL archiving.<pre><code>SELECT archived_count, failed_count, last_archived_time, last_failed_time
+FROM pg_stat_archiver;</code></pre></li>
+<li id="step-94">Run a disposable failing job through the failure hook and test stale collector data. Verify the probe detects each simulated condition and clears on recovery.</li>
+<li id="step-95">Inspect regional uptime measurements, expected response content and notification settings. Verify each check maps to the intended policy.</li>
+<li id="step-96">Find all three enabled policies in Cloud Monitoring. Check their resource targets and which operator channel receives incidents.</li>
+</ol>
+<h3 id="group-97">Exercise incident delivery and recovery</h3><ol start="97">
+<li id="step-97">Create a temporary notification test with a deliberately mismatched expected response. Keep the live staging health checks enabled.</li>
+<li id="step-98">Probe staging during the notification drill. Verify the app remains available and no live backup or storage service was interrupted.</li>
+<li id="step-99">Compare the failing test-check samples with passing live-check samples from the same window.</li>
+<li id="step-100">Confirm receipt of the opening notification. Record the incident identity privately so the recovery can be matched to the same event.</li>
+<li id="step-101">Restore the temporary check’s healthy response expectation. Observe successful measurements before concluding recovery.</li>
+<li id="step-102">Confirm receipt of the recovery notification and match it to the opening incident. Record the closure time separately from the first passing measurement.</li>
+<li id="step-103">Remove the temporary test check and policy. Verify the three live policies and operator channel still exist.</li>
+<li id="step-104">Make one final external request to each probe and the staging homepage. Record the expected marker or gate response for each.</li>
+</ol>
+<h3 id="group-105">Rehearse reboot and measure capacity</h3><ol start="105">
+<li id="step-105">Open the saved recipe before reboot. Verify its image decodes and retain its checksum for the post-reboot comparison.</li>
+<li id="step-106">Search for the known recipe in the private library. Record its identity privately so a similarly titled result cannot be mistaken for the original.</li>
+<li id="step-107">Capture the boot ID, filesystem UUIDs, free space, inode use, available memory and swap. Record the external probe baseline.<pre><code>cat /proc/sys/kernel/random/boot_id
+findmnt --mountpoint &quot;$DATA_MOUNT&quot;
+df -h &quot;$DATA_MOUNT&quot; &quot;$MEDIA_MOUNT&quot; /
+df -i &quot;$DATA_MOUNT&quot; &quot;$MEDIA_MOUNT&quot; /
+free -h
+swapon --show</code></pre></li>
+<li id="step-108">Reboot during the planned maintenance window. Time the interruption from the request until the required external probes recover.</li>
+<li id="step-109">Repeat the same private search and open the result. Confirm it resolves to the same recipe on the new boot.</li>
+<li id="step-110">Fetch the saved photo through HTTPS after reboot. Verify its checksum matches the pre-reboot value.</li>
+<li id="step-111">Compare boot IDs, mount UUIDs, free space, RAM and swap. Confirm the database, object store and app recovered on the original filesystems.</li>
+<li id="step-112">Use the recipe editor’s ingredient autocomplete to select an intentionally seeded ingredient. Verify the editor accepts the selection.</li>
+<li id="step-113">Upload the representative test photo, save the private draft and reload. Confirm the saved thumbnail and full image decode.</li>
+<li id="step-114">Sample host available memory, swap and container memory through image processing and save. Record the minimum available memory within the upload window.</li>
+<li id="step-115">In a disposable transaction, build the deployed BM25 index definition against representative synthetic rows. Measure memory and duration, then roll back.</li>
+<li id="step-116">Check that the live index remains valid and private search still works. Report the separate upload and index-build measurements with their workload sizes.</li>
+</ol>
+<h3 id="group-117">Prepare the canonical hostname and fallback</h3><ol start="117">
+<li id="step-117">Record the old DNS record type, target, proxy mode and TTL privately. Preserve the former host’s domain binding and verification record.</li>
+<li id="step-118">Record the old app origin, provider registrations and callback paths. Confirm the previous database and media remain available for fallback.</li>
+<li id="step-119">Name a rollback owner, choose an observation window and agree how to handle new writes. Verify a recent backup and the independent parallel app route.</li>
+<li id="step-120">Append the canonical Google callback to the existing staging client. Save and reopen the client to verify both parallel and canonical callbacks.</li>
+<li id="step-121">Append the canonical GitHub callback. Verify both exact callback URIs and preserve the old deployment’s provider configuration.</li>
+<li id="step-122">Before changing public DNS, record its current answer and confirm it still reaches the former deployment.</li>
+<li id="step-123">Configure Caddy to serve both app names with the same tester gate. Validate the candidate configuration and test the canonical origin directly before switching.</li>
+<li id="step-124">Exercise the installed release check and monitoring collector against both hosts. Verify anonymous 401 and authenticated 200 responses, plus the database check.</li>
+<li id="step-125">From outside the VM, test the canonical name against the intended origin with the appropriate certificate trust. Also test the parallel host through ordinary DNS.</li>
+<li id="step-126">Check the active configuration, app health and all three probes immediately before the switch. Keep the saved rollback settings available.</li>
+</ol>
+<h3 id="group-127">Switch and validate staging</h3><ol start="127">
+<li id="step-127">Replace the canonical app record with a DNS-only A record for the reserved address and automatic TTL. Preserve the previous deployment’s verification record.</li>
+<li id="step-128">Enable public TLS and apply the canonical base URL to the running app. Recheck both app origins and the app, disk and backup probes.</li>
+<li id="step-129">Inspect the two provider start redirects for the canonical callback. Fetch the existing photo and compare it with the checksum from before the switch.</li>
+<li id="step-130">Query both authoritative servers and make an ordinary public HTTPS request. Inspect the certificate name, trust result and expected anonymous gate response.<pre><code>curl --silent --show-error -o /dev/null --write-out &#x27;HTTP %{http_code} TLS %{ssl_verify_result}\n&#x27; &quot;https://$APP_HOST/&quot;</code></pre></li>
+<li id="step-131">Complete GitHub sign-in on the canonical host and reload. Verify the signed-in account menu remains available.</li>
+<li id="step-132">Sign out, sign in with Google and reload the private dashboard. Verify the linked account still has its original library.</li>
+<li id="step-133">Use private recipe search to find the original test recipe. Compare its identity with the value recorded privately before cutover.</li>
+<li id="step-134">Open that recipe and verify its existing full-size photo decodes from the HTTPS media route.</li>
+<li id="step-135">In a fresh private draft, choose a test image, confirm the image editor and explicitly save the draft. Wait for upload completion.</li>
+<li id="step-136">Reload the saved draft and reopen its image. Verify both thumbnail and full-size image decode, then independently fetch the full object through HTTPS.</li>
+</ol>
+</section></main></body></html>
