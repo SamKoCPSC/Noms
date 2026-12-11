@@ -123,6 +123,14 @@ fn trigger_file_input(_selector: &str) {}
 pub fn RecipeNew() -> Element {
     crate::components::ingredient_vocabulary::use_editor_vocabulary();
     let form_account = crate::auth::account_binding::use_form_account();
+    let mut publishing_access =
+        super::restriction_notice::use_publication_access(form_account, None);
+    let pause = publishing_access
+        .read()
+        .as_ref()
+        .and_then(|result| result.as_ref().ok())
+        .copied()
+        .flatten();
     let navigator = use_navigator();
     // Basic fields
     let mut title = use_signal(String::new);
@@ -613,7 +621,8 @@ pub fn RecipeNew() -> Element {
 
     // ── Submit handler ───────────────────────────────────────────────────
     let on_submit = move |_| {
-        if draft_sync.conflicted()
+        if pause.is_some()
+            || draft_sync.conflicted()
             || draft_creation_unconfirmed()
             || publication_unconfirmed()
             || draft_sync.reviewing()
@@ -838,7 +847,11 @@ pub fn RecipeNew() -> Element {
                     });
                 }
                 Err(e) => {
+                    if crate::api::commenting_restrictions::publishing_denied(&e) {
+                        publishing_access.restart();
+                    }
                     if publication_attempted
+                        && !crate::api::commenting_restrictions::publishing_denied(&e)
                         && !crate::pages::draft_save::recipe_name_conflict(&e)
                         && crate::auth::account_binding::account_error_feedback(&e).is_none()
                     {
@@ -1001,7 +1014,7 @@ pub fn RecipeNew() -> Element {
                     }
                 }
             }
-            if publication_review_open() {
+            if publication_review_open() && pause.is_none() {
                 crate::pages::recipe_editor_form::PublicationReview {
                     title: title(), ingredient_count: ingredients().iter().filter(|item| !item.name.trim().is_empty()).count(),
                     step_count: steps().iter().filter(|step| !step.text.trim().is_empty()).count(), visibility: visibility(),
@@ -1033,6 +1046,9 @@ pub fn RecipeNew() -> Element {
                         }
                     }
                 }
+                if let Some(pause) = pause {
+                    super::restriction_notice::PauseNotice { key: "{pause.ends_at:?}", pause, access: publishing_access, kind: crate::api::commenting_restrictions::RestrictionKind::Publishing }
+                }
                     // ── Action buttons ──────────────────────────────────
                     div { class: "recipe-editor__actions",
                         display: "flex",
@@ -1053,7 +1069,7 @@ pub fn RecipeNew() -> Element {
                         }
                         Button {
                             variant: ButtonVariant::Primary,
-                            disabled: draft_sync.conflicted() || draft_creation_unconfirmed() || publication_unconfirmed() || is_saving() || is_manually_saving() || busy() || step_photo_upload_count() > 0,
+                            disabled: pause.is_some() || draft_sync.conflicted() || draft_creation_unconfirmed() || publication_unconfirmed() || is_saving() || is_manually_saving() || busy() || step_photo_upload_count() > 0,
                             onclick: move |event| {
                                 if draft_sync.conflicted() || draft_sync.reviewing() { return; }
                                 if crate::components::mobile::is_mobile_layout() { publication_review_open.set(true); }

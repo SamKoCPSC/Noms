@@ -1,4 +1,6 @@
-use crate::api::commenting_restrictions::{change_restriction, restriction_history, stamp, Action};
+use crate::api::commenting_restrictions::{
+    change_restriction, restriction_history, stamp, Action, RestrictionKind,
+};
 use crate::api::moderation::PAGE_SIZE;
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use dioxus::prelude::*;
@@ -25,23 +27,24 @@ fn end_time(
 }
 
 #[component]
-pub(super) fn RestrictionPanel(actor: Uuid, user: Uuid) -> Element {
+pub(super) fn RestrictionPanel(actor: Uuid, user: Uuid, kind: RestrictionKind) -> Element {
+    let label = kind.label();
     let mut page = use_signal(|| 0_u32);
-    let mut records = use_resource(move || restriction_history(Some(actor), user, page()));
+    let mut records = use_resource(move || restriction_history(Some(actor), kind, user, page()));
     let mut message = use_signal(String::new);
     rsx! {
-        section { class: "neumo-card admin-card", aria_label: "Commenting restrictions",
-            h2 { "Commenting restrictions" }
+        section { class: "neumo-card admin-card", aria_label: "{label} restrictions",
+            h2 { "{label} restrictions" }
             if !message.read().is_empty() { p { role: "status", "{message}" } }
             match &*records.read() {
                 None => rsx! { p { role: "status", "Loading restrictions…" } },
-                Some(Err(_)) => rsx! { p { role: "alert", "Could not load commenting restrictions." }
+                Some(Err(_)) => rsx! { p { role: "alert", "Could not load restrictions." }
                     button { class: "btn", onclick: move |_| records.restart(), "Retry" } },
                 Some(Ok(rows)) => rsx! {
                     if page() == 0 {
                         RestrictionForm {
                             key: "{rows.first().map(|r| (r.id, r.active)):?}",
-                            actor, user, latest: rows.first().map(|r| r.id),
+                            actor, user, kind, latest: rows.first().map(|r| r.id),
                             active: rows.first().is_some_and(|r| r.active),
                             onchange: move |text: String| { message.set(text); records.restart(); }
                         }
@@ -77,6 +80,7 @@ pub(super) fn RestrictionPanel(actor: Uuid, user: Uuid) -> Element {
 fn RestrictionForm(
     actor: Uuid,
     user: Uuid,
+    kind: RestrictionKind,
     latest: Option<i64>,
     active: bool,
     onchange: EventHandler<String>,
@@ -88,14 +92,27 @@ fn RestrictionForm(
     let mut pending = use_signal(|| None::<Action>);
     let mut busy = use_signal(|| false);
     let mut error = use_signal(String::new);
+    let (activity, restrict_label, indefinite_label) = match kind {
+        RestrictionKind::Commenting => (
+            "post comments and replies",
+            "Restrict commenting",
+            "Restrict commenting indefinitely",
+        ),
+        RestrictionKind::Publishing => (
+            "publish recipes",
+            "Restrict recipe publishing",
+            "Restrict recipe publishing indefinitely",
+        ),
+    };
+    let label = kind.label();
     let action_label = if active {
         "Lift restriction"
     } else {
-        "Restrict commenting"
+        restrict_label
     };
     rsx! {
         if !editing() {
-            if !active { p { "This account can post comments and replies." } }
+            if !active { p { "This account can {activity}." } }
             button { class: "btn", onclick: move |_| editing.set(true), "{action_label}" }
         } else {
             form { class: "admin-restriction-form", onsubmit: move |event| {
@@ -106,10 +123,10 @@ fn RestrictionForm(
                     busy.set(true);
                     let note = reason();
                     spawn(async move {
-                        match change_restriction(Some(actor), user, action, note).await {
+                        match change_restriction(Some(actor), kind, user, action, note).await {
                             Ok(()) => {
                                 editing.set(false);
-                                onchange.call(if active { "Commenting restriction lifted.".into() } else { "Commenting restriction applied.".into() });
+                                onchange.call(if active { format!("{label} restriction lifted.") } else { format!("{label} restriction applied.") });
                             }
                             Err(err) => {
                                 pending.set(None);
@@ -133,9 +150,9 @@ fn RestrictionForm(
             },
                 if let Some(action) = pending() {
                     match action {
-                        Action::Apply { ends_at: Some(end), .. } => rsx! { p { "Comments and replies will resume on {stamp(end)}." } },
-                        Action::Apply { ends_at: None, .. } => rsx! { p { "Comments and replies will be restricted until a moderator lifts this restriction." } },
-                        Action::Lift { .. } => rsx! { p { "This account will be able to post comments and replies immediately." } },
+                        Action::Apply { ends_at: Some(end), .. } => rsx! { p { "This account can {activity} again on {stamp(end)}." } },
+                        Action::Apply { ends_at: None, .. } => rsx! { p { "{label} will be restricted until a moderator lifts this restriction." } },
+                        Action::Lift { .. } => rsx! { p { "This account will be able to {activity} immediately." } },
                     }
                     p { strong { "Reason " } "{reason}" }
                 } else {
@@ -161,7 +178,7 @@ fn RestrictionForm(
                     button { class: "btn btn-primary", r#type: "submit", disabled: busy() || reason.read().trim().is_empty(),
                         match pending() {
                             None => "Review change",
-                            Some(Action::Apply { ends_at: None, .. }) => "Restrict commenting indefinitely",
+                            Some(Action::Apply { ends_at: None, .. }) => indefinite_label,
                             Some(_) => action_label,
                         }
                     }

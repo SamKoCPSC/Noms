@@ -1,4 +1,5 @@
-use crate::api::commenting_restrictions::{my_posting_pause, PostingPause};
+use super::restriction_notice::{PauseNotice, PostingAccess};
+use crate::api::commenting_restrictions::{my_posting_pause, RestrictionKind};
 use crate::api::comments::{change, recipe_engagement, thread, Change, Comment};
 use crate::components::base::{Avatar, AvatarSize, PageIcon, PageIconKind};
 use dioxus::prelude::*;
@@ -64,8 +65,6 @@ pub fn RecipeDiscussionScope(recipe: Uuid) -> Element {
     rsx! { RecipeDiscussion { recipe } }
 }
 
-type PostingAccess = Resource<Result<Option<PostingPause>, ServerFnError>>;
-
 #[component]
 fn RecipeDiscussion(recipe: Uuid) -> Element {
     let auth = crate::auth::context::use_auth();
@@ -96,7 +95,7 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
             RecipeEngagementBar { recipe }
             if auth.is_authenticated {
                 match posting.as_ref() {
-                    Some(Ok(Some(pause))) => rsx! { PauseNotice { key: "{pause.ends_at:?}", pause: *pause } },
+                    Some(Ok(Some(pause))) => rsx! { PauseNotice { key: "{pause.ends_at:?}", pause: *pause, access, kind: RestrictionKind::Commenting } },
                     Some(Ok(None)) => rsx! { Composer { recipe, parent: None } },
                     Some(Err(_)) => rsx! { button { class: "btn", onclick: move |_| access.restart(), "Retry loading commenting access" } },
                     None => rsx! { p { role: "status", "Loading commenting access…" } },
@@ -105,28 +104,6 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
             ThreadPage { recipe, parent: None, depth: 0, after: 0, can_reply }
         }
     }
-}
-
-#[component]
-fn PauseNotice(pause: PostingPause) -> Element {
-    let mut access = use_context::<PostingAccess>();
-    #[cfg(target_arch = "wasm32")]
-    use_future(move || async move {
-        loop {
-            // Recheck early lifts as well as expiry. PostgreSQL decides when posting resumes.
-            let delay = pause.ends_at.map_or(60_000, |end| {
-                (end - chrono::Utc::now())
-                    .num_milliseconds()
-                    .clamp(1_000, 60_000) as u32
-            });
-            gloo_timers::future::TimeoutFuture::new(delay).await;
-            access.restart();
-        }
-    });
-    rsx! { div {
-        p { role: "status", "{pause.message()}" }
-        button { class: "discussion-action", onclick: move |_| access.restart(), "Check commenting access" }
-    } }
 }
 
 #[component]

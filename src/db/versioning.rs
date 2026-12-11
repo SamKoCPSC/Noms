@@ -2976,7 +2976,7 @@ fn resource_limit_as_i64(limit: usize) -> i64 {
     i64::try_from(limit).expect("recipe security limits fit in PostgreSQL bigint")
 }
 
-async fn lock_resource_owner(
+pub(super) async fn lock_resource_owner(
     transaction: &mut sqlx::Transaction<'_, Postgres>,
     user_id: Uuid,
 ) -> Result<(), DbError> {
@@ -2991,7 +2991,7 @@ async fn lock_resource_owner(
     Ok(())
 }
 
-async fn lock_owned_recipe(
+pub(super) async fn lock_owned_recipe(
     transaction: &mut sqlx::Transaction<'_, Postgres>,
     recipe_id: Uuid,
     user_id: Uuid,
@@ -3007,6 +3007,37 @@ async fn lock_owned_recipe(
     .await
     .map_err(DbError::Query)?
     .ok_or(DbError::RecipeNotFound(recipe_id))
+}
+
+// Every caller holds the same owner lock used to serialize moderator decisions.
+async fn require_publishing_access(
+    transaction: &mut sqlx::Transaction<'_, Postgres>,
+    user: Uuid,
+) -> Result<(), DbError> {
+    use crate::api::commenting_restrictions::{active_pause, RestrictionKind};
+    if active_pause(&mut **transaction, RestrictionKind::Publishing, user)
+        .await
+        .map_err(DbError::Query)?
+        .is_some()
+    {
+        return Err(DbError::PublishingRestricted);
+    }
+    Ok(())
+}
+
+pub(super) async fn check_visibility_change(
+    transaction: &mut sqlx::Transaction<'_, Postgres>,
+    user: Uuid,
+    current: &str,
+    next: &str,
+) -> Result<(), DbError> {
+    if matches!(
+        (current, next),
+        ("private", "public" | "unlisted") | ("unlisted", "public")
+    ) {
+        require_publishing_access(transaction, user).await?;
+    }
+    Ok(())
 }
 
 async fn enforce_active_draft_quota(
@@ -3089,6 +3120,9 @@ pub async fn insert_recipe_version(
     }
     lock_resource_owner(transaction, user_id).await?;
     let visibility = lock_owned_recipe(transaction, recipe_id, user_id).await?;
+    if version_number == 1 || visibility != "private" {
+        require_publishing_access(transaction, user_id).await?;
+    }
     validate_snapshot_for_publish(snapshot, &visibility)?;
     enforce_version_quotas(transaction, recipe_id, user_id).await?;
     let snapshot = snapshot_to_json(snapshot)?;
@@ -3454,6 +3488,7 @@ async fn update_recipe_from_snapshot(
     recipe_id: Uuid,
     user_id: Uuid,
     snapshot: &RecipeSnapshot,
+    visibility: Option<&str>,
 ) -> Result<Recipe, DbError> {
     super::update_recipe(
         &mut **transaction,
@@ -3469,7 +3504,7 @@ async fn update_recipe_from_snapshot(
         &snapshot.instructions,
         &snapshot.equipment,
         &snapshot.images,
-        None,
+        visibility,
     )
     .await?;
     super::sync_recipe_media_references(
@@ -3672,7 +3707,7 @@ async fn publish_existing_draft(
     )
     .await?;
     let recipe =
-        update_recipe_from_snapshot(&mut transaction, recipe_id, user_id, &snapshot).await?;
+        update_recipe_from_snapshot(&mut transaction, recipe_id, user_id, &snapshot, None).await?;
     sqlx::query("DELETE FROM recipe_drafts WHERE id = $1")
         .bind(draft_id)
         .execute(&mut *transaction)
@@ -3690,10 +3725,35 @@ pub async fn publish_snapshot(
     snapshot: &RecipeSnapshot,
     notes: Option<&str>,
 ) -> Result<Recipe, DbError> {
+    publish_snapshot_with_visibility(
+        pool,
+        recipe_id,
+        user_id,
+        expected_latest_version,
+        snapshot,
+        notes,
+        None,
+    )
+    .await
+}
+
+pub async fn publish_snapshot_with_visibility(
+    pool: &PgPool,
+    recipe_id: Uuid,
+    user_id: Uuid,
+    expected_latest_version: i32,
+    snapshot: &RecipeSnapshot,
+    notes: Option<&str>,
+    next_visibility: Option<&str>,
+) -> Result<Recipe, DbError> {
     let snapshot = normalized_snapshot(snapshot);
     let mut transaction = pool.begin().await.map_err(DbError::Query)?;
     lock_resource_owner(&mut transaction, user_id).await?;
     let visibility = lock_owned_recipe(&mut transaction, recipe_id, user_id).await?;
+    if let Some(next) = next_visibility {
+        validate_recipe_visibility(next)?;
+        check_visibility_change(&mut transaction, user_id, &visibility, next).await?;
+    }
     validate_snapshot_for_publish(&snapshot, &visibility)?;
     let latest = get_latest_recipe_version(&mut *transaction, recipe_id).await?;
     if latest.version_number != expected_latest_version {
@@ -3712,8 +3772,14 @@ pub async fn publish_snapshot(
         notes,
     )
     .await?;
-    let recipe =
-        update_recipe_from_snapshot(&mut transaction, recipe_id, user_id, &snapshot).await?;
+    let recipe = update_recipe_from_snapshot(
+        &mut transaction,
+        recipe_id,
+        user_id,
+        &snapshot,
+        next_visibility,
+    )
+    .await?;
     transaction.commit().await.map_err(DbError::Query)?;
     Ok(recipe)
 }
