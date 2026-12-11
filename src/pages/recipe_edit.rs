@@ -211,14 +211,8 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
     let mut is_discarding = use_signal(|| false);
     let mut draft_id = use_signal(|| Option::<String>::None);
     let mut draft_recipe_id = use_signal(|| Option::<uuid::Uuid>::None);
-    let mut publishing_access =
+    let (mut publishing_access, pause) =
         super::restriction_notice::use_publication_access(form_account, Some(draft_recipe_id));
-    let pause = publishing_access
-        .read()
-        .as_ref()
-        .and_then(|result| result.as_ref().ok())
-        .copied()
-        .flatten();
     let draft_sync = use_draft_sync();
     let mut gallery_generation = use_signal(|| 0u64);
     let mut last_saved_editor = use_signal(|| Option::<RecipeEditorState>::None);

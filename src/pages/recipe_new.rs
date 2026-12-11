@@ -123,14 +123,8 @@ fn trigger_file_input(_selector: &str) {}
 pub fn RecipeNew() -> Element {
     crate::components::ingredient_vocabulary::use_editor_vocabulary();
     let form_account = crate::auth::account_binding::use_form_account();
-    let mut publishing_access =
+    let (mut publishing_access, pause) =
         super::restriction_notice::use_publication_access(form_account, None);
-    let pause = publishing_access
-        .read()
-        .as_ref()
-        .and_then(|result| result.as_ref().ok())
-        .copied()
-        .flatten();
     let navigator = use_navigator();
     // Basic fields
     let mut title = use_signal(String::new);

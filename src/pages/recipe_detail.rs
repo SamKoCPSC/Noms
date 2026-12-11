@@ -2686,7 +2686,7 @@ fn RecipeDetailContents(id: String) -> Element {
                     div {
                         class: "recipe-detail__visibility-control neumo-inset",
                         if recipe.visibility_after_restore.is_some() {
-                            p { "Other cooks can no longer open this recipe. You can edit and publish corrections. If a moderator restores it, your selected visibility will apply." }
+                            p { "Other cooks can no longer open this recipe. You can save corrections as a draft. Publishing them requires publishing access. If a moderator restores it, your selected visibility will apply." }
                         }
                         label {
                             r#for: "recipe-visibility",

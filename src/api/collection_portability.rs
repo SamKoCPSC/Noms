@@ -206,6 +206,7 @@ pub(crate) async fn import_for_user(
     ).await.map_err(|_| ServerFnError::new("Import could not be confirmed in time. Check your collections before retrying."))?
         .map_err(|error| match error {
             crate::db::DbError::CollectionNameTaken => ServerFnError::new("A collection in this import uses a name you already have, or repeats a name within the import. Change its name in the preview and try again. Your original file is unchanged."),
+            crate::db::DbError::PublishingRestricted => ServerFnError::new("This collection was not imported because it contains new recipes and your publishing access is restricted. You can import it when publishing access resumes."),
             crate::db::DbError::RecipeNameTaken => ServerFnError::new("A recipe in this collection uses a title you already have, or repeats a title within the import. Change its title in the preview and try again. Your original file is unchanged."),
             crate::db::DbError::ResourceLimitExceeded(_) | crate::db::DbError::CollectionLimitExceeded(_) => ServerFnError::new("Import exceeds your collection, recipe-version or image-review draft capacity. Free some capacity or import a smaller collection."),
             _ => ServerFnError::new("The collection import could not be completed. Check your collections before retrying."),
