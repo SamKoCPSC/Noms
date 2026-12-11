@@ -207,7 +207,7 @@ pub(super) fn bind(state: &StateRef) -> Result<(), JsValue> {
             return;
         }
         if let Some(look) = s.look.as_mut() {
-            look.walk_turn(mouse.movement_x(), mouse.movement_y());
+            look.walk_turn(mouse.movement_x(), mouse.movement_y(), 1.0);
         }
         drop(s);
         schedule(state);
