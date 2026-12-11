@@ -211,6 +211,9 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
     let mut is_discarding = use_signal(|| false);
     let mut draft_id = use_signal(|| Option::<String>::None);
     let mut draft_recipe_id = use_signal(|| Option::<uuid::Uuid>::None);
+    let publishing_access =
+        super::restriction_notice::use_publication_access(form_account, Some(draft_recipe_id));
+    let pause = publishing_access.pause();
     let draft_sync = use_draft_sync();
     let mut gallery_generation = use_signal(|| 0u64);
     let mut last_saved_editor = use_signal(|| Option::<RecipeEditorState>::None);
@@ -575,7 +578,8 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
 
     // ── Submit handler (two-phase: upload images → save recipe) ────────
     let on_submit = move |_| {
-        if draft_sync.conflicted()
+        if pause.is_some()
+            || draft_sync.conflicted()
             || draft_sync.reviewing()
             || is_loading()
             || editor_write_in_progress(is_saving(), is_manually_saving(), is_discarding())
@@ -733,6 +737,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                 is_manually_saving.set(false);
                 return;
             }
+            let subject = publishing_access.subject();
             let publish_result = async {
                 save_editor_draft(
                     form_account(),
@@ -761,6 +766,11 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                     });
                 }
                 Err(e) => {
+                    if crate::api::commenting_restrictions::publishing_denied(&e) {
+                        publishing_access.record_denial(subject);
+                        is_saving.set(false);
+                        return;
+                    }
                     form_error.set(Some(
                         recipe_write_feedback(RecipeWriteAction::Publish, &e).to_string(),
                     ));
@@ -1083,7 +1093,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                     }
                 }
             }
-            if publication_review_open() {
+            if publication_review_open() && pause.is_none() {
                 crate::pages::recipe_editor_form::PublicationReview {
                     title: title(), ingredient_count: ingredients().iter().filter(|item| !item.name.trim().is_empty()).count(),
                     step_count: steps().iter().filter(|step| !step.text.trim().is_empty()).count(), visibility: visibility(),
@@ -1130,6 +1140,9 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                         span { "Changes autosave privately until you publish." }
                     }
                 }
+                if let Some(pause) = pause {
+                    super::restriction_notice::PauseNotice { key: "{pause:?}", pause: pause.details(), access: publishing_access.check, kind: crate::api::commenting_restrictions::RestrictionKind::Publishing }
+                }
                     // ── Action buttons ──────────────────────────────────
                     div { class: "recipe-editor__actions",
                         display: "flex",
@@ -1147,7 +1160,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                         }
                         Button {
                             variant: ButtonVariant::Primary,
-                            disabled: draft_sync.conflicted() || editor_write_in_progress(is_saving(), is_manually_saving(), is_discarding()) || busy() || step_photo_upload_count() > 0,
+                            disabled: pause.is_some() || draft_sync.conflicted() || editor_write_in_progress(is_saving(), is_manually_saving(), is_discarding()) || busy() || step_photo_upload_count() > 0,
                             onclick: move |event| {
                                 if draft_sync.conflicted() || draft_sync.reviewing() { return; }
                                 if crate::components::mobile::is_mobile_layout() { publication_review_open.set(true); }

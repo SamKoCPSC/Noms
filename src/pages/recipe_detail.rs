@@ -106,6 +106,9 @@ enum RecipeMutation {
 }
 
 fn recipe_mutation_feedback(action: RecipeMutation, error: &ServerFnError) -> &'static str {
+    if crate::api::commenting_restrictions::publishing_denied(error) {
+        return crate::api::commenting_restrictions::PUBLISHING_RESTRICTED;
+    }
     if let Some(feedback) = crate::auth::account_binding::account_error_feedback(error) {
         return feedback;
     }
@@ -2683,7 +2686,7 @@ fn RecipeDetailContents(id: String) -> Element {
                     div {
                         class: "recipe-detail__visibility-control neumo-inset",
                         if recipe.visibility_after_restore.is_some() {
-                            p { "Other cooks can no longer open this recipe. You can edit and publish corrections. If a moderator restores it, your selected visibility will apply." }
+                            p { "Other cooks can no longer open this recipe. You can save corrections as a draft. Publishing them requires publishing access. If a moderator restores it, your selected visibility will apply." }
                         }
                         label {
                             r#for: "recipe-visibility",

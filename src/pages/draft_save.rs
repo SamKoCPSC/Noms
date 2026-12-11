@@ -143,6 +143,9 @@ pub(super) fn recipe_write_feedback(
     action: RecipeWriteAction,
     error: &ServerFnError,
 ) -> &'static str {
+    if crate::api::commenting_restrictions::publishing_denied(error) {
+        return crate::api::commenting_restrictions::PUBLISHING_RESTRICTED;
+    }
     if let Some(feedback) = crate::auth::account_binding::account_error_feedback(error) {
         return feedback;
     }

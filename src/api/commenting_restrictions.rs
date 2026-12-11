@@ -3,7 +3,37 @@ use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RestrictionKind {
+    Commenting,
+    Publishing,
+}
+
+impl RestrictionKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Commenting => "Commenting",
+            Self::Publishing => "Recipe publishing",
+        }
+    }
+
+    #[cfg(feature = "server")]
+    fn table(self) -> &'static str {
+        match self {
+            Self::Commenting => "commenting_restrictions",
+            Self::Publishing => "recipe_publishing_restrictions",
+        }
+    }
+}
+
+pub const PUBLISHING_RESTRICTED: &str =
+    "Recipe publishing is restricted. You can still save private drafts.";
+
+pub fn publishing_denied(error: &ServerFnError) -> bool {
+    matches!(error, ServerFnError::ServerError {message, ..} if message == PUBLISHING_RESTRICTED)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct PostingPause {
     pub ends_at: Option<DateTime<Utc>>,
@@ -49,23 +79,24 @@ pub enum Action {
 
 #[cfg(feature = "server")]
 fn db_error(error: sqlx::Error) -> ServerFnError {
-    tracing::error!(%error, "Commenting restriction query failed");
-    ServerFnError::new("Could not access commenting restrictions.")
+    tracing::error!(%error, "Account restriction query failed");
+    ServerFnError::new("Could not access account restrictions.")
 }
 
 #[cfg(feature = "server")]
-async fn active_pause<'e>(
+pub(crate) async fn active_pause<'e>(
     db: impl sqlx::PgExecutor<'e>,
+    kind: RestrictionKind,
     user: Uuid,
-) -> Result<Option<PostingPause>, ServerFnError> {
-    sqlx::query_as(
-        "SELECT ends_at FROM commenting_restrictions WHERE user_id=$1 AND lifted_at IS NULL
+) -> Result<Option<PostingPause>, sqlx::Error> {
+    sqlx::query_as(&format!(
+        "SELECT ends_at FROM {} WHERE user_id=$1 AND lifted_at IS NULL
         AND (ends_at IS NULL OR ends_at > statement_timestamp()) ORDER BY id DESC LIMIT 1",
-    )
+        kind.table()
+    ))
     .bind(user)
     .fetch_optional(db)
     .await
-    .map_err(db_error)
 }
 
 #[server]
@@ -73,7 +104,31 @@ pub async fn my_posting_pause(
     expected: Option<Uuid>,
 ) -> Result<Option<PostingPause>, ServerFnError> {
     let user = crate::auth::account_binding::require_form_account(expected).await?;
-    active_pause(&crate::db::get_pool(), user).await
+    active_pause(&crate::db::get_pool(), RestrictionKind::Commenting, user)
+        .await
+        .map_err(db_error)
+}
+
+#[server]
+pub async fn publication_pause(
+    expected: Option<Uuid>,
+    recipe: Option<Uuid>,
+) -> Result<Option<PostingPause>, ServerFnError> {
+    let user = crate::auth::account_binding::require_form_account(expected).await?;
+    let pool = crate::db::get_pool();
+    let pause = active_pause(&pool, RestrictionKind::Publishing, user)
+        .await
+        .map_err(db_error)?;
+    if pause.is_some() {
+        if let Some(id) = recipe {
+            let private: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM recipes WHERE id=$1 AND user_id=$2 AND COALESCE(visibility_after_restore, visibility)='private')")
+                .bind(id).bind(user).fetch_one(&pool).await.map_err(db_error)?;
+            if private {
+                return Ok(None);
+            }
+        }
+    }
+    Ok(pause)
 }
 
 #[cfg(feature = "server")]
@@ -87,7 +142,10 @@ pub(super) async fn require_posting_access(
         .fetch_one(&mut **tx)
         .await
         .map_err(db_error)?;
-    if let Some(pause) = active_pause(&mut **tx, user).await? {
+    if let Some(pause) = active_pause(&mut **tx, RestrictionKind::Commenting, user)
+        .await
+        .map_err(db_error)?
+    {
         return Err(ServerFnError::new(pause.message()));
     }
     Ok(())
@@ -96,24 +154,26 @@ pub(super) async fn require_posting_access(
 #[server]
 pub async fn restriction_history(
     expected: Option<Uuid>,
+    kind: RestrictionKind,
     user: Uuid,
     page: u32,
 ) -> Result<Vec<Restriction>, ServerFnError> {
     super::moderation::moderator(expected).await?;
-    history(&crate::db::get_pool(), user, page).await
+    history(&crate::db::get_pool(), kind, user, page).await
 }
 
 #[cfg(feature = "server")]
 async fn history(
     pool: &sqlx::PgPool,
+    kind: RestrictionKind,
     user: Uuid,
     page: u32,
 ) -> Result<Vec<Restriction>, ServerFnError> {
-    sqlx::query_as("SELECT r.id,COALESCE(a.username,'Former moderator') AS applied_by,r.applied_at,r.reason,r.ends_at,
+    sqlx::query_as(&format!("SELECT r.id,COALESCE(a.username,'Former moderator') AS applied_by,r.applied_at,r.reason,r.ends_at,
         l.username AS lifted_by,r.lifted_at,r.lift_reason,
         r.lifted_at IS NULL AND (r.ends_at IS NULL OR r.ends_at>statement_timestamp()) AS active
-        FROM commenting_restrictions r LEFT JOIN users a ON a.id=r.applied_by LEFT JOIN users l ON l.id=r.lifted_by
-        WHERE r.user_id=$1 ORDER BY r.id DESC LIMIT $2 OFFSET $3")
+        FROM {} r LEFT JOIN users a ON a.id=r.applied_by LEFT JOIN users l ON l.id=r.lifted_by
+        WHERE r.user_id=$1 ORDER BY r.id DESC LIMIT $2 OFFSET $3",kind.table()))
         .bind(user).bind(super::moderation::PAGE_SIZE as i64+1).bind(i64::from(page)*super::moderation::PAGE_SIZE as i64)
         .fetch_all(pool).await.map_err(db_error)
 }
@@ -121,6 +181,7 @@ async fn history(
 #[server]
 pub async fn change_restriction(
     expected: Option<Uuid>,
+    kind: RestrictionKind,
     user: Uuid,
     action: Action,
     reason: String,
@@ -128,13 +189,14 @@ pub async fn change_restriction(
     let actor = super::moderation::moderator(expected).await?;
     crate::security::enforce_user_request_budget(actor, crate::security::RequestClass::Mutation)
         .map_err(|_| ServerFnError::new("Please try again later."))?;
-    update(&crate::db::get_pool(), actor, user, action, &reason).await
+    update(&crate::db::get_pool(), actor, kind, user, action, &reason).await
 }
 
 #[cfg(feature = "server")]
 async fn update(
     pool: &sqlx::PgPool,
     actor: Uuid,
+    kind: RestrictionKind,
     user: Uuid,
     action: Action,
     reason: &str,
@@ -156,20 +218,27 @@ async fn update(
         || ServerFnError::new("The restriction changed. Review its current status and try again.");
     match action {
         Action::Apply { ends_at, previous } => {
-            let latest: Option<i64> = sqlx::query_scalar(
-                "SELECT id FROM commenting_restrictions WHERE user_id=$1 ORDER BY id DESC LIMIT 1",
-            )
+            let latest: Option<i64> = sqlx::query_scalar(&format!(
+                "SELECT id FROM {} WHERE user_id=$1 ORDER BY id DESC LIMIT 1",
+                kind.table()
+            ))
             .bind(user)
             .fetch_optional(&mut *tx)
             .await
             .map_err(db_error)?;
-            if latest != previous || active_pause(&mut *tx, user).await?.is_some() {
+            if latest != previous
+                || active_pause(&mut *tx, kind, user)
+                    .await
+                    .map_err(db_error)?
+                    .is_some()
+            {
                 return Err(changed());
             }
-            let saved = sqlx::query(
-                "INSERT INTO commenting_restrictions(user_id,applied_by,reason,ends_at)
+            let saved = sqlx::query(&format!(
+                "INSERT INTO {}(user_id,applied_by,reason,ends_at)
                 SELECT $1,$2,$3,$4 WHERE $4::timestamptz IS NULL OR $4>statement_timestamp()",
-            )
+                kind.table()
+            ))
             .bind(user)
             .bind(actor)
             .bind(reason)
@@ -182,8 +251,8 @@ async fn update(
             }
         }
         Action::Lift { restriction } => {
-            let saved = sqlx::query("UPDATE commenting_restrictions SET lifted_at=statement_timestamp(),lifted_by=$3,lift_reason=$4
-                WHERE id=$1 AND user_id=$2 AND lifted_at IS NULL AND (ends_at IS NULL OR ends_at>statement_timestamp())")
+            let saved = sqlx::query(&format!("UPDATE {} SET lifted_at=statement_timestamp(),lifted_by=$3,lift_reason=$4
+                WHERE id=$1 AND user_id=$2 AND lifted_at IS NULL AND (ends_at IS NULL OR ends_at>statement_timestamp())",kind.table()))
                 .bind(restriction).bind(user).bind(actor).bind(reason).execute(&mut *tx).await.map_err(db_error)?;
             if saved.rows_affected() == 0 {
                 return Err(changed());
@@ -198,6 +267,153 @@ mod tests {
     use super::*;
     use crate::api::comments::{apply, read_thread, Change};
     use crate::test_utils::{insert_test_recipe, insert_test_user, setup_test_db};
+
+    #[tokio::test]
+    async fn publishing_restriction_preserves_drafts_until_lift_or_expiry() {
+        use crate::db::{self, DbError};
+        use RestrictionKind::{Commenting, Publishing};
+
+        let (_db, pool) = setup_test_db().await;
+        let user = insert_test_user(&pool).await.id;
+        let moderator = insert_test_user(&pool).await.id;
+        let mut payload: db::diff::RecipeDraftPayload = serde_json::from_value(serde_json::json!({
+            "title":"Soup", "initial_visibility":"public",
+            "ingredients":[{"name":"beans","amount":"1","unit":"cup"}],
+            "instructions":[{"text":"Simmer."}], "equipment":[], "images":[], "tags":[]
+        }))
+        .unwrap();
+        let shared = db::create_published_recipe(&pool, user, &payload, None)
+            .await
+            .unwrap();
+        let edit = db::create_edit_draft(&pool, shared.id, user).await.unwrap();
+        payload.title = "Pasta".into();
+        payload.initial_visibility = Some("private".into());
+        let private = db::create_published_recipe(&pool, user, &payload, None)
+            .await
+            .unwrap();
+
+        let apply = |ends_at, previous| {
+            update(
+                &pool,
+                moderator,
+                Publishing,
+                user,
+                Action::Apply { ends_at, previous },
+                "Repeated spam",
+            )
+        };
+        apply(None, None).await.unwrap();
+        assert!(active_pause(&pool, Commenting, user)
+            .await
+            .unwrap()
+            .is_none());
+        let first = history(&pool, Publishing, user, 0).await.unwrap().remove(0);
+        assert!(first.active && first.ends_at.is_none());
+
+        payload.title = "Stew".into();
+        let draft = db::create_new_recipe_draft(&pool, user, &payload)
+            .await
+            .unwrap();
+        payload.description = Some("Saved during restriction".into());
+        db::update_recipe_draft(&pool, draft.id, user, draft.revision, &payload)
+            .await
+            .unwrap();
+        for id in [edit.id, draft.id] {
+            assert!(matches!(
+                db::publish_recipe_draft(&pool, id, user, None).await,
+                Err(DbError::PublishingRestricted)
+            ));
+        }
+        assert!(matches!(
+            db::restore_recipe_version(&pool, shared.id, user, 1, 1).await,
+            Err(DbError::PublishingRestricted)
+        ));
+        assert_eq!(
+            db::get_recipe_by_id_and_owner(&pool, shared.id, user)
+                .await
+                .unwrap()
+                .visibility,
+            "public"
+        );
+        db::update_recipe_visibility(&pool, shared.id, user, "unlisted")
+            .await
+            .unwrap();
+        assert!(matches!(
+            db::restore_recipe_version(&pool, shared.id, user, 1, 1).await,
+            Err(DbError::PublishingRestricted)
+        ));
+        assert!(matches!(
+            db::update_recipe_visibility(&pool, shared.id, user, "public").await,
+            Err(DbError::PublishingRestricted)
+        ));
+
+        for visibility in ["unlisted", "public"] {
+            assert!(matches!(
+                db::update_recipe_visibility(&pool, private.id, user, visibility).await,
+                Err(DbError::PublishingRestricted)
+            ));
+            assert!(matches!(
+                db::publish_snapshot_with_visibility(
+                    &pool,
+                    private.id,
+                    user,
+                    1,
+                    &payload.content,
+                    None,
+                    Some(visibility)
+                )
+                .await,
+                Err(DbError::PublishingRestricted)
+            ));
+        }
+        assert_eq!(
+            db::get_latest_recipe_version(&pool, private.id)
+                .await
+                .unwrap()
+                .version_number,
+            1
+        );
+        db::restore_recipe_version(&pool, private.id, user, 1, 1)
+            .await
+            .unwrap();
+
+        update(
+            &pool,
+            moderator,
+            Publishing,
+            user,
+            Action::Lift {
+                restriction: first.id,
+            },
+            "Appeal accepted",
+        )
+        .await
+        .unwrap();
+        let published = db::publish_recipe_draft(&pool, draft.id, user, None)
+            .await
+            .unwrap();
+        assert_eq!(published.description, payload.description);
+
+        apply(
+            Some(Utc::now() + chrono::Duration::hours(1)),
+            Some(first.id),
+        )
+        .await
+        .unwrap();
+        assert!(matches!(
+            db::publish_recipe_draft(&pool, edit.id, user, None).await,
+            Err(DbError::PublishingRestricted)
+        ));
+        sqlx::query("UPDATE recipe_publishing_restrictions SET applied_at=now()-interval '2 hours', ends_at=now()-interval '1 hour' WHERE user_id=$1 AND lifted_at IS NULL")
+            .bind(user).execute(&pool).await.unwrap();
+        db::publish_recipe_draft(&pool, edit.id, user, None)
+            .await
+            .unwrap();
+        let rows = history(&pool, Publishing, user, 0).await.unwrap();
+        assert_eq!(rows.len(), 2);
+        assert!(!rows[0].active && rows[0].lifted_at.is_none());
+        assert_eq!(rows[1].lift_reason.as_deref(), Some("Appeal accepted"));
+    }
 
     #[tokio::test]
     async fn restriction_lifecycle_controls_only_new_comments_and_replies() {
@@ -227,7 +443,16 @@ mod tests {
             ends_at: future,
             previous: None,
         };
-        let modify = |actor, action, note| update(&pool, actor, cook, action, note);
+        let modify = |actor, action, note| {
+            update(
+                &pool,
+                actor,
+                RestrictionKind::Commenting,
+                cook,
+                action,
+                note,
+            )
+        };
         assert!(modify(moderator.id, timed, " ").await.is_err());
         assert!(modify(
             moderator.id,
@@ -244,7 +469,9 @@ mod tests {
             modify(second.id, timed, "Repeated spam")
         );
         assert_ne!(a.is_ok(), b.is_ok());
-        let restrictions = history(&pool, cook, 0).await.unwrap();
+        let restrictions = history(&pool, RestrictionKind::Commenting, cook, 0)
+            .await
+            .unwrap();
         assert_eq!(restrictions.len(), 1);
         let first = &restrictions[0];
         assert_eq!(
@@ -294,7 +521,9 @@ mod tests {
         modify(moderator.id, indefinite, "Repeat violation")
             .await
             .unwrap();
-        let rows = history(&pool, cook, 0).await.unwrap();
+        let rows = history(&pool, RestrictionKind::Commenting, cook, 0)
+            .await
+            .unwrap();
         assert!(rows[0].active && rows[0].ends_at.is_none() && !rows[1].active);
         assert!(publish(None)
             .await
@@ -317,7 +546,9 @@ mod tests {
         modify(second.id, lift, "Appeal accepted").await.unwrap();
         assert!(modify(second.id, lift, "Retry").await.is_err());
         publish(None).await.unwrap();
-        let records = history(&pool, cook, 0).await.unwrap();
+        let records = history(&pool, RestrictionKind::Commenting, cook, 0)
+            .await
+            .unwrap();
         assert_eq!(records.len(), 2);
         assert_eq!(
             records[0].lifted_by.as_deref(),

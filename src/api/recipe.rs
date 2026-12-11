@@ -1361,21 +1361,16 @@ async fn update_recipe_for_user(
     .map_err(|error| ServerFnError::new(error.to_string()))?;
     super::unit_validation::ingredients(&mut snapshot.ingredients)?;
     validate_recipe_media_references(storage, &snapshot.images, &snapshot.instructions)?;
-    let recipe = bounded_database_operation(crate::db::publish_snapshot(
+    bounded_database_operation(crate::db::publish_snapshot_with_visibility(
         pool,
         recipe_id,
         user_id,
         latest.version_number,
         &snapshot,
         None,
+        input.visibility.as_deref(),
     ))
-    .await?;
-    if let Some(visibility) = input.visibility {
-        return crate::db::update_recipe_visibility(pool, recipe_id, user_id, &visibility)
-            .await
-            .map_err(|error| ServerFnError::new(error.to_string()));
-    }
-    Ok(recipe)
+    .await
 }
 
 #[cfg(feature = "server")]

@@ -236,6 +236,41 @@ async fn collection_json_export_checks_owner_and_fails_on_revoked_recipe_access(
 }
 
 #[tokio::test]
+async fn collection_import_explains_publishing_restriction_and_rolls_back() {
+    let (_database, pool) = crate::test_utils::setup_test_db().await;
+    let (owner, root, _) = tree(&pool).await;
+    let original = db::export_collection_json(&pool, owner.id, root)
+        .await
+        .unwrap();
+    let importer = user(&pool, "restricted").await;
+    sqlx::query(
+        "INSERT INTO recipe_publishing_restrictions(user_id, reason) VALUES ($1, 'Under review')",
+    )
+    .bind(importer.id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let before = counts(&pool, importer.id).await;
+    let error = import_for_user(
+        &pool,
+        &crate::storage::StorageClient::for_test(),
+        importer.id,
+        &original,
+        &[],
+        &Default::default(),
+    )
+    .await
+    .unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("was not imported because it contains new recipes"));
+    assert!(error
+        .to_string()
+        .contains("publishing access is restricted"));
+    assert_eq!(counts(&pool, importer.id).await, before);
+}
+
+#[tokio::test]
 async fn collection_json_import_validation_and_database_failures_leave_no_partial_writes() {
     let (_database, pool) = crate::test_utils::setup_test_db().await;
     let (owner, root, _) = tree(&pool).await;

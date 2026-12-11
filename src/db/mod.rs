@@ -82,6 +82,7 @@ pub enum DbError {
     UsernameTaken,
     /// This owner already has a saved recipe with the same normalized title.
     RecipeNameTaken,
+    PublishingRestricted,
     /// The requested display name is already taken, ignoring case and spaces.
     DisplayNameTaken,
     /// The session was not found, revoked, or expired.
@@ -143,6 +144,7 @@ impl std::fmt::Display for DbError {
             DbError::InvalidConfiguration(e) => write!(f, "database configuration failed: {e}"),
             DbError::Query(e) => write!(f, "database query failed: {e}"),
             DbError::UsernameTaken => write!(f, "username is already taken"),
+            DbError::PublishingRestricted => f.write_str(crate::api::commenting_restrictions::PUBLISHING_RESTRICTED),
             DbError::RecipeNameTaken => write!(f, "recipe name is already taken"),
             DbError::DisplayNameTaken => write!(f, "display name is already taken"),
             DbError::SessionInvalid => write!(f, "session is invalid, revoked, or expired"),
@@ -202,7 +204,9 @@ impl std::error::Error for DbError {
         match self {
             DbError::MissingUrl | DbError::InvalidConfiguration(_) => None,
             DbError::Connection(e) | DbError::Query(e) => Some(e),
-            DbError::UsernameTaken | DbError::RecipeNameTaken => None,
+            DbError::UsernameTaken | DbError::RecipeNameTaken | DbError::PublishingRestricted => {
+                None
+            }
             DbError::DisplayNameTaken => None,
             DbError::SessionInvalid => None,
             DbError::RecipeNotFound(_) => None,
@@ -3419,6 +3423,9 @@ pub async fn update_recipe_visibility(
 ) -> Result<Recipe, DbError> {
     versioning::validate_recipe_visibility(visibility)?;
     let mut transaction = pool.begin().await.map_err(DbError::Query)?;
+    versioning::lock_resource_owner(&mut transaction, user_id).await?;
+    let current = versioning::lock_owned_recipe(&mut transaction, id, user_id).await?;
+    versioning::check_visibility_change(&mut transaction, user_id, &current, visibility).await?;
     let rows = sqlx::query(
         "UPDATE recipes SET visibility = CASE WHEN visibility_after_restore IS NULL THEN $3 ELSE visibility END, \
          visibility_after_restore = CASE WHEN visibility_after_restore IS NOT NULL THEN $3::VARCHAR END, updated_at = NOW() \

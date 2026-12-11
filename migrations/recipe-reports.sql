@@ -1,3 +1,18 @@
+CREATE TABLE IF NOT EXISTS recipe_publishing_restrictions (
+    id BIGSERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    applied_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT statement_timestamp(),
+    reason TEXT NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 1 AND 2000),
+    ends_at TIMESTAMPTZ CHECK (ends_at > applied_at),
+    lifted_at TIMESTAMPTZ,
+    lifted_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    lift_reason TEXT CHECK (char_length(btrim(lift_reason)) BETWEEN 1 AND 2000),
+    CHECK ((lifted_at IS NULL) = (lift_reason IS NULL))
+);
+CREATE INDEX IF NOT EXISTS idx_recipe_publishing_restrictions_user
+    ON recipe_publishing_restrictions(user_id, id DESC);
+
 -- Keep the reported publication available for review after edits or recipe deletion.
 CREATE TABLE IF NOT EXISTS recipe_report_versions (
     id BIGSERIAL PRIMARY KEY,
