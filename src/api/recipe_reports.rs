@@ -19,6 +19,7 @@ pub struct Summary {
     pub version_number: i32,
     pub status: String,
     pub reported_at: DateTime<Utc>,
+    pub moderator_opened: bool,
     pub hid_recipe: bool,
     pub restored: bool,
 }
@@ -34,12 +35,14 @@ pub struct Report {
     pub author: Option<String>,
     pub author_id: Option<Uuid>,
     pub reporter: Option<String>,
+    pub opened_by: Option<String>,
     pub reason: String,
     pub status: String,
     pub reviewer: Option<String>,
     pub rationale: Option<String>,
     pub resolved_at: Option<DateTime<Utc>>,
     pub visibility_after_restore: Option<String>,
+    pub moderator_opened: bool,
     pub hid_recipe: bool,
     pub restored_at: Option<DateTime<Utc>>,
     pub restored_by: Option<String>,
@@ -100,6 +103,29 @@ pub(crate) async fn submit(
 ) -> Result<i32, ServerFnError> {
     let reason = validate_reason(reason)?;
     let mut tx = pool.begin().await.map_err(db_error)?;
+    let (evidence, version) =
+        capture_evidence(&mut tx, recipe, observed_version, observed_update).await?;
+    sqlx::query(
+        "INSERT INTO recipe_reports(evidence_id,reporter_id,reason) VALUES ($1,$2,$3)
+         ON CONFLICT(evidence_id,reporter_id) DO NOTHING",
+    )
+    .bind(evidence)
+    .bind(actor)
+    .bind(reason)
+    .execute(&mut *tx)
+    .await
+    .map_err(db_error)?;
+    tx.commit().await.map_err(db_error)?;
+    Ok(version)
+}
+
+#[cfg(feature = "server")]
+async fn capture_evidence(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    recipe: Uuid,
+    observed_version: Option<i32>,
+    observed_update: DateTime<Utc>,
+) -> Result<(i64, i32), ServerFnError> {
     // The detail page loads the recipe and version history independently. Check both
     // under the recipe lock so the evidence always describes the content on screen.
     let author: Uuid = sqlx::query_scalar(
@@ -108,54 +134,121 @@ pub(crate) async fn submit(
     )
     .bind(recipe)
     .bind(observed_update)
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut **tx)
     .await
     .map_err(db_error)?
-    .ok_or_else(|| ServerFnError::new("Recipe changed or unavailable. Reload before reporting."))?;
+    .ok_or_else(|| {
+        ServerFnError::new("Recipe changed or unavailable. Refresh before continuing.")
+    })?;
     let current: Option<i32> =
         sqlx::query_scalar("SELECT max(version_number) FROM recipe_versions WHERE recipe_id=$1")
             .bind(recipe)
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut **tx)
             .await
             .map_err(db_error)?;
     let version = current.ok_or_else(|| ServerFnError::new("Published version unavailable."))?;
     if observed_version.is_some_and(|observed| observed != version) {
         return Err(ServerFnError::new(
-            "Recipe changed or unavailable. Reload before reporting.",
+            "Recipe changed or unavailable. Refresh before continuing.",
         ));
     }
     sqlx::query("INSERT INTO recipe_report_versions(recipe_id,author_id,version_number,snapshot)
         SELECT recipe_id,$3,version_number,snapshot FROM recipe_versions WHERE recipe_id=$1 AND version_number=$2
         ON CONFLICT (recipe_id,version_number) DO NOTHING")
-        .bind(recipe).bind(version).bind(author).execute(&mut *tx).await.map_err(db_error)?;
+        .bind(recipe).bind(version).bind(author).execute(&mut **tx).await.map_err(db_error)?;
+    let evidence = sqlx::query_scalar(
+        "SELECT id FROM recipe_report_versions WHERE recipe_id=$1 AND version_number=$2",
+    )
+    .bind(recipe)
+    .bind(version)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(db_error)?;
     // Pin only assets registered to this immutable publication, including nested step photos.
     sqlx::query(
         "INSERT INTO recipe_report_media_refs(evidence_id,asset_id)
-         SELECT e.id,m.asset_id FROM recipe_report_versions e
-         JOIN recipe_versions v ON v.recipe_id=e.recipe_id AND v.version_number=e.version_number
+         SELECT $3,m.asset_id FROM recipe_versions v
          JOIN recipe_version_media_refs m ON m.recipe_version_id=v.id
-         WHERE e.recipe_id=$1 AND e.version_number=$2
+         WHERE v.recipe_id=$1 AND v.version_number=$2
          ON CONFLICT (evidence_id,asset_id) DO NOTHING",
     )
     .bind(recipe)
     .bind(version)
-    .execute(&mut *tx)
+    .bind(evidence)
+    .execute(&mut **tx)
     .await
     .map_err(db_error)?;
-    sqlx::query(
-        "INSERT INTO recipe_reports(evidence_id,reporter_id,reason)
-        SELECT id,$3,$4 FROM recipe_report_versions WHERE recipe_id=$1 AND version_number=$2
-        ON CONFLICT(evidence_id,reporter_id) DO NOTHING",
+    Ok((evidence, version))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum OpenCaseOutcome {
+    Created(i64),
+    Existing(i64),
+}
+
+#[server]
+pub async fn open_recipe_case(
+    expected: Option<Uuid>,
+    recipe: Uuid,
+    version: i32,
+    observed_update: DateTime<Utc>,
+    last_seen_case: Option<i64>,
+    reason: String,
+) -> Result<OpenCaseOutcome, ServerFnError> {
+    let actor = super::moderation::moderator(expected).await?;
+    mutation_budget(actor)?;
+    open_case(
+        &crate::db::get_pool(),
+        actor,
+        recipe,
+        version,
+        observed_update,
+        last_seen_case,
+        &reason,
     )
-    .bind(recipe)
-    .bind(version)
-    .bind(actor)
-    .bind(reason)
-    .execute(&mut *tx)
     .await
-    .map_err(db_error)?;
+}
+
+#[cfg(feature = "server")]
+async fn open_case(
+    pool: &sqlx::PgPool,
+    actor: Uuid,
+    recipe: Uuid,
+    version: i32,
+    observed_update: DateTime<Utc>,
+    last_seen_case: Option<i64>,
+    reason: &str,
+) -> Result<OpenCaseOutcome, ServerFnError> {
+    let reason = validate_reason(reason)?;
+    let mut tx = pool.begin().await.map_err(db_error)?;
+    // Evidence capture locks the recipe until commit, including concurrent opens and decisions.
+    let (evidence, _) = capture_evidence(&mut tx, recipe, Some(version), observed_update).await?;
+    let (queued, latest): (Option<i64>, Option<i64>) = sqlx::query_as(
+        "SELECT min(id) FILTER (WHERE status='queued'), max(id) FROM recipe_reports WHERE evidence_id=$1",
+    ).bind(evidence).fetch_one(&mut *tx).await.map_err(db_error)?;
+    let outcome =
+        match queued {
+            Some(id) => OpenCaseOutcome::Existing(id),
+            // A retry from before another case was opened and resolved must not reopen it.
+            None if latest > last_seen_case => return Err(ServerFnError::new(
+                "A case on this version was reviewed. Refresh results before opening another case.",
+            )),
+            None => OpenCaseOutcome::Created(
+                sqlx::query_scalar(
+                    "INSERT INTO recipe_reports(evidence_id,moderator_opened,opened_by,reason)
+             VALUES($1,true,$2,$3) RETURNING id",
+                )
+                .bind(evidence)
+                .bind(actor)
+                .bind(reason)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(db_error)?,
+            ),
+        };
     tx.commit().await.map_err(db_error)?;
-    Ok(version)
+    Ok(outcome)
 }
 
 #[server]
@@ -167,7 +260,7 @@ pub async fn list_recipe_reports(
     super::moderation::moderator(expected).await?;
     sqlx::query_as(
         "SELECT r.id,COALESCE(e.snapshot->>'title','Untitled recipe') AS title,e.version_number,r.status,r.reported_at,
-        r.hid_recipe,r.restored_at IS NOT NULL AS restored
+        r.moderator_opened,r.hid_recipe,r.restored_at IS NOT NULL AS restored
         FROM recipe_reports r JOIN recipe_report_versions e ON e.id=r.evidence_id
         WHERE (r.resolved_at IS NULL)=$1 ORDER BY r.id DESC LIMIT 21 OFFSET $2",
     )
@@ -199,7 +292,7 @@ const VERSION_AVAILABLE_FOR_REVIEW: &str = "(
 async fn read_report(pool: &sqlx::PgPool, id: i64) -> Result<Report, ServerFnError> {
     sqlx::query_as(&format!("SELECT e.recipe_id,e.version_number,e.snapshot,v.version_number AS current_version,
         CASE WHEN v.version_number<>e.version_number THEN v.snapshot END AS current_snapshot,
-        e.author_id,a.username AS author,u.username AS reporter,r.reason,r.status,m.username AS reviewer,r.rationale,r.resolved_at,
+        e.author_id,a.username AS author,u.username AS reporter,opener.username AS opened_by,r.moderator_opened,r.reason,r.status,m.username AS reviewer,r.rationale,r.resolved_at,
         live.visibility_after_restore,r.hid_recipe,
         r.restored_at,restorer.username AS restored_by,r.restoration_reason
         FROM recipe_reports r JOIN recipe_report_versions e ON e.id=r.evidence_id
@@ -207,6 +300,7 @@ async fn read_report(pool: &sqlx::PgPool, id: i64) -> Result<Report, ServerFnErr
         LEFT JOIN LATERAL (SELECT version_number,snapshot FROM recipe_versions WHERE recipe_id=live.id
             ORDER BY version_number DESC LIMIT 1) v ON {VERSION_AVAILABLE_FOR_REVIEW}
         LEFT JOIN users a ON a.id=e.author_id LEFT JOIN users u ON u.id=r.reporter_id
+        LEFT JOIN users opener ON opener.id=r.opened_by
         LEFT JOIN users restorer ON restorer.id=r.restored_by
         LEFT JOIN users m ON m.id=r.reviewer_id WHERE r.id=$1"))
         .bind(id).fetch_one(pool).await.map_err(db_error)
@@ -340,6 +434,172 @@ async fn decide(
 #[cfg(all(test, feature = "server"))]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn direct_case_requires_current_public_version_and_reuses_queued_evidence() {
+        use crate::{db, test_utils};
+        let (_db, pool) = test_utils::setup_test_db().await;
+        let owner = test_utils::insert_test_user(&pool).await.id;
+        let alice = test_utils::insert_test_user(&pool).await;
+        let bob = test_utils::insert_test_user(&pool).await;
+        let recipe = test_utils::create_test_published_recipe(&pool, owner, "Tomato soup")
+            .await
+            .id;
+        let public = db::update_recipe_visibility(&pool, recipe, owner, "public")
+            .await
+            .unwrap();
+        let hits = db::admin_directory_search::search_recipes(&pool, "t", 0)
+            .await
+            .unwrap();
+        let hit = &hits[0];
+        assert_eq!(hit.id, recipe);
+        assert_eq!(hit.version, Some(1));
+        assert_eq!(hit.updated_at, public.updated_at);
+        assert!(hit.open_case_id.is_none());
+        let open = |actor, reason| {
+            open_case(
+                &pool,
+                actor,
+                hit.id,
+                hit.version.unwrap(),
+                hit.updated_at,
+                hit.report_id,
+                reason,
+            )
+        };
+        assert!(open(alice.id, " ").await.is_err());
+        let (first, second) =
+            tokio::try_join!(open(alice.id, "Check credit"), open(bob.id, "Check photo")).unwrap();
+        let (first, opener, reason) = match (first, second) {
+            (OpenCaseOutcome::Created(id), OpenCaseOutcome::Existing(other)) if id == other => {
+                (id, &alice, "Check credit")
+            }
+            (OpenCaseOutcome::Existing(other), OpenCaseOutcome::Created(id)) if id == other => {
+                (id, &bob, "Check photo")
+            }
+            outcomes => panic!("Expected one created case and one reuse, got {outcomes:?}"),
+        };
+        let hits = db::admin_directory_search::search_recipes(&pool, "t", 0)
+            .await
+            .unwrap();
+        assert_eq!(hits[0].open_case_id, Some(first));
+        let case = read_report(&pool, first).await.unwrap();
+        assert!(case.moderator_opened);
+        assert!(case.reporter.is_none());
+        assert_eq!(case.opened_by.as_deref(), Some(opener.username.as_str()));
+        assert_eq!(case.reason, reason);
+        assert_eq!(case.status, "queued");
+        assert_eq!(case.snapshot["title"], "Tomato soup");
+        assert!(db::get_recipe_by_id_public(&pool, recipe)
+            .await
+            .unwrap()
+            .is_some());
+
+        // A member report on the same evidence remains independent, even for the same account.
+        submit(
+            &pool,
+            alice.id,
+            recipe,
+            Some(1),
+            public.updated_at,
+            "Member report",
+        )
+        .await
+        .unwrap();
+        decide(&pool, bob.id, first, Some(1), Decision::Dismiss, "Reviewed")
+            .await
+            .unwrap();
+        let OpenCaseOutcome::Existing(existing) = open(bob.id, "Second look").await.unwrap() else {
+            panic!("Expected the queued member report");
+        };
+        assert_ne!(existing, first);
+        let case = read_report(&pool, existing).await.unwrap();
+        assert!(!case.moderator_opened);
+        assert_eq!(case.reason, "Member report");
+
+        decide(&pool, bob.id, existing, Some(1), Decision::Uphold, "Valid")
+            .await
+            .unwrap();
+        assert!(open(bob.id, "Repeat submission").await.is_err());
+
+        let corrected = db::publish_snapshot(
+            &pool,
+            recipe,
+            owner,
+            1,
+            &test_utils::test_recipe_snapshot("Corrected soup"),
+            None,
+        )
+        .await
+        .unwrap();
+        let hits = db::admin_directory_search::search_recipes(&pool, "c", 0)
+            .await
+            .unwrap();
+        assert_eq!(hits[0].version, Some(2));
+        assert!(hits[0].open_case_id.is_none());
+        assert_eq!(hits[0].report_id, Some(existing));
+        assert!(open(alice.id, "Outdated result").await.is_err());
+        assert!(open_case(
+            &pool,
+            alice.id,
+            recipe,
+            1,
+            corrected.updated_at,
+            Some(existing),
+            "Old version"
+        )
+        .await
+        .is_err());
+        let OpenCaseOutcome::Created(next) = open_case(
+            &pool,
+            bob.id,
+            recipe,
+            2,
+            corrected.updated_at,
+            Some(existing),
+            "Check correction",
+        )
+        .await
+        .unwrap() else {
+            panic!("Expected a new case for v2");
+        };
+        assert_ne!(existing, next);
+        let next_case = read_report(&pool, next).await.unwrap();
+        assert_eq!(next_case.version_number, 2);
+        assert_eq!(next_case.snapshot["title"], "Corrected soup");
+        for visibility in ["unlisted", "private"] {
+            let updated = db::update_recipe_visibility(&pool, recipe, owner, visibility)
+                .await
+                .unwrap();
+            assert!(open_case(
+                &pool,
+                alice.id,
+                recipe,
+                2,
+                updated.updated_at,
+                Some(next),
+                "Unavailable"
+            )
+            .await
+            .is_err());
+        }
+        db::delete_recipe(&pool, recipe, owner).await.unwrap();
+        assert!(open_case(
+            &pool,
+            alice.id,
+            recipe,
+            2,
+            corrected.updated_at,
+            Some(next),
+            "Deleted"
+        )
+        .await
+        .is_err());
+        assert_eq!(
+            read_report(&pool, next).await.unwrap().snapshot["title"],
+            "Corrected soup"
+        );
+    }
+
     #[tokio::test]
     async fn moderation_hide_survives_publication_and_restores_owner_visibility() {
         use crate::db;

@@ -131,13 +131,18 @@ pub(crate) async fn search_recipes(
     };
     let tier = match_tier("r.title");
     let sql = format!("WITH candidates AS MATERIALIZED ({candidates}), ranked AS MATERIALIZED (
-        SELECT r.id, r.user_id AS author_id, r.title, {tier} AS tier, c.score
+        SELECT r.id, r.user_id AS author_id, r.title, r.updated_at, {tier} AS tier, c.score
         FROM candidates c JOIN recipes r ON r.id=c.id),
         page AS (SELECT * FROM ranked WHERE tier<4 ORDER BY tier, score DESC, id LIMIT 21 OFFSET $3)
-        SELECT p.id, p.title, p.author_id, u.username,
+        SELECT p.id, p.title, p.author_id, p.updated_at, u.username, latest.version_number AS version,
+          (SELECT min(rr.id) FROM recipe_report_versions v JOIN recipe_reports rr ON rr.evidence_id=v.id
+           WHERE v.recipe_id=p.id AND v.version_number=latest.version_number AND rr.status='queued') AS open_case_id,
           (SELECT max(rr.id) FROM recipe_report_versions v JOIN recipe_reports rr ON rr.evidence_id=v.id
            WHERE v.recipe_id=p.id) AS report_id
-        FROM page p JOIN users u ON u.id=p.author_id ORDER BY p.tier, p.score DESC, p.id");
+        FROM page p JOIN users u ON u.id=p.author_id
+        LEFT JOIN LATERAL (SELECT version_number FROM recipe_versions WHERE recipe_id=p.id
+            ORDER BY version_number DESC LIMIT 1) latest ON true
+        ORDER BY p.tier, p.score DESC, p.id");
     fetch_ranked(pool, &sql, term, page, 15).await
 }
 
@@ -173,6 +178,13 @@ mod tests {
             .unwrap();
             ids.push(id);
         }
+        sqlx::query(
+            "INSERT INTO recipe_versions(recipe_id,version_number,snapshot) VALUES ($1,1,'{}')",
+        )
+        .bind(ids[0])
+        .execute(&pool)
+        .await
+        .unwrap();
         let report:i64=sqlx::query_scalar(
             "WITH evidence AS (INSERT INTO recipe_report_versions(recipe_id,author_id,version_number,snapshot)
              VALUES ($1,$2,1,'{}') RETURNING id) INSERT INTO recipe_reports(evidence_id,reporter_id,reason)
@@ -185,6 +197,8 @@ mod tests {
         assert_eq!(hits[0].author_id, cook.id);
         assert_eq!(hits[0].username, cook.username);
         assert_eq!(hits[0].report_id, Some(report));
+        assert_eq!(hits[0].version, Some(1));
+        assert_eq!(hits[0].open_case_id, Some(report));
         assert!(hits[1..].iter().all(|r| r.report_id.is_none()));
         sqlx::query(
             "INSERT INTO recipes(user_id,title,visibility)

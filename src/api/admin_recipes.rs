@@ -9,6 +9,9 @@ pub struct RecipeHit {
     pub title: String,
     pub author_id: Uuid,
     pub username: String,
+    pub updated_at: chrono::DateTime<chrono::Utc>,
+    pub version: Option<i32>,
+    pub open_case_id: Option<i64>,
     pub report_id: Option<i64>,
 }
 
