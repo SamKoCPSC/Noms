@@ -1,4 +1,5 @@
-use super::admin::AdminShell;
+use super::admin::{stamp, AdminShell, CaseStatus, QueueHeading, PREVIEW_SIZE};
+use crate::api::moderation::PAGE_SIZE;
 use crate::api::recipe_reports::{self as api, Decision};
 use crate::auth::context::use_auth;
 use crate::Route;
@@ -56,7 +57,7 @@ pub(super) fn ReportForm(
     }
 }
 
-fn queue(resolved: bool, page: u32) -> Route {
+pub(super) fn queue(resolved: bool, page: u32) -> Route {
     Route::RecipeReportQueue {
         resolved: resolved.then_some(true),
         page: (page > 0).then_some(page),
@@ -76,29 +77,59 @@ pub fn RecipeReportQueue(resolved: Option<bool>, page: Option<u32>) -> Element {
 }
 
 #[component]
-fn ReportList(actor: Uuid, resolved: bool, page: u32) -> Element {
+pub(super) fn ReportList(
+    actor: Uuid,
+    resolved: bool,
+    page: u32,
+    #[props(default)] overview: bool,
+) -> Element {
     let mut rows = use_resource(move || api::list_recipe_reports(Some(actor), resolved, page));
+    let result = rows.read();
+    let limit = if overview { PREVIEW_SIZE } else { PAGE_SIZE };
     rsx! {
-        h1 { "Recipe reports" }
-        nav { class:"admin-filters", aria_label:"Recipe report queues",
-            Link { to:queue(false,0), aria_current:if !resolved {"page"} else {"false"},"Needs review" }
-            Link { to:queue(true,0), aria_current:if resolved {"page"} else {"false"},"Resolved" }
+        if !overview {
+            h1 { "Recipe reports" }
+            nav { class: "admin-filters admin-tabs", aria_label: "Recipe report queues",
+                Link { to: queue(false, 0), aria_current: if !resolved { "page" } else { "false" }, "Needs review" }
+                Link { to: queue(true, 0), aria_current: if resolved { "page" } else { "false" }, "Resolved" }
+            }
         }
-        match &*rows.read() {
-            None => rsx!{p {role:"status","Loading reports…"}},
-            Some(Err(_)) => rsx!{p {role:"alert","Unable to load recipe reports."} button {class:"btn",onclick:move |_| rows.restart(),"Retry"}},
-            Some(Ok(items)) => rsx!{
-                if items.is_empty() { p {"No reports on this page."} }
-                for item in items.iter().take(crate::api::moderation::PAGE_SIZE) {
-                    article { class:"neumo-card admin-card",key:"{item.id}",
-                        Link { to:Route::RecipeReportCase{id:item.id},"{item.title} · v{item.version_number}" }
-                        p { if item.moderator_opened { "Moderator case" } else { "Report" } " #{item.id} · {item.status} · {item.reported_at}" }
-                        if item.restored {p {"Recipe restored"}} else if item.hid_recipe {p {"Recipe hidden by this decision"}}
+        section { class: "admin-queue", aria_label: "Recipe reports",
+            if overview {
+                QueueHeading { title: "Recipe reports", destination: queue(false, 0),
+                    count: result.as_ref().and_then(|r| r.as_ref().ok()).map(Vec::len) }
+            }
+            match &*result {
+                None => rsx! { p { role: "status", "Loading reports…" } },
+                Some(Err(_)) => rsx! {
+                    p { role: "alert", "Unable to load recipe reports." }
+                    button { class: "btn", onclick: move |_| rows.restart(), "Retry" }
+                },
+                Some(Ok(items)) => rsx! {
+                    if items.is_empty() {
+                        p { if resolved || page > 0 { "No reports on this page." } else { "No recipes awaiting review." } }
+                    }
+                    for item in items.iter().take(limit) {
+                        Link { key: "{item.id}", class: "admin-queue-row", to: Route::RecipeReportCase { id: item.id },
+                            div {
+                                strong { "{item.title} · v{item.version_number}" }
+                                small {
+                                    if item.moderator_opened { "Moderator case" } else { "Report" }
+                                    " #{item.id} · {stamp(item.reported_at)}"
+                                    if item.restored { " · Recipe restored" } else if item.hid_recipe { " · Recipe hidden by this decision" }
+                                }
+                            }
+                            CaseStatus { status: item.status.clone() }
+                        }
                     }
                 }
-                nav { class:"admin-filters",aria_label:"Queue pages",
-                    if page>0 { Link {to:queue(resolved,page-1),"Previous"} }
-                    if items.len()>crate::api::moderation::PAGE_SIZE { Link {to:queue(resolved,page+1),"Next"} }
+            }
+        }
+        if !overview {
+            if let Some(Ok(items)) = &*result {
+                nav { class: "admin-filters", aria_label: "Queue pages",
+                    if page > 0 { Link { to: queue(resolved, page - 1), "Previous" } }
+                    if items.len() > PAGE_SIZE { Link { to: queue(resolved, page + 1), "Next" } }
                 }
             }
         }

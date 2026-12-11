@@ -30,6 +30,7 @@ fn end_time(
 pub(super) fn RestrictionPanel(actor: Uuid, user: Uuid, kind: RestrictionKind) -> Element {
     let label = kind.label();
     let mut page = use_signal(|| 0_u32);
+    let mut expanded = use_signal(|| false);
     let mut records = use_resource(move || restriction_history(Some(actor), kind, user, page()));
     let mut message = use_signal(String::new);
     rsx! {
@@ -49,26 +50,41 @@ pub(super) fn RestrictionPanel(actor: Uuid, user: Uuid, kind: RestrictionKind) -
                             onchange: move |text: String| { message.set(text); records.restart(); }
                         }
                     }
-                    if !rows.is_empty() {
-                        h3 { "Restriction history" }
-                        for r in rows.iter().take(PAGE_SIZE) {
-                            article { class: "admin-history", key: "{r.id}",
-                                strong { if r.active { "Active" } else if r.lifted_at.is_some() { "Lifted" } else { "Expired" } }
-                                small { "Applied by {r.applied_by} · {stamp(r.applied_at)}" }
-                                p { "{r.reason}" }
-                                if let Some(end) = r.ends_at { small { "Scheduled end · {stamp(end)}" } }
-                                else { small { "Duration · Permanent" } }
-                                if let Some(lifted) = r.lifted_at {
-                                    small { "Lifted by {r.lifted_by.as_deref().unwrap_or(\"Former moderator\")} · {stamp(lifted)}" }
-                                    p { "{r.lift_reason.as_deref().unwrap_or_default()}" }
+                    if !rows.is_empty() || page() > 0 {
+                        if page() == 0 && !rows.first().is_some_and(|r| r.active) {
+                            button {
+                                class: "admin-history-toggle",
+                                aria_expanded: expanded(),
+                                onclick: move |_| expanded.toggle(),
+                                if expanded() { "Hide restriction history" } else { "Show restriction history" }
+                            }
+                        } else {
+                            h3 { "Restriction history" }
+                        }
+                        if expanded() || page() > 0 || rows.first().is_some_and(|r| r.active) {
+                            for r in rows.iter().take(PAGE_SIZE) {
+                                article { class: "admin-history", key: "{r.id}",
+                                    strong { if r.active { "Active" } else if r.lifted_at.is_some() { "Lifted" } else { "Expired" } }
+                                    small { "Applied by {r.applied_by} · {stamp(r.applied_at)}" }
+                                    p { "{r.reason}" }
+                                    if let Some(end) = r.ends_at { small { "Scheduled end · {stamp(end)}" } }
+                                    else { small { "Duration · Permanent" } }
+                                    if let Some(lifted) = r.lifted_at {
+                                        small { "Lifted by {r.lifted_by.as_deref().unwrap_or(\"Former moderator\")} · {stamp(lifted)}" }
+                                        p { "{r.lift_reason.as_deref().unwrap_or_default()}" }
+                                    }
+                                }
+                            }
+                            div { class: "admin-filters",
+                                button { class: "btn", onclick: move |_| records.restart(), "Refresh status" }
+                                if page() > 0 {
+                                    button { class: "btn", onclick: move |_| { expanded.set(true); page -= 1; }, "Newer restrictions" }
+                                }
+                                if rows.len() > PAGE_SIZE {
+                                    button { class: "btn", onclick: move |_| page += 1, "Older restrictions" }
                                 }
                             }
                         }
-                    }
-                    div { class: "admin-filters",
-                        if !rows.is_empty() {button {class: "btn", onclick: move |_| records.restart(), "Refresh status"}}
-                        if page()>0 {button {class: "btn", onclick: move |_| page-=1, "Newer restrictions"}}
-                        if rows.len()>PAGE_SIZE {button {class: "btn", onclick: move |_| page+=1, "Older restrictions"}}
                     }
                 }
             }
