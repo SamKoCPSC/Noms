@@ -211,8 +211,9 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
     let mut is_discarding = use_signal(|| false);
     let mut draft_id = use_signal(|| Option::<String>::None);
     let mut draft_recipe_id = use_signal(|| Option::<uuid::Uuid>::None);
-    let (mut publishing_access, pause) =
+    let publishing_access =
         super::restriction_notice::use_publication_access(form_account, Some(draft_recipe_id));
+    let pause = publishing_access.pause();
     let draft_sync = use_draft_sync();
     let mut gallery_generation = use_signal(|| 0u64);
     let mut last_saved_editor = use_signal(|| Option::<RecipeEditorState>::None);
@@ -736,6 +737,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                 is_manually_saving.set(false);
                 return;
             }
+            let subject = publishing_access.subject();
             let publish_result = async {
                 save_editor_draft(
                     form_account(),
@@ -765,7 +767,9 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                 }
                 Err(e) => {
                     if crate::api::commenting_restrictions::publishing_denied(&e) {
-                        publishing_access.restart();
+                        publishing_access.record_denial(subject);
+                        is_saving.set(false);
+                        return;
                     }
                     form_error.set(Some(
                         recipe_write_feedback(RecipeWriteAction::Publish, &e).to_string(),
@@ -1137,7 +1141,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                     }
                 }
                 if let Some(pause) = pause {
-                    super::restriction_notice::PauseNotice { key: "{pause.ends_at:?}", pause, access: publishing_access, kind: crate::api::commenting_restrictions::RestrictionKind::Publishing }
+                    super::restriction_notice::PauseNotice { key: "{pause:?}", pause: pause.details(), access: publishing_access.check, kind: crate::api::commenting_restrictions::RestrictionKind::Publishing }
                 }
                     // ── Action buttons ──────────────────────────────────
                     div { class: "recipe-editor__actions",

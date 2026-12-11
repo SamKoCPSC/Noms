@@ -95,7 +95,7 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
             RecipeEngagementBar { recipe }
             if auth.is_authenticated {
                 match posting.as_ref() {
-                    Some(Ok(Some(pause))) => rsx! { PauseNotice { key: "{pause.ends_at:?}", pause: *pause, access, kind: RestrictionKind::Commenting } },
+                    Some(Ok(Some(pause))) => rsx! { PauseNotice { key: "{pause.ends_at:?}", pause: Some(*pause), access, kind: RestrictionKind::Commenting } },
                     Some(Ok(None)) => rsx! { Composer { recipe, parent: None } },
                     Some(Err(_)) => rsx! { button { class: "btn", onclick: move |_| access.restart(), "Retry loading commenting access" } },
                     None => rsx! { p { role: "status", "Loading commenting access…" } },

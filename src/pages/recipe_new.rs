@@ -123,8 +123,8 @@ fn trigger_file_input(_selector: &str) {}
 pub fn RecipeNew() -> Element {
     crate::components::ingredient_vocabulary::use_editor_vocabulary();
     let form_account = crate::auth::account_binding::use_form_account();
-    let (mut publishing_access, pause) =
-        super::restriction_notice::use_publication_access(form_account, None);
+    let publishing_access = super::restriction_notice::use_publication_access(form_account, None);
+    let pause = publishing_access.pause();
     let navigator = use_navigator();
     // Basic fields
     let mut title = use_signal(String::new);
@@ -805,6 +805,7 @@ pub fn RecipeNew() -> Element {
                 tags: data.tags,
             };
             let mut publication_attempted = false;
+            let subject = publishing_access.subject();
             let publish_result = async {
                 let saved = if let Some(current_draft_id) = draft_id() {
                     save_editor_draft(
@@ -842,10 +843,11 @@ pub fn RecipeNew() -> Element {
                 }
                 Err(e) => {
                     if crate::api::commenting_restrictions::publishing_denied(&e) {
-                        publishing_access.restart();
+                        publishing_access.record_denial(subject);
+                        is_saving.set(false);
+                        return;
                     }
                     if publication_attempted
-                        && !crate::api::commenting_restrictions::publishing_denied(&e)
                         && !crate::pages::draft_save::recipe_name_conflict(&e)
                         && crate::auth::account_binding::account_error_feedback(&e).is_none()
                     {
@@ -1041,7 +1043,7 @@ pub fn RecipeNew() -> Element {
                     }
                 }
                 if let Some(pause) = pause {
-                    super::restriction_notice::PauseNotice { key: "{pause.ends_at:?}", pause, access: publishing_access, kind: crate::api::commenting_restrictions::RestrictionKind::Publishing }
+                    super::restriction_notice::PauseNotice { key: "{pause:?}", pause: pause.details(), access: publishing_access.check, kind: crate::api::commenting_restrictions::RestrictionKind::Publishing }
                 }
                     // ── Action buttons ──────────────────────────────────
                     div { class: "recipe-editor__actions",
