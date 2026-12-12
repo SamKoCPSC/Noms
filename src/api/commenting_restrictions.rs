@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RestrictionKind {
+    Account,
     Commenting,
     Publishing,
 }
@@ -12,6 +13,7 @@ pub enum RestrictionKind {
 impl RestrictionKind {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Account => "Account",
             Self::Commenting => "Commenting",
             Self::Publishing => "Recipe publishing",
         }
@@ -20,6 +22,7 @@ impl RestrictionKind {
     #[cfg(feature = "server")]
     fn table(self) -> &'static str {
         match self {
+            Self::Account => "account_restrictions",
             Self::Commenting => "commenting_restrictions",
             Self::Publishing => "recipe_publishing_restrictions",
         }
@@ -151,15 +154,29 @@ pub(super) async fn require_posting_access(
     Ok(())
 }
 
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+pub struct RestrictionHistory {
+    pub rows: Vec<Restriction>,
+    pub protected: bool,
+}
+
+#[cfg(feature = "server")]
+fn protected_account(actor: Uuid, kind: RestrictionKind, user: Uuid) -> bool {
+    kind == RestrictionKind::Account && (actor == user || super::moderation::is_moderator(user))
+}
+
 #[server]
 pub async fn restriction_history(
     expected: Option<Uuid>,
     kind: RestrictionKind,
     user: Uuid,
     page: u32,
-) -> Result<Vec<Restriction>, ServerFnError> {
-    super::moderation::moderator(expected).await?;
-    history(&crate::db::get_pool(), kind, user, page).await
+) -> Result<RestrictionHistory, ServerFnError> {
+    let actor = super::moderation::moderator(expected).await?;
+    Ok(RestrictionHistory {
+        rows: history(&crate::db::get_pool(), kind, user, page).await?,
+        protected: protected_account(actor, kind, user),
+    })
 }
 
 #[cfg(feature = "server")]
@@ -201,6 +218,11 @@ async fn update(
     action: Action,
     reason: &str,
 ) -> Result<(), ServerFnError> {
+    if protected_account(actor, kind, user) {
+        return Err(ServerFnError::new(
+            "You cannot suspend your own account or another moderator.",
+        ));
+    }
     let reason = reason.trim();
     if reason.is_empty() || reason.chars().count() > 2000 {
         return Err(ServerFnError::new(
@@ -249,6 +271,17 @@ async fn update(
             if saved.rows_affected() == 0 {
                 return Err(ServerFnError::new("Choose an end time in the future."));
             }
+            if kind == RestrictionKind::Account {
+                // Session creation takes the same user lock. Every login either sees the
+                // suspension or commits before this UPDATE, which invalidates its token.
+                sqlx::query(
+                    "UPDATE sessions SET revoked = TRUE WHERE user_id = $1 AND NOT revoked",
+                )
+                .bind(user)
+                .execute(&mut *tx)
+                .await
+                .map_err(db_error)?;
+            }
         }
         Action::Lift { restriction } => {
             let saved = sqlx::query(&format!("UPDATE {} SET lifted_at=statement_timestamp(),lifted_by=$3,lift_reason=$4
@@ -267,6 +300,167 @@ mod tests {
     use super::*;
     use crate::api::comments::{apply, read_thread, Change};
     use crate::test_utils::{insert_test_recipe, insert_test_user, setup_test_db};
+
+    #[tokio::test]
+    async fn account_ban_revokes_all_sessions_and_lift_requires_a_fresh_login() {
+        use crate::auth::session::{self, SessionError};
+        use RestrictionKind::Account;
+
+        session::set_test_secret("account-restriction-test-secret-32-bytes");
+        let (_db, pool) = setup_test_db().await;
+        let cook = insert_test_user(&pool).await.id;
+        let moderator = insert_test_user(&pool).await.id;
+        let recipe = insert_test_recipe(&pool, cook, "public").await;
+        let first = session::create_session(&pool, cook).await.unwrap();
+        let second = session::create_session(&pool, cook).await.unwrap();
+        let other = session::create_session(&pool, moderator).await.unwrap();
+        let ban = Action::Apply {
+            ends_at: None,
+            previous: None,
+        };
+        assert!(update(&pool, moderator, Account, moderator, ban, "Self")
+            .await
+            .is_err());
+        assert!(update(&pool, moderator, Account, cook, ban, "  ")
+            .await
+            .is_err());
+        assert_eq!(session::verify_session(&pool, &first).await, Ok(cook));
+        update(
+            &pool,
+            moderator,
+            RestrictionKind::Commenting,
+            cook,
+            ban,
+            "Spam",
+        )
+        .await
+        .unwrap();
+        update(&pool, moderator, Account, cook, ban, "Repeated spam")
+            .await
+            .unwrap();
+        assert!(update(&pool, moderator, Account, cook, ban, "Duplicate")
+            .await
+            .is_err());
+        for token in [&first, &second] {
+            assert_eq!(
+                session::verify_session(&pool, token).await,
+                Err(SessionError::SessionInvalid)
+            );
+            assert_eq!(
+                session::refresh_session(&pool, token).await,
+                Err(SessionError::SessionInvalid)
+            );
+        }
+        assert_eq!(session::verify_session(&pool, &other).await, Ok(moderator));
+        assert_eq!(
+            session::create_session(&pool, cook).await,
+            Err(SessionError::AccountRestricted {
+                reason: "Repeated spam".into(),
+                ends_at: None,
+            })
+        );
+        let public: bool =
+            sqlx::query_scalar("SELECT visibility='public' FROM recipes WHERE id=$1")
+                .bind(recipe.id)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert!(public);
+        let decisions = history(&pool, Account, cook, 0).await.unwrap();
+        assert_eq!(decisions.len(), 1);
+        assert!(decisions[0].active);
+        let id = decisions[0].id;
+        let lift = Action::Lift { restriction: id };
+        update(&pool, moderator, Account, cook, lift, "Appeal accepted")
+            .await
+            .unwrap();
+        assert!(update(&pool, moderator, Account, cook, lift, "Stale")
+            .await
+            .is_err());
+        assert!(update(&pool, moderator, Account, cook, ban, "Stale")
+            .await
+            .is_err());
+        assert_eq!(
+            session::verify_session(&pool, &first).await,
+            Err(SessionError::SessionInvalid)
+        );
+        let fresh = session::create_session(&pool, cook).await.unwrap();
+        assert!(active_pause(&pool, RestrictionKind::Commenting, cook)
+            .await
+            .unwrap()
+            .is_some());
+
+        let until = Utc::now() + chrono::Duration::hours(1);
+        update(
+            &pool,
+            moderator,
+            Account,
+            cook,
+            Action::Apply {
+                ends_at: Some(until),
+                previous: Some(id),
+            },
+            "Temporary suspension",
+        )
+        .await
+        .unwrap();
+        assert!(matches!(
+            session::create_session(&pool, cook).await,
+            Err(SessionError::AccountRestricted {
+                ends_at: Some(_),
+                ..
+            })
+        ));
+        sqlx::query("UPDATE account_restrictions SET applied_at=now()-interval '2 hours', ends_at=now()-interval '1 hour' WHERE user_id=$1 AND lifted_at IS NULL")
+            .bind(cook).execute(&pool).await.unwrap();
+        assert!(session::create_session(&pool, cook).await.is_ok());
+        assert_eq!(
+            session::verify_session(&pool, &fresh).await,
+            Err(SessionError::SessionInvalid)
+        );
+        let decisions = history(&pool, Account, cook, 0).await.unwrap();
+        assert!(decisions.iter().all(|r| !r.active));
+        assert_eq!(decisions[1].lift_reason.as_deref(), Some("Appeal accepted"));
+        session::clear_test_secret();
+    }
+
+    #[tokio::test]
+    async fn account_login_rechecks_a_suspension_after_waiting_for_the_user_lock() {
+        use crate::auth::session::{self, SessionError};
+        session::set_test_secret("account-restriction-test-secret-32-bytes");
+        let (_db, pool) = setup_test_db().await;
+        let user = insert_test_user(&pool).await.id;
+        let mut tx = pool.begin().await.unwrap();
+        sqlx::query("SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE")
+            .bind(user)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        let login = session::create_session(&pool, user);
+        tokio::pin!(login);
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(100), &mut login)
+                .await
+                .is_err()
+        );
+        sqlx::query("INSERT INTO account_restrictions(user_id,reason) VALUES ($1,'Under review')")
+            .bind(user)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        assert!(matches!(
+            login.await,
+            Err(SessionError::AccountRestricted { .. })
+        ));
+        let count: i64 = sqlx::query_scalar("SELECT count(*) FROM sessions WHERE user_id=$1")
+            .bind(user)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(count, 0);
+        session::clear_test_secret();
+    }
 
     #[tokio::test]
     async fn publishing_restriction_preserves_drafts_until_lift_or_expiry() {

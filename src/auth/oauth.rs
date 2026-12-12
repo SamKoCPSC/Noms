@@ -859,9 +859,13 @@ async fn callback_inner(
 
     match intent {
         CallbackIntent::Login => {
-            let jwt = session::create_session(&state.pool, link_result.user_id)
-                .await
-                .map_err(|e| OAuthError::SessionError(e.to_string()))?;
+            let jwt = match session::create_session(&state.pool, link_result.user_id).await {
+                Ok(jwt) => jwt,
+                Err(session::SessionError::AccountRestricted { reason, ends_at }) => {
+                    return Ok(super::suspension::notice(&reason, ends_at));
+                }
+                Err(error) => return Err(OAuthError::SessionError(error.to_string())),
+            };
             let cookie = session::build_session_cookie(&jwt);
             Ok((
                 StatusCode::SEE_OTHER,
@@ -2560,6 +2564,103 @@ mod tests {
                     .unwrap()
                     .is_none());
             }
+            session::clear_test_secret();
+        }
+
+        #[tokio::test]
+        async fn suspended_member_sees_private_notice_through_each_linked_provider() {
+            use wiremock::{
+                matchers::{method, path},
+                Mock, ResponseTemplate,
+            };
+            session::set_test_secret("test-secret-32-bytes-long-enough!!");
+            let (_db, pool) = test_utils::setup_test_db().await;
+            let user = test_utils::insert_test_user(&pool).await;
+            let (state, server) = mock_google_state(pool.clone(), &user.email).await;
+            let subject = format!("subject-{}", user.email);
+            for (provider, id) in [("google", subject.as_str()), ("github", "13001")] {
+                db::insert_oauth_account(&pool, user.id, provider, id, None, None, None)
+                    .await
+                    .unwrap();
+            }
+            for (verb, endpoint, body) in [
+                (
+                    "POST",
+                    "/github/token",
+                    serde_json::json!({"access_token":"test-access-token","token_type":"Bearer"}),
+                ),
+                (
+                    "GET",
+                    "/github/userinfo",
+                    serde_json::json!({"id":13001,"login":"test-cook"}),
+                ),
+                ("GET", "/github/emails", serde_json::json!([])),
+            ] {
+                Mock::given(method(verb))
+                    .and(path(endpoint))
+                    .respond_with(ResponseTemplate::new(200).set_body_json(body))
+                    .mount(&server)
+                    .await;
+            }
+            sqlx::query(
+                "INSERT INTO account_restrictions(user_id, reason) VALUES ($1, 'Spam <script>')",
+            )
+            .bind(user.id)
+            .execute(&pool)
+            .await
+            .unwrap();
+            for provider in ["google", "github"] {
+                if provider == "github" {
+                    sqlx::query("UPDATE account_restrictions SET ends_at=now()+interval '24 hours' WHERE user_id=$1")
+                        .bind(user.id).execute(&pool).await.unwrap();
+                }
+                let state_id = format!("restricted-{}", test_utils::uid());
+                insert_callback_state(
+                    &pool,
+                    &state_id,
+                    provider,
+                    "/dashboard",
+                    "test-verifier-minimum-43-characters-long-enough",
+                    "login",
+                    None,
+                )
+                .await;
+                let response = callback_handler(
+                    State(state.clone()),
+                    Path(provider.into()),
+                    Query(CallbackQuery {
+                        state: state_id.clone(),
+                        code: "valid-code".into(),
+                    }),
+                    add_test_browser_binding(CookieJar::new(), &state_id),
+                )
+                .await
+                .unwrap();
+                assert_eq!(response.status(), StatusCode::FORBIDDEN);
+                assert_eq!(response.headers()["cache-control"], "private, no-store");
+                assert!(!response.headers().contains_key("location"));
+                assert!(response.headers().get_all("set-cookie").iter().all(|v| !v
+                    .to_str()
+                    .unwrap()
+                    .starts_with(&format!("{}=", session::cookie_name()))));
+                let bytes = axum::body::to_bytes(response.into_body(), 16384)
+                    .await
+                    .unwrap();
+                let html = std::str::from_utf8(&bytes).unwrap();
+                assert!(html.contains("Spam &lt;script&gt;"));
+                assert!(!html.contains("<script>"));
+                assert!(html.contains(if provider == "github" {
+                    "You can sign in again on"
+                } else {
+                    "Account permanently banned"
+                }));
+            }
+            let count: i64 = sqlx::query_scalar("SELECT count(*) FROM sessions WHERE user_id=$1")
+                .bind(user.id)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+            assert_eq!(count, 0);
             session::clear_test_secret();
         }
 

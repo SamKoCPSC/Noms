@@ -74,6 +74,21 @@ CREATE TABLE IF NOT EXISTS auth_states (
 -- Index for periodic cleanup of expired auth states (pg_cron DELETE WHERE created_at < ...)
 CREATE INDEX IF NOT EXISTS idx_auth_states_created_at ON auth_states(created_at);
 
+CREATE TABLE IF NOT EXISTS account_restrictions (
+    id BIGSERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    applied_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT statement_timestamp(),
+    reason TEXT NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 1 AND 2000),
+    ends_at TIMESTAMPTZ CHECK (ends_at > applied_at),
+    lifted_at TIMESTAMPTZ,
+    lifted_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    lift_reason TEXT CHECK (char_length(btrim(lift_reason)) BETWEEN 1 AND 2000),
+    CHECK ((lifted_at IS NULL) = (lift_reason IS NULL))
+);
+CREATE INDEX IF NOT EXISTS idx_account_restrictions_user
+    ON account_restrictions(user_id, id DESC);
+
 -- Server-side sessions: JWT token is a reference to this table row.
 -- The JWT `sub` claim is the session `id`; `verify_session` looks up the row
 -- to get the `user_id` and check `revoked` / `expires_at`.

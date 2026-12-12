@@ -46,6 +46,11 @@ pub enum SessionError {
     Expired,
     /// The session was not found in the database, revoked, or expired.
     SessionInvalid,
+    /// Only returned after identity verification, never from an anonymous lookup.
+    AccountRestricted {
+        reason: String,
+        ends_at: Option<chrono::DateTime<chrono::Utc>>,
+    },
     /// Database error during session operation.
     DbError(String),
 }
@@ -57,6 +62,7 @@ impl std::fmt::Display for SessionError {
             SessionError::InvalidToken => write!(f, "invalid session token"),
             SessionError::Expired => write!(f, "session token expired"),
             SessionError::SessionInvalid => write!(f, "session is invalid, revoked, or expired"),
+            SessionError::AccountRestricted { .. } => write!(f, "account access restricted"),
             SessionError::DbError(e) => write!(f, "database error: {e}"),
         }
     }
@@ -170,19 +176,42 @@ fn now_secs() -> u64 {
 ///
 /// Creates a session and records the login, then returns a compact JWT
 /// with `sub = session_id`. The JWT is valid for [`SESSION_LIFETIME_SECS`] seconds.
-pub async fn create_session(
-    pool: impl sqlx::Executor<'_, Database = sqlx::Postgres>,
+pub async fn create_session<'a>(
+    pool: impl sqlx::Acquire<'a, Database = sqlx::Postgres>,
     user_id: Uuid,
 ) -> Result<String, SessionError> {
     let secret = read_secret()?;
+    let db_error = |e: sqlx::Error| SessionError::DbError(e.to_string());
+    let mut tx = pool.begin().await.map_err(db_error)?;
+    // Use a separate statement after waiting for the moderator's user lock so
+    // READ COMMITTED takes a fresh snapshot before we admit the sign-in.
+    sqlx::query("SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(db_error)?;
+    let restriction: Option<(String, Option<chrono::DateTime<chrono::Utc>>)> = sqlx::query_as(
+        "SELECT reason, ends_at FROM account_restrictions
+         WHERE user_id = $1 AND lifted_at IS NULL
+           AND (ends_at IS NULL OR ends_at > statement_timestamp())
+         ORDER BY id DESC LIMIT 1",
+    )
+    .bind(user_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db_error)?;
+    if let Some((reason, ends_at)) = restriction {
+        return Err(SessionError::AccountRestricted { reason, ends_at });
+    }
     let now = chrono::Utc::now();
     let expires_at = now + chrono::Duration::seconds(SESSION_LIFETIME_SECS as i64);
 
     // Insert session row into DB
-    let session_row = crate::db::insert_session(pool, user_id, expires_at)
+    let session_row = crate::db::insert_session(&mut *tx, user_id, expires_at)
         .await
         .map_err(|e| SessionError::DbError(e.to_string()))?;
 
+    tx.commit().await.map_err(db_error)?;
     let session_id = session_row.id;
     let now_secs = now_secs() as usize;
     let claims = SessionClaims {

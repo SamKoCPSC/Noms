@@ -114,6 +114,7 @@ pub(super) fn PauseNotice(
     kind: RestrictionKind,
 ) -> Element {
     let message = match (kind, pause) {
+        (RestrictionKind::Account, _) => return rsx! {},
         (_, None) => crate::api::commenting_restrictions::PUBLISHING_RESTRICTED.to_owned(),
         (RestrictionKind::Commenting, Some(pause)) => pause.message(),
         (RestrictionKind::Publishing, Some(pause)) => match pause.ends_at {
@@ -121,9 +122,10 @@ pub(super) fn PauseNotice(
             None => "Recipe publishing is restricted until a moderator lifts the restriction. You can still save private drafts.".to_owned(),
         }
     };
-    let refresh_label = match kind {
-        RestrictionKind::Commenting => "Check commenting access",
-        RestrictionKind::Publishing => "Check publishing access",
+    let refresh_label = if kind == RestrictionKind::Commenting {
+        "Check commenting access"
+    } else {
+        "Check publishing access"
     };
     #[cfg(target_arch = "wasm32")]
     use_future(move || async move {
