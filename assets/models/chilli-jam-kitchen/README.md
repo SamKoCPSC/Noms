@@ -1,16 +1,24 @@
-# Chilli jam kitchen
+# Chilli Jam Kitchen
 
-[Blender study](models/chilli-jam.blend) · [GLB](models/chilli-jam.glb) · [Cutaway](previews/layout.png) · [Measured plan](previews/plan.png) · [Eye level](previews/explore.png) · [Side view](previews/side.png) · [Frying pan and jam](previews/counter.png) · [Bowl flip](previews/plating.png) · [Mug and mortar](previews/shelf.png)
+In Explore, take the limestone path east from Market Mews at stop 9, Gather & Graze. Look for the striped awnings and enter through the open red door. You can walk around the island or visit the café terrace from the meadow. The glazed patio doors stay closed. The guided tour still has twelve stops.
 
-This standalone Explore study combines several moments from Jamie Oliver’s egg fried rice demonstration. Spring onions sit on the handled chopping board, two eggs cook in the shallow pan, and the open chilli jam jar has a spoon in it. The preserves drawer is still pulled out. The rice dome sits beside the green bowl used to shape it, so visitors can see both the cooking and the finished dish. The model uses original geometry and generic packaging.
+[Site map](previews/site-map.png) · [View from Market Mews](previews/explore-approach.png) · [Inside the kitchen](previews/explore-inside.png)
+
+Open **Village painted scenery → Chilli Jam Kitchen** in the [village Blender master](../terraced-village/daylight/models/terraced-village-daylight.blend) to edit the shop, furnishings, terrace and limestone walk. The [world export](../terraced-village/daylight/models/world.glb) includes the whole collection. Follow the [village build instructions](../terraced-village/daylight/README.md) after editing.
+
+## Design study
+
+[Cutaway](previews/layout.png) · [Measured plan](previews/plan.png) · [Eye level](previews/explore.png) · [Side view](previews/side.png) · [Frying pan and jam](previews/counter.png) · [Bowl flip](previews/plating.png) · [Mug and mortar](previews/shelf.png)
+
+The kitchen combines several moments from Jamie Oliver’s egg fried rice demonstration. Spring onions sit on the handled chopping board, two eggs cook in the shallow pan, and the open chilli jam jar has a spoon in it. The preserves drawer is still pulled out. The rice dome sits beside the green bowl used to shape it, so visitors can see both the cooking and the finished dish. The model uses original geometry and generic packaging.
 
 The “HAIYAA!” mug by the mortar is a nod to the reaction meme. The cookbook on the top shelf references the five-ingredient format. Both are additions to the filmed set.
 
-## Market Mews proposal
+## Market Mews placement
 
-[Shopfront](previews/exterior.png) · [Front door](previews/entry.png) · [Site map](previews/site-map.png) · [From Market Mews](previews/approach.png) · [Aerial view](previews/aerial.png)
+[Shopfront](previews/exterior.png) · [Front door](previews/entry.png) · [Placement study](previews/approach.png) · [Aerial study](previews/aerial.png)
 
-The proposed site sits east of the Market Mews junction at stop 9, Gather & Graze. The front faces west so visitors see the striped awnings from the market. A short limestone path threads through the rocks to the open door. The bistro terrace faces south, beside the gridded dining window and patio doors. The kitchen stays off the twelve-stop route.
+The front faces west toward the market. The path threads through the rocks to the porch. The bistro terrace faces south, beside the gridded dining window and patio doors.
 
 The exterior is an original village design. It uses the window grid and red café furniture visible through the patio doors in the film. The gable clock shows five o’clock for the five ingredients. Look for the chilli medallion on the terrace and the menu at the entrance.
 
@@ -23,14 +31,12 @@ The exterior is an original village design. It uses the window grid and red caf�
 | Rotation and scale | −90° about Blender Z, unit scale |
 | Footpath from Market Mews | About 8 m long and 1.4 m wide |
 
-For the site renders, the kitchen collections were instanced in a temporary copy of the daylight village. The proposed path follows these X and Z points from the junction to the porch.
+The limestone walk follows these tour X and Z coordinates from the junction to the porch.
 
 ```text
 (18.00, 22.55)  (19.84, 22.86)  (21.75, 23.18)  (23.95, 23.17)
 (24.60, 23.14)  (25.80, 22.69)  (25.95, 22.69)
 ```
-
-The site map and two village renders document this placement. The path is part of the proposal. The standalone model ends at the porch and terrace. The village master, shipped world and collision data are unchanged.
 
 ## Reference shots
 
@@ -47,13 +53,13 @@ Times refer to the supplied 1080p cut of [Jamie’s Quick & Easy Egg Fried Rice]
 | [3:17](https://www.youtube.com/watch?v=dZJD2j1Rc-U&t=197s) and [3:33](https://www.youtube.com/watch?v=dZJD2j1Rc-U&t=213s) | The green bowl used to shape the rice and the moment it’s lifted from the plate |
 | [3:25](https://www.youtube.com/watch?v=dZJD2j1Rc-U&t=205s) and [3:49](https://www.youtube.com/watch?v=dZJD2j1Rc-U&t=229s) | Olive oil beside the pan, stoneware plate with a brown rim, spoon and finished rice with tofu, egg and scallions |
 
-## Proposed dimensions
+## Interior dimensions
 
 The set measures 6.72 × 6.34 m inside. Both worktops are 0.91 m high. The 3.43 × 1.15 m island leaves 1.20 m to the sink apron, 1.52 m to the dining table, 1.49 m to the left edge and 1.00 m to the fridge door. The fridge handles, open drawer and chairs project into the surrounding space. The Explore camera sits at 1.65 m.
 
 The dimensions, floor finish, hidden storage and seating arrangement are estimates. The shopfront, roof and terrace are in collections 10–12. Hide these collections for the interior cutaway. The GLB excludes the lighting rig, review floor, daylight card, cameras and plan notes.
 
-## Rebuild
+## Rebuild the design study
 
 Use Blender 4.3 with Cycles and OpenImageDenoise. From the repository root run
 
@@ -61,4 +67,4 @@ Use Blender 4.3 with Cycles and OpenImageDenoise. From the repository root run
 blender -b --factory-startup --python-exit-code 1 -P assets/models/chilli-jam-kitchen/source/build.py -- export
 ```
 
-The [builder](source/build.py) saves the editable master before converting the text and curves for export. The `exterior` and `entry` cameras show the enclosed model. The remaining cameras show the interior study with the exterior collections hidden. Append a camera name such as `layout`, `plan`, `side`, `explore`, `plating`, `shelf` or `counter` to render only that view. Add `draft` for half-resolution review renders. The builder renders the standalone model only.
+The [builder](source/build.py) saves a local study in `models/` before converting the text and curves for export. The `exterior` and `entry` cameras show the enclosed model. The remaining cameras show the interior study with the exterior collections hidden. Append a camera name such as `layout`, `plan`, `side`, `explore`, `plating`, `shelf` or `counter` to render only that view. Add `draft` for half-resolution review renders. The village master holds the optimized meshes, painted lighting, collision properties and path. Running the study builder leaves that master unchanged.

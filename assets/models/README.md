@@ -5,7 +5,7 @@ rebuild sources. Multi-scene collections also include an offline gallery.
 
 | Collection | Scenes | Preview |
 | --- | --- | --- |
-| [Chilli jam kitchen](chilli-jam-kitchen/README.md) | Explore kitchen layout study with a gas island and open larder | [Cutaway](chilli-jam-kitchen/previews/layout.png) · [Plan](chilli-jam-kitchen/previews/plan.png) |
+| [Chilli Jam Kitchen](chilli-jam-kitchen/README.md) | Explore cookshop in the village master, east of Market Mews | [Street view](chilli-jam-kitchen/previews/explore-approach.png) · [Kitchen](chilli-jam-kitchen/previews/explore-inside.png) |
 | [The Unmelted Cottage](grilled-cheese-cottage/README.md) | Furnished Explore cottage in the village master, just off Sourdough Rise | [Street view](grilled-cheese-cottage/previews/street.png) · [Floor plan](grilled-cheese-cottage/previews/floor-plan.png) |
 | [Village outdoor walking study](terraced-village/README.md) | Twelve preserved scenes in an expanded landscape with a ground-following camera tour | [Overview](terraced-village/previews/overview.png) |
 | [About-tour baked lighting](about-baked-tour/README.md) | Static Three.js derivatives for all twelve active tour scenes, with source references and reproducible lighting bakes | [Provenance and review](about-baked-tour/README.md) |

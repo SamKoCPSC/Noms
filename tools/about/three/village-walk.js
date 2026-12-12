@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {bodyRadius,createWalkBody,headClearance} from './village-collision.js';
-import { cottage } from '../village/unmelted-cottage.js';
+import { exploreBuildings } from '../village/explore-buildings.js';
 import { groundHeight } from '../village/walking-world.js';
 import {createPerimeter} from '../village/perimeter.js';
 
@@ -40,10 +40,12 @@ export function createWalkSurface(layout, perimeter = createPerimeter(layout.wal
    eyeScale=Math.max(eyeScale,1+(scale-1)*influence);
    if(distance<1.5) y=THREE.MathUtils.lerp(roomLevel,y,THREE.MathUtils.smoothstep(distance,0,1.5));
   }
-  // The kitchen and bakery scale their surroundings up. Ease back to real
-  // metres before reaching either cottage door, including from the meadow.
-  const distance = Math.hypot(Math.max(cottage.minX-x, x-cottage.maxX, 0),
-                              Math.max(cottage.minZ-z, z-cottage.maxZ, 0));
+  // Nearby guided rooms are enlarged. Return to adult scale at each
+  // free-roaming building and let its collision mesh set the floor.
+  let distance = Infinity;
+  for (const { minX, maxX, minZ, maxZ } of exploreBuildings) {
+   distance = Math.min(distance, Math.hypot(Math.max(minX-x, x-maxX, 0), Math.max(minZ-z, z-maxZ, 0)));
+  }
   eyeScale = THREE.MathUtils.lerp(1, eyeScale, THREE.MathUtils.smoothstep(distance, 0, 4));
   // Let the collision mesh supply the low steps and floor instead of floating
   // above them on the village's raised path surface.

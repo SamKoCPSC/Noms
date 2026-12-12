@@ -1,6 +1,6 @@
 // Bake solid spans from the full-detail daylight meshes, including glass and authored grass faces.
 import {readFile, writeFile} from 'node:fs/promises';
-import {cottage} from './unmelted-cottage.js';
+import {exploreBuildings} from './explore-buildings.js';
 import {loadGrassFaces} from './grass-collision-filter.mjs';
 import {NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
@@ -103,8 +103,8 @@ function detailGrid(minX,minZ,width,depth){
 }
 const details=[
  detailGrid(stairX-halfSize,stairZ-halfSize,count,count),
- detailGrid(cottage.minX-1,cottage.minZ-1,Math.ceil((cottage.maxX-cottage.minX+2)/detailCell),
-            Math.ceil((cottage.maxZ-cottage.minZ+2)/detailCell)),
+ ...exploreBuildings.map(({minX,minZ,maxX,maxZ}) =>
+  detailGrid(minX-1,minZ-1,Math.ceil((maxX-minX+2)/detailCell),Math.ceil((maxZ-minZ+2)/detailCell))),
 ];
 
 await MeshoptDecoder.ready;
