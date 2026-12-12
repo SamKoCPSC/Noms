@@ -2,6 +2,7 @@ use super::admin_directory::{Directory, SearchForm};
 use crate::api::moderation::{self, Action, Detail, Queue, PAGE_SIZE};
 use crate::auth::context::use_auth;
 use crate::components::base::{NavigationArtwork, PageIconKind};
+use crate::components::kitchen::SectionLink;
 use crate::Route;
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -70,10 +71,11 @@ fn AdminNavigation(route: Route) -> Element {
             div { id: "admin-sections", class: if expanded() { "admin-sections expanded" } else { "admin-sections" },
                 for (group, destination, icon) in sections {
                     if let Some(group) = group { h2 { "{group}" } }
-                    Link {
-                        aria_current: if admin_section(&destination) == current { "page" } else { "false" },
+                    SectionLink {
+                        class: "admin-section-link",
+                        current: admin_section(&destination) == current,
                         to: destination.clone(),
-                        onclick: move |_| expanded.set(false),
+                        on_navigate: move |_| expanded.set(false),
                         NavigationArtwork { kind: Some(icon) }
                         "{admin_section(&destination)}"
                     }
@@ -413,6 +415,7 @@ fn EvidenceList(detail: Detail, page: u32) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{cell::Cell, rc::Rc};
 
     #[test]
     fn comment_previews_fit_the_queue_without_cutting_multibyte_text() {
@@ -426,6 +429,65 @@ mod tests {
             comment_preview(&"🍋".repeat(140)),
             format!("{}…", "🍋".repeat(120))
         );
+    }
+
+    type Navigate = Rc<Cell<Option<Callback<String>>>>;
+
+    #[derive(Clone, PartialEq, Routable)]
+    enum TestRoute {
+        #[route("/admin/moderation/comments?:view&:page")]
+        SidebarProbe {
+            view: Option<String>,
+            page: Option<u32>,
+        },
+    }
+
+    #[component]
+    fn SidebarProbe(view: Option<String>, page: Option<u32>) -> Element {
+        use_context::<Navigate>().set(Some(use_callback(|url: String| {
+            navigator().push(url);
+        })));
+        rsx! {
+            span { "{view.as_deref().unwrap_or_default()}" }
+            AdminNavigation { route: Route::ModerationQueue { view, page } }
+        }
+    }
+
+    #[component]
+    fn NavigationRoot() -> Element {
+        rsx! {
+            dioxus::router::components::HistoryProvider {
+                history: |_| Rc::new(dioxus::history::MemoryHistory::with_initial_path(
+                    queue_route(None, 0).to_string()
+                )) as Rc<dyn History>,
+                Router::<TestRoute> {}
+            }
+        }
+    }
+
+    #[test]
+    fn sidebar_keeps_comment_moderation_selected_across_filter_changes() {
+        let navigate = Navigate::default();
+        let mut dom = VirtualDom::new(NavigationRoot).with_root_context(navigate.clone());
+        dom.rebuild_in_place();
+        for filter in ["mine", "resolved"] {
+            dom.in_runtime(|| {
+                navigate
+                    .get()
+                    .unwrap()
+                    .call(queue_route(Some(filter.into()), 0).to_string())
+            });
+            dom.render_immediate(&mut dioxus_core::NoOpMutations);
+            let html = dioxus_ssr::render(&dom);
+            assert!(html.contains(&format!("<span>{filter}</span>")), "{html}");
+            let current: Vec<_> = html
+                .split("<a ")
+                .skip(1)
+                .filter(|link| link.contains("aria-current=\"page\""))
+                .collect();
+            assert_eq!(current.len(), 1, "{html}");
+            assert!(current[0].contains("Comment moderation"), "{html}");
+        }
     }
 
     #[test]
