@@ -77,7 +77,7 @@ fn RestrictionSummary(
         if let Some(current) = active {
             {restriction_record(current)}
         }
-        if protected {
+        if protected && (actor == user || active.is_none()) {
             p { "Moderator accounts cannot be suspended." }
         } else {
             RestrictionForm {
@@ -312,16 +312,23 @@ fn RestrictionForm(
 mod tests {
     use super::*;
 
-    fn active_with_history() -> Element {
+    #[component]
+    fn HistoryFixture(kind: RestrictionKind, active: bool, own_account: bool) -> Element {
+        let actor = Uuid::nil();
+        let user = if own_account {
+            actor
+        } else {
+            Uuid::from_u128(1)
+        };
         let now = Utc::now();
         let rows = (0..=PAGE_SIZE)
             .map(|i| Restriction {
                 id: (PAGE_SIZE + 1 - i) as i64,
-                active: i == 0,
+                active: active && i == 0,
                 applied_by: "moderator".into(),
                 applied_at: now - Duration::days(i as i64 + 1),
                 reason: format!("Decision number {i}"),
-                ends_at: (i > 0).then_some(now - Duration::days(i as i64)),
+                ends_at: (!active || i > 0).then_some(now - Duration::days(i as i64)),
                 lifted_at: None,
                 lifted_by: None,
                 lift_reason: None,
@@ -329,17 +336,37 @@ mod tests {
             .collect::<Vec<_>>();
         rsx! {
             RestrictionSummary {
-                actor: Uuid::nil(), user: Uuid::nil(), kind: RestrictionKind::Commenting,
-                rows, username: "cook", protected: false, refresh: |_| {},
+                actor, user, kind, rows, username: "cook",
+                protected: kind == RestrictionKind::Account, refresh: |_| {},
             }
+        }
+    }
+
+    fn render_history(kind: RestrictionKind, active: bool, own_account: bool) -> String {
+        let mut dom = VirtualDom::new_with_props(
+            HistoryFixture,
+            HistoryFixtureProps {
+                kind,
+                active,
+                own_account,
+            },
+        );
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn protected_account_only_offers_lift_for_another_moderators_active_ban() {
+        for (active, own_account) in [(true, false), (false, false), (true, true), (false, true)] {
+            let html = render_history(RestrictionKind::Account, active, own_account);
+            assert_eq!(html.contains("Lift restriction"), active && !own_account);
+            assert!(!html.contains("Suspend account"));
         }
     }
 
     #[test]
     fn active_decision_is_visible_without_expanding_past_restrictions() {
-        let mut dom = VirtualDom::new(active_with_history);
-        dom.rebuild_in_place();
-        let html = dioxus_ssr::render(&dom);
+        let html = render_history(RestrictionKind::Commenting, true, false);
         assert!(html.contains("Decision number 0"));
         assert!(html.contains("Lift restriction"));
         assert!(html.contains("Show restriction history"));

@@ -218,9 +218,28 @@ async fn update(
     action: Action,
     reason: &str,
 ) -> Result<(), ServerFnError> {
-    if protected_account(actor, kind, user) {
+    let protected = protected_account(actor, kind, user);
+    update_with_protection(pool, actor, kind, user, action, reason, protected).await
+}
+
+#[cfg(feature = "server")]
+async fn update_with_protection(
+    pool: &sqlx::PgPool,
+    actor: Uuid,
+    kind: RestrictionKind,
+    user: Uuid,
+    action: Action,
+    reason: &str,
+    protected: bool,
+) -> Result<(), ServerFnError> {
+    if kind == RestrictionKind::Account && actor == user {
         return Err(ServerFnError::new(
-            "You cannot suspend your own account or another moderator.",
+            "You cannot change your own account suspension.",
+        ));
+    }
+    if protected && matches!(action, Action::Apply { .. }) {
+        return Err(ServerFnError::new(
+            "Moderator accounts cannot be suspended.",
         ));
     }
     let reason = reason.trim();
@@ -421,6 +440,51 @@ mod tests {
         let decisions = history(&pool, Account, cook, 0).await.unwrap();
         assert!(decisions.iter().all(|r| !r.active));
         assert_eq!(decisions[1].lift_reason.as_deref(), Some("Appeal accepted"));
+        session::clear_test_secret();
+    }
+
+    #[tokio::test]
+    async fn promoted_moderator_can_only_be_reinstated_by_another_moderator() {
+        use crate::auth::session::{self, SessionError};
+        use RestrictionKind::Account;
+
+        session::set_test_secret("account-restriction-test-secret-32-bytes");
+        let (_db, pool) = setup_test_db().await;
+        let moderator = insert_test_user(&pool).await.id;
+        let member = insert_test_user(&pool).await.id;
+        let ban = Action::Apply {
+            ends_at: None,
+            previous: None,
+        };
+        update(&pool, moderator, Account, member, ban, "Spam")
+            .await
+            .unwrap();
+        let id = history(&pool, Account, member, 0).await.unwrap()[0].id;
+
+        // Simulate promotion without changing the process-wide moderator list.
+        let after_promotion = |actor, action| {
+            update_with_protection(&pool, actor, Account, member, action, "Role change", true)
+        };
+        let lift = Action::Lift { restriction: id };
+        assert!(after_promotion(member, lift).await.is_err());
+        assert!(matches!(
+            session::create_session(&pool, member).await,
+            Err(SessionError::AccountRestricted { .. })
+        ));
+
+        after_promotion(moderator, lift).await.unwrap();
+        let token = session::create_session(&pool, member).await.unwrap();
+        // Supply the current id so only the role guard can reject a fresh ban.
+        let reapply = Action::Apply {
+            ends_at: None,
+            previous: Some(id),
+        };
+        assert!(after_promotion(moderator, reapply).await.is_err());
+        assert_eq!(session::verify_session(&pool, &token).await, Ok(member));
+        let rows = history(&pool, Account, member, 0).await.unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(!rows[0].active);
+        assert_eq!(rows[0].lift_reason.as_deref(), Some("Role change"));
         session::clear_test_secret();
     }
 
