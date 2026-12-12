@@ -16,7 +16,14 @@ in the **Village painted scenery** collection of the native world. Its mesh obje
 a boolean `walkable` custom property. Set it to `true` for Explore collision on solid surfaces. Use `false`
 for water, foliage, painted shadows and the fence, whose boundary is defined by the tour layout.
 
-After editing and saving the master, run the following from the repository root:
+[The Unmelted Cottage](../../grilled-cheese-cottage/README.md) is a nested collection in **Village painted scenery**.
+Its front porch faces Sourdough Rise and the green kitchen door opens onto the meadow.
+The cottage uses metre-scale geometry centered at world X −20, Z 28.25. Its painted meshes share
+the `Unmelted · ` material prefix for compression. Keep the walk bounds in
+`tools/about/village/unmelted-cottage.js` and the grass exclusions in `tools/about/village/vegetation.py`
+aligned with the house if it moves. The site uses the existing terrain lighting with local painted shading.
+
+After editing and saving the master, run the following from the repository root.
 
 ```sh
 node tools/about/village/daylight/assemble-world.mjs

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {bodyRadius,createWalkBody,headClearance} from './village-collision.js';
+import { cottage } from '../village/unmelted-cottage.js';
 import { groundHeight } from '../village/walking-world.js';
 import {createPerimeter} from '../village/perimeter.js';
 
@@ -39,7 +40,15 @@ export function createWalkSurface(layout, perimeter = createPerimeter(layout.wal
    eyeScale=Math.max(eyeScale,1+(scale-1)*influence);
    if(distance<1.5) y=THREE.MathUtils.lerp(roomLevel,y,THREE.MathUtils.smoothstep(distance,0,1.5));
   }
-  return {floor:Math.max(ground+0.07,y),eyeHeight:adultEyeHeight*eyeScale};
+  // The kitchen and bakery scale their surroundings up. Ease back to real
+  // metres before reaching either cottage door, including from the meadow.
+  const distance = Math.hypot(Math.max(cottage.minX-x, x-cottage.maxX, 0),
+                              Math.max(cottage.minZ-z, z-cottage.maxZ, 0));
+  eyeScale = THREE.MathUtils.lerp(1, eyeScale, THREE.MathUtils.smoothstep(distance, 0, 4));
+  // Let the collision mesh supply the low steps and floor instead of floating
+  // above them on the village's raised path surface.
+  const support = THREE.MathUtils.lerp(ground, y, THREE.MathUtils.smoothstep(distance, 0, 1));
+  return {floor:support,eyeHeight:adultEyeHeight*eyeScale};
  }
  return {constrain: (x,z) => perimeter.constrain(x,z,bodyRadius),sample};
 }

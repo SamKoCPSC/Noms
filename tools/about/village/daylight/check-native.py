@@ -26,6 +26,12 @@ for node in scenery:
     primitives = gltf['meshes'][node['mesh']]['primitives']
     assert len(obj.data.loop_triangles) == sum(gltf['accessors'][p['indices']]['count']//3 for p in primitives), obj.name
     assert bool(obj['walkable']) == node['extras']['walkable'], obj.name
+cottage = scene.collection.children[PAINTED_SCENERY].children['The Unmelted Cottage']
+assert not cottage.library
+for part in ('Cottage shell', 'Cottage shell · window glass', 'Prep island', 'Back door', 'Porch', 'Limestone walk'):
+    assert cottage.objects['Unmelted · ' + part]['walkable'], part
+for part in ('Sandwich and kimchi', 'Sign · Tavern sign', 'Ground shadow'):
+    assert not cottage.objects['Unmelted · ' + part]['walkable'], part
 assert json.loads(scene['shared_daylight']) == CONFIG
 lights = [o for o in scene.objects if o.type == 'LIGHT']
 assert len(lights) == 1 and lights[0].data.type == 'SUN'

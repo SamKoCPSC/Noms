@@ -60,8 +60,22 @@ function mergeBakedCorners(primitive) {
   }
 }
 
+// These painted props are authored in metres with float colors per face corner.
+// Snap to a sub-millimetre grid before welding so meshopt can encode repeated
+// coordinates, retaining small details like the lettering and sandwich layers.
+function packCottage(primitive) {
+  const xyz = primitive.getAttribute('POSITION').getArray();
+  for (let i = 0; i < xyz.length; i++) xyz[i] = Math.round(xyz[i] * 4096) / 4096;
+  const colors = primitive.getAttribute('COLOR_0');
+  if (colors?.getArray() instanceof Float32Array) {
+    colors.setArray(Uint8Array.from(colors.getArray(), value => Math.round(255 * value))).setNormalized(true);
+  }
+}
+
 function simplifySurface(primitive, doc, preserveTopology) {
   const material = primitive.getMaterial();
+  const cottage = material.getName().startsWith('Unmelted · ');
+  if (cottage) packCottage(primitive);
   const uvs = listTextureInfoByMaterial(material).map(info => 'TEXCOORD_' + info.getTexCoord());
   for (const semantic of primitive.listSemantics()) {
     if (semantic.startsWith('TEXCOORD_') && !uvs.includes(semantic)) primitive.setAttribute(semantic, null);
@@ -74,6 +88,8 @@ function simplifySurface(primitive, doc, preserveTopology) {
   if (indices.getCount() < 3000 || preserveTopology) return;
   simplifySurfaceGeometry(doc, primitive, {
     ratio: 0.25, error: 0.0015,
+    // Allow collapses across per-face color seams on the painted cottage props.
+    flags: cottage ? ['Permissive'] : [],
     attributeWeights: { TEXCOORD_0: 0.12, TEXCOORD_1: 0.12, COLOR_0: 0.2, NORMAL: 0.04 },
   });
 }

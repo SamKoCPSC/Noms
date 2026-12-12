@@ -67,6 +67,37 @@ test('the shipped collision map keeps all twelve entrance approaches open',()=>{
  }
 });
 
+test('Sourdough Rise connects through both doors of The Unmelted Cottage', () => {
+ const path = [
+  [-1,29.92], [-4.6,29.86], [-6,29.1], [-8,27.85], [-13.36,27.81], // street to porch
+  [-15.95,27.81], [-20.30,29.65], [-22.91,29.65], // front door around the peninsula
+  [-22.91,31.8], [-22.91,33.6], // back door to meadow
+ ];
+ for (const route of [path, [...path].reverse()]) {
+  const walk=createWalkBody(surface,village), body=walk.spawn(...route[0]);
+  for (const [x,z] of route) {
+   walk.move(body,x,z,0,0);
+   assert.ok(Math.hypot(body.x-x,body.z-z)<.01, `blocked on the way to ${x}, ${z}`);
+   if(x < -15 && z < 32) {
+    assert.equal(body.height,1.79, 'can walk upright through both entrances');
+    assert.ok(Math.abs(body.feet+.08)<.05, 'standing on the cottage floor');
+   }
+  }
+ }
+});
+
+test('the cottage counter, exterior and ceiling constrain movement', () => {
+ const walk=createWalkBody(surface,village);
+ const cook=walk.spawn(-22,27.81);
+ walk.move(cook,-20,27.81,0,0);
+ assert.ok(cook.x>-22 && cook.x<-21.6, 'peninsula blocks the cook');
+ const visitor=walk.spawn(-16.55,27.81);
+ walk.move(visitor,visitor.x,visitor.z,2,0);
+ assert.ok(visitor.feet>.3 && visitor.feet+visitor.height<2.8, 'jump stops below the roof');
+ walk.move(visitor,visitor.x,24,0,0);
+ assert.ok(visitor.z>25.7 && visitor.z<26.7, 'cannot walk through the side of the house');
+});
+
 test('Bluebell footbridge carries walkers from Simmer Street to the bench and back', () => {
  const street = [49.6, -29.7], landing = [68.585, -35.991];
  const length = Math.hypot(landing[0]-street[0], landing[1]-street[1]);

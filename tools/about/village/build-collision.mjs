@@ -1,5 +1,6 @@
 // Bake solid spans from the full-detail daylight meshes, including glass and authored grass faces.
 import {readFile, writeFile} from 'node:fs/promises';
+import {cottage} from './unmelted-cottage.js';
 import {loadGrassFaces} from './grass-collision-filter.mjs';
 import {NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
@@ -94,7 +95,17 @@ const stairX=library.position[0]+library.scale*(-3.65*c-2.56*s);
 const stairZ=library.position[2]+library.scale*(3.65*s-2.56*c);
 const halfSize=2.5*library.scale, detailCell=cell/4;
 const count=Math.ceil(2*halfSize/detailCell);
-const detail=makeGrid(stairX-halfSize,stairZ-halfSize,detailCell,unit/4,count,count);
+// Keep fine grids local. Coarse cells can close the aisle around the peninsula
+// and round the two 9 cm porch steps up to a single large obstacle.
+function detailGrid(minX,minZ,width,depth){
+ const grid=makeGrid(minX,minZ,detailCell,unit/4,width,depth);
+ return {grid,minX,minZ,maxX:minX+width*detailCell,maxZ:minZ+depth*detailCell};
+}
+const details=[
+ detailGrid(stairX-halfSize,stairZ-halfSize,count,count),
+ detailGrid(cottage.minX-1,cottage.minZ-1,Math.ceil((cottage.maxX-cottage.minX+2)/detailCell),
+            Math.ceil((cottage.maxZ-cottage.minZ+2)/detailCell)),
+];
 
 await MeshoptDecoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
@@ -121,16 +132,18 @@ for(const {id, shared_model} of models){
             m[2]*x+m[6]*y+m[10]*z+m[14]];
    });
    const vertices=worldVertices.map(base.point);
-   // Most meshes have no geometry in the stairwell at all.
-   const inDetail = !worldVertices.every(v=>v[0]<stairX-halfSize) && !worldVertices.every(v=>v[0]>stairX+halfSize+detailCell) &&
-    !worldVertices.every(v=>v[2]<stairZ-halfSize) && !worldVertices.every(v=>v[2]>stairZ+halfSize+detailCell);
-   const fine = inDetail ? worldVertices.map(detail.point) : null;
+   const fine=[];
+   for(const {grid,minX,minZ,maxX,maxZ} of details){
+    if(worldVertices.every(v=>v[0]<minX) || worldVertices.every(v=>v[0]>maxX) ||
+       worldVertices.every(v=>v[2]<minZ) || worldVertices.every(v=>v[2]>maxZ))continue;
+    fine.push({grid,points:worldVertices.map(grid.point)});
+   }
    const order=indices?.getArray();
    for(let i=0;i<(order?.length??vertices.length);i+=3){
     const a=order?.[i]??i,b=order?.[i+1]??i+1,c=order?.[i+2]??i+2;
     if(grass?.take(worldVertices[a],worldVertices[b],worldVertices[c]))continue;
     base.raster(vertices[a],vertices[b],vertices[c]);
-    if(fine) detail.raster(fine[a],fine[b],fine[c]);
+    for(const {grid,points} of fine)grid.raster(points[a],points[b],points[c]);
    }
   }
  }
@@ -139,5 +152,5 @@ for(const {id, shared_model} of models){
 }
 
 const map=base.encode();
-map.details=[detail.encode()];
+map.details=details.map(({grid})=>grid.encode());
 await writeFile(`${dir}/collision.json`,JSON.stringify(map));
