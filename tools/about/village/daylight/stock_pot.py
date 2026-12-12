@@ -1,12 +1,9 @@
-"""Bake the metre-scale Stock Pot Exchange master into the village scenery.
+"""Prepare the village's editable Stock Pot Exchange objects for the web export.
 
-Run through assemble-world.mjs. All changes are in-memory. Blender space
-(x, y, z) maps to village (88.25 + y, 1.25 + z, -44.5 + x).
+Only run in a disposable Blender session. Positions and collision flags come
+from the world master. Group the small props by room for streaming and culling.
 """
-
 from collections import defaultdict
-from math import cos, pi, sin
-import sys
 
 import bpy
 import numpy as np
@@ -14,8 +11,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 PREFIX = "Stock Pot · "
-ORIGIN = np.array([88.25, 44.5, 1.25])
-SCENE = bpy.context.scene
+EXCHANGE = "The Stock Pot Exchange"
 # Keep each room's batches spatially separate for frustum culling.
 ROOMS = {
     "Studio": {1, 2, 3, 5, 8, 9, 26},
@@ -29,74 +25,11 @@ ROOMS = {
     "Planting": {35},
     "Wayfinder": {37},
 }
-BATCHES = defaultdict(list)
-PRINTS = {}
 GLASS = {"Shop windows • clear", "Pantry • clear glass"}
 
 
-def batch(name, finish, solid, xyz, rgb, uv=None):
-    # Each row describes a triangle corner. Rotate south-facing doors west.
-    xyz = np.column_stack((xyz[:, 1], -xyz[:, 0], xyz[:, 2])) + ORIGIN
-    BATCHES[name, finish, solid].append(
-        np.column_stack((xyz, rgb, uv)) if uv is not None else np.column_stack((xyz, rgb))
-    )
-
-
-def wayfinder():
-    # On the north shoulder of the Simmer Street junction, facing the village.
-    group = bpy.data.collections.new("37   Bouillon Boulevard")
-    SCENE.collection.children.link(group)
-    turn = 1.15
-
-    def place(obj, xyz, color):
-        x, y, z = xyz
-        obj.location = (
-            10.40 + x * cos(turn) - y * sin(turn),
-            -36.65 + x * sin(turn) + y * cos(turn),
-            z - 1.25,
-        )
-        obj.rotation_euler.z = turn
-        mat = bpy.data.materials.new(obj.name)
-        mat.use_nodes = True
-        mat.node_tree.nodes.get("Principled BSDF").inputs[0].default_value = (*color, 1)
-        obj.data.materials.append(mat)
-        group.objects.link(obj)
-
-    def board(name, xyz, size, color, bevel=0.012):
-        bpy.ops.mesh.primitive_cube_add(size=1)
-        obj = bpy.context.object
-        obj.name = name
-        obj.dimensions = size
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        for owner in obj.users_collection:
-            owner.objects.unlink(obj)
-        obj.modifiers.new("Rounded edges", "BEVEL").width = bevel
-        place(obj, xyz, color)
-        return obj
-
-    green = (0.016, 0.115, 0.075)
-    brass = (0.78, 0.48, 0.13)
-    board("Oak post", (0, 0.113, 1.60), (0.135, 0.135, 2.30), (0.23, 0.094, 0.038))
-    board("Brass cap", (0, 0.113, 2.785), (0.19, 0.19, 0.08), brass)
-    board("Gilt edge", (0, 0, 2.40), (2.42, 0.09, 0.38), brass)
-    board("Enamel", (0, -0.047, 2.40), (2.37, 0.03, 0.335), green)
-    font = bpy.data.curves.new("Bouillon Boulevard", "FONT")
-    font.body = "Bouillon Boulevard"
-    font.font = bpy.data.fonts["Noto Sans Display Bold"]
-    font.align_x = font.align_y = "CENTER"
-    obj = bpy.data.objects.new("Bridge sign", font)
-    obj.rotation_euler.x = pi / 2
-    place(obj, (-0.144, -0.066, 2.40), (1, 0.91, 0.64))
-    bpy.context.view_layer.update()
-    font.size = 1.92 / obj.dimensions.x
-    board("Arrow", (0.976, -0.068, 2.40), (0.216, 0.015, 0.028), brass, 0.003)
-    for d in (-1, 1):
-        arrow = board("Chevron", (1.04, -0.068, 2.40 + d * 0.045), (0.14, 0.015, 0.028), brass, 0.003)
-        arrow.rotation_euler.y = d * pi / 4
-
-
-def prepare():
-    for obj in SCENE.objects:
+def prepare(shop):
+    for obj in shop.all_objects:
         if obj.type in {"FONT", "CURVE"}:
             obj.data.resolution_u = 3
             obj.data.bevel_resolution = 0
@@ -119,17 +52,23 @@ def array(items, prop, size, dtype=np.float32):
     return result
 
 
-def collect():
-    prepare()
+def collect(shop):
+    batches = defaultdict(list)
+    prints = {}
+
+    def batch(name, finish, solid, xyz, rgb, uv=None):
+        attributes = (xyz, rgb, uv) if uv is not None else (xyz, rgb)
+        batches[name, finish, solid].append(np.column_stack(attributes))
+
+    prepare(shop)
     graph = bpy.context.evaluated_depsgraph_get()
-    for group in SCENE.collection.children:
+    for group in shop.children:
         number = int(group.name[:2])
-        if number == 7 or number == 36:
-            continue
         room = next(key for key, ids in ROOMS.items() if number in ids)
-        for source in group.objects:
+        for source in group.all_objects:
             if source.type not in {"MESH", "CURVE", "FONT"} or source.hide_render:
                 continue
+            solid = source["walkable"]
             obj = source.evaluated_get(graph)
             mesh = obj.to_mesh()
             try:
@@ -150,11 +89,13 @@ def collect():
                     points = xyz[mask]
                     image = next((n.image for n in mat.node_tree.nodes if n.type == "TEX_IMAGE"), None)
                     if image:
-                        PRINTS[image.name] = image
+                        prints[image.name] = image
                         uv = array(mesh.uv_layers.active.data, "uv", 2)[corners[mask]]
+                        # Decals share their support's collision. Keep all copies
+                        # of a label together in the optional prop layer.
                         batch(room, image.name, False, points, np.ones_like(points), uv)
                     elif mat.name in GLASS:
-                        batch(room, "Glass", room != "Pantry", points, np.ones_like(points))
+                        batch(room, "Glass", solid, points, np.ones_like(points))
                     else:
                         # MeshBasicMaterial uses the painted light directly in Three.js.
                         color = np.asarray(mat.diffuse_color[:3])
@@ -162,10 +103,9 @@ def collect():
                         if shader and not shader.inputs[0].is_linked:
                             color = np.array(shader.inputs[0].default_value[:3])
                         ink = source.type == "FONT"
-                        lights = 0.81 + normal[mask] @ np.array([0.12, -0.22, 0.31])
+                        lights = 0.81 + normal[mask] @ np.array([-0.22, -0.12, 0.31])
                         if ink or (shader and shader.inputs["Emission Strength"].default_value > 0.1):
                             lights[:] = 1.08
-                        solid = not ink and number not in range(10, 26) and number != 27
                         label = (
                             "Interior lettering"
                             if number <= 30
@@ -176,95 +116,7 @@ def collect():
                         batch(label if ink else room, "Paint", solid, points, lights[:, None] * color)
             finally:
                 obj.to_mesh_clear()
-
-
-def stone(name, xy, top, base, color):
-    # Extrude a convex footprint with a sloping top. Coordinates here are X/Z on the map.
-    n = len(xy)
-    low = np.column_stack((xy, np.full(n, base)))
-    high = np.column_stack((xy, top))
-    p = np.concatenate((low, high))
-    xyz = np.column_stack((p[:, 1] + 44.5, p[:, 0] - 88.25, p[:, 2] - ORIGIN[2]))
-    faces = []
-    for i in range(n):
-        j = (i + 1) % n
-        faces.extend([(i, j, n + j), (i, n + j, n + i)])
-    sides = len(faces) * 3
-    for i in range(1, n - 1):
-        faces.extend([(n, n + i, n + i + 1), (0, i + 1, i)])
-    points = xyz[np.array(faces).ravel()]
-    colors = np.tile(color, (len(points), 1))
-    colors[:sides] *= 0.55
-    batch(name, "Paint", True, points, colors)
-
-
-def approach():
-    # Curve south of the bench, through the gap between the two mature trees.
-    knots = np.array(
-        [
-            (68.28, -35.42),
-            (70.05, -34.24),
-            (72.55, -35.55),
-            (76.8, -35.43),
-            (79.18, -36),
-            (82.27, -39.08),
-            (84.5, -40.44),
-            (85.75, -40.50),
-        ]
-    )
-    delta = np.diff(knots, axis=0)
-    slopes = delta[:, 1] / delta[:, 0]
-    tangents = np.r_[
-        slopes[0],
-        np.where(
-            slopes[1:] * slopes[:-1] > 0, 2 * slopes[1:] * slopes[:-1] / (slopes[1:] + slopes[:-1]), 0
-        ),
-        0,
-    ]
-    rng = np.random.default_rng(240)
-
-    def section(x, side):
-        k = min(len(delta) - 1, np.searchsorted(knots[1:, 0], x))
-        dx = delta[k, 0]
-        t = (x - knots[k, 0]) / dx
-        a, b = tangents[k : k + 2]
-        z = knots[k, 1] + delta[k, 1] * t * t * (3 - 2 * t) + dx * t * (1 - t) * (a * (1 - t) - b * t)
-        return (x, z + side)
-
-    def elevation(x):
-        return 1.49 - 0.24 * np.clip((x - 69.7) / 15, 0, 1)
-
-    # Tapered masonry skirts reach below the uneven terrain, even at the high landing.
-    stone(
-        "Footings",
-        [(85.77, -45.48), (85.77, -33.02), (94.36, -33.02), (94.36, -45.48)],
-        np.full(4, 1.095),
-        0.33,
-        [0.29, 0.20, 0.132],
-    )
-    for i in range(38):
-        x0, x1 = np.linspace(knots[0, 0], knots[-1, 0], 39)[i : i + 2]
-
-        def tile(lo, hi, left, right):
-            return [section(lo, left), section(lo, right), section(hi, right), section(hi, left)]
-
-        stone(
-            "Limestone walk",
-            tile(x0, x1, -0.86, 0.86),
-            [elevation(x) - 0.034 for x in (x0, x0, x1, x1)],
-            0.4,
-            [0.24, 0.21, 0.17],
-        )
-        seams = [-0.84, -0.24, 0.34, 0.84] if i % 2 else [-0.84, 0.05, 0.84]
-        for lo, hi in zip(seams, seams[1:]):
-            points = tile(x0 + 0.006, x1 - 0.006, lo + 0.007, hi - 0.007)
-            stone(
-                "Limestone walk",
-                points,
-                [elevation(x) for x, z in points],
-                elevation(x1) - 0.07,
-                rng.uniform(0.84, 1.08) * np.array([0.49, 0.449, 0.39]),
-            )
+    return {k: np.concatenate(v) for k, v in batches.items()}, prints
 
 
 def shade(batches):
@@ -277,11 +129,7 @@ def shade(batches):
         geometry.tolist(), np.arange(len(geometry)).reshape(-1, 3).tolist(), all_triangles=True
     )
     for (name, finish, _), data in batches.items():
-        if (
-            finish != "Paint"
-            or name.lower().endswith("lettering")
-            or name in {"Limestone walk", "Footings"}
-        ):
+        if finish != "Paint" or name.lower().endswith("lettering"):
             continue
         points = data[:, :3].reshape(-1, 3, 3)
         n = np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0])
@@ -308,7 +156,7 @@ def shade(batches):
         data[:, 3:6] *= np.array(weights)[inverse.ravel(), None]
 
 
-def material(finish):
+def material(finish, prints):
     mat = bpy.data.materials.new(PREFIX + finish)
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
@@ -322,9 +170,9 @@ def material(finish):
     else:
         nodes.clear()
         shader = nodes.new("ShaderNodeBackground")
-        if finish in PRINTS:
+        if finish in prints:
             color = nodes.new("ShaderNodeTexImage")
-            color.image = PRINTS[finish]
+            color.image = prints[finish]
         else:
             color = nodes.new("ShaderNodeVertexColor")
             color.layer_name = "Col"
@@ -333,18 +181,26 @@ def material(finish):
     return mat
 
 
-def export(output):
-    batches = {k: np.concatenate(v) for k, v in BATCHES.items()}
+def batch_name(key, batches):
+    room, finish, solid = key
+    name = PREFIX + room
+    if finish != "Paint":
+        return name + " · " + finish
+    if not solid and (room, finish, True) in batches:
+        return name + " · props"
+    return name
+
+
+def bake_exchange(shop):
+    batches, prints = collect(shop)
     print(
         "Stock Pot Exchange", sum(len(v) // 3 for v in batches.values()), "source triangles", flush=True
     )
     shade(batches)
-    materials = {name: material(name) for name in ["Paint", "Glass", *PRINTS]}
-    bpy.ops.object.select_all(action="DESELECT")
-    for (room, finish, solid), data in batches.items():
-        name = PREFIX + room + (" · " + finish if finish != "Paint" else "")
-        if not solid and finish == "Paint" and (room, finish, True) in batches:
-            name += " · props"
+    materials = {name: material(name, prints) for name in ["Paint", "Glass", *prints]}
+    for key, data in batches.items():
+        room, finish, solid = key
+        name = batch_name(key, batches)
         mesh = bpy.data.meshes.new(name)
         count = len(data)
         mesh.vertices.add(count)
@@ -358,27 +214,12 @@ def export(output):
             col = mesh.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
             rgba = np.column_stack((np.clip(data[:, 3:6], 0, 1), np.ones(count)))
             col.data.foreach_set("color", rgba.astype("f").ravel())
-        if finish in PRINTS:
+        if finish in prints:
             mesh.uv_layers.new().data.foreach_set("uv", data[:, 6:].astype("f").ravel())
         mesh.update()
         obj = bpy.data.objects.new(name, mesh)
-        SCENE.collection.objects.link(obj)
+        bpy.context.scene.collection.objects.link(obj)
         obj["walkable"] = solid
         if not solid and room in {"Interior lettering", "Island", "Pantry", "Stockroom", "Studio"}:
             obj["stockPotDetail"] = True
-        obj.select_set(True)
-    bpy.ops.export_scene.gltf(
-        filepath=output,
-        use_selection=True,
-        export_format="GLB",
-        export_extras=True,
-        export_vertex_color="ACTIVE",
-        export_normals=False,
-        export_animations=False,
-    )
-
-
-wayfinder()
-collect()
-approach()
-export(sys.argv[-1])
+        yield obj

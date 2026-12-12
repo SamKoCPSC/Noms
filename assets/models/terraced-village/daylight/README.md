@@ -16,10 +16,9 @@ in the **Village painted scenery** collection of the native world. Its mesh obje
 a boolean `walkable` custom property. Set it to `true` for Explore collision on solid surfaces. Use `false`
 for water, foliage, painted shadows and the fence, whose boundary is defined by the tour layout.
 
-Three metre-scale Explore buildings use local painted shading. The cottage and Chilli Jam Kitchen
-live in **Village painted scenery**. The Stock Pot Exchange has a separate Blender master
-that joins the same scenery group during assembly.
-Keep their material prefixes for compression when editing the collections.
+All three metre-scale Explore buildings live in **Village painted scenery**. The Stock Pot
+Exchange retains its original editable objects, including live text and curves. Its numbered
+subcollections are batched and shaded during export. Keep the material prefixes for compression.
 
 | Collection | Tour X, Z (m) | Approach | Material prefix |
 | --- | --- | --- | --- |
@@ -37,8 +36,8 @@ node tools/about/village/daylight/assemble-world.mjs
 node tools/about/village/build-app-assets.mjs
 ```
 
-The first command combines the cached daylight terrain, painted trees, editable collection
-and Stock Pot Exchange into [world.glb](models/world.glb). The second publishes the
+The first command combines the cached daylight terrain, painted trees and the complete
+editable scenery collection into [world.glb](models/world.glb). The second publishes the
 web-optimized landscape and rebuilds Explore collision. Both preview formats
 use the same assembled landscape. A full terrain rebake also runs the assembly step.
 

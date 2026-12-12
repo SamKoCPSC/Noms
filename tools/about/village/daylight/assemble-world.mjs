@@ -18,28 +18,24 @@ const [source = world, sourceReceipt = receiptFile] = process.argv.slice(2);
 const receipt = JSON.parse(await readFile(sourceReceipt, 'utf8'));
 const temp = await mkdtemp(join(base, 'models/.assemble-'));
 try {
-  function exportModel(master, script, file) {
-    execFileSync(
-      'blender',
-      [
-        '-b',
-        master,
-        '-t',
-        '2',
-        '--disable-autoexec',
-        '--python-exit-code',
-        '1',
-        '--python',
-        'tools/about/village/daylight/' + script,
-        '--',
-        file
-      ],
-      { stdio: 'inherit' }
-    );
-  }
-  const sceneryFile = join(temp, 'scenery.glb'), shopFile = join(temp, 'stock-pot.glb');
-  exportModel(join(base, 'models/terraced-village-daylight.blend'), 'export-scenery.py', sceneryFile);
-  exportModel('assets/models/stock-pot-exchange/stock-pot-exchange.blend', 'export-stock-pot.py', shopFile);
+  const sceneryFile = join(temp, 'scenery.glb');
+  execFileSync(
+    'blender',
+    [
+      '-b',
+      join(base, 'models/terraced-village-daylight.blend'),
+      '-t',
+      '2',
+      '--disable-autoexec',
+      '--python-exit-code',
+      '1',
+      '--python',
+      'tools/about/village/daylight/export-scenery.py',
+      '--',
+      sceneryFile
+    ],
+    { stdio: 'inherit' }
+  );
 
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
@@ -70,17 +66,13 @@ try {
   if (bakedTriangles !== (receipt.baked_terrain_triangles ?? receipt.triangles))
     throw Error('Terrain bake triangle count changed');
 
-  // The shop has its own editable master. Include it in the replaceable scenery
-  // group so reassembly never duplicates the building or rebakes the terrain.
-  const shop = await io.read(shopFile);
-  for (const mesh of shop.getRoot().listMeshes()) {
+  // The Exchange bake emits individual triangle corners for hard shading seams.
+  // Share identical corners before storing the full-resolution world.
+  for (const mesh of scenery.getRoot().listMeshes()) {
+    if (!mesh.getName().startsWith('Stock Pot · ')) continue;
     for (const primitive of mesh.listPrimitives()) weldPrimitive(primitive, { overwrite: true });
   }
-  await shop.transform(prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }));
-  const shopScene = mergeDocuments(scenery, shop).get(shop.getRoot().getDefaultScene());
-  for (const node of shopScene.listChildren()) scenery.getRoot().getDefaultScene().addChild(node);
-  shopScene.dispose();
-
+  await scenery.transform(prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }));
   await addTreeMeshes(scenery, await treePlantings());
   await scenery.transform(reorder({ encoder: MeshoptEncoder, target: 'size' }));
   const copied = mergeDocuments(terrain, scenery);

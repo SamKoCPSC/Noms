@@ -100,7 +100,7 @@
   },
   "triangles": 2832602,
   "unused_unlit_lighting_attributes_omitted": 76,
-  "glb_bytes": 67787548,
+  "glb_bytes": 67783552,
   "uncompressed_bytes": 175560744,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
@@ -110,6 +110,6 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "49a92b50c939c65dd15344ced6f963ec777751490da95f5bc6d37d56ffe63ee4",
+  "packed_sha256": "c422aee637de25f91d4295126ebe30d657682c5f791c847706901fa5ecd79453",
   "baked_terrain_triangles": 1419259
 }
