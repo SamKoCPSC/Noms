@@ -1,5 +1,5 @@
 use crate::api::commenting_restrictions::{
-    change_restriction, restriction_history, stamp, Action, RestrictionKind,
+    change_restriction, restriction_history, stamp, Action, Restriction, RestrictionKind,
 };
 use crate::api::moderation::PAGE_SIZE;
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
@@ -29,8 +29,8 @@ fn end_time(
 #[component]
 pub(super) fn RestrictionPanel(actor: Uuid, user: Uuid, kind: RestrictionKind) -> Element {
     let label = kind.label();
-    let mut page = use_signal(|| 0_u32);
-    let mut records = use_resource(move || restriction_history(Some(actor), kind, user, page()));
+    // The first page owns the current decision and the id used for stale-action checks.
+    let mut records = use_resource(move || restriction_history(Some(actor), kind, user, 0));
     let mut message = use_signal(String::new);
     rsx! {
         section { class: "neumo-card admin-card", aria_label: "{label} restrictions",
@@ -41,36 +41,108 @@ pub(super) fn RestrictionPanel(actor: Uuid, user: Uuid, kind: RestrictionKind) -
                 Some(Err(_)) => rsx! { p { role: "alert", "Could not load restrictions." }
                     button { class: "btn", onclick: move |_| records.restart(), "Retry" } },
                 Some(Ok(rows)) => rsx! {
-                    if page() == 0 {
-                        RestrictionForm {
-                            key: "{rows.first().map(|r| (r.id, r.active)):?}",
-                            actor, user, kind, latest: rows.first().map(|r| r.id),
-                            active: rows.first().is_some_and(|r| r.active),
-                            onchange: move |text: String| { message.set(text); records.restart(); }
-                        }
+                    RestrictionSummary {
+                        key: "{rows.first().map(|r| (r.id, r.active)):?}",
+                        actor, user, kind, rows: rows.clone(),
+                        refresh: move |text: String| { message.set(text); records.restart(); }
                     }
-                    if !rows.is_empty() {
-                        h3 { "Restriction history" }
-                        for r in rows.iter().take(PAGE_SIZE) {
-                            article { class: "admin-history", key: "{r.id}",
-                                strong { if r.active { "Active" } else if r.lifted_at.is_some() { "Lifted" } else { "Expired" } }
-                                small { "Applied by {r.applied_by} · {stamp(r.applied_at)}" }
-                                p { "{r.reason}" }
-                                if let Some(end) = r.ends_at { small { "Scheduled end · {stamp(end)}" } }
-                                else { small { "Duration · Permanent" } }
-                                if let Some(lifted) = r.lifted_at {
-                                    small { "Lifted by {r.lifted_by.as_deref().unwrap_or(\"Former moderator\")} · {stamp(lifted)}" }
-                                    p { "{r.lift_reason.as_deref().unwrap_or_default()}" }
-                                }
-                            }
-                        }
-                    }
-                    div { class: "admin-filters",
-                        if !rows.is_empty() {button {class: "btn", onclick: move |_| records.restart(), "Refresh status"}}
-                        if page()>0 {button {class: "btn", onclick: move |_| page-=1, "Newer restrictions"}}
-                        if rows.len()>PAGE_SIZE {button {class: "btn", onclick: move |_| page+=1, "Older restrictions"}}
-                    }
+                },
+            }
+        }
+    }
+}
+
+#[component]
+fn RestrictionSummary(
+    actor: Uuid,
+    user: Uuid,
+    kind: RestrictionKind,
+    rows: Vec<Restriction>,
+    refresh: EventHandler<String>,
+) -> Element {
+    let mut expanded = use_signal(|| false);
+    let page = use_signal(|| 0_u32);
+    let active = rows.first().filter(|r| r.active);
+    rsx! {
+        if let Some(current) = active {
+            {restriction_record(current)}
+        }
+        RestrictionForm {
+            actor, user, kind, latest: rows.first().map(|r| r.id),
+            active: active.is_some(), onchange: refresh,
+        }
+        if rows.len() > usize::from(active.is_some()) {
+            button {
+                class: "admin-history-toggle",
+                aria_expanded: expanded(),
+                onclick: move |_| expanded.toggle(),
+                if expanded() { "Hide restriction history" } else { "Show restriction history" }
+            }
+            if expanded() {
+                if page() == 0 {
+                    {past_decisions(&rows, page)}
+                } else {
+                    OlderRestrictions { key: "{page()}", actor, user, kind, page }
                 }
+            }
+        }
+        if active.is_some() || expanded() {
+            div { class: "admin-filters",
+                button { class: "btn", onclick: move |_| refresh.call(String::new()), "Refresh status" }
+            }
+        }
+    }
+}
+
+#[component]
+fn OlderRestrictions(
+    actor: Uuid,
+    user: Uuid,
+    kind: RestrictionKind,
+    mut page: Signal<u32>,
+) -> Element {
+    let index = page();
+    let mut records = use_resource(move || restriction_history(Some(actor), kind, user, index));
+    let result = records.read();
+    match &*result {
+        None => rsx! { p { role: "status", "Loading restriction history…" } },
+        Some(Err(_)) => rsx! {
+            p { role: "alert", "Could not load restriction history." }
+            button { class: "btn", onclick: move |_| records.restart(), "Retry" }
+            button { class: "btn", onclick: move |_| page -= 1, "Newer restrictions" }
+        },
+        Some(Ok(rows)) => past_decisions(rows, page),
+    }
+}
+
+fn past_decisions(rows: &[Restriction], mut page: Signal<u32>) -> Element {
+    // The extra row is a pagination sentinel, even when one slot belongs to the active decision.
+    rsx! {
+        for r in rows.iter().take(PAGE_SIZE).filter(|r| !r.active) {
+            {restriction_record(r)}
+        }
+        div { class: "admin-filters",
+            if page() > 0 {
+                button { class: "btn", onclick: move |_| page -= 1, "Newer restrictions" }
+            }
+            if rows.len() > PAGE_SIZE {
+                button { class: "btn", onclick: move |_| page += 1, "Older restrictions" }
+            }
+        }
+    }
+}
+
+fn restriction_record(r: &Restriction) -> Element {
+    rsx! {
+        article { class: "admin-history", key: "{r.id}",
+            strong { if r.active { "Active" } else if r.lifted_at.is_some() { "Lifted" } else { "Expired" } }
+            small { "Applied by {r.applied_by} · {stamp(r.applied_at)}" }
+            p { "{r.reason}" }
+            if let Some(end) = r.ends_at { small { "Scheduled end · {stamp(end)}" } }
+            else { small { "Duration · Permanent" } }
+            if let Some(lifted) = r.lifted_at {
+                small { "Lifted by {r.lifted_by.as_deref().unwrap_or(\"Former moderator\")} · {stamp(lifted)}" }
+                p { "{r.lift_reason.as_deref().unwrap_or_default()}" }
             }
         }
     }
@@ -198,6 +270,42 @@ fn RestrictionForm(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn active_with_history() -> Element {
+        let now = Utc::now();
+        let rows = (0..=PAGE_SIZE)
+            .map(|i| Restriction {
+                id: (PAGE_SIZE + 1 - i) as i64,
+                active: i == 0,
+                applied_by: "moderator".into(),
+                applied_at: now - Duration::days(i as i64 + 1),
+                reason: format!("Decision number {i}"),
+                ends_at: (i > 0).then_some(now - Duration::days(i as i64)),
+                lifted_at: None,
+                lifted_by: None,
+                lift_reason: None,
+            })
+            .collect::<Vec<_>>();
+        rsx! {
+            RestrictionSummary {
+                actor: Uuid::nil(), user: Uuid::nil(), kind: RestrictionKind::Commenting,
+                rows, refresh: |_| {},
+            }
+        }
+    }
+
+    #[test]
+    fn active_decision_is_visible_without_expanding_past_restrictions() {
+        let mut dom = VirtualDom::new(active_with_history);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("Decision number 0"));
+        assert!(html.contains("Lift restriction"));
+        assert!(html.contains("Show restriction history"));
+        assert_eq!(html.matches("Decision number").count(), 1);
+        assert!(!html.contains("Older restrictions"));
+    }
+
     #[test]
     fn restriction_duration_choices_have_explicit_deadlines() {
         let now = "2030-12-31T18:00:00Z".parse::<DateTime<Utc>>().unwrap();

@@ -1,6 +1,8 @@
-use super::admin_directory::Directory;
+use super::admin_directory::{Directory, SearchForm};
 use crate::api::moderation::{self, Action, Detail, Queue, PAGE_SIZE};
 use crate::auth::context::use_auth;
+use crate::components::base::{NavigationArtwork, PageIconKind};
+use crate::components::kitchen::SectionLink;
 use crate::Route;
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -13,40 +15,75 @@ const FILTERS: [(&str, &str, Queue); 4] = [
     ("resolved", "Resolved", Queue::Resolved),
 ];
 
-fn stamp(time: chrono::DateTime<chrono::Utc>) -> String {
-    time.format("%Y-%m-%d %H:%M UTC").to_string()
+pub(super) fn stamp(time: chrono::DateTime<chrono::Utc>) -> String {
+    time.format("%b %-d, %Y · %H:%M UTC").to_string()
 }
 
-struct AdminSection {
-    label: &'static str,
-    route: fn() -> Route,
+fn admin_section(route: &Route) -> &'static str {
+    match route {
+        Route::AdminUsers { .. } | Route::AdminUser { .. } | Route::AdminUserThread { .. } => {
+            "Users"
+        }
+        Route::AdminRecipes { .. } => "Recipes",
+        Route::AdminComments { .. } | Route::AdminCommentThread { .. } => "Comments",
+        Route::ModerationQueue { .. } | Route::ModerationCase { .. } => "Comment moderation",
+        Route::RecipeReportQueue { .. } | Route::RecipeReportCase { .. } => "Recipe reports",
+        _ => "Overview",
+    }
 }
 
-const ADMIN_SECTIONS: &[AdminSection] = &[
-    AdminSection {
-        label: "Users",
-        route: || Directory::Users.route("", 0),
-    },
-    AdminSection {
-        label: "Recipes",
-        route: || Directory::Recipes.route("", 0),
-    },
-    AdminSection {
-        label: "Comments",
-        route: || Directory::Comments.route("", 0),
-    },
-    AdminSection {
-        label: "Comment moderation",
-        route: || queue_route(None, 0),
-    },
-    AdminSection {
-        label: "Recipe reports",
-        route: || Route::RecipeReportQueue {
-            resolved: None,
-            page: None,
-        },
-    },
-];
+#[component]
+fn AdminNavigation(route: Route) -> Element {
+    let mut expanded = use_signal(|| false);
+    let current = admin_section(&route);
+    let sections = [
+        (None, Route::AdminHome {}, PageIconKind::Dashboard),
+        (
+            Some("Review queues"),
+            queue_route(None, 0),
+            PageIconKind::Editor,
+        ),
+        (
+            None,
+            super::recipe_reports::queue(false, 0),
+            PageIconKind::History,
+        ),
+        (
+            Some("Directory"),
+            Directory::Users.route("", 0),
+            PageIconKind::Profile,
+        ),
+        (
+            None,
+            Directory::Recipes.route("", 0),
+            PageIconKind::Collections,
+        ),
+        (None, Directory::Comments.route("", 0), PageIconKind::Search),
+    ];
+    rsx! {
+        nav { class: "admin-navigation", aria_label: "Admin sections",
+            button {
+                class: "admin-menu-toggle", aria_expanded: expanded(), aria_controls: "admin-sections",
+                onclick: move |_| expanded.toggle(),
+                "Admin · {current}"
+                span { aria_hidden: "true", if expanded() { "−" } else { "+" } }
+            }
+            div { id: "admin-sections", class: if expanded() { "admin-sections expanded" } else { "admin-sections" },
+                for (group, destination, icon) in sections {
+                    if let Some(group) = group { h2 { "{group}" } }
+                    SectionLink {
+                        class: "admin-section-link",
+                        current: admin_section(&destination) == current,
+                        to: destination.clone(),
+                        on_navigate: move |_| expanded.set(false),
+                        NavigationArtwork { kind: Some(icon) }
+                        "{admin_section(&destination)}"
+                    }
+                }
+            }
+        }
+    }
+}
 
 fn queue_route(view: Option<String>, page: u32) -> Route {
     Route::ModerationQueue {
@@ -80,10 +117,7 @@ pub(super) fn AdminShell(children: Element) -> Element {
     rsx! {
         document::Stylesheet { href:CSS }
         div { class:"container admin-workspace",
-            aside { nav { aria_label:"Admin sections",
-                h2 { "Admin" }
-                for section in ADMIN_SECTIONS { Link { to:(section.route)(), "{section.label}" } }
-            } }
+            aside { AdminNavigation { route } }
             section { class:"admin-content", {children} }
         }
     }
@@ -91,7 +125,51 @@ pub(super) fn AdminShell(children: Element) -> Element {
 
 #[component]
 pub fn AdminHome() -> Element {
-    rsx! { ModerationQueue { view: None, page: None } }
+    let auth = use_auth();
+    rsx! {
+        AdminShell {
+            h1 { "Admin dashboard" }
+            SearchForm { directory: Directory::Users, term: String::new(), allow_switch: true }
+            for actor in auth.current_user_id {
+                QueueList { key: "{actor}", actor, view: None, page: 0, overview: true }
+                super::recipe_reports::ReportList { actor, resolved: false, page: 0, overview: true }
+            }
+        }
+    }
+}
+
+pub(super) const PREVIEW_SIZE: usize = 3;
+
+#[component]
+pub(super) fn QueueHeading(
+    title: &'static str,
+    destination: Route,
+    count: Option<usize>,
+) -> Element {
+    rsx! {
+        div { class: "admin-queue-heading",
+            h2 { "{title}"
+                if let Some(count) = count {
+                    span { class: "admin-count",
+                        if count > PAGE_SIZE { "{PAGE_SIZE}+" } else { "{count}" }
+                    }
+                }
+            }
+            Link { to: destination, aria_label: "View all {title}", "View all →" }
+        }
+    }
+}
+
+#[component]
+pub(super) fn CaseStatus(status: String) -> Element {
+    let label = match status.as_str() {
+        "queued" => "Needs review",
+        "reviewing" => "In review",
+        "autoupheld" => "Auto-upheld",
+        "autodismissed" => "Auto-dismissed",
+        other => other,
+    };
+    rsx! { span { class: "admin-status", "data-status": "{status}", "{label}" } }
 }
 
 #[component]
@@ -105,36 +183,77 @@ pub fn ModerationQueue(view: Option<String>, page: Option<u32>) -> Element {
     } }
 }
 
+fn comment_preview(excerpt: &str) -> String {
+    let text = excerpt.split_whitespace().collect::<Vec<_>>().join(" ");
+    let Some((end, _)) = text.char_indices().nth(120) else {
+        return text;
+    };
+    let prefix = &text[..end];
+    let preview = prefix.rsplit_once(' ').map_or(prefix, |(words, _)| words);
+    format!("{preview}…")
+}
+
 #[component]
-fn QueueList(actor: Uuid, view: Option<String>, page: u32) -> Element {
+fn QueueList(
+    actor: Uuid,
+    view: Option<String>,
+    page: u32,
+    #[props(default)] overview: bool,
+) -> Element {
     let (slug, _, filter) = FILTERS
         .iter()
         .copied()
         .find(|f| Some(f.0) == view.as_deref())
         .unwrap_or(FILTERS[0]);
     let mut rows = use_resource(move || moderation::list_cases(Some(actor), filter, page));
+    let result = rows.read();
+    let limit = if overview { PREVIEW_SIZE } else { PAGE_SIZE };
     rsx! {
-        h1 { "Comment moderation" }
-        nav { class:"admin-filters", aria_label:"Case queues",
-            for (key,label,_) in FILTERS {
-                Link { to:queue_route(Some(key.into()),0), aria_current:if key==slug {"page"} else {"false"}, "{label}" }
+        if !overview {
+            h1 { "Comment moderation" }
+            nav { class: "admin-filters admin-tabs", aria_label: "Case queues",
+                for (key, label, _) in FILTERS {
+                    Link { to: queue_route(Some(key.into()), 0), aria_current: if key == slug { "page" } else { "false" }, "{label}" }
+                }
             }
         }
-        match &*rows.read() {
-            None => rsx!{p { role:"status", "Loading cases…" }},
-            Some(Err(_)) => rsx!{p { role:"alert","Unable to open this queue. Moderator access is required." } button { class:"btn",onclick:move |_| rows.restart(),"Retry" }},
-            Some(Ok(cases)) => rsx!{
-                if cases.is_empty() { p { if filter==Queue::Waiting {"No comments awaiting review."} else {"No cases on this page."} } }
-                for case in cases.iter().take(PAGE_SIZE) {
-                    article { key:"{case.id}", class:"neumo-card admin-card",
-                        Link { to:Route::ModerationCase { id:case.id, view:view.clone(), page:Some(page) }, "Case #{case.id} · {case.title}" }
-                        p { "{case.excerpt}" }
-                        small { "{case.status} · Reports: {case.reports} · Queued {stamp(case.queued_at)}" }
+        section { class: "admin-queue", aria_label: "Comment cases",
+            if overview {
+                QueueHeading { title: "Comment cases", destination: queue_route(None, 0),
+                    count: result.as_ref().and_then(|r| r.as_ref().ok()).map(Vec::len) }
+            }
+            match &*result {
+                None => rsx! { p { role: "status", "Loading cases…" } },
+                Some(Err(_)) => rsx! {
+                    p { role: "alert", "Unable to open this queue. Moderator access is required." }
+                    button { class: "btn", onclick: move |_| rows.restart(), "Retry" }
+                },
+                Some(Ok(cases)) => rsx! {
+                    if cases.is_empty() {
+                        p { if filter == Queue::Waiting { "No comments awaiting review." } else { "No cases on this page." } }
+                    }
+                    for case in cases.iter().take(limit) {
+                        Link { key: "{case.id}", class: "admin-queue-row",
+                            to: Route::ModerationCase { id: case.id, view: view.clone(), page: Some(page) },
+                            div {
+                                strong { "{case.title}" }
+                                p { "{comment_preview(&case.excerpt)}" }
+                                small { "Case #{case.id} · "
+                                    if case.reports == 1 { "1 report" } else { "{case.reports} reports" }
+                                    span { class: "admin-queued-at", "Queued {stamp(case.queued_at)}" }
+                                }
+                            }
+                            CaseStatus { status: case.status.clone() }
+                        }
                     }
                 }
-                nav { class:"admin-filters", aria_label:"Queue pages",
-                    if page>0 { Link { to:queue_route(view.clone(),page-1),"Previous" } }
-                    if cases.len()>PAGE_SIZE { Link { to:queue_route(view.clone(),page+1),"Next" } }
+            }
+        }
+        if !overview {
+            if let Some(Ok(cases)) = &*result {
+                nav { class: "admin-filters", aria_label: "Queue pages",
+                    if page > 0 { Link { to: queue_route(view.clone(), page - 1), "Previous" } }
+                    if cases.len() > PAGE_SIZE { Link { to: queue_route(view.clone(), page + 1), "Next" } }
                 }
             }
         }
@@ -290,5 +409,100 @@ fn EvidenceList(detail: Detail, page: u32) -> Element {
             p { strong {"Report {page as usize * PAGE_SIZE+i+1} · "} "{report.reason}" }
             small {"{stamp(report.reported_at)}"}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{cell::Cell, rc::Rc};
+
+    #[test]
+    fn comment_previews_fit_the_queue_without_cutting_multibyte_text() {
+        assert_eq!(comment_preview("  First\n\n second "), "First second");
+        let words = "chai ".repeat(23);
+        assert_eq!(
+            comment_preview(&format!("{words}croissant")),
+            format!("{}…", words.trim())
+        );
+        assert_eq!(
+            comment_preview(&"🍋".repeat(140)),
+            format!("{}…", "🍋".repeat(120))
+        );
+    }
+
+    type Navigate = Rc<Cell<Option<Callback<String>>>>;
+
+    #[derive(Clone, PartialEq, Routable)]
+    enum TestRoute {
+        #[route("/admin/moderation/comments?:view&:page")]
+        SidebarProbe {
+            view: Option<String>,
+            page: Option<u32>,
+        },
+    }
+
+    #[component]
+    fn SidebarProbe(view: Option<String>, page: Option<u32>) -> Element {
+        use_context::<Navigate>().set(Some(use_callback(|url: String| {
+            navigator().push(url);
+        })));
+        rsx! {
+            span { "{view.as_deref().unwrap_or_default()}" }
+            AdminNavigation { route: Route::ModerationQueue { view, page } }
+        }
+    }
+
+    #[component]
+    fn NavigationRoot() -> Element {
+        rsx! {
+            dioxus::router::components::HistoryProvider {
+                history: |_| Rc::new(dioxus::history::MemoryHistory::with_initial_path(
+                    queue_route(None, 0).to_string()
+                )) as Rc<dyn History>,
+                Router::<TestRoute> {}
+            }
+        }
+    }
+
+    #[test]
+    fn sidebar_keeps_comment_moderation_selected_across_filter_changes() {
+        let navigate = Navigate::default();
+        let mut dom = VirtualDom::new(NavigationRoot).with_root_context(navigate.clone());
+        dom.rebuild_in_place();
+        for filter in ["mine", "resolved"] {
+            dom.in_runtime(|| {
+                navigate
+                    .get()
+                    .unwrap()
+                    .call(queue_route(Some(filter.into()), 0).to_string())
+            });
+            dom.render_immediate(&mut dioxus_core::NoOpMutations);
+            let html = dioxus_ssr::render(&dom);
+            assert!(html.contains(&format!("<span>{filter}</span>")), "{html}");
+            let current: Vec<_> = html
+                .split("<a ")
+                .skip(1)
+                .filter(|link| link.contains("aria-current=\"page\""))
+                .collect();
+            assert_eq!(current.len(), 1, "{html}");
+            assert!(current[0].contains("Comment moderation"), "{html}");
+        }
+    }
+
+    #[test]
+    fn case_detail_keeps_its_own_queue_selected() {
+        assert_eq!(
+            admin_section(&Route::ModerationCase {
+                id: 7,
+                view: None,
+                page: Some(1)
+            }),
+            admin_section(&queue_route(None, 0))
+        );
+        assert_eq!(
+            admin_section(&Route::RecipeReportCase { id: 8 }),
+            admin_section(&super::super::recipe_reports::queue(false, 0))
+        );
     }
 }

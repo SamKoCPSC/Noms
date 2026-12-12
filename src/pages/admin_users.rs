@@ -177,10 +177,12 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
         if let Some(bio) = &user.bio {
             p { "{bio}" }
         }
-        for kind in [crate::api::commenting_restrictions::RestrictionKind::Commenting, crate::api::commenting_restrictions::RestrictionKind::Publishing] {
-            super::admin_restrictions::RestrictionPanel { key: "{id}-{kind.label()}", actor, user: id, kind }
+        div { class: "admin-restrictions",
+            for kind in [crate::api::commenting_restrictions::RestrictionKind::Commenting, crate::api::commenting_restrictions::RestrictionKind::Publishing] {
+                super::admin_restrictions::RestrictionPanel { key: "{id}-{kind.label()}", actor, user: id, kind }
+            }
         }
-        nav { class: "admin-filters", aria_label: "Account activity",
+        nav { class: "admin-filters admin-tabs", aria_label: "Account activity",
             for (key, label, _) in SECTIONS {
                 Link {
                     to: section_route(id, key, 0),

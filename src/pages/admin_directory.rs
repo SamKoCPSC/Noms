@@ -40,7 +40,13 @@ pub(super) fn search_params(query: &SearchRouteQuery) -> (String, u32) {
 }
 
 #[component]
-pub(super) fn SearchForm(directory: Directory, term: String) -> Element {
+pub(super) fn SearchForm(
+    directory: Directory,
+    term: String,
+    #[props(default)] allow_switch: bool,
+) -> Element {
+    let mut selected = use_signal(|| directory);
+    let directory = if allow_switch { selected() } else { directory };
     let mut input = use_signal(|| term);
     let (label, max_len) = match directory {
         Directory::Users => ("Username or display name", 101),
@@ -64,10 +70,25 @@ pub(super) fn SearchForm(directory: Directory, term: String) -> Element {
                     navigator().push(directory.route(q, 0));
                 }
             },
-            label { r#for: "admin-directory-query", "{label}" }
+            if !allow_switch { label { r#for: "admin-directory-query", "{label}" } }
             div {
+                if allow_switch {
+                    select { aria_label: "Search directory", onchange: move |event| {
+                        selected.set(match event.value().as_str() {
+                            "recipes" => Directory::Recipes,
+                            "comments" => Directory::Comments,
+                            _ => Directory::Users,
+                        });
+                    },
+                        option { value: "users", "Users" }
+                        option { value: "recipes", "Recipes" }
+                        option { value: "comments", "Comments" }
+                    }
+                }
                 input {
                     id: "admin-directory-query",
+                    aria_label: label,
+                    placeholder: if allow_switch { label } else { "" },
                     r#type: "search",
                     maxlength: "{max_len}",
                     required: true,
