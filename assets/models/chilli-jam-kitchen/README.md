@@ -6,6 +6,32 @@ This standalone Explore study combines several moments from Jamie Oliver’s egg
 
 The “HAIYAA!” mug by the mortar is a nod to the reaction meme. The cookbook on the top shelf references the five-ingredient format. Both are additions to the filmed set.
 
+## Market Mews proposal
+
+[Shopfront](previews/exterior.png) · [Front door](previews/entry.png) · [Site map](previews/site-map.png) · [From Market Mews](previews/approach.png) · [Aerial view](previews/aerial.png)
+
+The proposed site sits east of the Market Mews junction at stop 9, Gather & Graze. The front faces west so visitors see the striped awnings from the market. A short limestone path threads through the rocks to the open door. The bistro terrace faces south, beside the gridded dining window and patio doors. The kitchen stays off the twelve-stop route.
+
+The exterior is an original village design. It uses the window grid and red café furniture visible through the patio doors in the film. The gable clock shows five o’clock for the five ingredients. Look for the chilli medallion on the terrace and the menu at the entrance.
+
+| Placement | Value |
+| --- | --- |
+| Building centre, tour X and Z (m) | 30.45, 23.40 |
+| Floor elevation (m) | 0.165 |
+| Door, tour X and Z (m) | 27.09, 22.69 |
+| Blender translation, XYZ (m) | 31.31, −23.24, 0.165 |
+| Rotation and scale | −90° about Blender Z, unit scale |
+| Footpath from Market Mews | About 8 m long and 1.4 m wide |
+
+For the site renders, the kitchen collections were instanced in a temporary copy of the daylight village. The proposed path follows these X and Z points from the junction to the porch.
+
+```text
+(18.00, 22.55)  (19.84, 22.86)  (21.75, 23.18)  (23.95, 23.17)
+(24.60, 23.14)  (25.80, 22.69)  (25.95, 22.69)
+```
+
+The site map and two village renders document this placement. The path is part of the proposal. The standalone model ends at the porch and terrace. The village master, shipped world and collision data are unchanged.
+
 ## Reference shots
 
 Times refer to the supplied 1080p cut of [Jamie’s Quick & Easy Egg Fried Rice](https://www.youtube.com/watch?v=dZJD2j1Rc-U). The screenshots and video are kept outside the project.
@@ -25,7 +51,7 @@ Times refer to the supplied 1080p cut of [Jamie’s Quick & Easy Egg Fried Rice]
 
 The set measures 6.72 × 6.34 m inside. Both worktops are 0.91 m high. The 3.43 × 1.15 m island leaves 1.20 m to the sink apron, 1.52 m to the dining table, 1.49 m to the left edge and 1.00 m to the fridge door. The fridge handles, open drawer and chairs project into the surrounding space. The Explore camera sits at 1.65 m.
 
-The dimensions, floor finish, hidden storage and seating arrangement are estimates. The front and left sides remain open for review. The GLB excludes the lighting rig, review floor, daylight card, cameras and plan notes. The village and its collision map are unchanged.
+The dimensions, floor finish, hidden storage and seating arrangement are estimates. The shopfront, roof and terrace are in collections 10–12. Hide these collections for the interior cutaway. The GLB excludes the lighting rig, review floor, daylight card, cameras and plan notes.
 
 ## Rebuild
 
@@ -35,4 +61,4 @@ Use Blender 4.3 with Cycles and OpenImageDenoise. From the repository root run
 blender -b --factory-startup --python-exit-code 1 -P assets/models/chilli-jam-kitchen/source/build.py -- export
 ```
 
-The [builder](source/build.py) saves the editable master before converting the text and curves for export. Append a camera name such as `layout`, `plan`, `side`, `explore`, `plating`, `shelf` or `counter` to render only that view. Add `draft` for half-resolution review renders.
+The [builder](source/build.py) saves the editable master before converting the text and curves for export. The `exterior` and `entry` cameras show the enclosed model. The remaining cameras show the interior study with the exterior collections hidden. Append a camera name such as `layout`, `plan`, `side`, `explore`, `plating`, `shelf` or `counter` to render only that view. Add `draft` for half-resolution review renders. The builder renders the standalone model only.

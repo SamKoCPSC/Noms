@@ -1103,6 +1103,362 @@ pipe(
 )
 ball("Spoon handle", (px - 0.153, py - 0.119, 0.958), (0.011, 0.052, 0.004), steel)
 
+# Enclose the filmed set for the village. Keep each exterior collection removable
+# so the original open studio views can still be rendered from the same master.
+shell_start = len(groups)
+active = group("10  Market Mews • shopfront")
+pine, fir, mint, custard = "184844", "28635C", "6FA18C", "F8ECCD"
+scarlet, tomato, clay, butter = "BF3425", "EA5134", "B65839", "F8CE7C"
+stucco, slate, grout = "F1D9AB", "384957", "89523F"
+cx = 0.16
+# Foundation and corner piers. The entrance spans -1.24 to .14.
+box("Stone base", (cx, -0.90, -0.251), (7.04, 6.62, 0.418), "AB9279", 0.022)
+# A pair of high windows on the less visible flank light the cook aisle.
+for y, span in [(-3.579, 1.102), (-1.12, 0.48), (1.398, 1.944)]:
+    box("Side pier", (-3.29, y, 1.53), (0.16, span, 3.06), stucco)
+for y, span in [(-2.194, 1.668), (-0.227, 1.306)]:
+    for z, h in [(0.45, 0.90), (2.744, 0.632)]:
+        box("Window surround", (-3.29, y, z), (0.16, span, h), stucco)
+    box("Side sill", (-3.344, y, 0.899), (0.316, span + 0.11, 0.078), custard)
+    for i in range(4):
+        box("Side glazing bar", (-3.32, y + span * (i / 3 - 0.5), 1.66), (0.076, 0.044, 1.54), pine)
+    for z in [0.938, 1.681, 2.413]:
+        box("Side rail", (-3.32, y, z), (0.075, span, 0.047), pine)
+
+box("Interior ceiling", (cx, -0.9, 3.054), (6.86, 6.52, 0.072), custard)
+for x in [-3.22, -1.34, 0.24, 3.54]:
+    box("Shop pier", (x, -4.164, 1.5), (0.20, 0.199, 3), pine, 0.013)
+    for z, w, h in [
+        (0.16, 0.257, 0.32),
+        (0.35, 0.275, 0.062),
+        (2.39, 0.243, 0.096),
+        (2.48, 0.285, 0.082),
+    ]:
+        box("Pier moulding", (x, -4.18, z), (w, w, h), fir, 0.01)
+    box("Painted flute", (x, -4.272, 1.36), (0.104, 0.022, 1.854), fir, 0.009)
+for left, right, n in [(-3.12, -1.44, 3), (0.34, 3.44, 5)]:
+    w = right - left
+    x = (right + left) / 2
+    box("Panelled stallriser", (x, -4.16, 0.285), (w, 0.16, 0.57), fir)
+    for i in range(n):
+        u = left + (i + 0.5) * w / n
+        box("Recess", (u, -4.254, 0.286), (w / n - 0.054, 0.03, 0.393), pine, 0.015)
+        box("Fielded panel", (u, -4.273, 0.286), (w / n - 0.119, 0.03, 0.327), fir, 0.014)
+    box("Window ledge", (x, -4.224, 0.574), (w, 0.32, 0.082), custard, 0.016)
+    for i in range(n + 1):
+        box("Glazing bar", (left + w * i / n, -4.171, 1.54), (0.042, 0.084, 1.91), pine)
+    for h in [1.408, 2.08, 2.49]:
+        box("Window rail", (x, -4.17, h), (w, 0.09, 0.05 if h < 2 else 0.072), pine)
+box("Door transom", (-0.55, -4.19, 2.417), (1.38, 0.15, 0.128), pine)
+for i in range(3):
+    box("Fanlight bar", (-0.90 + 0.35 * i, -4.18, 2.31), (0.035, 0.082, 0.228), fir)
+box("Entrance lintel", (-0.55, -4.18, 2.217), (1.38, 0.161, 0.10), pine)
+box("Welcome sill", (-0.55, -4.22, -0.029), (1.39, 0.26, 0.057), honey, 0.009)
+# The vermilion door is set open against the inner left jamb.
+box("Door kick", (-1.205, -3.465, 0.335), (0.082, 1.30, 0.66), scarlet, 0.014)
+for y in (-4.056, -2.874):
+    box("Open door stile", (-1.205, y, 1.394), (0.083, 0.118, 1.52), scarlet, 0.009)
+for h in (0.682, 2.086):
+    box("Open door rail", (-1.205, -3.465, h), (0.09, 1.29, 0.122), scarlet)
+for y in (-3.65, -3.28):
+    box("Door light", (-1.205, y, 1.39), (0.05, 0.03, 1.31), tomato)
+box("Door light", (-1.205, -3.465, 1.431), (0.05, 1.13, 0.032), tomato)
+rod("Door handle", (-1.134, -2.88, 0.929), (-1.134, -2.88, 1.183), 0.019, brass)
+for z in (0.929, 1.183):
+    rod("Handle foot", (-1.183, -2.88, z), (-1.134, -2.88, z), 0.019, brass)
+box("Sign fascia", (cx, -4.197, 2.824), (7.065, 0.207, 0.699), pine, 0.018)
+for z in (2.543, 3.081):
+    box("Pinstripe", (cx, -4.31, z), (6.904, 0.018, 0.023), butter)
+box("Cornice", (cx, -4.226, 3.17), (6.998, 0.36, 0.116), fir, 0.016)
+title = label("CHILLI JAM  KITCHEN", (cx, -4.32, 2.815), 0.378, custard)
+title.data.space_character = 1.08
+title.data.extrude = 0.012
+for sign in [-1, 1]:
+    box("Sign rule", (cx + sign * 2.78, -4.328, 2.813), (0.666, 0.022, 0.02), butter)
+    for dx in (-0.45, 0.45):
+        box(
+            "Gilt diamond", (cx + sign * 2.78 + dx, -4.329, 2.814), (0.084, 0.024, 0.084), butter
+        ).rotation_euler.y = (pi / 4)
+
+
+def awning(left, right, count):
+    width = (right - left) / count
+    for i in range(count):
+        x = left + (i + 0.5) * width
+        col = tomato if i % 2 == 0 else custard
+        box("Canvas stripe", (x, -4.697, 2.373), (width, 0.948, 0.037), col, 0.004).rotation_euler.x = (
+            0.273
+        )
+        # Extrude a scallop, using an unbroken straight seam at the top.
+        edge = (
+            [(-width / 2, 0)]
+            + [(-width * 0.5 * cos(j * pi / 10), -0.083 - 0.116 * sin(j * pi / 10)) for j in range(11)]
+            + [(width / 2, 0)]
+        )
+        n = len(edge)
+        solid(
+            "Scalloped valance",
+            (x, -5.147, 2.256),
+            [(a, b, h) for b in (-0.014, 0.014) for a, h in edge],
+            [tuple(range(n)), tuple(reversed(range(n, 2 * n)))]
+            + [(j, j + n, (j + 1) % n + n, (j + 1) % n) for j in range(n)],
+            col,
+            0.003,
+        )
+    for x in (left + 0.025, right - 0.025):
+        rod("Canopy brace", (x, -4.243, 1.944), (x, -5.127, 2.22), 0.014, brass)
+
+
+awning(-3.26, -1.359, 7)
+awning(0.253, 3.593, 13)
+
+active = group("11  Roof • clock and chimney")
+
+
+def gable(y):
+    shell = [(-3.51, 3.041), (3.51, 3.041), (0, 5.30)]
+    solid(
+        "Gable",
+        (cx, y, 0),
+        [(x, b, z) for b in (-0.082, 0.082) for x, z in shell],
+        [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)],
+        stucco,
+    )
+    side = 1 if y > 0 else -1
+    for i in range(17):
+        x = (i - 8) * 0.38
+        h = 2.117 - abs(x) * 0.636
+        box(
+            "Vertical gable board",
+            (cx + x, y + side * 0.087, 3.119 + h / 2),
+            (0.366, 0.022, h),
+            [stucco, "F4DEB8", "F6E3C4"][i % 3],
+        )
+
+
+gable(-4.155)
+gable(2.292)
+for sign in [-1, 1]:
+    # Slate laid in overlapping horizontal courses.
+    angle = sign * 0.563
+    box(
+        "Slate roof", (cx + sign * 1.962, -0.887, 4.088), (4.678, 7.36, 0.154), slate, 0.015
+    ).rotation_euler.y = angle
+    for i in range(13):
+        s = (i + 0.5) * 0.36
+        x = cx + sign * (s * cos(angle) + 0.047)
+        z = 5.334 - s * sin(abs(angle)) + 0.082
+        box(
+            "Rolled slate course",
+            (x, -0.887, z),
+            (0.38, 7.38, 0.061),
+            ["485865", "435561", "465466"][i % 3],
+            0.011,
+        ).rotation_euler.y = (
+            angle + 0.038 * sign
+        )
+    for y in (-4.596, 2.829):
+        for h, w, col in [(4.102, 0.208, pine), (4.051, 0.052, mint)]:
+            box(
+                "Bargeboard",
+                (cx + sign * 1.962, y, h),
+                (4.745, 0.133 if col == pine else 0.15, w),
+                col,
+                0.009,
+            ).rotation_euler.y = angle
+    rod("Rain gutter", (cx + sign * 3.955, -4.56, 2.91), (cx + sign * 3.955, 2.78, 2.91), 0.077, slate)
+    pipe(
+        "Downpipe",
+        [
+            (cx + sign * 3.955, 2.525, 2.91),
+            (cx + sign * 3.544, 2.525, 2.58),
+            (cx + sign * 3.544, 2.525, 0.019),
+        ],
+        0.052,
+        slate,
+    )
+rod("Ridge", (cx, -4.648, 5.42), (cx, 2.888, 5.42), 0.128, slate, 24)
+for y in (-4.65, 2.89):
+    ball("Ridge finial", (cx, y, 5.44), (0.095, 0.077, 0.095), brass)
+# Five o'clock for five ingredients.
+for y, r, col in [(-4.298, 0.51, pine), (-4.345, 0.469, brass), (-4.379, 0.414, custard)]:
+    rod("Station clock", (cx, y, 4.021), (cx, y + 0.083, 4.021), r, col, 48)
+for i in range(12):
+    a = i * tau / 12
+    box(
+        "Hour", (cx + 0.351 * sin(a), -4.39, 4.021 + 0.351 * cos(a)), (0.023, 0.016, 0.074), pine
+    ).rotation_euler.y = a
+for a, r in [(0, 0.297), (5 * pi / 6, 0.212)]:
+    rod("Clock hand", (cx, -4.412, 4.021), (cx + r * sin(a), -4.412, 4.021 + r * cos(a)), 0.022, pine)
+ball("Clock axle", (cx, -4.445, 4.021), (0.051, 0.027, 0.051), tomato)
+box("Chimney", (-1.965, 0.64, 4.484), (0.675, 0.735, 1.849), grout)
+for j in range(12):
+    for k in range(2):
+        box(
+            "Chimney brick",
+            (-2.136 + 0.342 * k, 0.64, 3.831 + j * 0.136),
+            (0.336, 0.762, 0.129),
+            [clay, "B44F37", "C06B49"][(j + k) % 3],
+            0.008,
+        )
+box("Chimney cap", (-1.965, 0.64, 5.445), (0.83, 0.86, 0.117), custard, 0.016)
+for y in (0.467, 0.815):
+    lathe(
+        "Terracotta flue",
+        (-1.965, y, 5.49),
+        [(0.147, 0), (0.117, 0.282), (0.15, 0.29), (0.15, 0.36), (0.098, 0.36), (0.09, 0.197)],
+        clay,
+    )
+
+active = group("12  Terrace • herbs, bistro set and specials")
+box("Porch stone", (cx, -4.777, -0.219), (7.18, 1.305, 0.341), "CFAF85", 0.028)
+for j in range(2):
+    for i in range(11):
+        box(
+            "Sandstone",
+            (cx + (i - 5) * 0.646, -4.462 - 0.645 * j, -0.059),
+            (0.638, 0.636, 0.082),
+            ["EDD6B5", "F1D6B0", "E4C6A0"][(i + j) % 3],
+            0.008,
+        )
+box("Terrace bed", (4.646, -0.952, -0.267), (2.07, 6.522, 0.427), "B69678")
+for i in range(3):
+    for j in range(10):
+        box(
+            "Patio flag",
+            (3.961 + 0.686 * i, 1.963 - 0.648 * j, -0.065),
+            (0.68, 0.643, 0.071),
+            ["F1D6B0", "E6CFB3", "E7C59F"][(i + j) % 3],
+            0.012,
+        )
+for x in (-3.17, 3.485):
+    box("Lantern wall bracket", (x, -4.401, 2.02), (0.096, 0.449, 0.075), pine)
+    box("Amber glass", (x, -4.607, 1.857), (0.19, 0.19, 0.30), "FFDA81", 0.025)
+    for z in (1.71, 2.022):
+        box("Lantern cap", (x, -4.607, z), (0.242, 0.242, 0.046), pine, 0.013)
+    for a in (-0.092, 0.092):
+        for b in (-0.092, 0.092):
+            box("Lantern frame", (x + a, -4.607 + b, 1.86), (0.018, 0.018, 0.29), pine)
+for x, n in [(-2.28, 4), (1.89, 7)]:
+    box("Window box", (x, -4.451, 0.55), (0.366 * n, 0.316, 0.236), fir, 0.02)
+    box("Window box rim", (x, -4.451, 0.665), (0.366 * n + 0.038, 0.362, 0.053), mint, 0.01)
+    for i in range(n):
+        u = x + (i - (n - 1) * 0.5) * 0.36
+        herbs(u, -4.445, 0.57, 0.114, dark)
+        for j in range(3):
+            a = i * 2 + j * 2.1
+            tip = (u + 0.108 * sin(a), -4.512 + 0.065 * cos(a), 0.96 + 0.071 * sin(a))
+            rod("Bloom stem", (u, -4.45, 0.66), tip, 0.004, fir)
+            ball(
+                "Geranium", tip, (0.053, 0.044, 0.049), [scarlet, tomato, cream, butter][(i + j) % 4], 8
+            )
+for x, y, r in [
+    (-3.065, -4.957, 0.211),
+    (3.317, -4.966, 0.215),
+    (3.978, -3.796, 0.241),
+    (4.006, 0.181, 0.204),
+    (4.165, 2.026, 0.19),
+]:
+    herbs(x, y, -0.028, r, clay)
+    cyl("Pot lip", (x, y, r * 1.34 - 0.028), r * 1.043, 0.048, "D77D4B")
+# Red steel café furniture glimpsed through the patio doors.
+tx, ty = 4.747, -1.335
+cyl("Bistro top", (tx, ty, 0.719), 0.429, 0.047, scarlet, 40)
+cyl("Enamel inset", (tx, ty, 0.745), 0.395, 0.009, tomato, 40)
+for dx in (-0.201, 0.201):
+    for dy in (-0.253, 0.253):
+        rod("Folding trestle", (tx + dx, ty + dy, -0.027), (tx - dx, ty - dy, 0.71), 0.018, pine)
+pot(tx, ty, 0.749, 0.074, 0.172, white)
+for i in range(5):
+    a = i * tau / 5
+    tip = (tx + 0.081 * cos(a), ty + 0.081 * sin(a), 1.036 + 0.042 * sin(a))
+    rod("Cut stem", (tx, ty, 0.865), tip, 0.004, fir)
+    ball("Daisy", tip, (0.035, 0.032, 0.03), cream)
+for sign in (-1, 1):
+    y = ty + 0.746 * sign
+    for j in range(5):
+        box("Chair slat", (tx, y + 0.081 * (j - 2), 0.415), (0.437, 0.072, 0.029), tomato, 0.008)
+    for dx in (-0.184, 0.184):
+        for dy in (-0.171, 0.171):
+            rod("Folding chair", (tx + dx, y + dy, -0.025), (tx + dx, y - dy, 0.411), 0.013, scarlet)
+        rod(
+            "Chair back",
+            (tx + dx, y + 0.14 * sign, 0.402),
+            (tx + dx, y + 0.239 * sign, 0.851),
+            0.017,
+            scarlet,
+        )
+    for j in range(2):
+        box(
+            "Back slat",
+            (tx, y + sign * (0.215 + j * 0.022), 0.722 + 0.105 * j),
+            (0.435, 0.03, 0.09),
+            tomato,
+            0.009,
+        ).rotation_euler.x = (
+            -sign * 0.21
+        )
+# Hand-lettered board beside the doorway.
+bx = 0.651
+box("Specials frame", (bx, -5.003, 0.569), (0.733, 0.067, 0.946), oak, 0.017)
+box("Blackboard", (bx, -5.041, 0.57), (0.65, 0.019, 0.868), "23403A", 0.009)
+for dx in (-0.334, 0.334):
+    for dy in (-0.197, 0.197):
+        rod("Easel", (bx + dx, -4.837 + dy, -0.015), (bx + dx, -4.993, 1.054), 0.032, honey)
+label("TODAY", (bx, -5.056, 0.895), 0.111, butter)
+label("Egg fried rice", (bx, -5.056, 0.734), 0.099, cream)
+label("+ chilli jam", (bx, -5.056, 0.615), 0.093, "FF8762")
+label("5 ingredients", (bx, -5.056, 0.247), 0.072, custard)
+ball("Chalk bowl", (bx, -5.058, 0.405), (0.154, 0.004, 0.051), mint)
+ball("Chalk rice", (bx, -5.064, 0.455), (0.122, 0.004, 0.039), cream)
+for i in (-1, 0, 1):
+    pipe(
+        "Chalk steam",
+        [(bx + i * 0.053 + sin(j * 0.72) * 0.009, -5.068, 0.505 + j * 0.009) for j in range(7)],
+        0.003,
+        cream,
+    )
+# Pendant lights visible through the windows.
+for x in (-1.19, 0, 1.19):
+    rod("Flex", (x, -0.288, 2.25), (x, -0.288, 3.043), 0.008, ink)
+    lathe(
+        "Pendant shade",
+        (x, -0.288, 2.093),
+        [(0.183, 0), (0.185, 0.016), (0.068, 0.142), (0.045, 0.2)],
+        fir,
+        32,
+    )
+    ball("Opal glass", (x, -0.288, 2.1), (0.098, 0.098, 0.075), custard)
+# A tiled chilli medallion and trellised herb garden face the patio.
+for x in [-3.296, 3.584]:
+    box("Rear post", (x, 2.399, 1.513), (0.165, 0.124, 3.046), fir)
+for z in (0.3, 2.843):
+    box("Rear moulding", (0.16, 2.417, z), (6.88, 0.087, 0.116), fir)
+for i in range(3):
+    x = -2.124 + 2.28 * i
+    box("Trellis", (x, 2.47, 1.534), (1.484, 0.063, 1.628), dark)
+    for j in range(8):
+        box("Slatted screen", (x, 2.522, 0.856 + 0.194 * j), (1.452, 0.068, 0.134), oak, 0.009)
+    box("Herb bed", (x, 2.664, 0.29), (1.72, 0.53, 0.604), fir, 0.014)
+    for j in range(5):
+        herbs(x - 0.642 + j * 0.324, 2.67, 0.552, 0.16, clay)
+for y in [-3.97, -2.61, 0.562, 2.268]:
+    box("Patio pilaster", (3.673, y, 1.46), (0.078, 0.14, 2.941), fir)
+box("Patio trim", (3.667, -0.88, 2.85), (0.108, 6.571, 0.119), fir)
+for rad, x, col in [(0.545, 3.69, pine), (0.498, 3.735, butter), (0.468, 3.769, fir)]:
+    rod("Enamel roundel", (x - 0.057, -3.29, 1.832), (x, -3.29, 1.832), rad, col, 44)
+for i in range(13):
+    t = i / 12
+    ball(
+        "Chilli",
+        (3.797, -3.48 + 0.115 * t + 0.346 * t * t, 2.026 - 0.478 * t),
+        (0.06 * (1 - 0.75 * t), 0.126 - 0.106 * t, 0.104 - 0.08 * t),
+        tomato,
+    )
+pipe("Stem", [(3.812, -3.487, 2.11), (3.812, -3.478, 2.161), (3.812, -3.429, 2.194)], 0.024, "BDCD65")
+ball("Leaf", (3.817, -3.359, 2.11), (0.031, 0.097, 0.048), "A7C957").rotation_euler.x = 0.205
+exterior = groups[shell_start:]
+
 active = group("08  Studio • review lights and cameras")
 scene.world = bpy.data.worlds.new("Daylight")
 scene.world.use_nodes = True
@@ -1119,7 +1475,7 @@ outside.visible_shadow = False
 outside.visible_diffuse = False
 outside.hide_render = True
 outside.hide_viewport = True
-stage = box("Review floor", (0, 0, -0.269), (200, 200, 0.12), "E5DDCE", 0)
+stage = box("Review floor", (0, 0, -0.269), (900, 900, 0.12), "E5DDCE", 0)
 
 
 def aim(o, target):
@@ -1136,9 +1492,10 @@ def area(name, at, target, power, size, color):
     aim(o, target)
 
 
-area("Window light", (4.9, -0.77, 3.15), (-0.8, 1, 0.93), 530, 2.55, (1, 0.96, 0.86))
+area("Window light", (6.3, -0.77, 2.84), (-0.8, 1, 0.93), 98, 2.55, (1, 0.96, 0.86))
 area("Warm bounce", (-3.24, -2.36, 5.96), (0, 0.1, 0), 410, 4.7, (1, 0.88, 0.71))
-area("Ceramic highlights", (0, 0.72, 4.97), (0, 0.1, 0), 180, 3, (0.87, 0.95, 1))
+area("Ceramic highlights", (0, 0.72, 2.91), (0, 0.1, 0), 180, 3, (0.87, 0.95, 1))
+area("Pendant glow", (0, -0.288, 1.98), (0, -0.288, 0.85), 62, 2.44, (1, 0.78, 0.48))
 sun = bpy.data.lights.new("Afternoon", "SUN")
 sun.energy = 1.47
 sun.angle = 0.105
@@ -1160,6 +1517,8 @@ def view(name, at, target, lens, w, h, ortho=0):
     views[name] = (o, w, h)
 
 
+view("exterior", (9.55, -16.62, 7.01), (0.6, -1.32, 2.027), 45, 1680, 1130)
+view("entry", (-0.81, -12.396, 1.65), (0.16, -4.03, 2.673), 29, 1600, 1050)
 view("layout", (-6.8, -11, 8.6), (0.16, -0.84, 1.42), 47, 1600, 1152, 11.40)
 view("side", (-4.20, 1.12, 1.52), (1.445, -0.635, 1.246), 60, 1600, 900)
 view("explore", (-0.29, -2.26, 1.65), (-0.025, 0.54, 1.27), 18.7, 1600, 1000)
@@ -1215,7 +1574,7 @@ for yy in (-4.1, 2.24):
 note(-3.51, -0.93, 0.65, "6.34 m")
 notes.hide_render = True
 notes.hide_viewport = True
-scene.camera = views["layout"][0]
+scene.camera = views["exterior"][0]
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 10
 scene.cycles.max_bounces = 4
@@ -1228,11 +1587,11 @@ scene.render.threads = 4
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
 scene.render.image_settings.file_format = "PNG"
-scene.render.resolution_x = 1600
-scene.render.resolution_y = 1152
+scene.render.resolution_x = 1680
+scene.render.resolution_y = 1130
 scene.render.resolution_percentage = 100
-scene.render.filepath = "//../previews/layout.png"
-scene["stage"] = "Chilli jam • video study • patio and dining nook • open visitor sides"
+scene.render.filepath = "//../previews/exterior.png"
+scene["stage"] = "Chilli jam • Market Mews • proposed cookshop"
 for screen in bpy.data.screens:
     for area_ui in screen.areas:
         if area_ui.type == "VIEW_3D":
@@ -1261,8 +1620,15 @@ if "draft" in args:
     scene.cycles.samples = 4
     args.remove("draft")
 for key in args or views:
-    # Expose the counter run in the orthographic drawing.
+    # Restore the open studio for the original interior cameras.
+    closed = key in {"exterior", "entry"}
+    for collection in exterior:
+        collection.hide_render = not closed
+    bpy.data.objects["Ceramic highlights"].location.z = 2.91 if closed else 4.97
+    bpy.data.objects["Window light"].location = (6.3, -0.77, 2.84) if closed else (4.9, -0.77, 3.15)
+    bpy.data.objects["Window light"].data.energy = 98 if closed else 530
     outside.hide_render = key not in {"side", "explore"}
+    bpy.data.objects["Pendant glow"].hide_render = not closed
     shelves.hide_render = key == "plan"
     notes.hide_render = key != "plan"
     notes.hide_viewport = key != "plan"
