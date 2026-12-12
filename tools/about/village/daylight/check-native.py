@@ -5,6 +5,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import *
+from stock_pot import EXCHANGE, PREFIX, collect, batch_name
 from glass import glass_revision, bounds, label
 from bedroom_watches import DESIGNS
 from lunchroom import lunchroom_revision
@@ -17,9 +18,22 @@ scene = bpy.context.scene
 # Match the editable collection against the single full-resolution world export.
 data = (DAY/'models/world.glb').read_bytes()
 gltf = json.loads(data[20:20 + int.from_bytes(data[12:16], 'little')])
-authored = {o.name:o for o in scene.collection.children[PAINTED_SCENERY].all_objects if o.type=='MESH'}
+painted = scene.collection.children[PAINTED_SCENERY]
+exchange = painted.children[EXCHANGE]
+assert not exchange.library and all(not c.library for c in exchange.children)
+assert all(not o.library and (o.data is None or not o.data.library) for o in exchange.all_objects)
+assert all(o.type not in {'CAMERA', 'LIGHT'} for o in exchange.all_objects)
+originals = {o for group in exchange.children for o in group.all_objects}
+assert any(o.type == 'FONT' and o.data.body == 'Bouillon Boulevard' for o in originals)
+assert all('walkable' in o for o in originals if o.type != 'EMPTY')
+# The walk and footings are authored directly, like the rest of the painted landscape.
+authored = {o.name:o for o in painted.all_objects if o.type=='MESH' and o not in originals}
 scenery = [n for n in gltf['nodes'] if 'walkable' in n.get('extras', {}) and 'mesh' in n]
+assert len(scenery) == len({n['name'] for n in scenery})
+baked_shop = {n['name']:n for n in scenery if n['name'].startswith(PREFIX) and n['name'] not in authored}
+scenery = [n for n in scenery if n['name'] not in baked_shop]
 assert authored and set(authored) == {n['name'] for n in scenery}
+assert authored[PREFIX+'Limestone walk']['walkable'] and authored[PREFIX+'Footings']['walkable']
 for node in scenery:
     obj = authored[node['name']]
     obj.data.calc_loop_triangles()
@@ -629,5 +643,17 @@ report['stone_path_geometry_sha256']=path_revision()
 report['vegetation_geometry_sha256']=vegetation_revision()
 report['signage_geometry_sha256']=signage_revision()
 report['painted_scenery_meshes'] = len(authored)
+# Check the in-memory bake last because it temporarily flattens the text and bevels.
+batches, prints = collect(exchange)
+assert len(prints) >= 3 and all(image.packed_file for image in prints.values())
+assert len(baked_shop) == len(batches)
+for key, data in batches.items():
+    node = baked_shop[batch_name(key, batches)]
+    assert node['extras']['walkable'] == key[2], key
+    assert not (key[2] and node['extras'].get('stockPotDetail'))
+    primitives = gltf['meshes'][node['mesh']]['primitives']
+    assert len(data) == sum(gltf['accessors'][p['indices']]['count'] for p in primitives), node['name']
+report['stock_pot_exchange_objects'] = len(exchange.all_objects)
+report['stock_pot_exchange_batches'] = len(batches)
 (DAY/'source/native-verification.json').write_text(json.dumps(report, indent=2)+'\n')
 print('DAYLIGHT_NATIVE_CHECK_PASS', json.dumps(report), flush=True)

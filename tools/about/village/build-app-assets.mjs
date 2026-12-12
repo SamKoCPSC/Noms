@@ -6,6 +6,7 @@ import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extension
 import { compactPrimitive, listTextureInfoByMaterial, prune, reorder, textureCompress, weldPrimitive } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import { extractStockPotDetails } from './stock-pot-details.mjs';
 import { simplifySurfaceGeometry } from './simplify-surface.mjs';
 
 const layout = JSON.parse(await readFile('assets/models/terraced-village/layout.json'));
@@ -80,7 +81,7 @@ const kitchenDetails = new Set([
 
 function simplifySurface(primitive, doc, preserveTopology, closeUp) {
   const material = primitive.getMaterial();
-  const paintedProps = /^(Unmelted|Chilli Jam) · /.test(material.getName());
+  const paintedProps = /^(Unmelted|Chilli Jam|Stock Pot) · /.test(material.getName());
   if (paintedProps) packPaintedProps(primitive);
   const uvs = listTextureInfoByMaterial(material).map(info => 'TEXCOORD_' + info.getTexCoord());
   for (const semantic of primitive.listSemantics()) {
@@ -100,11 +101,7 @@ function simplifySurface(primitive, doc, preserveTopology, closeUp) {
   });
 }
 
-await mkdir(output, { recursive: true });
-const receipts = [];
-for (const { id, source } of assets) {
-  const bytes = await readFile(source);
-  const doc = await io.readBinary(bytes);
+async function pack(id, doc) {
   const root = doc.getRoot();
   const surfaces = root.listMeshes().flatMap(mesh => mesh.listPrimitives());
   const triangleCount = () => surfaces.reduce((sum, prim) => sum + prim.getIndices().getCount() / 3, 0);
@@ -113,8 +110,9 @@ for (const { id, source } of assets) {
     // The four ground tiles must retain matching boundaries and the same terrain as Explore.
     // The shop lettering is already flat. Collapsing its outlines removes strokes.
     const name = mesh.getName();
-    const preserve = id === 'world' && (name.startsWith('Daylight ground ') || name === 'Chilli Jam · Lettering');
-    for (const primitive of mesh.listPrimitives()) simplifySurface(primitive, doc, preserve, kitchenDetails.has(name));
+    const preserve = name.startsWith('Daylight ground ') || /^(Chilli Jam|Stock Pot) · .*lettering$/i.test(name);
+    const closeUp = id === 'stock-pot' || kitchenDetails.has(name);
+    for (const primitive of mesh.listPrimitives()) simplifySurface(primitive, doc, preserve, closeUp);
   }
   await doc.transform(
     prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }),
@@ -124,11 +122,20 @@ for (const { id, source } of assets) {
   doc.createExtension(EXTMeshoptCompression).setRequired(true);
   const packed = await io.writeBinary(doc);
   await writeFile(output + '/' + id + '.glb', packed);
-  receipts.push({
-    id, source, source_sha256: hash(bytes), original_bytes: bytes.length, original_triangles: originalTriangles,
-    runtime_bytes: packed.length, runtime_triangles: triangleCount(), sha256: hash(packed),
-  });
   console.log(id, packed.length, triangleCount(), '/', originalTriangles);
+  return { original_triangles: originalTriangles, runtime_bytes: packed.length,
+    runtime_triangles: triangleCount(), sha256: hash(packed) };
+}
+
+await mkdir(output, { recursive: true });
+const receipts = [];
+for (const { id, source } of assets) {
+  const bytes = await readFile(source);
+  const doc = await io.readBinary(bytes);
+  const details = id === 'world' ? await extractStockPotDetails(doc) : null;
+  const receipt = { id, source, source_sha256: hash(bytes), original_bytes: bytes.length, ...await pack(id, doc) };
+  if (details) receipt.stockPot = await pack('stock-pot', details);
+  receipts.push(receipt);
 }
 await writeFile(output + '/receipts.json', JSON.stringify(receipts, null, 2) + '\n');
 await import('./build-preview-models.mjs');

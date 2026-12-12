@@ -163,6 +163,41 @@ test('Bluebell footbridge carries walkers from Simmer Street to the bench and ba
  assert.ok(travel>20 && travel<21.55, 'bench blocks onward travel across the landing');
 });
 
+test('Bouillon Boulevard leads from the lookout to the stockroom and back without jumping', () => {
+ const path = [
+  [68.585,-35.991], [68.28,-35.42], [70.05,-34.24], [72.55,-35.55], // around the bench
+  [76.8,-35.43], [79.18,-36], [82.27,-39.08], [84.5,-40.44], [85.75,-40.50],
+  [88.65,-40.5], [89.39,-39.33], [90.34,-38.02], [92.93,-38.02], [92.93,-35.04],
+ ];
+ const walk=createWalkBody(surface,village), body=walk.spawn(49.6,-29.7);
+ for (const [x,z] of [...path,...path.slice().reverse(),[49.6,-29.7]]) {
+  walk.move(body,x,z,0,0);
+  assert.ok(Math.hypot(body.x-x,body.z-z)<.01, `blocked on the way to ${x}, ${z}`);
+  if (x>=85.75) {
+   assert.equal(body.height,1.79);
+   assert.ok(Math.abs(body.feet-1.25)<.05, 'walking on the shop floor');
+  } else if (x>68) assert.ok(body.feet>=1.25, 'stay on the raised path');
+ }
+});
+
+test('the Stock Pot Exchange has solid counters, display cases and a ceiling', () => {
+ const walk=createWalkBody(surface,village);
+ const cook=walk.spawn(89.65,-40.5);
+ assert.equal(cook.x,89.65, 'spawn on the foundation rather than in the meadow');
+ walk.move(cook,cook.x,cook.z,3,0);
+ assert.ok(cook.feet>2 && cook.feet+cook.height<4.4, 'jump stops at the ceiling');
+ walk.move(cook,93,cook.z,0,0);
+ assert.ok(cook.x>90.5 && cook.x<90.8, 'island');
+ const guest=walk.spawn(92.93,-35.04);
+ walk.move(guest,91,guest.z,0,0);
+ assert.ok(guest.x>92.6 && guest.x<92.93, 'golden pot display');
+ walk.move(guest,95,guest.z,0,0);
+ assert.ok(guest.x>93 && guest.x<93.6, 'stockroom shelving');
+ const visitor=walk.spawn(87,-43);
+ walk.move(visitor,89,-43,0,0);
+ assert.ok(visitor.x<88, 'cannot enter through the shopfront');
+});
+
 test('the shipped kitchen furniture and cottage exterior block forward travel',()=>{
  for(const [x,z,tx,tz] of [[-30,45,-37.5,30],[-62,45,-62,33]]){
   const walk=createWalkBody(surface,village), body=walk.spawn(x,z);
