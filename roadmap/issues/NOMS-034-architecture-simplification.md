@@ -1,0 +1,25 @@
+# NOMS-034 — Simplify recipe editing, search and tests
+
+**Status:** ⚪ Backlog
+
+The December 10 architecture review found several places where the same behavior is defined twice. The first priority is making regressions visible. The largest application change is sharing step-photo handling between the new and edit recipe pages. The observations and test results below refer to the [reviewed revision](https://github.com/SamKoCPSC/Noms/tree/cc8910cfa930203524af63c70b0a047a61844465).
+
+## First priority
+
+- [ ] **Share core schema definitions with database tests.** Production requires values for recipe ingredients, instructions and equipment. The test schema accepts an explicit SQL `NULL` for all three. Test setup also locates part of the schema by searching for a comment. Start with the recipe table, then move the remaining duplicated definitions into shared SQL and replace the comment lookup with an explicit file. Acceptance requires the same defaults and null constraints in both environments, with plain PostgreSQL tests and ParadeDB search tests each able to initialize their schema. [Production schema](../../migrations/schema.sql) · [Test setup](../../src/test_utils.rs)
+
+- [ ] **Test observable graph and autosave behavior.** The graph shell test passed when compiled in a file containing only the test itself. The autosave feedback test depends on a comment and local variable names. Replace these checks with tests that render the graph’s loading, unavailable and ready states, and exercise a failed autosave followed by a successful one. Removing a rendered state must fail its test. A successful save must clear the autosave warning while preserving unrelated form validation. [Graph page](../../src/pages/recipe_version_graph.rs) · [Editor tests](../../src/pages/recipe_edit.rs)
+
+- [ ] **Give step-photo changes one implementation.** The new and edit pages each own the same roughly 165-line handler for batch locking, previews, uploads and cleanup. Move the handler and its state into shared editor code. Keep draft creation and publication decisions with their respective pages. Verify both routes with a single upload and a batch whose second upload fails. The first photo must remain on the intended step, the failed preview must clear, and the controls must become usable again. [New recipe](../../src/pages/recipe_new.rs) · [Edit recipe](../../src/pages/recipe_edit.rs) · [Shared editor](../../src/pages/recipe_editor_form.rs)
+
+- [ ] **Run one complete parser acceptance suite.** The rollout filter used by `just ci` passed 18 tests. The unfiltered suite ran 19 and failed on `unsupported-access-shell`: the reviewed fixture expects a structured `unsupported` result, while the parser throws an error. Decide what callers should receive for this input and align the parser, fixture and caller handling. Replace the cumulative name filters with the full acceptance target. A newly added fixture must run through the standard command without editing the justfile. [Test targets](../../justfile) · [Acceptance suite](../../scripts/tests/test-recipe-import-parser-acceptance.mjs) · [Reviewed fixture](../../tests/fixtures/recipe-import/v1/unsupported-access-shell/expected.json)
+
+## Follow-up work
+
+- [ ] **Carry stable error codes across the API boundary.** Start with draft revision conflicts and duplicate names. The server turns those outcomes into English messages, and forms compare the messages to select a recovery action. Verify that changing display copy preserves draft conflict recovery and allows the user to rename and resubmit after a confirmed name conflict. An unknown write outcome must still prompt the user to check what was saved before retrying. [Recipe API](../../src/api/recipe.rs) · [Draft recovery](../../src/pages/draft_save.rs) · [Collection creation](../../src/pages/collection_new.rs)
+
+- [ ] **Share advanced text matching across search domains.** Extract the SQL construction for exact phrases, all terms and any term. Each domain supplies its allowed field expressions, optional partial-match expression and weight, and retains its visibility rules. Verify all three match modes and exclusions against recipes, collections and users. In particular, recipe titles must still support partial matches and instructions must still use word matching. [Recipe search](../../src/db/recipe_search.rs) · [Collection search](../../src/db/collection_search.rs) · [User search](../../src/db/user_search.rs)
+
+- [ ] **Define version-graph menu actions once per menu.** The item labels, enabled states, numeric focus positions and click handlers are maintained separately. Use an ordered list of named actions for the snapshot and background menus. Verify that arrow keys wrap and skip disabled items, typeahead focuses the matching visible label, Enter and click invoke the same action, and Escape returns focus to the trigger. [Graph menus](../../src/pages/recipe_version_graph.rs)
+
+The schema and parser work can ship independently. Pair the editor behavior tests with the step-photo extraction so both recipe pages exercise the shared implementation during review.
