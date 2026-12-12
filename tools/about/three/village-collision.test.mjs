@@ -98,6 +98,41 @@ test('the cottage counter, exterior and ceiling constrain movement', () => {
  assert.ok(visitor.z>25.7 && visitor.z<26.7, 'cannot walk through the side of the house');
 });
 
+test('Market Mews leads through Chilli Jam Kitchen and around its island in both directions', () => {
+ const path = [
+  [18,22.55], [19.84,22.86], [21.75,23.18], [23.95,23.17], [24.6,23.14], // limestone walk
+  [25.8,22.69], [27.09,22.69], [29.76,22.69], // porch and front door
+  [29.76,21.06], [32.126,21.06], [32.126,25.42], [29.76,25.42], [29.76,22.69],
+ ];
+ for (const route of [path, [...path].reverse()]) {
+  const walk=createWalkBody(surface,village), body=walk.spawn(...route[0]);
+  for (const [x,z] of route) {
+   walk.move(body,x,z,0,0);
+   assert.ok(Math.hypot(body.x-x,body.z-z)<.01, `blocked on the way to ${x}, ${z}`);
+   if (x>=25.8) {
+    assert.equal(body.height,1.79, 'adult scale from the porch onwards');
+    assert.ok(Math.abs(body.feet-.165)<.05, 'standing on the porch or shop floor');
+   }
+  }
+ }
+});
+
+test('Chilli Jam Kitchen blocks the island, dining table, ceiling and closed patio doors', () => {
+ const walk=createWalkBody(surface,village);
+ const cook=walk.spawn(29.76,23.24);
+ walk.move(cook,31.25,23.24,0,0);
+ assert.ok(cook.x>29.76 && cook.x<30.45, 'island blocks the cook');
+ const diner=walk.spawn(29.76,25.42);
+ walk.move(diner,27.9,25.42,0,0);
+ assert.ok(diner.x>28.92 && diner.x<29.76, 'dining table blocks the aisle');
+ const visitor=walk.spawn(29.76,23.24);
+ walk.move(visitor,visitor.x,visitor.z,2.4,0);
+ assert.ok(visitor.feet>.5 && visitor.feet+visitor.height<3.2, 'jump stops at the ceiling');
+ const guest=walk.spawn(32.5,30);
+ walk.move(guest,32.5,26,0,0);
+ assert.ok(guest.z>26.85 && guest.z<27.5, 'can step onto the terrace but cannot pass through glass');
+});
+
 test('Bluebell footbridge carries walkers from Simmer Street to the bench and back', () => {
  const street = [49.6, -29.7], landing = [68.585, -35.991];
  const length = Math.hypot(landing[0]-street[0], landing[1]-street[1]);

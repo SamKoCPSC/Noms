@@ -43,6 +43,13 @@ test('streamed models retain the full village, materials and texture detail', as
       const source = (await io.readBinary(original)).getRoot();
       const runtime = (await io.readBinary(packed)).getRoot();
       assert.deepEqual(geometry(runtime), geometry(source));
+      if (receipt.id === 'world') {
+        // Even a surviving mesh can lose individual letters on the jar, packets and mug.
+        const lettering = root => root.listMeshes().find(m => m.getName() === 'Chilli Jam · Lettering');
+        const strokes = mesh => mesh.listPrimitives().map(p => p.getIndices().getCount());
+        assert(lettering(source), 'missing Chilli Jam Kitchen labels');
+        assert.deepEqual(strokes(lettering(runtime)), strokes(lettering(source)), 'keep complete letter outlines');
+      }
       assert.deepEqual(placements(runtime), placements(source));
       assert.deepEqual((await io.binaryToJSON(packed)).json.materials, (await io.binaryToJSON(original)).json.materials);
       assert.deepEqual(runtime.listTextures().map(tex => tex.getSize()), source.listTextures().map(tex => tex.getSize()));

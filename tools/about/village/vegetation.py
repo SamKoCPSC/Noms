@@ -185,6 +185,16 @@ def under_cottage(x, z):
             abs(x+12.22)<.18 and abs(z-26.34)<.80 or  # sign
             -13.5<x<-2.3 and abs(z-np.interp(x,cottage_walk_x,cottage_walk_z))<.91)
 
+# Keep the shop, terrace and limestone walk clear without changing the seed
+# sequence for any of the surrounding meadow.
+market_walk_x = [18,19.84,21.75,23.95,24.6,25.8,25.95]
+market_walk_z = [22.55,22.86,23.18,23.17,23.14,22.69,22.69]
+
+def under_chilli_jam(x, z):
+    return (25.78<x<34.36 and 19.56<z<26.92 or
+            27<x<33.7 and 26.76<z<29 or
+            18.92<x<26 and abs(z-np.interp(x,market_walk_x,market_walk_z))<.79)
+
 spacing=.52
 for row in range(math.ceil(-137.36/spacing),math.floor(68/spacing)+1):
     z=row*spacing
@@ -199,8 +209,9 @@ for row in range(math.ceil(-137.36/spacing),math.floor(68/spacing)+1):
             tip=[base[0]+math.cos(angle)*height*.23,y+height,base[2]+math.sin(angle)*height*.23]
             spike(m,base,tip,rng.uniform(.05,.085),cap=False)
         # Test the complete tuft after drawing its random values. This keeps
-        # every blade outside the cottage site in its original position.
-        if -26<x<-2 and 24<zz<34 and any(under_cottage(a,b) for a,_,b in m['vertices'][start:]):
+        # every blade outside the two buildings in its original position.
+        if ((-26<x<-2 and 24<zz<34 and any(under_cottage(a,b) for a,_,b in m['vertices'][start:])) or
+            (18<x<35 and 19<zz<30 and any(under_chilli_jam(a,b) for a,_,b in m['vertices'][start:]))):
             for key in ('vertices','indices','normals','colors'):
                 del m[key][start:]
             continue

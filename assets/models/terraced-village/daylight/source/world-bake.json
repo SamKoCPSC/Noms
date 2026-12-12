@@ -41,7 +41,7 @@
     "atlas_size": 2048,
     "full_world_occluders": true,
     "stone_path_geometry_sha256": "13aa38622309bd47176c870801262f7514b65ccaff2fc2ef945d3f1e9cf7e612",
-    "vegetation_geometry_sha256": "52763461bdc26f48bc150b18095227de363fddc916de7a1ef9a7c90d054cfef9",
+    "vegetation_geometry_sha256": "d17ab7e5ddd0ec15d10fec417a4568488a9cc0f624c3b6c3715a2b18d54c76c2",
     "signage_geometry_sha256": "5191fe7f9e3abc9c60108558900834988cb191573c93aecb9b9701f70da39664",
     "triangles": 21504
   },
@@ -87,19 +87,20 @@
     },
     "full_world_occluders": true,
     "stone_path_geometry_sha256": "13aa38622309bd47176c870801262f7514b65ccaff2fc2ef945d3f1e9cf7e612",
-    "vegetation_geometry_sha256": "52763461bdc26f48bc150b18095227de363fddc916de7a1ef9a7c90d054cfef9",
+    "vegetation_geometry_sha256": "d17ab7e5ddd0ec15d10fec417a4568488a9cc0f624c3b6c3715a2b18d54c76c2",
     "signage_geometry_sha256": "5191fe7f9e3abc9c60108558900834988cb191573c93aecb9b9701f70da39664",
-    "baked_corners": 4016985,
+    "baked_corners": 4013043,
     "export_chunks": 72,
     "bake_samples": 64,
     "display_transform": "AgX",
     "unlit_vertex_colors": true,
     "texture_uvs_required": false,
-    "unmelted_meadow_clumps_removed": 151
+    "unmelted_meadow_clumps_removed": 151,
+    "chilli_jam_meadow_clumps_removed": 146
   },
-  "triangles": 1820661,
+  "triangles": 2039279,
   "unused_unlit_lighting_attributes_omitted": 76,
-  "glb_bytes": 50996404,
+  "glb_bytes": 54871512,
   "uncompressed_bytes": 175560744,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
@@ -109,6 +110,6 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "6c776cc936ac1137bd146152597bc8307d2501f28ae51d0d1fe5c0778533140d",
-  "baked_terrain_triangles": 1420573
+  "packed_sha256": "f79e2ba4205912bfca7883760546253d53820668c20e807ff417faa57f9c661f",
+  "baked_terrain_triangles": 1419259
 }
