@@ -5,7 +5,7 @@ rebuild sources. Multi-scene collections also include an offline gallery.
 
 | Collection | Scenes | Preview |
 | --- | --- | --- |
-| [Where’s the lamb sauce?](lamb-sauce-restaurant/README.md) | Standalone Explore restaurant study with twin kitchens and a walk-in | [Cutaway](lamb-sauce-restaurant/previews/layout.png) · [Dining room](lamb-sauce-restaurant/previews/dining.png) |
+| [Where’s the lamb sauce?](lamb-sauce-restaurant/README.md) | LS Supper Club in the village master, south of Supper Lane | [Street view](lamb-sauce-restaurant/previews/explore-lane.png) · [Dining room](lamb-sauce-restaurant/previews/explore-dining.png) |
 | [Chilli Jam Kitchen](chilli-jam-kitchen/README.md) | Explore cookshop in the village master, east of Market Mews | [Street view](chilli-jam-kitchen/previews/explore-approach.png) · [Kitchen](chilli-jam-kitchen/previews/explore-inside.png) |
 | [The Unmelted Cottage](grilled-cheese-cottage/README.md) | Furnished Explore cottage in the village master, just off Sourdough Rise | [Street view](grilled-cheese-cottage/previews/street.png) · [Floor plan](grilled-cheese-cottage/previews/floor-plan.png) |
 | [Village outdoor walking study](terraced-village/README.md) | Twelve preserved scenes in an expanded landscape with a ground-following camera tour | [Overview](terraced-village/previews/overview.png) |

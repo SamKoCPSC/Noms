@@ -44,11 +44,13 @@ test('streamed models retain the full village, materials and texture detail', as
       const runtime = (await io.readBinary(packed)).getRoot();
       assert.deepEqual(geometry(runtime), geometry(source));
       if (receipt.id === 'world') {
-        // Even a surviving mesh can lose individual letters on the jar, packets and mug.
-        const lettering = root => root.listMeshes().find(m => m.getName() === 'Chilli Jam · Lettering');
-        const strokes = mesh => mesh.listPrimitives().map(p => p.getIndices().getCount());
-        assert(lettering(source), 'missing Chilli Jam Kitchen labels');
-        assert.deepEqual(strokes(lettering(runtime)), strokes(lettering(source)), 'keep complete letter outlines');
+        // Simplifying flat lettering can erase individual strokes or parts of a bottle label.
+        for (const name of ['Chilli Jam · Lettering', 'Supper Club · Lettering', 'Supper Club · Printed labels']) {
+          const counts = root => root.listMeshes().find(m => m.getName() === name)
+            ?.listPrimitives().map(p => p.getIndices().getCount());
+          assert(counts(source), `missing ${name}`);
+          assert.deepEqual(counts(runtime), counts(source), `keep ${name} intact`);
+        }
       }
       assert.deepEqual(placements(runtime), placements(source));
       assert.deepEqual((await io.binaryToJSON(packed)).json.materials, (await io.binaryToJSON(original)).json.materials);

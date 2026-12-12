@@ -58,12 +58,14 @@ batches. During travel, preview upgrades get occasional GPU time, and a
 destination with no visible model takes priority. Reading mode pauses
 preparation. Leaving the tour cancels outstanding work and releases both tiers.
 
-The Unmelted Cottage and Chilli Jam Kitchen are part of the outdoor world.
+The Unmelted Cottage, Chilli Jam Kitchen and LS Supper Club share the outdoor world GLB.
 Explore uses a fine collision grid at each building for steps, doorways and
-narrow kitchen aisles. Eye height eases back to 1.65 m on approach. Neither
-building adds a chapter or a model request.
+narrow kitchen aisles. Eye height eases back to 1.65 m on approach. The guided
+route and the number of model requests stay the same. The collision builder
+merges vertical gaps under 1 m because the shortest standing body is 1.79 m.
+Revisit that threshold if Explore ever supports crouching.
 
-The 13 detailed runtime GLBs in `assets/about/village/` total 50.0 MB. They
+The 13 detailed runtime GLBs in `assets/about/village/` total 51.6 MB. They
 retain full-resolution baked textures, ground tile boundaries and physical
 glass materials. The editable
 models and full-detail daylight bakes live in `assets/models/`. Those bakes

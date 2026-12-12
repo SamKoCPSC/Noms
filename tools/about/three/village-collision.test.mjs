@@ -133,6 +133,46 @@ test('Chilli Jam Kitchen blocks the island, dining table, ceiling and closed pat
  assert.ok(guest.z>26.85 && guest.z<27.5, 'can step onto the terrace but cannot pass through glass');
 });
 
+test('Supper Lane reaches both Supper Club kitchens and stores in both directions', () => {
+ for (const side of [-1,1]) {
+  const path = [
+   [9,51], [15,50.4], [19.8,50], [19.04,54], [19.28,56], // lane and limestone walk
+   [20,60.3], [20,64], [20,67.4], [20,72.73], // red carpet, entrance and dining room
+   // Follow the outer aisle around the angled pass, then through the rear door.
+   ...[[4.73,72.73], [4.73,75.13], [5.65,75.21], [5.65,75.6], [6.08,76.81],
+       [5.41,77.78], [5.23,79.53], [4.96,84.04], [4.96,85.7], [.71,85.7]]
+       .map(([offset,z])=>[20+side*offset,z]),
+  ];
+  for (const route of [path, [...path].reverse()]) {
+   const walk=createWalkBody(surface,village), body=walk.spawn(...route[0]);
+   for (const [x,z] of route) {
+    walk.move(body,x,z,0,0);
+    assert.ok(Math.hypot(body.x-x,body.z-z)<.01, `blocked on the way to ${x}, ${z}`);
+    if (z>=64) {
+     assert.equal(body.height,1.79);
+     assert.ok(Math.abs(body.feet+.365)<.04, 'standing on the foundation above the meadow');
+    }
+   }
+  }
+ }
+});
+
+test('Supper Club blocks the ropes, tables, pass, kitchen benches, rear wall and ceiling', () => {
+ for (const [x,z,dx,dz,limit] of [
+  [20,64,3,0,1.1], [20,71,4,0,1.9], [20,74,0,5,1.4],
+  [15.2,80,2,0,.4], [19.2,85.7,0,4,1.5],
+ ]) {
+  const walk=createWalkBody(surface,village), body=walk.spawn(x,z);
+  assert.deepEqual([body.x,body.z],[x,z]);
+  walk.move(body,x+dx,z+dz,0,0);
+  const moved=Math.hypot(body.x-x,body.z-z);
+  assert.ok(moved>0 && moved<limit, `unexpected travel from ${x}, ${z}`);
+ }
+ const walk=createWalkBody(surface,village), guest=walk.spawn(20,70);
+ walk.move(guest,20,70,4,0);
+ assert.ok(guest.feet>0 && guest.feet+guest.height<3.5, 'jump stops at the dining room ceiling');
+});
+
 test('Bluebell footbridge carries walkers from Simmer Street to the bench and back', () => {
  const street = [49.6, -29.7], landing = [68.585, -35.991];
  const length = Math.hypot(landing[0]-street[0], landing[1]-street[1]);

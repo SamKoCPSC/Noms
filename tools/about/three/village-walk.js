@@ -43,13 +43,21 @@ export function createWalkSurface(layout, perimeter = createPerimeter(layout.wal
   // Nearby guided rooms are enlarged. Return to adult scale at each
   // free-roaming building and let its collision mesh set the floor.
   let distance = Infinity;
-  for (const { minX, maxX, minZ, maxZ } of exploreBuildings) {
+  let base = ground;
+  for (const { minX, maxX, minZ, maxZ, floors } of exploreBuildings) {
    distance = Math.min(distance, Math.hypot(Math.max(minX-x, x-maxX, 0), Math.max(minZ-z, z-maxZ, 0)));
+   // Start the search for standing room above the foundation, including on indoor respawns.
+   if (floors) {
+    for (const floor of floors) {
+     if (x >= floor.minX && x <= floor.maxX && z >= floor.minZ && z <= floor.maxZ)
+      base = Math.max(base, floor.level);
+    }
+   }
   }
   eyeScale = THREE.MathUtils.lerp(1, eyeScale, THREE.MathUtils.smoothstep(distance, 0, 4));
   // Let the collision mesh supply the low steps and floor instead of floating
   // above them on the village's raised path surface.
-  const support = THREE.MathUtils.lerp(ground, y, THREE.MathUtils.smoothstep(distance, 0, 1));
+  const support = THREE.MathUtils.lerp(base, y, THREE.MathUtils.smoothstep(distance, 0, 1));
   return {floor:support,eyeHeight:adultEyeHeight*eyeScale};
  }
  return {constrain: (x,z) => perimeter.constrain(x,z,bodyRadius),sample};
