@@ -174,6 +174,17 @@ grass=[batch('Folded meadow grass',c) for c in palette];clumps=[];blades=0
 # Fill the same meadow bounds with roughly twice as many smaller tufts.
 # Three blades per tuft spread coverage evenly. Omit only the buried base caps;
 # visible blade faces retain their folded shape and baked lighting.
+# World X/Z of the limestone spur from the front step to Sourdough Rise.
+cottage_walk_x = [-13.36, -11.86, -10.36, -8.87, -7.37, -5.87, -4.37, -2.87, -1.37]
+cottage_walk_z = [27.81, 27.84, 27.83, 27.73, 28.14, 29.19, 29.90, 29.91, 29.92]
+
+def under_cottage(x, z):
+    return (abs(x+20)<5.14 and abs(z-28.25)<2.90 or  # foundation
+            abs(x+14.35)<1.14 and abs(z-27.81)<1.31 or  # porch
+            abs(x+22.91)<1.15 and abs(z-31.79)<1.44 or  # back landing
+            abs(x+12.22)<.18 and abs(z-26.34)<.80 or  # sign
+            -13.5<x<-2.3 and abs(z-np.interp(x,cottage_walk_x,cottage_walk_z))<.91)
+
 spacing=.52
 for row in range(math.ceil(-137.36/spacing),math.floor(68/spacing)+1):
     z=row*spacing
@@ -182,10 +193,18 @@ for row in range(math.ceil(-137.36/spacing),math.floor(68/spacing)+1):
         probability=.85 if near.contains(p) else .38 if middle.contains(p) else .16
         if rng.random()>probability or safe.contains(p) or flower_region.contains(p):continue
         y=ground(x,zz)-.06;m=grass[rng.randrange(len(grass))]
+        start=len(m['vertices'])
         for k in range(3):
             angle=rng.random()*math.tau;height=rng.uniform(.26,.62);base=[x+rng.uniform(-.08,.08),y,zz+rng.uniform(-.08,.08)]
             tip=[base[0]+math.cos(angle)*height*.23,y+height,base[2]+math.sin(angle)*height*.23]
-            spike(m,base,tip,rng.uniform(.05,.085),cap=False);blades+=1
+            spike(m,base,tip,rng.uniform(.05,.085),cap=False)
+        # Test the complete tuft after drawing its random values. This keeps
+        # every blade outside the cottage site in its original position.
+        if -26<x<-2 and 24<zz<34 and any(under_cottage(a,b) for a,_,b in m['vertices'][start:]):
+            for key in ('vertices','indices','normals','colors'):
+                del m[key][start:]
+            continue
+        blades+=3
         clumps.append((x,zz))
 
 # Conservative plant envelopes fit inside the existing padded exclusions.
