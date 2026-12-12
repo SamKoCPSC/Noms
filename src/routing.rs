@@ -13,11 +13,20 @@ macro_rules! define_app_routes {
             $( $variant { $( $field: $field_type ),* }, )*
         }
 
-        #[doc(hidden)]
-        $(#[$derive])*
-        pub enum $generated {
-            $( $(#[$attribute])* $variant { $( $field: $field_type ),* }, )*
+        // Dioxus 0.7.9 wraps Infallible errors for String path segments.
+        // Rust 1.100 flags those generated constructor calls as unreachable.
+        #[allow(unreachable_code)]
+        mod generated_routes {
+            use super::*;
+
+            $(#[$derive])*
+            pub enum $generated {
+                $( $(#[$attribute])* $variant { $( $field: $field_type ),* }, )*
+            }
         }
+
+        #[doc(hidden)]
+        pub use generated_routes::$generated;
 
         impl From<$generated> for Route {
             fn from(route: $generated) -> Self {
