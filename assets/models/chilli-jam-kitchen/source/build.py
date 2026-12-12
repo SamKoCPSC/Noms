@@ -352,6 +352,8 @@ for i in range(12):
     x = -2.77 + i * 0.309
     r = rng.uniform(0.084, 0.143)
     h = rng.uniform(0.125, 0.288)
+    if i == 8:
+        continue
     pot(x, 2.065, 2.375, r, h, palette[i % 7], ["bowl", "cup", "jar"][i % 3])
     if i % 3 == 1:
         cyl("Lid", (x, 2.065, 2.38 + h), r, 0.025, dark)
@@ -361,10 +363,39 @@ for x in (2.504, 3.39):
 pot(3.133, 2.034, 2.145, 0.188, 0.14, "548E58", "bowl")
 pot(3.133, 2.034, 2.227, 0.166, 0.129, white, "bowl")
 pot(2.706, 2.041, 2.145, 0.162, 0.129, ink, "bowl")
-for i in range(7):
-    box("Cookbook", (1.053 + i * 0.071, 2.074, 2.375 + 0.121), (0.065, 0.231, 0.242), palette[i])
+for i, h in enumerate([0.213, 0.296, 0.25, 0.274]):
+    x = [0.983, 1.055, 1.129, 1.514][i]
+    box("Cookbook", (x, 2.074, 2.375 + h / 2), (0.062, 0.231, h), palette[i])
+    for dz in (0.037, 0.056):
+        box("Spine band", (x, 1.957, 2.375 + dz), (0.059, 0.004, 0.008), brass)
+# Break up the shelf silhouettes with plate stacks, a kitchen roll and a recipe book.
+for x, z, r, n in [(-1.204, 1.588, 0.114, 4), (-0.295, 2.375, 0.137, 5), (1.753, 2.375, 0.125, 3)]:
+    for i in range(n):
+        lathe(
+            "Side plate",
+            (x, 2.05, z + i * 0.025),
+            [(r * 0.64, 0), (r, 0.026), (r, 0.034), (r * 0.65, 0.017)],
+            [white, green, cream, blue, white][i],
+        )
+cyl("Roll stand", (0.476, 2.043, 1.596), 0.09, 0.018, dark)
+cyl("Kitchen paper", (0.476, 2.043, 1.748), 0.078, 0.29, white, 32)
+cyl("Spindle", (0.476, 2.043, 1.89), 0.018, 0.045, honey)
+box("Paper edge", (0.534, 1.985, 1.743), (0.071, 0.004, 0.278), cream).rotation_euler.z = 0.37
+for x in (-0.785, 0.902):
+    cyl("Tea caddy", (x, 2.055, 1.695), 0.081, 0.214, red if x < 0 else teal)
+    cyl("Caddy lid", (x, 2.055, 1.804), 0.084, 0.017, brass)
+    box("Tea label", (x, 1.975, 1.713), (0.085, 0.008, 0.062), cream)
+    label("TEA", (x, 1.969, 1.713), 0.027, dark)
+# A quiet nod to the five-ingredient format in the row of books.
+box("Recipe book", (1.336, 2.07, 2.529), (0.239, 0.049, 0.307), teal, 0.006)
+box("Paper block", (1.34, 2.07, 2.53), (0.224, 0.036, 0.298), cream)
+label("5", (1.336, 2.042, 2.556), 0.174, cream)
+label("INGREDIENTS", (1.336, 2.042, 2.439), 0.026, cream)
+
 
 for i in range(15):
+    if i in (0, 2, 8, 10):
+        continue
     x = -1.24 + 0.214 * i
     r = rng.uniform(0.056, 0.091)
     pot(
@@ -378,10 +409,21 @@ for i in range(15):
     )
 for i in range(5):
     x = -1.13 + i * 0.156
-    rod("Mug hook", (x, 1.954, 1.538), (x, 1.954, 1.469), 0.005, brass)
+    pipe(
+        "Mug hook",
+        [
+            (x + 0.065, 1.98, 1.538),
+            (x + 0.065, 1.98, 1.453),
+            (x + 0.065, 1.971, 1.445),
+            (x + 0.065, 1.939, 1.445),
+            (x + 0.065, 1.931, 1.459),
+        ],
+        0.004,
+        brass,
+    )
     pot(x, 1.956, 1.352, 0.054, 0.117, palette[i], "cup")
     pipe(
-        "Ear",
+        "Mug ear",
         [
             (x + 0.05 + 0.031 * sin(a * pi / 10), 1.956, 1.417 + 0.039 * cos(a * pi / 10))
             for a in range(11)
@@ -420,11 +462,113 @@ for x, y, w, h in [
     (1.22, 2.06, 0.258, 0.353),
 ]:
     box("Breadboard", (x, y, 0.91 + h / 2), (w, 0.054, h), honey if y > 2.1 else oak, 0.016)
-tools(-0.716, 2.013, 0.91, cream)
+# Sink details in the reverse shot at 1:47.
+# A reaction-video easter egg on the counter, visible from inside the aisle.
+mx, my = -1.097, 1.722
+lathe(
+    "Reaction mug",
+    (mx, my, 0.91),
+    [(0.06, 0), (0.074, 0.012), (0.077, 0.144), (0.079, 0.15), (0.071, 0.15), (0.066, 0.014)],
+    white,
+    40,
+)
+pipe(
+    "Red enamel rim",
+    [(mx + 0.075 * cos(tau * i / 40), my + 0.075 * sin(tau * i / 40), 1.06) for i in range(41)],
+    0.004,
+    red,
+)
+pipe(
+    "Mug handle",
+    [(mx - 0.07 - 0.053 * sin(i * pi / 16), my, 0.984 + 0.047 * cos(i * pi / 16)) for i in range(17)],
+    0.011,
+    red,
+)
+# Follow the taper around the cup so the lettering sits on the glaze.
+for i, char in enumerate("HAIYAA!"):
+    angle = (i - 3) * 0.219
+    at = (mx + 0.077 * sin(angle), my - 0.077 * cos(angle), 0.993)
+    glyph = label(char, at, 0.023, red)
+    glyph.rotation_euler.z = angle
+for i in range(3):
+    x = mx + (i - 1) * 0.018
+    ball("Mug grain", (x, my - 0.075, 0.963), (0.006, 0.002, 0.003), brass).rotation_euler.y = (
+        i - 1
+    ) * 0.72
+
+box("Beech knife block", (-0.782, 2.017, 1.033), (0.244, 0.158, 0.246), oak, 0.014)
+for i in range(5):
+    x = -0.871 + i * 0.045
+    rod("Black handle", (x, 2.017, 1.154), (x + 0.018, 2.046, 1.283 - i * 0.009), 0.014, ink)
+    cyl("Steel collar", (x, 2.017, 1.162), 0.016, 0.018, steel)
+stone = material("414543", 0, 0.78)
+lathe(
+    "Mortar",
+    (-0.785, 1.794, 0.91),
+    [
+        (0.056, 0),
+        (0.058, 0.034),
+        (0.091, 0.066),
+        (0.103, 0.144),
+        (0.084, 0.144),
+        (0.062, 0.077),
+        (0.038, 0.054),
+    ],
+    stone,
+)
+rod("Pestle", (-0.767, 1.80, 1.002), (-0.867, 1.809, 1.153), 0.021, stone)
+ball("Pestle end", (-0.867, 1.809, 1.153), (0.023, 0.023, 0.023), stone)
+for x in (0.36, 0.59):
+    cyl("Sink valve", (x, 2.099, 0.954), 0.021, 0.09, steel)
+    rod("Cross handle", (x - 0.041, 2.099, 1.004), (x + 0.041, 2.099, 1.004), 0.008, steel)
+    rod("Cross handle", (x, 2.059, 1.004), (x, 2.139, 1.004), 0.008, steel)
+pipe("Soap pump", [(0.798, 2.109, 1.104), (0.798, 2.109, 1.14), (0.75, 2.109, 1.14)], 0.006, steel)
+for x, h, col in [(1.921, 0.249, "96AA78"), (2.157, 0.314, white)]:
+    lathe(
+        "Enamel pitcher",
+        (x, 2.046, 0.91),
+        [(0.085, 0), (0.095, 0.018), (0.079, h * 0.77), (0.087, h), (0.078, h), (0.072, 0.026)],
+        col,
+    )
+    pipe(
+        "Jug handle",
+        [
+            (x + 0.075 + 0.084 * sin(i * pi / 14), 2.046, 0.91 + h * (0.54 + 0.33 * cos(i * pi / 14)))
+            for i in range(15)
+        ],
+        0.012,
+        col,
+    )
+lathe(
+    "Fruit stand",
+    (1.454, 1.762, 0.91),
+    [
+        (0.065, 0),
+        (0.063, 0.015),
+        (0.021, 0.039),
+        (0.022, 0.086),
+        (0.107, 0.114),
+        (0.142, 0.158),
+        (0.131, 0.16),
+        (0.077, 0.123),
+    ],
+    honey,
+)
+for i in range(5):
+    a = i * tau / 5
+    ball(
+        "Citrus",
+        (1.454 + 0.073 * cos(a), 1.762 + 0.073 * sin(a), 1.073),
+        (0.049, 0.048, 0.047),
+        [yellow, "9AAB37"][i % 2],
+    )
+ball("Lemon", (1.454, 1.762, 1.122), (0.057, 0.041, 0.042), "F2C22F")
+
+
 herbs(-0.282, 2.032, 0.91, 0.091, white)
 herbs(1.687, 2.025, 0.91, 0.091, green)
 pot(0.798, 2.109, 0.91, 0.042, 0.199, teal, "bottle")
-pot(2.056, 2.03, 0.91, 0.129, 0.25, dark)
+
 pot(3.11, -0.04, 2.032, 0.234, 0.114, "446656", "bowl")
 herbs(3.153, -0.97, 0, 0.226, "927458")
 pot(3.122, 0.523, 0, 0.123, 0.342, "647271", "cup")
@@ -690,12 +834,24 @@ cyl("Lid liner", (0.948, -0.439, 0.933), 0.062, 0.003, brass)
 rod("Jam spoon", (jx, jy, 1.041), (jx + 0.094, jy + 0.037, 1.231), 0.006, steel)
 ball("Jam spoon grip", (jx + 0.094, jy + 0.037, 1.231), (0.012, 0.007, 0.023), steel)
 for x, y, h, c in [
-    (1.24, 0.059, 0.312, "CE941C"),
     (1.394, 0.057, 0.279, "9E4317"),
     (1.302, -0.078, 0.246, "A0A12C"),
 ]:
     pot(x, y, 0.912, 0.054, h, c, "bottle")
     cyl("Pour spout", (x, y, 0.91 + h + 0.022), 0.011, 0.048, steel)
+# Olive oil and the long pourer visible beside the pan at 3:25.
+lathe(
+    "Olive oil",
+    (0.718, 0.121, 0.91),
+    [(0.045, 0), (0.054, 0.009), (0.054, 0.187), (0.02, 0.208), (0.02, 0.253)],
+    material("AF921E", 0, 0.17),
+    32,
+)
+cyl("Pourer stopper", (0.718, 0.121, 1.163), 0.022, 0.026, ink)
+rod("Steel pourer", (0.718, 0.121, 1.17), (0.728, 0.121, 1.238), 0.007, steel)
+box("Oil label", (0.718, 0.068, 1.015), (0.072, 0.006, 0.084), cream)
+label("OLIVE", (0.718, 0.064, 1.026), 0.018, green)
+label("OIL", (0.718, 0.064, 1.002), 0.022, green)
 # Stoneware utensil pots and shallow dishes beside the seasoning bottles.
 lathe(
     "Glazed crock",
@@ -728,6 +884,29 @@ pot(1.397, -0.661, 0.91, 0.201, 0.071, "F0D49D", "bowl")
 cyl("Glazed rim", (1.397, -0.661, 0.981), 0.201, 0.009, "497E58", 40)
 for i in range(8):
     a = i * tau / 8
+    if i == 6:
+        for j in range(9):
+            t = j * tau / 9
+            ball(
+                "Garlic clove",
+                (1.397 + 0.029 * cos(t), -0.786 + 0.029 * sin(t), 1.015),
+                (0.018, 0.018, 0.035),
+                cream,
+            )
+        rod("Garlic stem", (1.397, -0.786, 1.026), (1.401, -0.786, 1.075), 0.012, "D5BFA6")
+        continue
+    if i == 4:
+        for j in range(2):
+            x = 1.249 + 0.032 * j
+            lathe(
+                "Red chilli",
+                (x, -0.684, 0.987),
+                [(0.002, 0), (0.017, 0.061), (0.015, 0.1), (0.006, 0.11)],
+                red,
+                12,
+            ).rotation_euler.x = 0.36
+            rod("Chilli stem", (x, -0.721, 1.089), (x + 0.01, -0.732, 1.106), 0.004, "446656")
+        continue
     ball(
         "Market produce",
         (1.397 + 0.123 * cos(a), -0.661 + 0.118 * sin(a), 1.013),
@@ -748,32 +927,60 @@ for i in range(3):
 box("Tofu carton", (1.118, -0.612, 1.001), (0.128, 0.087, 0.182), "9CB878")
 box("Silken band", (1.118, -0.657, 1.017), (0.123, 0.009, 0.083), cream)
 label("TOFU", (1.118, -0.663, 1.017), 0.029, green)
-box("Packet rice", (-0.649, -0.036, 1.039), (0.177, 0.08, 0.258), "766294", 0.026)
-box("Folded seal", (-0.649, -0.036, 1.164), (0.185, 0.019, 0.021), "584677")
-box("Packet label", (-0.649, -0.078, 1.049), (0.149, 0.008, 0.091), cream)
-label("RICE", (-0.649, -0.084, 1.05), 0.036, blue)
-box("Chopping board", (-1.009, -0.281, 0.933), (0.637, 0.431, 0.046), honey, 0.021)
-box("Paddle grip", (-1.408, -0.281, 0.932), (0.243, 0.093, 0.043), honey, 0.014)
-cyl("Handle recess", (-1.482, -0.281, 0.954), 0.017, 0.003, dark)
+box("Packet rice", (-0.649, 0.036, 1.039), (0.177, 0.08, 0.258), "493783", 0.026)
+box("Folded seal", (-0.649, 0.036, 1.164), (0.185, 0.019, 0.021), "584677")
+box("Packet label", (-0.649, -0.006, 1.049), (0.149, 0.008, 0.091), cream)
+label("RICE", (-0.649, -0.012, 1.04), 0.038, blue)
+label("QUICK COOK", (-0.649, -0.012, 1.076), 0.013, ink)
+label("2 MIN", (-0.649, -0.006, 1.119), 0.017, cream)
+label("SILKEN", (1.118, -0.663, 1.045), 0.01, green)
+# The handled board combines the onion prep and the halved block at 2:36.
+box("Chopping board", (-1.009, -0.222, 0.933), (0.637, 0.431, 0.046), honey, 0.018)
+box("Paddle grip", (-1.408, -0.222, 0.932), (0.243, 0.093, 0.043), honey, 0.014)
+cyl("Handle recess", (-1.482, -0.222, 0.954), 0.017, 0.003, dark)
+for x in (-1.276, -1.262, -0.755, -0.741):
+    box("Board inlay", (x, -0.222, 0.956), (0.005, 0.406, 0.001), oak)
+ivory = material("FBF0D2", 0, 0.28)
+for i in range(2):
+    box("Silken tofu", (-1.198 + 0.072 * i, -0.306, 0.996), (0.069, 0.111, 0.080), ivory, 0.005)
+for dx, dy in [(0.021, 0.023), (-0.023, -0.011), (0.005, -0.047)]:
+    box(
+        "Tofu crumb", (-1.061 + dx, -0.307 + dy, 0.961), (0.011, 0.008, 0.01), ivory, 0.002
+    ).rotation_euler.z = (dy * 76)
 for i in range(4):
-    y = -0.356 + 0.037 * i
-    rod("Spring onion", (-1.197, y, 0.975), (-1.041, y, 0.975), 0.013, "E2E2AC")
+    y = -0.347 + i * 0.028
+    rod("Spring onion", (-0.997, y, 0.969), (-0.922, y, 0.969), 0.011, "E2E2AC")
     rod(
         "Scallion leaf",
-        (-1.042, y, 0.975),
-        (-0.781, y + rng.uniform(-0.018, 0.018), 0.984),
-        0.012,
+        (-0.924, y, 0.969),
+        (-0.777, y + rng.uniform(-0.012, 0.012), 0.973),
+        0.011,
         "598541",
     )
-for i in range(22):
-    cyl(
-        "Cut greens",
-        (-1.16 + 0.151 * rng.random(), -0.178 + 0.074 * rng.random(), 0.967),
-        0.009,
-        0.015,
-        "78A847",
+for i in range(18):
+    lathe(
+        "Scallion ring",
+        (-1.08 + rng.random() * 0.242, -0.212 + rng.random() * 0.059, 0.956),
+        [(0.009, 0), (0.009, 0.007), (0.006, 0.007), (0.006, 0)],
+        rng.choice(["78A847", "497731", "C6DB83"]),
         10,
     )
+# Flat kitchen knife by the rear edge of the board.
+box("Prep knife grip", (-1.185, -0.075, 0.969), (0.188, 0.038, 0.026), ink, 0.01)
+for x in (-1.248, -1.18, -1.117):
+    cyl("Rivet", (x, -0.075, 0.982), 0.005, 0.002, steel)
+box("Bolster", (-1.087, -0.075, 0.968), (0.018, 0.04, 0.023), steel)
+outline = [(0, -0.05), (0.135, -0.049), (0.209, -0.04), (0.294, 0), (0.201, 0.012), (0, 0.012)]
+solid(
+    "Chef knife",
+    (-1.082, -0.07, 0.965),
+    [(x, y, z) for z in (-0.002, 0.002) for x, y in outline],
+    [tuple(reversed(range(6))), tuple(range(6, 12))]
+    + [(i, (i + 1) % 6, (i + 1) % 6 + 6, i + 6) for i in range(6)],
+    steel,
+    0.0008,
+)
+
 pot(1.046, 0.085, 0.91, 0.115, 0.097, cream, "bowl")
 for i in range(3):
     ball(
@@ -782,6 +989,119 @@ for i in range(3):
         (0.035, 0.034, 0.048),
         [cream, "DD9D67", white][i],
     )
+
+
+active = group("07b  Bowl flip • plated fried rice")
+# The dish and serving bowl share a profile, as in the 3:33 reveal.
+px, py = -1.025, -0.646
+rim = material("94603C", 0, 0.34)
+ceramic = material("E9DFD3", 0, 0.29)
+lathe(
+    "Serving plate",
+    (px, py, 0.91),
+    [
+        (0.102, 0),
+        (0.106, 0.004),
+        (0.106, 0.009),
+        (0.15, 0.017),
+        (0.18, 0.03),
+        (0.182, 0.035),
+        (0.178, 0.038),
+        (0.146, 0.025),
+        (0.117, 0.019),
+        (0.095, 0.018),
+    ],
+    ceramic,
+    64,
+)
+
+
+def pottery_rim(x, y, z, r):
+    pipe(
+        "Toasted rim",
+        [(x + r * cos(i * tau / 64), y + r * sin(i * tau / 64), z) for i in range(65)],
+        0.0024,
+        rim,
+    )
+
+
+pottery_rim(px, py, 0.947, 0.179)
+bowl_profile = [
+    (0.05, 0),
+    (0.053, 0.01),
+    (0.061, 0.013),
+    (0.093, 0.034),
+    (0.113, 0.062),
+    (0.126, 0.098),
+    (0.128, 0.111),
+    (0.122, 0.111),
+    (0.119, 0.098),
+    (0.106, 0.067),
+    (0.088, 0.04),
+    (0.058, 0.02),
+]
+lathe("Celadon mould", (-1.503, -0.523, 0.91), bowl_profile, material("53857A", 0, 0.23), 48)
+pottery_rim(-1.503, -0.523, 1.021, 0.125)
+# Reverse the mould's interior onto the plate and soften the exposed top.
+profile = [(0.121, 0), (0.118, 0.018), (0.105, 0.046), (0.087, 0.072), (0.058, 0.09), (0.001, 0.096)]
+lathe("Turned out rice", (px, py, 0.928), profile, "D9A45A", 40)
+
+
+def dress_rice():
+    # Batch the grains and diced ingredients by colour for the GLB.
+    from mathutils import Quaternion
+
+    batches = {}
+    scatter = random.Random(229)
+    for (r0, h0), (r1, h1) in zip(profile, profile[1:]):
+        length = ((r0 - r1) ** 2 + (h1 - h0) ** 2) ** 0.5
+        count = round(pi * (r0 + r1) * length / 0.000060)
+        for i in range(count):
+            a = i * 2.39996
+            t = (i + scatter.random()) / count
+            r = r0 + t * (r1 - r0)
+            h = h0 + t * (h1 - h0)
+            normal = Vector((cos(a) * (h1 - h0), sin(a) * (h1 - h0), r0 - r1)).normalized()
+            center = Vector((r * cos(a), r * sin(a), h)) + normal * scatter.uniform(0.0004, 0.003)
+            orient = normal.to_track_quat("Z", "Y") @ Quaternion((0, 0, 1), scatter.random() * pi)
+            chunky = scatter.random() < 0.105
+            if chunky:
+                tint = scatter.choice(["FFF5D7", "FCE8B7", "EEAB31", "638131", "8CA739", "C7461B"])
+                size = (0.008, 0.006, 0.006)
+            else:
+                tint = scatter.choice(["E0AA56", "FFE09A", "F5C678", "F9E4B2", "C78943"])
+                size = (0.0064, 0.00265, 0.0028)
+            verts, faces = batches.setdefault(tint, ([], []))
+            base = len(verts)
+            for sign in (-1, 1):
+                for x, y in [
+                    (-0.67, -0.77),
+                    (0.67, -0.77),
+                    (1, 0),
+                    (0.67, 0.77),
+                    (-0.67, 0.77),
+                    (-1, 0),
+                ]:
+                    local = Vector((x * size[0], y * size[1], sign * size[2]))
+                    verts.append(center + orient @ local)
+            faces.append(tuple(base + j for j in reversed(range(6))))
+            faces.append(tuple(base + 6 + j for j in range(6)))
+            for j in range(6):
+                k = (j + 1) % 6
+                faces.append((base + j, base + k, base + k + 6, base + j + 6))
+    for tint, (verts, faces) in batches.items():
+        solid("Rice and garnish", (px, py, 0.928), verts, faces, tint)
+
+
+dress_rice()
+ball("Dessert spoon", (px - 0.143, py + 0.036, 0.947), (0.024, 0.035, 0.009), steel, 20)
+pipe(
+    "Spoon neck",
+    [(px - 0.143, py + 0.017, 0.947), (px - 0.143, py - 0.054, 0.957), (px - 0.153, py - 0.122, 0.958)],
+    0.005,
+    steel,
+)
+ball("Spoon handle", (px - 0.153, py - 0.119, 0.958), (0.011, 0.052, 0.004), steel)
 
 active = group("08  Studio • review lights and cameras")
 scene.world = bpy.data.worlds.new("Daylight")
@@ -844,6 +1164,8 @@ view("layout", (-6.8, -11, 8.6), (0.16, -0.84, 1.42), 47, 1600, 1152, 11.40)
 view("side", (-4.20, 1.12, 1.52), (1.445, -0.635, 1.246), 60, 1600, 900)
 view("explore", (-0.29, -2.26, 1.65), (-0.025, 0.54, 1.27), 18.7, 1600, 1000)
 view("counter", (0.79, -1.59, 1.65), (0.484, -0.242, 1.013), 33, 1440, 960)
+view("shelf", (-0.79, 0.845, 1.355), (-0.89, 1.85, 1.189), 31, 1440, 1000)
+view("plating", (-1.474, -1.438, 1.777), (-1.072, -0.409, 0.974), 38, 1500, 1000)
 view("plan", (0.04, -0.79, 9), (0.04, -0.79, 0), 47, 1480, 1400, 7.98)
 views["plan"][0].rotation_euler = (0, 0, 0)
 # Review dimensions are in metres, outside the exported model.
@@ -870,8 +1192,9 @@ def rule(a, b):
 for x, w, title in [(-2.25, 1.59, "OVEN + LARDER"), (0.476, 1.24, "SINK"), (2.935, 1.05, "PAN RACK")]:
     note(x, 2.087, w, title)
 for x, w, title in [(-1.124, 0.822, "PREP"), (0.07, 0.79, "HOB"), (1.1, 1.115, "CHILLI JAM")]:
-    note(x, -0.709, w, title, red if x > 1 else ink)
+    note(x, 0.151 if x < 0 else -0.709, w, title, red if x > 1 else ink)
 note(0, 0.886, 1.79, "COOK AISLE   1.20 m")
+note(-1.025, -1.05, 1.07, "BOWL FLIP")
 note(0, -1.61, 1.96, "VISITOR SIDE   1.52 m")
 note(3.10, -0.054, 0.758, "FRIDGE")
 note(3.03, 1.09, 0.80, "PATIO")
