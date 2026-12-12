@@ -28,6 +28,7 @@ pub enum Section {
     Recipes,
     Collections,
     Comments,
+    History,
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -69,6 +70,7 @@ pub enum Activity {
     Recipes(Vec<RecipeItem>),
     Collections(Vec<CollectionItem>),
     Comments(Vec<CommentItem>),
+    History,
 }
 
 #[cfg(feature = "server")]
@@ -124,6 +126,8 @@ async fn load_activity(
     };
     let offset = i64::from(page) * super::moderation::PAGE_SIZE as i64;
     let items = match section {
+        // History uses the shared timeline endpoint and its own cursor.
+        Section::History => Activity::History,
         Section::Recipes => Activity::Recipes(sqlx::query_as(
             "WITH authored AS (
                 SELECT r.id, r.title, r.created_at AS date,

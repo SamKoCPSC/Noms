@@ -232,3 +232,60 @@
     .admin-queue-row { align-items: flex-start; flex-direction: column; gap: .55rem; }
     .admin-queue-heading h2 { font-size: 1.12rem; gap: .4rem; }
 }
+
+/* Moderation history */
+.admin-content .history-intro { color: var(--text-secondary); }
+.history-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.25fr;
+    gap: 1rem;
+    align-items: end;
+}
+.admin-card.history-filters label { margin: 0; min-width: 0; font-size: .9rem; }
+.history-filters :is(select, input) { display: block; width: 100%; margin-top: .35rem; min-height: 3rem; }
+.history-filters [role="alert"] { grid-column: 1 / -1; color: var(--error-ink); }
+.history-buttons, .history-caption {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .5rem .85rem;
+}
+.history-buttons { align-items: center; min-height: 3rem; }
+.history-caption { justify-content: space-between; }
+.admin-card.history-list { padding-block: .2rem; }
+.history-row {
+    display: grid;
+    grid-template-columns: 6.3rem minmax(0, 1fr);
+    gap: 1.15rem;
+    padding-block: 1.25rem;
+}
+.history-row + .history-row { border-top: 1px solid var(--admin-line); }
+.history-type {
+    align-self: start;
+    text-align: center;
+    border-radius: 1rem;
+    font: 800 .8rem/1.5 var(--font-body);
+    padding: .3rem .55rem;
+    background: var(--admin-tint);
+    color: var(--accent-ink);
+}
+.history-row[data-kind="recipe"] .history-type { background: var(--success-bg); color: var(--success-ink); }
+.history-row[data-kind="restriction"] .history-type {
+    background: color-mix(in srgb, var(--warning) 14%, var(--admin-panel));
+    color: var(--warning-ink);
+}
+.history-parties { margin-top: .15rem; color: var(--text-secondary); font-size: .92rem; }
+.history-body a, .history-caption a { font-weight: 700; }
+.history-body p { margin-block: .5rem; }
+.history-body small { margin-top: .3rem; }
+.history-case { display: inline-block; font-size: .92rem; }
+@media (min-width: 861px) and (max-width: 1120px), (max-width: 770px) {
+    .history-filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .history-filters label:nth-child(3), .history-buttons { grid-column: 1 / -1; }
+    .history-row { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+    .history-type { justify-self: start; padding-inline: .9rem; }
+}
+@media (max-width: 500px) {
+    .history-filters { grid-template-columns: minmax(0,1fr); gap: .75rem; }
+    .history-caption { gap: 0 .75rem; }
+}
