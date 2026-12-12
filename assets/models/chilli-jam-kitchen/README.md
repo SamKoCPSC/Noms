@@ -2,9 +2,11 @@
 
 In Explore, take the limestone path east from Market Mews at stop 9, Gather & Graze. Look for the striped awnings and enter through the open red door. You can walk around the island or visit the café terrace from the meadow. The glazed patio doors stay closed. The guided tour still has twelve stops.
 
-[Site map](previews/site-map.png) · [View from Market Mews](previews/explore-approach.png) · [Inside the kitchen](previews/explore-inside.png)
+[Site map](previews/site-map.png) · [View from Market Mews](previews/explore-approach.png) · [Inside the kitchen](previews/explore-inside.png) · [Hob and chilli jam](previews/explore-jam.png)
 
 Open **Village painted scenery → Chilli Jam Kitchen** in the [village Blender master](../terraced-village/daylight/models/terraced-village-daylight.blend) to edit the shop, furnishings, terrace and limestone walk. The [world export](../terraced-village/daylight/models/world.glb) includes the whole collection. Follow the [village build instructions](../terraced-village/daylight/README.md) after editing.
+
+The worktops, shelves, table and floor use painted contact shadows. When moving props, adjust the shadows in the receiving mesh’s `Col` vertex colors. Keep the flat label faces together in `Chilli Jam · Lettering` so the web build preserves the letter outlines. The island, shelving, sink, prep and ceramics meshes use a tighter simplification tolerance for close-up views.
 
 ## Design study
 

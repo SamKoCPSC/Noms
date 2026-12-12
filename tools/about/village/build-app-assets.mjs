@@ -72,7 +72,13 @@ function packPaintedProps(primitive) {
   }
 }
 
-function simplifySurface(primitive, doc, preserveTopology) {
+// At arm's length a few millimetres can erase the mug hooks or cut into a label.
+const kitchenDetails = new Set([
+  'Chilli Jam · Chilli jam and prep', 'Chilli Jam · Bowl flip', 'Chilli Jam · Counter ceramics',
+  'Chilli Jam · Shelving', 'Chilli Jam · Sink and drawers', 'Chilli Jam · Island',
+]);
+
+function simplifySurface(primitive, doc, preserveTopology, closeUp) {
   const material = primitive.getMaterial();
   const paintedProps = /^(Unmelted|Chilli Jam) · /.test(material.getName());
   if (paintedProps) packPaintedProps(primitive);
@@ -87,7 +93,7 @@ function simplifySurface(primitive, doc, preserveTopology) {
   const indices = primitive.getIndices();
   if (indices.getCount() < 3000 || preserveTopology) return;
   simplifySurfaceGeometry(doc, primitive, {
-    ratio: 0.25, error: 0.0015,
+    ratio: 0.25, error: closeUp ? 0.0005 : 0.0015,
     // Allow collapses across per-face color seams on the painted props.
     flags: paintedProps ? ['Permissive'] : [],
     attributeWeights: { TEXCOORD_0: 0.12, TEXCOORD_1: 0.12, COLOR_0: 0.2, NORMAL: 0.04 },
@@ -105,8 +111,10 @@ for (const { id, source } of assets) {
   const originalTriangles = triangleCount();
   for (const mesh of root.listMeshes()) {
     // The four ground tiles must retain matching boundaries and the same terrain as Explore.
-    const groundTile = id === 'world' && mesh.getName().startsWith('Daylight ground ');
-    for (const primitive of mesh.listPrimitives()) simplifySurface(primitive, doc, groundTile);
+    // The shop lettering is already flat. Collapsing its outlines removes strokes.
+    const name = mesh.getName();
+    const preserve = id === 'world' && (name.startsWith('Daylight ground ') || name === 'Chilli Jam · Lettering');
+    for (const primitive of mesh.listPrimitives()) simplifySurface(primitive, doc, preserve, kitchenDetails.has(name));
   }
   await doc.transform(
     prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }),

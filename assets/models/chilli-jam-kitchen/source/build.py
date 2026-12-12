@@ -79,14 +79,15 @@ def box(name, at, size, mat, bevel=0.004):
     )
 
 
-def lathe(name, at, rings, mat, n=24):
+def lathe(name, at, rings, mat, n=24, *, caps=True):
     verts = [(r * cos(i * tau / n), r * sin(i * tau / n), z) for r, z in rings for i in range(n)]
-    faces = [tuple(reversed(range(n)))]
+    faces = [tuple(reversed(range(n)))] if caps else []
     for j in range(len(rings) - 1):
         for i in range(n):
             a, b = j * n + i, j * n + (i + 1) % n
             faces.append((a, b, b + n, a + n))
-    faces.append(tuple(range(len(verts) - n, len(verts))))
+    if caps:
+        faces.append(tuple(range(len(verts) - n, len(verts))))
     return solid(name, at, verts, faces, mat)
 
 
@@ -230,14 +231,14 @@ box("Fold", (-2.705, 1.445, 1.587), (0.257, 0.088, 0.017), cream)
 for z in [1.29, 1.38, 1.40, 1.53, 1.55]:
     box("Woven stripe", (-2.705, 1.399, z), (0.257, 0.003, 0.009), white)
 box("Larder shadow", (-1.92, 2.172, 0.939), (0.88, 0.06, 1.77), "2A4140")
+contents = ("SPICE", "BOWLS", "HERBS", "JAMS", "DISHES", "TEA")
 for i, z in enumerate([0.073, 0.333, 0.712, 0.973, 1.306, 1.595]):
     y = 1.468 - (0.18 if i == 3 else 0)
     box("Tray base", (-1.925, y + 0.19, z), (0.835, 0.40, 0.034), dark)
     box("Oak pull-out", (-1.925, y, z + 0.076), (0.84, 0.03, 0.155), oak, 0.007)
     box("Label holder", (-1.925, y - 0.02, z + 0.077), (0.141, 0.012, 0.064), brass)
     box("Index card", (-1.925, y - 0.027, z + 0.077), (0.12, 0.004, 0.044), cream)
-    if i == 3:
-        label("JAMS", (-1.925, y - 0.03, z + 0.077), 0.032, ink)
+    label(contents[i], (-1.925, y - 0.031, z + 0.077), 0.029, ink)
     if i in (1, 4):
         for x in (-2.168, -1.922, -1.68):
             for j in range(3):
@@ -279,6 +280,12 @@ for x in [-0.014, 0.966]:
     box("Basin cheek", (x, 1.793, 0.82), (0.055, 0.465, 0.176), white)
 box("Basin back", (0.476, 2.02, 0.817), (1, 0.052, 0.18), white)
 cyl("Drain", (0.476, 1.83, 0.757), 0.048, 0.005, steel)
+cyl("Strainer recess", (0.476, 1.83, 0.760), 0.037, 0.003, ink)
+for i in range(3):
+    a = i * pi / 3
+    box("Strainer", (0.476, 1.83, 0.762), (0.077, 0.005, 0.002), steel, 0).rotation_euler.z = a
+cyl("Spout tip", (0.476, 1.814, 1.181), 0.019, 0.025, steel)
+cyl("Aerator", (0.476, 1.814, 1.168), 0.015, 0.003, ink)
 pipe(
     "Swan neck",
     [(0.476, 2.10, 0.90)]
@@ -412,15 +419,16 @@ for i in range(5):
     pipe(
         "Mug hook",
         [
-            (x + 0.065, 1.98, 1.538),
+            (x + 0.065, 1.98, 1.542),
             (x + 0.065, 1.98, 1.453),
-            (x + 0.065, 1.971, 1.445),
-            (x + 0.065, 1.939, 1.445),
-            (x + 0.065, 1.931, 1.459),
+            (x + 0.065, 1.971, 1.448),
+            (x + 0.065, 1.939, 1.448),
+            (x + 0.065, 1.931, 1.465),
         ],
-        0.004,
+        0.005,
         brass,
     )
+    cyl("Hook rose", (x + 0.065, 1.98, 1.536), 0.015, 0.009, brass, 12)
     pot(x, 1.956, 1.352, 0.054, 0.117, palette[i], "cup")
     pipe(
         "Mug ear",
@@ -468,15 +476,18 @@ mx, my = -1.097, 1.722
 lathe(
     "Reaction mug",
     (mx, my, 0.91),
-    [(0.06, 0), (0.074, 0.012), (0.077, 0.144), (0.079, 0.15), (0.071, 0.15), (0.066, 0.014)],
+    [(0.06, 0), (0.074, 0.012), (0.077, 0.144), (0.071, 0.144), (0.066, 0.014)],
     white,
     40,
 )
-pipe(
+# A rolled lip with a hollow centre keeps the red band continuous at eye level.
+lathe(
     "Red enamel rim",
-    [(mx + 0.075 * cos(tau * i / 40), my + 0.075 * sin(tau * i / 40), 1.06) for i in range(41)],
-    0.004,
+    (mx, my, 1.053),
+    [(0.077, 0), (0.080, 0.003), (0.079, 0.008), (0.070, 0.008), (0.069, 0.003), (0.071, 0)],
     red,
+    40,
+    caps=False,
 )
 pipe(
     "Mug handle",
@@ -486,9 +497,9 @@ pipe(
 )
 # Follow the taper around the cup so the lettering sits on the glaze.
 for i, char in enumerate("HAIYAA!"):
-    angle = (i - 3) * 0.219
-    at = (mx + 0.077 * sin(angle), my - 0.077 * cos(angle), 0.993)
-    glyph = label(char, at, 0.023, red)
+    angle = (i - 3) * 0.254
+    at = (mx + 0.078 * sin(angle), my - 0.078 * cos(angle), 0.997)
+    glyph = label(char, at, 0.027, red)
     glyph.rotation_euler.z = angle
 for i in range(3):
     x = mx + (i - 1) * 0.018
@@ -707,19 +718,23 @@ for x in (-1.20, -0.4, 0.4, 1.2):
     for i in (-1, 0, 1):
         pot(x + 0.197 * i, 0.065, 0.513, 0.091, 0.23, blue if i else teal, "bottle")
     box("Cook side bin", (x, 0.012, 0.305), (0.692, 0.42, 0.298), oak)
-box("Gas hob inlay", (0.064, -0.23, 0.918), (1.12, 0.772, 0.023), black, 0.01)
+box("Gas hob inlay", (0.064, -0.23, 0.918), (1.12, 0.772, 0.023), "373D44", 0.01)
 for x, y in [(-0.327, -0.412), (-0.327, -0.061), (0.46, -0.412), (0.46, -0.061), (0.068, -0.23)]:
     r = 0.16 if x == 0.068 else 0.105
     cyl("Burner collar", (x, y, 0.939), r, 0.022, steel)
-    cyl("Burner cap", (x, y, 0.951), r * 0.82, 0.024, black)
+    cyl("Burner trim", (x, y, 0.951), r * 0.86, 0.01, "6D7881")
+    cyl("Burner cap", (x, y, 0.957), r * 0.78, 0.014, black)
+    cyl("Burner centre", (x, y, 0.965), r * 0.55, 0.003, "41454D")
     for j in range(4):
         a = j * pi / 2
         box(
-            "Cast iron support", (x + cos(a) * r, y + sin(a) * r, 0.969), (0.101, 0.024, 0.043), black
+            "Cast iron support", (x + cos(a) * r, y + sin(a) * r, 0.969), (0.101, 0.024, 0.043), "191B21"
         ).rotation_euler.z = a
 for i in range(5):
     x = -0.152 + 0.108 * i
+    cyl("Dial base", (x, 0.091, 0.934), 0.039, 0.012, ink)
     cyl("Control knob", (x, 0.091, 0.962), 0.033, 0.053, steel)
+    cyl("Dial mark", (x, 0.138, 0.931), 0.004, 0.003, cream, 10)
     box("Indicator", (x, 0.108, 0.989), (0.004, 0.018, 0.002), ink)
 
 active = group("07  Five ingredients • the chilli jam moment")
@@ -739,7 +754,9 @@ lathe(
     black,
     48,
 )
+lathe("Pan lip", (0.068, -0.23, 1.077), [(0.211, -0.004), (0.212, 0.002), (0.202, 0.002)], steel, 48, caps=False)
 rod("Pan handle", (-0.058, -0.083, 1.042), (-0.261, 0.188, 1.143), 0.017, steel)
+rod("Pan grip", (-0.126, 0.008, 1.076), (-0.256, 0.182, 1.141), 0.023, black)
 for i in range(18):
     a = i * tau / 18
     ball(
@@ -811,16 +828,19 @@ lathe(
     jam,
     40,
 )
-cyl("Paper label", (jx, jy, 0.982), 0.072, 0.087, cream, 48)
-box("Jar label", (jx, jy - 0.069, 0.982), (0.084, 0.009, 0.08), cream)
-label("CHILLI", (jx, jy - 0.074, 0.999), 0.020, ink)
-label("JAM", (jx, jy - 0.074, 0.971), 0.029, red)
+lathe("Paper label", (jx, jy, 0.982), [(0.073, -0.044), (0.073, 0.044)], cream, 40, caps=False)
+for h in (0.941, 1.023):
+    lathe("Label trim", (jx, jy, h), [(0.074, -0.002), (0.074, 0.002)], red, 40, caps=False)
+lathe("Glass lip", (jx, jy, 1.069), [(0.067, -0.006), (0.067, 0.001), (0.056, 0.001)], "E98C61", 40, caps=False)
+box("Jar label", (jx, jy - 0.069, 0.982), (0.089, 0.014, 0.077), cream)
+label("CHILLI", (jx, jy - 0.078, 0.999), 0.024, ink)
+label("JAM", (jx, jy - 0.078, 0.971), 0.033, red)
 # Two painted chillies on the wrap, with the name facing the visitor.
 for sign in (-1, 1):
     x = jx + sign * 0.051
-    y = jy - 0.056
+    y = jy - 0.055
     ball("Label pepper", (x, y, 0.98), (0.009, 0.003, 0.023), red).rotation_euler.y = sign * 0.26
-    rod("Pepper stem", (x + sign * 0.005, y, 1.0), (x + sign * 0.003, y, 1.01), 0.002, green)
+    rod("Pepper stem", (x + sign * 0.005, y, 1.0), (x + sign * 0.003, y, 1.01), 0.003, green)
 for i in range(8):
     a = i * tau / 8
     ball(
@@ -850,8 +870,8 @@ lathe(
 cyl("Pourer stopper", (0.718, 0.121, 1.163), 0.022, 0.026, ink)
 rod("Steel pourer", (0.718, 0.121, 1.17), (0.728, 0.121, 1.238), 0.007, steel)
 box("Oil label", (0.718, 0.068, 1.015), (0.072, 0.006, 0.084), cream)
-label("OLIVE", (0.718, 0.064, 1.026), 0.018, green)
-label("OIL", (0.718, 0.064, 1.002), 0.022, green)
+label("OLIVE", (0.718, 0.063, 1.026), 0.018, green)
+label("OIL", (0.718, 0.063, 1.002), 0.022, green)
 # Stoneware utensil pots and shallow dishes beside the seasoning bottles.
 lathe(
     "Glazed crock",
@@ -926,20 +946,20 @@ for i in range(3):
 
 box("Tofu carton", (1.118, -0.612, 1.001), (0.128, 0.087, 0.182), "9CB878")
 box("Silken band", (1.118, -0.657, 1.017), (0.123, 0.009, 0.083), cream)
-label("TOFU", (1.118, -0.663, 1.017), 0.029, green)
+label("TOFU", (1.118, -0.664, 1.017), 0.029, green)
 box("Packet rice", (-0.649, 0.036, 1.039), (0.177, 0.08, 0.258), "493783", 0.026)
 box("Folded seal", (-0.649, 0.036, 1.164), (0.185, 0.019, 0.021), "584677")
 box("Packet label", (-0.649, -0.006, 1.049), (0.149, 0.008, 0.091), cream)
 label("RICE", (-0.649, -0.012, 1.04), 0.038, blue)
 label("QUICK COOK", (-0.649, -0.012, 1.076), 0.013, ink)
 label("2 MIN", (-0.649, -0.006, 1.119), 0.017, cream)
-label("SILKEN", (1.118, -0.663, 1.045), 0.01, green)
+label("SILKEN", (1.118, -0.664, 1.045), 0.015, green)
 # The handled board combines the onion prep and the halved block at 2:36.
 box("Chopping board", (-1.009, -0.222, 0.933), (0.637, 0.431, 0.046), honey, 0.018)
 box("Paddle grip", (-1.408, -0.222, 0.932), (0.243, 0.093, 0.043), honey, 0.014)
 cyl("Handle recess", (-1.482, -0.222, 0.954), 0.017, 0.003, dark)
 for x in (-1.276, -1.262, -0.755, -0.741):
-    box("Board inlay", (x, -0.222, 0.956), (0.005, 0.406, 0.001), oak)
+    box("Board inlay", (x, -0.222, 0.956), (0.005, 0.399, 0.002), dark)
 ivory = material("FBF0D2", 0, 0.28)
 for i in range(2):
     box("Silken tofu", (-1.198 + 0.072 * i, -0.306, 0.996), (0.069, 0.111, 0.080), ivory, 0.005)
@@ -964,6 +984,7 @@ for i in range(18):
         [(0.009, 0), (0.009, 0.007), (0.006, 0.007), (0.006, 0)],
         rng.choice(["78A847", "497731", "C6DB83"]),
         10,
+        caps=False,
     )
 # Flat kitchen knife by the rear edge of the board.
 box("Prep knife grip", (-1.185, -0.075, 0.969), (0.188, 0.038, 0.026), ink, 0.01)

@@ -98,9 +98,9 @@
     "unmelted_meadow_clumps_removed": 151,
     "chilli_jam_meadow_clumps_removed": 146
   },
-  "triangles": 1994231,
+  "triangles": 2039279,
   "unused_unlit_lighting_attributes_omitted": 76,
-  "glb_bytes": 54490548,
+  "glb_bytes": 54871512,
   "uncompressed_bytes": 175560744,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
@@ -110,6 +110,6 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "31fc71b87237b050bba69064dc6c0229a57347f3bc2c1dbb92c62d8019fbc578",
+  "packed_sha256": "f79e2ba4205912bfca7883760546253d53820668c20e807ff417faa57f9c661f",
   "baked_terrain_triangles": 1419259
 }

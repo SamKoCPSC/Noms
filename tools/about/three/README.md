@@ -42,7 +42,7 @@ The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
 
 The loading curtain waits for the detailed outdoor world, the detailed Test
-Kitchen, and previews of all eleven other stops. Together they total 31.2 MB of
+Kitchen, and previews of all eleven other stops. Together they total 31.6 MB of
 model files before HTTP compression. Up to three models load concurrently. A
 direct chapter link loads its destination in detail and skips that room's preview.
 If a preview cannot load, the curtain waits for its detailed model. If both fail,
@@ -63,7 +63,7 @@ Explore uses a fine collision grid at each building for steps, doorways and
 narrow kitchen aisles. Eye height eases back to 1.65 m on approach. Neither
 building adds a chapter or a model request.
 
-The 13 detailed runtime GLBs in `assets/about/village/` total 49.6 MB. They
+The 13 detailed runtime GLBs in `assets/about/village/` total 50.0 MB. They
 retain full-resolution baked textures, ground tile boundaries and physical
 glass materials. The editable
 models and full-detail daylight bakes live in `assets/models/`. Those bakes
