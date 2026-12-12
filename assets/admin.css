@@ -144,6 +144,8 @@
 .admin-queue-heading h2 { display: flex; align-items: center; gap: .65rem; }
 .admin-queue-heading a { font-size: .9rem; font-weight: 800; white-space: nowrap; }
 .admin-count {
+    white-space: nowrap;
+    flex-shrink: 0;
     color: var(--accent-ink);
     background: var(--admin-tint);
     font: 800 .86rem/1.7rem var(--font-body);
