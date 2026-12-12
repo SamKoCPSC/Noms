@@ -58,12 +58,15 @@ batches. During travel, preview upgrades get occasional GPU time, and a
 destination with no visible model takes priority. Reading mode pauses
 preparation. Leaving the tour cancels outstanding work and releases both tiers.
 
-The Unmelted Cottage and Chilli Jam Kitchen are part of the outdoor world.
-Explore uses a fine collision grid at each building for steps, doorways and
-narrow kitchen aisles. Eye height eases back to 1.65 m on approach. Neither
-building adds a chapter or a model request.
+The Unmelted Cottage, Chilli Jam Kitchen and [Stock Pot Exchange](../../../assets/models/stock-pot-exchange/README.md)
+are part of the outdoor world. Each has a fine collision grid for steps, doorways
+and narrow kitchen aisles. Eye height eases back to 1.65 m on approach.
+The 12 guided chapters share the same world. The Exchange's small props load
+separately in Explore within 50 m of the building. Its walls, furniture and
+collision are always available.
 
-The 13 detailed runtime GLBs in `assets/about/village/` total 50.0 MB. They
+The 13 detailed tour GLBs in `assets/about/village/` total 51.1 MB, plus
+2.0 MB for the optional `stock-pot.glb` layer. They
 retain full-resolution baked textures, ground tile boundaries and physical
 glass materials. The editable
 models and full-detail daylight bakes live in `assets/models/`. Those bakes

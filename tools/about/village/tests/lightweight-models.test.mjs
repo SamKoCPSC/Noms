@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { extractStockPotDetails } from '../stock-pot-details.mjs';
 import { MeshoptDecoder } from 'meshoptimizer';
 
 const dir = 'assets/about/village';
@@ -40,27 +41,55 @@ test('streamed models retain the full village, materials and texture detail', as
       assert.equal(createHash('sha256').update(original).digest('hex'), receipt.source_sha256);
       assert.equal(createHash('sha256').update(packed).digest('hex'), receipt.sha256);
       assert.equal(packed.length, receipt.runtime_bytes);
-      const source = (await io.readBinary(original)).getRoot();
-      const runtime = (await io.readBinary(packed)).getRoot();
-      assert.deepEqual(geometry(runtime), geometry(source));
+      const master = await io.readBinary(original);
       if (receipt.id === 'world') {
-        // Even a surviving mesh can lose individual letters on the jar, packets and mug.
-        const lettering = root => root.listMeshes().find(m => m.getName() === 'Chilli Jam · Lettering');
-        const strokes = mesh => mesh.listPrimitives().map(p => p.getIndices().getCount());
-        assert(lettering(source), 'missing Chilli Jam Kitchen labels');
-        assert.deepEqual(strokes(lettering(runtime)), strokes(lettering(source)), 'keep complete letter outlines');
+        const before = geometry(master.getRoot());
+        const props = await extractStockPotDetails(master);
+        const names = meshes => meshes.map(m => m.name).sort();
+        assert.deepEqual(names([...geometry(master.getRoot()), ...geometry(props.getRoot())]), names(before));
+        const layer = await readFile(dir + '/stock-pot.glb');
+        assert.equal(createHash('sha256').update(layer).digest('hex'), receipt.stockPot.sha256);
+        assert.equal(layer.length, receipt.stockPot.runtime_bytes);
+        assert(layer.length < 2500000);
+        assert(props.getRoot().listNodes().every(n => n.getExtras().walkable === false));
+        await checkPacked(props, layer, receipt.stockPot);
       }
-      assert.deepEqual(placements(runtime), placements(source));
-      assert.deepEqual((await io.binaryToJSON(packed)).json.materials, (await io.binaryToJSON(original)).json.materials);
-      assert.deepEqual(runtime.listTextures().map(tex => tex.getSize()), source.listTextures().map(tex => tex.getSize()));
-      const primitives = runtime.listMeshes().flatMap(mesh => mesh.listPrimitives());
-      assert(primitives.every(p => p.getIndices().getCount() >= 3));
-      assert.equal(primitives.reduce((n, p) => n + p.getIndices().getCount() / 3, 0), receipt.runtime_triangles);
-      assert(receipt.runtime_triangles < receipt.original_triangles);
+      await checkPacked(master, packed, receipt);
       assert(packed.length < original.length);
     });
   }
 });
+
+async function checkPacked(master, packed, receipt) {
+  const source = master.getRoot();
+  const runtime = (await io.readBinary(packed)).getRoot();
+  assert.deepEqual(geometry(runtime), geometry(source));
+  // Even a surviving mesh can lose individual strokes on a jar, packet or sign.
+  const labels = root => root.listMeshes().filter(m => /^(Chilli Jam|Stock Pot) · .*lettering$/i.test(m.getName()));
+  const strokes = root => labels(root).map(m => m.listPrimitives().map(p => p.getIndices().getCount()));
+  if (receipt.id === 'world') {
+    for (const name of ['Chilli Jam · Lettering', 'Stock Pot · Lettering', 'Stock Pot · Wayfinder lettering']) {
+      assert(labels(source).some(m => m.getName() === name), name);
+    }
+  }
+  assert.deepEqual(strokes(runtime), strokes(source), 'keep complete letter outlines');
+  assert.deepEqual(placements(runtime), placements(source));
+  // Avoid re-encoding mesh buffers when serializing just the source materials.
+  source.listExtensionsUsed().find(e => e.extensionName === 'EXT_meshopt_compression')?.dispose();
+  const materials = (await io.binaryToJSON(packed)).json.materials;
+  assert.deepEqual(materials, (await io.writeJSON(master)).json.materials);
+  for (const material of materials.filter(m => m.name?.startsWith('Stock Pot · '))) {
+    if (material.extras?.village_clear_glass) {
+      assert.equal(material.extensions.KHR_materials_transmission.transmissionFactor, 1);
+      assert.equal(material.pbrMetallicRoughness.roughnessFactor, 0);
+    } else assert(material.extensions.KHR_materials_unlit);
+  }
+  assert.deepEqual(runtime.listTextures().map(tex => tex.getSize()), source.listTextures().map(tex => tex.getSize()));
+  const primitives = runtime.listMeshes().flatMap(mesh => mesh.listPrimitives());
+  assert(primitives.every(p => p.getIndices().getCount() >= 3));
+  assert.equal(primitives.reduce((n, p) => n + p.getIndices().getCount() / 3, 0), receipt.runtime_triangles);
+  assert(receipt.runtime_triangles < receipt.original_triangles);
+}
 
 test('preview assets keep their detailed model placements and size savings', async () => {
   let backgroundBytes = 0, detailedBackgroundBytes = 0;

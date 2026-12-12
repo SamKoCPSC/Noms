@@ -4,9 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { mergeDocuments, prune, reorder, unpartition } from '@gltf-transform/functions';
+import { mergeDocuments, prune, reorder, unpartition, weldPrimitive } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { addTreeMeshes } from '../trees/grow.mjs';
 import { treePlantings } from '../trees/plantings.mjs';
@@ -18,24 +18,28 @@ const [source = world, sourceReceipt = receiptFile] = process.argv.slice(2);
 const receipt = JSON.parse(await readFile(sourceReceipt, 'utf8'));
 const temp = await mkdtemp(join(base, 'models/.assemble-'));
 try {
-  const sceneryFile = join(temp, 'scenery.glb');
-  execFileSync(
-    'blender',
-    [
-      '-b',
-      join(base, 'models/terraced-village-daylight.blend'),
-      '-t',
-      '2',
-      '--disable-autoexec',
-      '--python-exit-code',
-      '1',
-      '--python',
-      'tools/about/village/daylight/export-scenery.py',
-      '--',
-      sceneryFile
-    ],
-    { stdio: 'inherit' }
-  );
+  function exportModel(master, script, file) {
+    execFileSync(
+      'blender',
+      [
+        '-b',
+        master,
+        '-t',
+        '2',
+        '--disable-autoexec',
+        '--python-exit-code',
+        '1',
+        '--python',
+        'tools/about/village/daylight/' + script,
+        '--',
+        file
+      ],
+      { stdio: 'inherit' }
+    );
+  }
+  const sceneryFile = join(temp, 'scenery.glb'), shopFile = join(temp, 'stock-pot.glb');
+  exportModel(join(base, 'models/terraced-village-daylight.blend'), 'export-scenery.py', sceneryFile);
+  exportModel('assets/models/stock-pot-exchange/stock-pot-exchange.blend', 'export-stock-pot.py', shopFile);
 
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
@@ -65,6 +69,17 @@ try {
   const bakedTriangles = count(terrain);
   if (bakedTriangles !== (receipt.baked_terrain_triangles ?? receipt.triangles))
     throw Error('Terrain bake triangle count changed');
+
+  // The shop has its own editable master. Include it in the replaceable scenery
+  // group so reassembly never duplicates the building or rebakes the terrain.
+  const shop = await io.read(shopFile);
+  for (const mesh of shop.getRoot().listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) weldPrimitive(primitive, { overwrite: true });
+  }
+  await shop.transform(prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }));
+  const shopScene = mergeDocuments(scenery, shop).get(shop.getRoot().getDefaultScene());
+  for (const node of shopScene.listChildren()) scenery.getRoot().getDefaultScene().addChild(node);
+  shopScene.dispose();
 
   await addTreeMeshes(scenery, await treePlantings());
   await scenery.transform(reorder({ encoder: MeshoptEncoder, target: 'size' }));
