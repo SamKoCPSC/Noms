@@ -253,6 +253,10 @@
 .history-buttons { align-items: center; min-height: 3rem; }
 .history-caption { justify-content: space-between; }
 .admin-card.history-list { padding-block: .2rem; }
+/* Mobile already reserves space for its fixed header with scroll-padding. */
+@media (min-width: 761px) {
+    .history-list { scroll-margin-block-start: 7rem; }
+}
 .history-row {
     display: grid;
     grid-template-columns: 6.3rem minmax(0, 1fr);

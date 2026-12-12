@@ -6,7 +6,20 @@ WITH restrictions AS (
     SELECT 'commenting', id, user_id, applied_at, applied_by, reason, ends_at, lifted_at, lifted_by, lift_reason FROM commenting_restrictions
     UNION ALL
     SELECT 'publishing', id, user_id, applied_at, applied_by, reason, ends_at, lifted_at, lifted_by, lift_reason FROM recipe_publishing_restrictions
-), events (at, action, event_id, actor_id, subject_id, reason, ends_at, comment_case, recipe_report) AS (
+), comment_authors AS NOT MATERIALIZED (
+    -- Prefer the opening evidence, then the first attributed report. Resolve
+    -- once per case for a member filter, or by case ID for a page of results.
+    SELECT DISTINCT ON (case_id) case_id, author_id
+    FROM (
+        SELECT case_id, author_id, NULL::bigint AS report_id FROM comment_case_openings
+        UNION ALL
+        SELECT case_id, reported_author_id, id FROM comment_reports
+    ) evidence
+    WHERE author_id IS NOT NULL
+    ORDER BY case_id, report_id NULLS FIRST
+), member_cases AS MATERIALIZED (
+    SELECT case_id FROM comment_authors WHERE author_id=$2
+), events (at, action, event_id, actor_id, known_subject, reason, ends_at, comment_case, recipe_report) AS (
     SELECT step.at, r.kind || step.suffix, r.id, step.actor_id, r.user_id, step.reason, step.deadline, NULL::bigint, NULL::bigint
     FROM restrictions r
     CROSS JOIN LATERAL (VALUES
@@ -21,13 +34,9 @@ WITH restrictions AS (
 
     UNION ALL
     SELECT e.created_at, 'comment_' || replace(e.action, ' ', '_'), e.id, e.actor_id,
-        -- Use the evidence, not the live comment or the reporter. One case can
-        -- have multiple reports, including after a moderator opened it.
-        COALESCE(o.author_id, (SELECT r.reported_author_id FROM comment_reports r
-            WHERE r.case_id=e.case_id AND r.reported_author_id IS NOT NULL ORDER BY r.id LIMIT 1)),
-        e.rationale, NULL, e.case_id, NULL
+        $2::uuid, e.rationale, NULL, e.case_id, NULL
     FROM comment_review_events e
-    LEFT JOIN comment_case_openings o ON o.case_id=e.case_id
+    WHERE $2::uuid IS NULL OR e.case_id IN (SELECT case_id FROM member_cases)
 
     UNION ALL
     SELECT step.at, step.action, r.id, step.actor_id, v.author_id, step.reason, NULL, NULL, r.id
@@ -42,7 +51,7 @@ WITH restrictions AS (
 ), page AS (
     SELECT * FROM events e
     WHERE ($1::uuid IS NULL OR e.actor_id=$1)
-      AND ($2::uuid IS NULL OR e.subject_id=$2)
+      AND ($2::uuid IS NULL OR e.known_subject=$2)
       AND ($3::text='' OR e.action=$3)
       AND ($4::timestamptz IS NULL OR e.at >= $4)
       AND ($5::timestamptz IS NULL OR e.at < $5)
@@ -50,10 +59,18 @@ WITH restrictions AS (
     -- An action identifies its source, so even equal timestamps and ids across tables are distinct.
     ORDER BY e.at DESC, e.action COLLATE "C" DESC, e.event_id DESC
     LIMIT $9
+), attributed AS MATERIALIZED (
+    -- Without a member filter, defer evidence lookups until after LIMIT.
+    SELECT p.*, CASE
+        WHEN $2::uuid IS NULL AND p.comment_case IS NOT NULL AND p.action <> 'comment_opened'
+            THEN (SELECT author_id FROM comment_authors WHERE case_id=p.comment_case)
+        ELSE p.known_subject
+    END AS subject_id
+    FROM page p
 )
 SELECT p.*, a.username AS actor, u.username AS subject,
        COALESCE(recipe.title, v.snapshot->>'title') AS title
-FROM page p
+FROM attributed p
 LEFT JOIN users a ON a.id=p.actor_id
 LEFT JOIN users u ON u.id=p.subject_id
 LEFT JOIN comment_review_cases c ON c.id=p.comment_case

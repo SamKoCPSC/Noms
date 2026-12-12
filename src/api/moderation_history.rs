@@ -7,11 +7,11 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("comment_opened", "Opened comment case"),
     ("comment_claimed", "Claimed comment case"),
     ("comment_released", "Released comment case"),
-    ("comment_dismissed", "Dismissed comment report"),
-    ("comment_upheld", "Upheld comment report"),
+    ("comment_dismissed", "Dismissed comment case"),
+    ("comment_upheld", "Upheld comment case"),
     (
         "comment_upheld_and_hid_comment",
-        "Upheld report and hid comment",
+        "Upheld case and hid comment",
     ),
     ("comment_reversed_decision", "Reversed comment decision"),
     (
@@ -19,9 +19,9 @@ pub const ACTIONS: &[(&str, &str)] = &[
         "Reversed decision and restored comment",
     ),
     ("recipe_opened", "Opened recipe case"),
-    ("recipe_dismissed", "Dismissed recipe report"),
-    ("recipe_upheld", "Upheld recipe report"),
-    ("recipe_hidden", "Upheld report and hid recipe"),
+    ("recipe_dismissed", "Dismissed recipe case"),
+    ("recipe_upheld", "Upheld recipe case"),
+    ("recipe_hidden", "Upheld case and hid recipe"),
     ("recipe_restored", "Restored recipe"),
     ("commenting_applied", "Restricted commenting"),
     ("commenting_lifted", "Lifted commenting restriction"),
@@ -247,6 +247,33 @@ mod tests {
             through: "2026-06-01".into(),
             ..Default::default()
         };
+        // The unfiltered path resolves evidence after LIMIT.
+        let unfiltered = read(&pool, &Filters::default(), None).await.unwrap();
+        assert_eq!(unfiltered.len(), 2);
+        assert!(unfiltered
+            .iter()
+            .all(|row| row.subject_id == Some(member.id)));
+
+        // Fill the first unfiltered page with newer actions on another member.
+        // Filtering after pagination would hide both of the original events.
+        sqlx::query(
+            "INSERT INTO commenting_restrictions(user_id, applied_at, applied_by, reason, lifted_at, lift_reason)
+             SELECT $1, '2026-06-03 10:00Z', $2, 'applied', '2026-06-03 11:00Z', 'lifted'
+             FROM generate_series(1, $3::int)",
+        )
+        .bind(reviewer.id)
+        .bind(second.id)
+        .bind(super::super::moderation::PAGE_SIZE as i32)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let by_member = Filters {
+            member: member.id.to_string(),
+            ..Default::default()
+        };
+        let filtered = read(&pool, &by_member, None).await.unwrap();
+        assert!(filtered == unfiltered);
+
         let other = Filters {
             member: "@baker".into(),
             ..filters.clone()
@@ -272,7 +299,7 @@ mod tests {
         assert!(read(&pool, &filters, None).await.unwrap().is_empty());
         filters = Filters {
             from: "2026-06-02".into(),
-            ..Default::default()
+            ..by_member
         };
         assert!(read(&pool, &filters, None).await.unwrap().is_empty());
     }

@@ -128,26 +128,44 @@ pub(super) fn MemberHistory(actor: Uuid, member: Uuid, username: String) -> Elem
 #[component]
 fn Timeline(actor: Uuid, filters: Filters) -> Element {
     let pages = use_signal(Vec::<Cursor>::new);
+    let focus_on_load = use_signal(|| false);
     let page = pages.read().len();
     rsx! {
         for index in [page] {
-            HistoryPage { key: "{index}", actor, filters: filters.clone(), pages }
+            HistoryPage { key: "{index}", actor, filters: filters.clone(), pages, focus_on_load }
         }
     }
 }
 
 #[component]
-fn HistoryPage(actor: Uuid, filters: Filters, mut pages: Signal<Vec<Cursor>>) -> Element {
+fn HistoryPage(
+    actor: Uuid,
+    filters: Filters,
+    mut pages: Signal<Vec<Cursor>>,
+    mut focus_on_load: Signal<bool>,
+) -> Element {
     let before = pages.peek().last().cloned();
+    let has_newer = before.is_some();
     let mut result =
         use_resource(move || moderation_history(Some(actor), filters.clone(), before.clone()));
+    let newer = rsx! {
+        if has_newer {
+            button { class: "btn", onclick: move |_| {
+                focus_on_load.set(true);
+                pages.write().pop();
+            }, "← Newer actions" }
+        }
+    };
     let read = result.read();
     let rows = match &*read {
         None => return rsx! { p { role: "status", "Loading history…" } },
         Some(Err(_)) => {
             return rsx! {
                 p { role: "alert", "Unable to load moderation history." }
-                button { class: "btn", onclick: move |_| result.restart(), "Retry" }
+                nav { class: "admin-filters", aria_label: "History pages",
+                    {newer}
+                    button { class: "btn", onclick: move |_| result.restart(), "Retry" }
+                }
             }
         }
         Some(Ok(items)) => items,
@@ -155,6 +173,15 @@ fn HistoryPage(actor: Uuid, filters: Filters, mut pages: Signal<Vec<Cursor>>) ->
     let next = (rows.len() > PAGE_SIZE).then(|| rows[PAGE_SIZE - 1].cursor());
     rsx! {
         section { class: "admin-card history-list", aria_label: "Moderation actions",
+            tabindex: "-1",
+            onmounted: move |event| async move {
+                // Keep the intent across a failed request, but never focus on initial load.
+                if *focus_on_load.peek() {
+                    focus_on_load.set(false);
+                    let _ = event.data().set_focus(true).await;
+                    let _ = event.data().scroll_to(ScrollBehavior::Instant).await;
+                }
+            },
             if rows.is_empty() {
                 p { role: "status", "No matching moderation actions." }
             }
@@ -163,11 +190,12 @@ fn HistoryPage(actor: Uuid, filters: Filters, mut pages: Signal<Vec<Cursor>>) ->
             }
         }
         nav { class: "admin-filters", aria_label: "History pages",
-            if !pages.read().is_empty() {
-                button { class: "btn", onclick: move |_| { pages.write().pop(); }, "← Newer actions" }
-            }
+            {newer}
             if let Some(cursor) = next {
-                button { class: "btn", onclick: move |_| pages.write().push(cursor.clone()), "Older actions →" }
+                button { class: "btn", onclick: move |_| {
+                    focus_on_load.set(true);
+                    pages.write().push(cursor.clone());
+                }, "Older actions →" }
             }
         }
     }
@@ -213,7 +241,7 @@ fn HistoryRow(row: HistoryEvent) -> Element {
                 }
                 if let Some(id) = row.recipe_report {
                     Link { class: "history-case", to: Route::RecipeReportCase { id },
-                        "Recipe report #{id}"
+                        "Recipe case #{id}"
                         if let Some(title) = &row.title { " · {title}" }
                     }
                 }
