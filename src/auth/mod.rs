@@ -22,3 +22,6 @@ pub mod user_profile;
 
 #[cfg(feature = "server")]
 pub(crate) mod staging;
+
+#[cfg(feature = "server")]
+mod suspension;

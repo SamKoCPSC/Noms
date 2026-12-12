@@ -285,6 +285,28 @@ bash scripts/tests/test-ci-deployment-workflow.sh
 
 Railway now pulls an existing image, avoiding its cold-build time limit.
 
+### Account suspensions and bans
+
+Apply the updated `migrations/schema.sql` before deploying the app. The sign-in
+flow reads `account_restrictions` for every new session. Finish deploying all
+replicas before enabling enforcement.
+
+Members listed in the server's `NOMS_COMMENT_MODERATOR_IDS` can suspend accounts
+under **Admin → Users → Account restrictions**. Review that list before rollout.
+Moderators cannot suspend themselves or other moderators. A suspension revokes
+all existing sessions and blocks sign-in through every linked provider. Choose
+a deadline in UTC or **Permanent** for a ban that lasts until a moderator lifts
+it. Neither expiry nor lifting restores old sessions. Other restrictions and
+content visibility remain unchanged.
+
+Write the reason for the affected member. After verifying their identity, the
+sign-in page shows that reason and the end time or permanent status. Set
+`NOMS_SUPPORT_EMAIL` to a monitored, public inbox for appeals, data access and
+deletion requests. Without it, the notice directs members to the site
+administrator. Verify account ownership privately before handling requests.
+To undo a mistake, open the same account, select **Lift restriction**, and
+record the reason. The lift reason remains in moderator history.
+
 ## Available Commands
 
 | Command | Description |

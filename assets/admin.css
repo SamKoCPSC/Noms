@@ -125,8 +125,27 @@
     align-items: start;
     margin-block: 1rem;
 }
+.admin-restrictions {
+    container-type: inline-size;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+@container (width < 59rem) {
+    .admin-restrictions > .admin-card:first-child { grid-column: 1 / -1; }
+}
 .admin-restrictions .admin-card, .admin-report-versions .admin-card { margin: 0; }
+.admin-restrictions h2 { font-size: 1.15rem; }
 .admin-restrictions h3 { margin-top: 1rem; }
+.admin-account-confirmation {
+    padding: .9rem 1rem;
+    border-radius: .8rem;
+    background: color-mix(in srgb, var(--warning) 12%, var(--admin-panel));
+    color: var(--warning-ink);
+    margin-top: .8rem;
+    border-inline-start: .2rem solid var(--warning);
+}
+.admin-account-confirmation p:last-child { margin-bottom: 0; }
+.admin-content .btn.admin-confirm-ban { color: white; background: #a03027; }
+.admin-restriction-form > small { margin-top: .85rem; }
 .admin-history-toggle {
     display: block;
     background: transparent;

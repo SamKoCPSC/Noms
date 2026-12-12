@@ -1,6 +1,7 @@
 use super::admin::AdminShell;
 use super::admin_directory::{search_params, Directory, ResultPages, SearchForm};
 use crate::api::admin_users::{self as api, Activity, Section};
+use crate::api::commenting_restrictions::RestrictionKind;
 use crate::api::moderation::PAGE_SIZE;
 use crate::auth::context::use_auth;
 use crate::components::base::{Avatar, AvatarSize};
@@ -178,8 +179,8 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
             p { "{bio}" }
         }
         div { class: "admin-restrictions",
-            for kind in [crate::api::commenting_restrictions::RestrictionKind::Commenting, crate::api::commenting_restrictions::RestrictionKind::Publishing] {
-                super::admin_restrictions::RestrictionPanel { key: "{id}-{kind.label()}", actor, user: id, kind }
+            for kind in [RestrictionKind::Account, RestrictionKind::Commenting, RestrictionKind::Publishing] {
+                super::admin_restrictions::RestrictionPanel { key: "{id}-{kind.label()}", actor, user: id, username: user.username.clone(), kind }
             }
         }
         nav { class: "admin-filters admin-tabs", aria_label: "Account activity",

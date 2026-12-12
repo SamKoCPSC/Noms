@@ -27,7 +27,12 @@ fn end_time(
 }
 
 #[component]
-pub(super) fn RestrictionPanel(actor: Uuid, user: Uuid, kind: RestrictionKind) -> Element {
+pub(super) fn RestrictionPanel(
+    actor: Uuid,
+    user: Uuid,
+    username: String,
+    kind: RestrictionKind,
+) -> Element {
     let label = kind.label();
     // The first page owns the current decision and the id used for stale-action checks.
     let mut records = use_resource(move || restriction_history(Some(actor), kind, user, 0));
@@ -40,11 +45,14 @@ pub(super) fn RestrictionPanel(actor: Uuid, user: Uuid, kind: RestrictionKind) -
                 None => rsx! { p { role: "status", "Loading restrictions…" } },
                 Some(Err(_)) => rsx! { p { role: "alert", "Could not load restrictions." }
                     button { class: "btn", onclick: move |_| records.restart(), "Retry" } },
-                Some(Ok(rows)) => rsx! {
-                    RestrictionSummary {
-                        key: "{rows.first().map(|r| (r.id, r.active)):?}",
-                        actor, user, kind, rows: rows.clone(),
-                        refresh: move |text: String| { message.set(text); records.restart(); }
+                Some(Ok(history)) => rsx! {
+                    for latest in [history.rows.first().map(|r| (r.id, r.active))] {
+                        RestrictionSummary {
+                            key: "{latest:?}",
+                            actor, user, kind, username: username.clone(),
+                            protected: history.protected, rows: history.rows.clone(),
+                            refresh: move |text: String| { message.set(text); records.restart(); }
+                        }
                     }
                 },
             }
@@ -58,6 +66,8 @@ fn RestrictionSummary(
     user: Uuid,
     kind: RestrictionKind,
     rows: Vec<Restriction>,
+    username: String,
+    protected: bool,
     refresh: EventHandler<String>,
 ) -> Element {
     let mut expanded = use_signal(|| false);
@@ -67,9 +77,13 @@ fn RestrictionSummary(
         if let Some(current) = active {
             {restriction_record(current)}
         }
-        RestrictionForm {
-            actor, user, kind, latest: rows.first().map(|r| r.id),
-            active: active.is_some(), onchange: refresh,
+        if protected && (actor == user || active.is_none()) {
+            p { "Moderator accounts cannot be suspended." }
+        } else {
+            RestrictionForm {
+                actor, user, kind, username, latest: rows.first().map(|r| r.id),
+                active: active.is_some(), onchange: refresh,
+            }
         }
         if rows.len() > usize::from(active.is_some()) {
             button {
@@ -111,7 +125,7 @@ fn OlderRestrictions(
             button { class: "btn", onclick: move |_| records.restart(), "Retry" }
             button { class: "btn", onclick: move |_| page -= 1, "Newer restrictions" }
         },
-        Some(Ok(rows)) => past_decisions(rows, page),
+        Some(Ok(history)) => past_decisions(&history.rows, page),
     }
 }
 
@@ -153,6 +167,7 @@ fn RestrictionForm(
     actor: Uuid,
     user: Uuid,
     kind: RestrictionKind,
+    username: String,
     latest: Option<i64>,
     active: bool,
     onchange: EventHandler<String>,
@@ -165,6 +180,7 @@ fn RestrictionForm(
     let mut busy = use_signal(|| false);
     let mut error = use_signal(String::new);
     let (activity, restrict_label, indefinite_label) = match kind {
+        RestrictionKind::Account => ("sign in", "Suspend account", "Permanently ban account"),
         RestrictionKind::Commenting => (
             "post comments and replies",
             "Restrict commenting",
@@ -221,10 +237,30 @@ fn RestrictionForm(
                 }
             },
                 if let Some(action) = pending() {
-                    match action {
-                        Action::Apply { ends_at: Some(end), .. } => rsx! { p { "This account can {activity} again on {stamp(end)}." } },
-                        Action::Apply { ends_at: None, .. } => rsx! { p { "{label} will be restricted until a moderator lifts this restriction." } },
-                        Action::Lift { .. } => rsx! { p { "This account will be able to {activity} immediately." } },
+                    if kind == RestrictionKind::Account {
+                        div { class: "admin-account-confirmation", role: "alert",
+                            match action {
+                                Action::Apply { ends_at, .. } => rsx! {
+                                    if let Some(end) = ends_at {
+                                        strong { "Suspend @{username} until {stamp(end)}?" }
+                                    } else {
+                                        strong { "Permanently ban @{username}?" }
+                                        p { "This ban has no end date. Only a moderator can lift it." }
+                                    }
+                                    p { "This signs the member out on every device and blocks sign-in. Existing content keeps its current visibility." }
+                                },
+                                Action::Lift { .. } => rsx! {
+                                    strong { "Restore sign-in for @{username}?" }
+                                    p { "They must sign in again. Other restrictions stay in effect." }
+                                },
+                            }
+                        }
+                    } else {
+                        match action {
+                            Action::Apply { ends_at: Some(end), .. } => rsx! { p { "This account can {activity} again on {stamp(end)}." } },
+                            Action::Apply { ends_at: None, .. } => rsx! { p { "{label} will be restricted until a moderator lifts this restriction." } },
+                            Action::Lift { .. } => rsx! { p { "This account will be able to {activity} immediately." } },
+                        }
                     }
                     p { strong { "Reason " } "{reason}" }
                 } else {
@@ -241,13 +277,18 @@ fn RestrictionForm(
                             }
                         }
                     }
+                    if !active && kind == RestrictionKind::Account {
+                        small { "The member will see this reason when they try to sign in. Leave out private details." }
+                    }
                     label { if active { "Reason for lifting" } else { "Reason for restriction" }
                         textarea { required: true, maxlength: "2000", value: reason(), oninput: move |e| reason.set(e.value()) }
                     }
                 }
                 if !error.read().is_empty() { p { role: "alert", "{error}" } }
                 div { class: "admin-filters",
-                    button { class: "btn btn-primary", r#type: "submit", disabled: busy() || reason.read().trim().is_empty(),
+                    button {
+                        class: if kind == RestrictionKind::Account && matches!(pending(), Some(Action::Apply { .. })) { "btn btn-primary admin-confirm-ban" } else { "btn btn-primary" },
+                        r#type: "submit", disabled: busy() || reason.read().trim().is_empty(),
                         match pending() {
                             None => "Review change",
                             Some(Action::Apply { ends_at: None, .. }) => indefinite_label,
@@ -271,16 +312,23 @@ fn RestrictionForm(
 mod tests {
     use super::*;
 
-    fn active_with_history() -> Element {
+    #[component]
+    fn HistoryFixture(kind: RestrictionKind, active: bool, own_account: bool) -> Element {
+        let actor = Uuid::nil();
+        let user = if own_account {
+            actor
+        } else {
+            Uuid::from_u128(1)
+        };
         let now = Utc::now();
         let rows = (0..=PAGE_SIZE)
             .map(|i| Restriction {
                 id: (PAGE_SIZE + 1 - i) as i64,
-                active: i == 0,
+                active: active && i == 0,
                 applied_by: "moderator".into(),
                 applied_at: now - Duration::days(i as i64 + 1),
                 reason: format!("Decision number {i}"),
-                ends_at: (i > 0).then_some(now - Duration::days(i as i64)),
+                ends_at: (!active || i > 0).then_some(now - Duration::days(i as i64)),
                 lifted_at: None,
                 lifted_by: None,
                 lift_reason: None,
@@ -288,17 +336,37 @@ mod tests {
             .collect::<Vec<_>>();
         rsx! {
             RestrictionSummary {
-                actor: Uuid::nil(), user: Uuid::nil(), kind: RestrictionKind::Commenting,
-                rows, refresh: |_| {},
+                actor, user, kind, rows, username: "cook",
+                protected: kind == RestrictionKind::Account, refresh: |_| {},
             }
+        }
+    }
+
+    fn render_history(kind: RestrictionKind, active: bool, own_account: bool) -> String {
+        let mut dom = VirtualDom::new_with_props(
+            HistoryFixture,
+            HistoryFixtureProps {
+                kind,
+                active,
+                own_account,
+            },
+        );
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn protected_account_only_offers_lift_for_another_moderators_active_ban() {
+        for (active, own_account) in [(true, false), (false, false), (true, true), (false, true)] {
+            let html = render_history(RestrictionKind::Account, active, own_account);
+            assert_eq!(html.contains("Lift restriction"), active && !own_account);
+            assert!(!html.contains("Suspend account"));
         }
     }
 
     #[test]
     fn active_decision_is_visible_without_expanding_past_restrictions() {
-        let mut dom = VirtualDom::new(active_with_history);
-        dom.rebuild_in_place();
-        let html = dioxus_ssr::render(&dom);
+        let html = render_history(RestrictionKind::Commenting, true, false);
         assert!(html.contains("Decision number 0"));
         assert!(html.contains("Lift restriction"));
         assert!(html.contains("Show restriction history"));
