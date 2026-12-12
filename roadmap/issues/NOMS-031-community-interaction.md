@@ -7,7 +7,7 @@
 Cooks can discuss a recipe across versions. Moderators can investigate reports,
 act on content and accounts, and review earlier decisions.
 
-## Implemented on main through `6cd3995`
+## Implemented on main through `512805d`
 
 - Visitors can read discussions on public recipes. Signed-in members can
   comment, nest replies and like recipes and comments. Recipe cards show like
@@ -45,8 +45,31 @@ History follows existing retention rules. Deleted records cannot be reconstructe
 Account links use current usernames. Member reports and automatic restriction
 expirations are outside the moderator activity log.
 
+## User reporting
+
+A signed-in member can report another member from their public profile. The
+form asks for a category and details. Categories cover harassment, impersonation,
+spam, inappropriate profile content and other concerns. Only one report per
+reporter and member can be pending at a time. A changed profile requires a
+refresh before submission.
+
+Moderators can review pending and resolved cases at `/admin/moderation/users`.
+They can compare the original profile with the current one and open recipes,
+collections, comments, moderation history and the existing restriction controls.
+A moderator cannot view the report against their own account or decide a report
+they filed. Upholding or dismissing requires a reason and adds a history entry.
+Applying a restriction requires a separate explicit action.
+
+Account deletion removes the links to deleted accounts. Reports retain the
+public username, display name, bio and avatar as evidence, including after a
+decision. Noms retains managed avatar assets. Third-party avatar URLs can
+change or expire. Reports exclude private account fields and login data.
+
+Apply the updated `migrations/schema.sql` before deploying. The isolated test
+schema uses the matching `migrations/user-reports.sql` fragment.
+
 ## Deferred and separate work
 
 Standalone posts are deferred. Recipe view counts are out of scope. Automated
-review and reporting profiles or collections remain possible follow-ups.
+review and reporting collections remain possible follow-ups.
 [NOMS-032](NOMS-032-notifications.md) tracks in-app and optional email notifications.

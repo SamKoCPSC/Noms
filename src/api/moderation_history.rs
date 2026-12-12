@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 pub const ACTIONS: &[(&str, &str)] = &[
+    ("user_upheld", "Upheld user report"),
+    ("user_dismissed", "Dismissed user report"),
     ("comment_opened", "Opened comment case"),
     ("comment_claimed", "Claimed comment case"),
     ("comment_released", "Released comment case"),
@@ -100,6 +102,7 @@ pub struct Event {
     pub ends_at: Option<DateTime<Utc>>,
     pub comment_case: Option<i64>,
     pub recipe_report: Option<i64>,
+    pub user_report: Option<i64>,
     pub title: Option<String>,
 }
 
@@ -204,6 +207,43 @@ mod tests {
             .validate()
             .is_err());
         }
+    }
+
+    #[tokio::test]
+    async fn user_history_only_shows_decisions_and_attributes_them_to_the_subject() {
+        let (_db, pool) = setup_test_db().await;
+        let subject = insert_test_user(&pool).await;
+        let reporter = insert_test_user(&pool).await;
+        let reviewer = insert_test_user(&pool).await;
+        let id: i64 = sqlx::query_scalar(
+            "INSERT INTO user_reports(subject_id,reporter_id,username,display_name,category,reason)
+             VALUES ($1,$2,$3,$4,'other','Private report') RETURNING id",
+        )
+        .bind(subject.id)
+        .bind(reporter.id)
+        .bind(&subject.username)
+        .bind(&subject.display_name)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert!(read(&pool, &Filters::default(), None)
+            .await
+            .unwrap()
+            .is_empty());
+        sqlx::query("UPDATE user_reports SET reviewer_id=$1, status='dismissed', rationale='Reviewed', resolved_at=now() WHERE id=$2")
+            .bind(reviewer.id).bind(id).execute(&pool).await.unwrap();
+        let mut filters = Filters {
+            member: subject.id.to_string(),
+            action: "user_dismissed".into(),
+            ..Default::default()
+        };
+        let rows = read(&pool, &filters, None).await.unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].actor_id, Some(reviewer.id));
+        assert_eq!(rows[0].user_report, Some(id));
+        assert_eq!(rows[0].reason, "Reviewed");
+        filters.member = reporter.id.to_string();
+        assert!(read(&pool, &filters, None).await.unwrap().is_empty());
     }
 
     #[tokio::test]

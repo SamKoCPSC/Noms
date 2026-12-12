@@ -11,6 +11,7 @@ pub mod moderation_history;
 pub mod pantry;
 pub mod recipe;
 pub mod recipe_reports;
+pub mod user_reports;
 
 pub mod search;
 

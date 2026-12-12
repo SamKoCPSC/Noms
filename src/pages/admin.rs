@@ -24,6 +24,7 @@ fn admin_section(route: &Route) -> &'static str {
         Route::AdminUsers { .. } | Route::AdminUser { .. } | Route::AdminUserThread { .. } => {
             "Users"
         }
+        Route::UserReportQueue { .. } | Route::UserReportCase { .. } => "User reports",
         Route::AdminHistory { .. } => "Moderation history",
         Route::AdminRecipes { .. } => "Recipes",
         Route::AdminComments { .. } | Route::AdminCommentThread { .. } => "Comments",
@@ -48,6 +49,11 @@ fn AdminNavigation(route: Route) -> Element {
             None,
             super::recipe_reports::queue(false, 0),
             PageIconKind::Import,
+        ),
+        (
+            None,
+            super::user_reports::queue(false, 0),
+            PageIconKind::Accounts,
         ),
         (
             None,
@@ -141,6 +147,7 @@ pub fn AdminHome() -> Element {
             for actor in auth.current_user_id {
                 QueueList { key: "{actor}", actor, view: None, page: 0, overview: true }
                 super::recipe_reports::ReportList { actor, resolved: false, page: 0, overview: true }
+                super::user_reports::ReportList { actor, resolved: false, page: 0, overview: true }
             }
         }
     }
@@ -507,6 +514,10 @@ mod tests {
                 page: Some(1)
             }),
             admin_section(&queue_route(None, 0))
+        );
+        assert_eq!(
+            admin_section(&Route::UserReportCase { id: 9 }),
+            admin_section(&super::super::user_reports::queue(false, 0))
         );
         assert_eq!(
             admin_section(&Route::RecipeReportCase { id: 8 }),

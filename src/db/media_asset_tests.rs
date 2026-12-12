@@ -922,3 +922,57 @@ async fn external_avatar_urls_remain_readable_without_a_managed_reference() {
         Some(external_url)
     );
 }
+
+#[tokio::test]
+async fn user_report_retains_only_the_reported_avatar_after_replacement_and_deletion() {
+    let (_db, pool) = crate::test_utils::setup_test_db().await;
+    let member = owner(&pool, "reported_user").await;
+    let reporter = owner(&pool, "reader").await;
+    let original = asset(member.id, MediaPurpose::Avatar, 10);
+    let replacement = asset(member.id, MediaPurpose::Avatar, 11);
+    register_media_asset(&pool, &original).await.unwrap();
+    replace_avatar_media_reference(&pool, member.id, original.id)
+        .await
+        .unwrap();
+    let profile = get_public_user_profile(&pool, &member.username)
+        .await
+        .unwrap()
+        .unwrap();
+    let view = crate::api::user_reports::Snapshot::from(&profile);
+    assert_eq!(view.avatar_url.as_ref(), Some(&original.full_url));
+    crate::api::user_reports::submit(
+        &pool,
+        reporter.id,
+        member.id,
+        &view,
+        "inappropriate",
+        "Check avatar",
+    )
+    .await
+    .unwrap();
+    register_media_asset(&pool, &replacement).await.unwrap();
+    replace_avatar_media_reference(&pool, member.id, replacement.id)
+        .await
+        .unwrap();
+    assert!(crate::api::user_reports::submit(
+        &pool,
+        reporter.id,
+        member.id,
+        &view,
+        "other",
+        "Stale profile"
+    )
+    .await
+    .is_err());
+    delete_user_with_media_cleanup(&pool, member.id)
+        .await
+        .unwrap();
+    assert_eq!(
+        claim_media_cleanup(&pool, original.id).await.unwrap(),
+        MediaDiscardDecision::Retained
+    );
+    assert!(matches!(
+        claim_media_cleanup(&pool, replacement.id).await.unwrap(),
+        MediaDiscardDecision::Claimed(_)
+    ));
+}

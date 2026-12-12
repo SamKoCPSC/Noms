@@ -1837,7 +1837,7 @@ pub fn SettingsProfile() -> Element {
                             p {
                                 font_size: "14px",
                                 color: "var(--text-secondary)",
-                                "This will permanently delete your account and all associated data."
+                                "This will permanently delete your account. Moderation records may retain previously reported content, including your public profile and avatar."
                             }
                             div {
                                 display: "flex",

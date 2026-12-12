@@ -19,8 +19,8 @@ WITH restrictions AS (
     ORDER BY case_id, report_id NULLS FIRST
 ), member_cases AS MATERIALIZED (
     SELECT case_id FROM comment_authors WHERE author_id=$2
-), events (at, action, event_id, actor_id, known_subject, reason, ends_at, comment_case, recipe_report) AS (
-    SELECT step.at, r.kind || step.suffix, r.id, step.actor_id, r.user_id, step.reason, step.deadline, NULL::bigint, NULL::bigint
+), events (at, action, event_id, actor_id, known_subject, reason, ends_at, comment_case, recipe_report, user_report) AS (
+    SELECT step.at, r.kind || step.suffix, r.id, step.actor_id, r.user_id, step.reason, step.deadline, NULL::bigint, NULL::bigint, NULL::bigint
     FROM restrictions r
     CROSS JOIN LATERAL (VALUES
         (r.applied_at, '_applied', r.applied_by, r.reason, r.ends_at),
@@ -29,17 +29,17 @@ WITH restrictions AS (
     WHERE step.at IS NOT NULL
 
     UNION ALL
-    SELECT o.opened_at, 'comment_opened', o.case_id, o.moderator_id, o.author_id, o.reason, NULL, o.case_id, NULL
+    SELECT o.opened_at, 'comment_opened', o.case_id, o.moderator_id, o.author_id, o.reason, NULL, o.case_id, NULL, NULL
     FROM comment_case_openings o
 
     UNION ALL
     SELECT e.created_at, 'comment_' || replace(e.action, ' ', '_'), e.id, e.actor_id,
-        $2::uuid, e.rationale, NULL, e.case_id, NULL
+        $2::uuid, e.rationale, NULL, e.case_id, NULL, NULL
     FROM comment_review_events e
     WHERE $2::uuid IS NULL OR e.case_id IN (SELECT case_id FROM member_cases)
 
     UNION ALL
-    SELECT step.at, step.action, r.id, step.actor_id, v.author_id, step.reason, NULL, NULL, r.id
+    SELECT step.at, step.action, r.id, step.actor_id, v.author_id, step.reason, NULL, NULL, r.id, NULL
     FROM recipe_reports r
     JOIN recipe_report_versions v ON v.id=r.evidence_id
     CROSS JOIN LATERAL (VALUES
@@ -48,6 +48,10 @@ WITH restrictions AS (
         (r.restored_at, 'recipe_restored', r.restored_by, r.restoration_reason)
     ) step(at, action, actor_id, reason)
     WHERE step.at IS NOT NULL
+
+    UNION ALL
+    SELECT resolved_at, 'user_' || status, id, reviewer_id, subject_id, rationale, NULL, NULL, NULL, id
+    FROM user_reports WHERE resolved_at IS NOT NULL
 ), page AS (
     SELECT * FROM events e
     WHERE ($1::uuid IS NULL OR e.actor_id=$1)

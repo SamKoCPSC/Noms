@@ -132,6 +132,17 @@ pub fn AdminUser(id: Uuid, tab: Option<String>, page: Option<u32>) -> Element {
 }
 
 #[component]
+pub(super) fn Restrictions(actor: Uuid, user: Uuid, username: String) -> Element {
+    rsx! {
+        div { class: "admin-restrictions",
+            for kind in [RestrictionKind::Account, RestrictionKind::Commenting, RestrictionKind::Publishing] {
+                super::admin_restrictions::RestrictionPanel { key: "{user}-{kind.label()}", actor, user, username: username.clone(), kind }
+            }
+        }
+    }
+}
+
+#[component]
 fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> Element {
     let mut data = use_resource(move || api::account_activity(Some(actor), id, section, page));
     let read = data.read();
@@ -181,11 +192,7 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
             p { "{bio}" }
         }
         if section != Section::History {
-            div { class: "admin-restrictions",
-                for kind in [RestrictionKind::Account, RestrictionKind::Commenting, RestrictionKind::Publishing] {
-                    super::admin_restrictions::RestrictionPanel { key: "{id}-{kind.label()}", actor, user: id, username: user.username.clone(), kind }
-                }
-            }
+            Restrictions {actor, user:id, username:user.username.clone()}
         }
         nav { class: "admin-filters admin-tabs", aria_label: "Account activity",
             for (key, label, _) in SECTIONS {
