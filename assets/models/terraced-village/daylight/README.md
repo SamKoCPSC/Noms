@@ -16,13 +16,16 @@ in the **Village painted scenery** collection of the native world. Its mesh obje
 a boolean `walkable` custom property. Set it to `true` for Explore collision on solid surfaces. Use `false`
 for water, foliage, painted shadows and the fence, whose boundary is defined by the tour layout.
 
-Two metre-scale Explore buildings live in **Village painted scenery**. Both use local painted shading.
+Three metre-scale Explore buildings use local painted shading. The cottage and Chilli Jam Kitchen
+live in **Village painted scenery**. The Stock Pot Exchange has a separate Blender master
+that joins the same scenery group during assembly.
 Keep their material prefixes for compression when editing the collections.
 
 | Collection | Tour X, Z (m) | Approach | Material prefix |
 | --- | --- | --- | --- |
 | [The Unmelted Cottage](../../grilled-cheese-cottage/README.md) | −20, 28.25 | Front porch from Sourdough Rise or green back door from the meadow | `Unmelted · ` |
 | [Chilli Jam Kitchen](../../chilli-jam-kitchen/README.md) | 30.45, 23.40 | Limestone walk east from Market Mews to the open red door | `Chilli Jam · ` |
+| [The Stock Pot Exchange](../../stock-pot-exchange/README.md) | 90, −39 | Bouillon Boulevard from Bluebell Footbridge | `Stock Pot · ` |
 
 If a building moves, update the walk bounds in `tools/about/village/explore-buildings.js`
 and the grass exclusions in `tools/about/village/vegetation.py` to match.
@@ -34,8 +37,8 @@ node tools/about/village/daylight/assemble-world.mjs
 node tools/about/village/build-app-assets.mjs
 ```
 
-The first command combines the cached daylight terrain, the painted trees and the
-editable collection into [world.glb](models/world.glb). The second publishes the
+The first command combines the cached daylight terrain, painted trees, editable collection
+and Stock Pot Exchange into [world.glb](models/world.glb). The second publishes the
 web-optimized landscape and rebuilds Explore collision. Both preview formats
 use the same assembled landscape. A full terrain rebake also runs the assembly step.
 

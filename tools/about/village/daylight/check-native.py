@@ -19,6 +19,13 @@ data = (DAY/'models/world.glb').read_bytes()
 gltf = json.loads(data[20:20 + int.from_bytes(data[12:16], 'little')])
 authored = {o.name:o for o in scene.collection.children[PAINTED_SCENERY].all_objects if o.type=='MESH'}
 scenery = [n for n in gltf['nodes'] if 'walkable' in n.get('extras', {}) and 'mesh' in n]
+# The Exchange is exported from its own packed master during assembly.
+exchange = [n for n in scenery if n['name'].startswith('Stock Pot · ')]
+scenery = [n for n in scenery if n not in exchange]
+assert (REPO/'assets/models/stock-pot-exchange/stock-pot-exchange.blend').is_file()
+assert {'Stock Pot · Shopfront', 'Stock Pot · Studio', 'Stock Pot · Stockroom',
+        'Stock Pot · Limestone walk'} <= {n['name'] for n in exchange if n['extras']['walkable']}
+assert all(not n['extras']['walkable'] for n in exchange if n['extras'].get('stockPotDetail'))
 assert authored and set(authored) == {n['name'] for n in scenery}
 for node in scenery:
     obj = authored[node['name']]

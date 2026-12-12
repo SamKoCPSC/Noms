@@ -2,12 +2,18 @@
   {
     "id": "world",
     "source": "assets/models/terraced-village/daylight/models/world.glb",
-    "source_sha256": "f79e2ba4205912bfca7883760546253d53820668c20e807ff417faa57f9c661f",
-    "original_bytes": 54871512,
-    "original_triangles": 2039279,
-    "runtime_bytes": 16030052,
-    "runtime_triangles": 1087257,
-    "sha256": "2fc7c40bb7f5eb7383b1c02279f779f7dd8a279a1aa12021ba8179f4e0434b04"
+    "source_sha256": "49a92b50c939c65dd15344ced6f963ec777751490da95f5bc6d37d56ffe63ee4",
+    "original_bytes": 67787548,
+    "original_triangles": 2322358,
+    "runtime_bytes": 17083316,
+    "runtime_triangles": 1183154,
+    "sha256": "cbfc2cdeac2de2543c48b6e010f8063a18f1cc46739d52c3dbaa9ed50c3a5c88",
+    "stockPot": {
+      "original_triangles": 510244,
+      "runtime_bytes": 1986452,
+      "runtime_triangles": 213264,
+      "sha256": "faae647b2d5e5a94529b735f7012aabc3edf5d5d6500b1ea0a0449514b784528"
+    }
   },
   {
     "id": "kitchen",
