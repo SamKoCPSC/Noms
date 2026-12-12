@@ -90,13 +90,14 @@ fn UserSearch(actor: Uuid, term: String, page: u32) -> Element {
     }
 }
 
-const SECTIONS: [(&str, &str, Section); 3] = [
+const SECTIONS: [(&str, &str, Section); 4] = [
     ("recipes", "Recipes", Section::Recipes),
     ("collections", "Collections", Section::Collections),
     ("comments", "Comments", Section::Comments),
+    ("history", "Moderation history", Section::History),
 ];
 
-fn section_route(id: Uuid, tab: &str, page: u32) -> Route {
+pub(super) fn section_route(id: Uuid, tab: &str, page: u32) -> Route {
     Route::AdminUser {
         id,
         tab: Some(tab.to_owned()),
@@ -154,6 +155,7 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
         Some(Ok(Some(value))) => value,
     };
     let count = match items {
+        Activity::History => 0,
         Activity::Recipes(v) => v.len(),
         Activity::Collections(v) => v.len(),
         Activity::Comments(v) => v.len(),
@@ -178,9 +180,11 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
         if let Some(bio) = &user.bio {
             p { "{bio}" }
         }
-        div { class: "admin-restrictions",
-            for kind in [RestrictionKind::Account, RestrictionKind::Commenting, RestrictionKind::Publishing] {
-                super::admin_restrictions::RestrictionPanel { key: "{id}-{kind.label()}", actor, user: id, username: user.username.clone(), kind }
+        if section != Section::History {
+            div { class: "admin-restrictions",
+                for kind in [RestrictionKind::Account, RestrictionKind::Commenting, RestrictionKind::Publishing] {
+                    super::admin_restrictions::RestrictionPanel { key: "{id}-{kind.label()}", actor, user: id, username: user.username.clone(), kind }
+                }
             }
         }
         nav { class: "admin-filters admin-tabs", aria_label: "Account activity",
@@ -192,10 +196,13 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
                 }
             }
         }
-        if count == 0 {
+        if section != Section::History && count == 0 {
             p { "No {tab} on this page." }
         }
         match items {
+            Activity::History => rsx! {
+                super::admin_history::MemberHistory { actor, member: id, username: user.username.clone() }
+            },
             Activity::Recipes(rows) => rsx! {
                 for item in rows.iter().take(PAGE_SIZE) {
                     article { class: "neumo-card admin-card admin-activity-card",
@@ -255,7 +262,7 @@ fn Account(actor: Uuid, id: Uuid, tab: String, section: Section, page: u32) -> E
             },
         }
         nav { class: "admin-filters", aria_label: "Account activity pages",
-            if page > 0 {
+            if section != Section::History && page > 0 {
                 Link { to: section_route(id, &tab, page - 1), "Previous" }
             }
             if count > PAGE_SIZE {

@@ -24,6 +24,7 @@ fn admin_section(route: &Route) -> &'static str {
         Route::AdminUsers { .. } | Route::AdminUser { .. } | Route::AdminUserThread { .. } => {
             "Users"
         }
+        Route::AdminHistory { .. } => "Moderation history",
         Route::AdminRecipes { .. } => "Recipes",
         Route::AdminComments { .. } | Route::AdminCommentThread { .. } => "Comments",
         Route::ModerationQueue { .. } | Route::ModerationCase { .. } => "Comment moderation",
@@ -39,13 +40,20 @@ fn AdminNavigation(route: Route) -> Element {
     let sections = [
         (None, Route::AdminHome {}, PageIconKind::Dashboard),
         (
-            Some("Review queues"),
+            Some("Moderation"),
             queue_route(None, 0),
             PageIconKind::Editor,
         ),
         (
             None,
             super::recipe_reports::queue(false, 0),
+            PageIconKind::Import,
+        ),
+        (
+            None,
+            Route::AdminHistory {
+                query: Default::default(),
+            },
             PageIconKind::History,
         ),
         (

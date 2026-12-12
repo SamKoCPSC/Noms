@@ -1,29 +1,52 @@
-# NOMS-031: Community posts, comments and replies
+# NOMS-031: Recipe discussions and moderation
 
-**Status:** ⚪ Backlog
+**Status:** 🟡 In Progress
 
-**Related:** [Recipe visibility](NOMS-008-recipe-crud.md), [public Search](NOMS-012-recipe-search.md)
+**Related:** [Recipe visibility](NOMS-008-recipe-crud.md), [public Search](NOMS-012-recipe-search.md), [notifications](NOMS-032-notifications.md)
 
-Give cooks a place to share cooking notes, ask questions and discuss recipes
-with other members.
+Cooks can discuss a recipe across versions. Moderators can investigate reports,
+act on content and accounts, and review earlier decisions.
 
-## Proposed first version
+## Implemented on main through `6cd3995`
 
-- Let signed-in members publish text posts on Community Home and comment on
-  posts and public recipes. Start with one level of replies to keep
-  conversations easy to follow on mobile.
-- Show the author, posting time and reply count where useful. Let members edit
-  and delete their own contributions, and paginate long discussions.
-- Keep recipe discussions within the recipe's visibility rules. Define reporting,
-  moderation, posting limits and account-deletion behavior as part of the
-  first release.
+- Visitors can read discussions on public recipes. Signed-in members can
+  comment, nest replies and like recipes and comments. Recipe cards show like
+  and comment counts. A comment records the recipe version at posting time.
+  Deleting a comment with replies leaves a placeholder for the thread.
+- Members can report comments, replies and recipes. Moderators can review
+  evidence, open cases, hide content, reverse comment decisions and restore
+  recipes.
+- The admin dashboard includes user, recipe and comment search. Moderators can
+  inspect profiles, collections, recipes and discussions. They can restrict
+  commenting, publishing or account access temporarily or permanently and
+  lift restrictions with a reason.
 
-## Acceptance
+## Unified moderation history
 
-A signed-in cook can create a post, another member can comment, and either can
-reply. Recipe comments appear on the corresponding public recipe. Only authorized
-users can change a contribution. A recipe becoming private also restricts access
-to its discussion.
+The read-only history at `/admin/history` combines existing review and
+restriction records. The **Moderation history** tab on an admin user profile
+shows actions affecting that member. Moderators can follow a case link to
+inspect evidence and decisions in the existing review tools.
 
-Before implementation, decide whether signed-out visitors can read discussions,
-what deletion shows when replies remain, and who handles reports.
+### Acceptance checks
+
+- Guests and ordinary members see a 404. The server checks moderator access
+  on each history request.
+- Filter by moderator, affected member, action and inclusive UTC dates.
+  Accept exact usernames or account IDs. Preserve filters on reload.
+- Show newest actions first. Page through equal timestamps without duplicates
+  or omissions. Several reports on one comment must not multiply its actions.
+- Show who took each action, when and why, where recorded. Keep the original
+  decision visible alongside any reversal, restoration or early lift.
+- Attribute a case to the author in its evidence, including when the source
+  content is gone. Show unavailable identities without exposing a reporter.
+
+History follows existing retention rules. Deleted records cannot be reconstructed.
+Account links use current usernames. Member reports and automatic restriction
+expirations are outside the moderator activity log.
+
+## Deferred and separate work
+
+Standalone posts are deferred. Recipe view counts are out of scope. Automated
+review and reporting profiles or collections remain possible follow-ups.
+[NOMS-032](NOMS-032-notifications.md) tracks in-app and optional email notifications.
