@@ -1,10 +1,10 @@
-# Where’s the lamb sauce?
+# The Sauce
 
-Find **LS Supper Club** in Explore across from Stop 7. Follow the sign on Supper Lane south along the limestone walk to the red carpet.
+Find **The Sauce** in Explore across from Stop 7. Follow the sign on Supper Lane south along the limestone walk to the red carpet.
 
 [View from Supper Lane](previews/explore-lane.png) · [Dining room](previews/explore-dining.png) · [Blue kitchen](previews/explore-blue.png)
 
-The [village master](../terraced-village/daylight/models/terraced-village-daylight.blend) contains the editable **Village painted scenery → LS Supper Club** collection. Its 30 meshes include the restaurant, foundation, path and sign. Edit that collection for changes to Explore, then follow the [world export instructions](../terraced-village/daylight/README.md). The app loads it with the world. All twelve guided stops are unchanged.
+The [village master](../terraced-village/daylight/models/terraced-village-daylight.blend) contains the editable **Village painted scenery → The Sauce** collection. Its 30 meshes include the restaurant, foundation, path and sign. Edit that collection for changes to Explore, then follow the [world export instructions](../terraced-village/daylight/README.md). The app loads it with the world. All twelve guided stops are unchanged.
 
 The front door faces north at tour X = 20, Z = 66.4 m. The interior floor is 0.365 m below the world origin. The building and furnishings use fine collision cells. Small props, labels and painted shadows are decorative. Keep the ramp, landing and indoor floor bounds in `tools/about/village/explore-buildings.js` aligned with the foundation if moving the building.
 
@@ -18,7 +18,7 @@ The following files retain the original component models and studio lighting. To
 
 [Street corner at dusk](previews/corner.png) · [Red carpet](previews/approach.png) · [Daylight overview](previews/exterior.png) · [Menu at the door](previews/arrival.png) · [Delivery bay](previews/rear.png)
 
-The LS Supper Club has six limestone fins with red and blue uplights, a curved timber sign tower and a brass-trimmed marquee. The entrance menu gives the first clue about Table 07. The amber panels along the sides are decorative lights over solid walls. Two chimney stacks sit over the kitchen hoods. The rear shutter is closed and decorative. The south entrance is the only way in.
+The Sauce has six limestone fins with red and blue uplights, a curved timber sign tower and a brass-trimmed marquee. The entrance menu gives the first clue about Table 07. The amber panels along the sides are decorative lights over solid walls. Two chimney stacks sit over the kitchen hoods. The rear shutter is closed and decorative. The front entrance is the only way in.
 
 Allow about 16.2 × 29.6 m for the building, planters, delivery bay and red carpet, plus space to walk around. The street surface is at Z = −0.33 m. The carpet starts at Y = −14.866 m and rises to the landing over 3.6 m. The open pocket doors leave a 1.83 m gap.
 

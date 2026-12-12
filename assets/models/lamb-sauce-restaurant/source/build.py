@@ -1,4 +1,4 @@
-"""Build the standalone lamb sauce restaurant study in Blender 4.3."""
+"""Build The Sauce restaurant study in Blender 4.3."""
 
 from math import cos, sin, pi, tau
 from pathlib import Path
@@ -908,7 +908,7 @@ for side in (-1, 1):
     box("Mat border", (side * 0.891, -7.555, 0.01), (0.017, 1.592, 0.002), flax, 0)
     box("Mat border", (0, -7.555 + side * 0.79, 0.01), (1.792, 0.013, 0.002), flax, 0)
 hoop("Mat weave", (0, -7.555, 0.009), 0.509, 0.0025, flax)
-sign("L S", (0, -7.555, 0.011), 0.492, flax).rotation_euler.x = 0
+sign("T S", (0, -7.555, 0.011), 0.492, flax).rotation_euler.x = 0
 
 shell = active = group("02  Upper walls • hide for cutaway")
 for s in (-1, 1):
@@ -991,7 +991,7 @@ for radius, depth, mat in [(0.83, 0.09, gold), (0.786, 0.119, navy)]:
     disc("House medallion", (4.628, -8.474, 2.401), radius, depth, mat, 56).rotation_euler.x = (
         pi / 2
     )
-sign("L S", (4.628, -8.408, 2.51), 0.79, paper, pi)
+sign("T S", (4.628, -8.408, 2.51), 0.79, paper, pi)
 sign("S U P P E R   C L U B", (4.628, -8.408, 2.042), 0.116, honey, pi)
 ceiling = active = group("03  Ceiling • hide for cutaway")
 box("Coffered lid", (0, 1.8, 4.05), (14.34, 21.17, 0.18), ink)
@@ -1097,7 +1097,7 @@ for i in range(3):
     box("Desk panel", (2.498 + 0.682 * i, -6.674, 0.54), (0.637, 0.025, 0.862), mahogany)
     box("Frame edge", (2.498 + 0.682 * i, -6.653, 0.94), (0.587, 0.018, 0.017), gold)
 box("Menu back", (3.07, -7.028, 1.53), (0.506, 0.014, 0.704), leather)
-sign("L S", (3.07, -7.017, 1.53), 0.166, gold, pi)
+sign("T S", (3.07, -7.017, 1.53), 0.166, gold, pi)
 box("Reception frame", (3.18, -7.396, 0.582), (1.005, 0.041, 0.326), gold, 0.016)
 box("Reception enamel", (3.18, -7.42, 0.582), (0.981, 0.018, 0.299), navy)
 sign("RECEPTION", (3.18, -7.432, 0.582), 0.113, paper)
@@ -1366,7 +1366,7 @@ box("Spine", (0, 6.48, 1.98), (0.19, 6.27, 3.96), steel)
 box("Central pier", (0, 3.07, 1.98), (1.44, 0.55, 3.96), steel, 0.024)
 box("Chef's back worktop", (0, 2.69, 0.94), (1.38, 0.22, 0.04), chrome)
 # The service bell emblem belongs to the fictional restaurant.
-sign("L S", (0, 2.768, 1.8), 0.48, black)
+sign("T S", (0, 2.768, 1.8), 0.48, black)
 sign("SERVICE", (0, 2.768, 1.52), 0.105, black)
 turn(
     "Cloche",
@@ -1984,7 +1984,7 @@ for radius, y, mat in [
     (1.074, -9.588, navy),
 ]:
     disc("House crest", (0, y, 5.633), radius, 0.087, mat, 64, 0.009).rotation_euler.x = pi / 2
-letters("L S", (0, -9.65, 5.444), 0.928)
+letters("T S", (0, -9.65, 5.444), 0.928)
 cloche(0, -9.655, 5.901, 0.333, gilt)
 for s in (-1, 1):
     for i in range(3):
@@ -2013,7 +2013,7 @@ for z, h, w, mat in [
     (4.11, 0.084, 6.14, ink),
 ]:
     box("Marquee lip", (0, -9.99, z), (w, w - 3.48, h), mat, 0.038)
-letters("SUPPER CLUB", (0, -11.224, 3.566), 0.509, gilt, 1.31)
+letters("THE SAUCE", (0, -11.224, 3.566), 0.552, gilt, 1.40)
 box("Soffit", (0, -9.99, 3.092), (5.78, 2.29, 0.081), oak)
 for j in range(4):
     for i in range(15):
@@ -2354,7 +2354,7 @@ for s in (-1, 1):
             box("Case batten", (x, y, z + h), (0.861, 0.733, 0.088), wood)
         for d in (-1, 1):
             box("Case band", (x + d * 0.279, y, z + 0.31), (0.049, 0.755, 0.637), coffee)
-        letters("L S", (x, y + 0.369, z + 0.33), 0.227, coffee, 1.13, pi)
+        letters("T S", (x, y + 0.369, z + 0.33), 0.227, coffee, 1.13, pi)
 
     for x in (2.218, 4.816, 7.124):
         box("Stone shoe", (s * x, 12.688, 0.182), (0.382, 0.336, 1.018), paving, 0.02)

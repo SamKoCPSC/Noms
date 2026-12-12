@@ -45,7 +45,7 @@ test('streamed models retain the full village, materials and texture detail', as
       assert.deepEqual(geometry(runtime), geometry(source));
       if (receipt.id === 'world') {
         // Simplifying flat lettering can erase individual strokes or parts of a bottle label.
-        for (const name of ['Chilli Jam · Lettering', 'Supper Club · Lettering', 'Supper Club · Printed labels']) {
+        for (const name of ['Chilli Jam · Lettering', 'The Sauce · Lettering', 'The Sauce · Printed labels']) {
           const counts = root => root.listMeshes().find(m => m.getName() === name)
             ?.listPrimitives().map(p => p.getIndices().getCount());
           assert(counts(source), `missing ${name}`);

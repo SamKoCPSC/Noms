@@ -133,7 +133,7 @@ test('Chilli Jam Kitchen blocks the island, dining table, ceiling and closed pat
  assert.ok(guest.z>26.85 && guest.z<27.5, 'can step onto the terrace but cannot pass through glass');
 });
 
-test('Supper Lane reaches both Supper Club kitchens and stores in both directions', () => {
+test('walk both ways between Supper Lane and the kitchens and stores at The Sauce', () => {
  for (const side of [-1,1]) {
   const path = [
    [9,51], [15,50.4], [19.8,50], [19.04,54], [19.28,56], // lane and limestone walk
@@ -157,7 +157,7 @@ test('Supper Lane reaches both Supper Club kitchens and stores in both direction
  }
 });
 
-test('Supper Club blocks the ropes, tables, pass, kitchen benches, rear wall and ceiling', () => {
+test('ropes, tables, pass, kitchen benches, rear wall and ceiling block movement at The Sauce', () => {
  for (const [x,z,dx,dz,limit] of [
   [20,64,3,0,1.1], [20,71,4,0,1.9], [20,74,0,5,1.4],
   [15.2,80,2,0,.4], [19.2,85.7,0,4,1.5],

@@ -3,7 +3,7 @@
 export const exploreBuildings = [
   { minX: -25.25, maxX: -12, minZ: 25, maxZ: 33.25 }, // The Unmelted Cottage
   { minX: 25.75, maxX: 34.25, minZ: 19.5, maxZ: 29 }, // Chilli Jam Kitchen
-  { // LS Supper Club sits on a level foundation above the sloping meadow.
+  { // The Sauce sits on a level foundation above the sloping meadow.
     minX: 11.75, maxX: 28.25, minZ: 60, maxZ: 90,
     // Lower bounds for the ramp, landing and interior. The baked mesh sets the actual height.
     floors: [

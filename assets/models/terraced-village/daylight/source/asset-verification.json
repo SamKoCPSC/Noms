@@ -340,8 +340,8 @@
     },
     {
       "id": "world",
-      "bytes": 62960088,
-      "triangles": 2417143,
+      "bytes": 62957704,
+      "triangles": 2416809,
       "baked_materials": 57,
       "clear_glass_materials": 1,
       "texture_dimensions": [
@@ -438,7 +438,7 @@
           1024
         ]
       ],
-      "sha256": "bf51ac3cbfbb0a8fb254a62730800c715e10b61d2ac02c41174c94365df88aff"
+      "sha256": "fb8b3bfb2dca2a550a0e281134fe1048c0c509e1a18dedec649285aeb81954e9"
     }
   ]
 }

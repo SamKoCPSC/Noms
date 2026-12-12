@@ -58,7 +58,7 @@ batches. During travel, preview upgrades get occasional GPU time, and a
 destination with no visible model takes priority. Reading mode pauses
 preparation. Leaving the tour cancels outstanding work and releases both tiers.
 
-The Unmelted Cottage, Chilli Jam Kitchen and LS Supper Club share the outdoor world GLB.
+The Unmelted Cottage, Chilli Jam Kitchen and The Sauce share the outdoor world GLB.
 Explore uses a fine collision grid at each building for steps, doorways and
 narrow kitchen aisles. Eye height eases back to 1.65 m on approach. The guided
 route and the number of model requests stay the same. The collision builder
