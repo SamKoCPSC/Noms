@@ -6,7 +6,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { extractStockPotDetails } from '../stock-pot-details.mjs';
+import { extractInteriors } from '../explore-interiors.mjs';
+import { exploreBuildings } from '../explore-buildings.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 
 const dir = 'assets/about/village';
@@ -44,15 +45,34 @@ test('streamed models retain the full village, materials and texture detail', as
       const master = await io.readBinary(original);
       if (receipt.id === 'world') {
         const before = geometry(master.getRoot());
-        const props = await extractStockPotDetails(master);
+        const interiors = await extractInteriors(master);
+        const ids = exploreBuildings.map(b => b.id);
+        assert.deepEqual([...interiors.keys()], ids);
+        assert.deepEqual(Object.keys(receipt.interiors), ids);
         const names = meshes => meshes.map(m => m.name).sort();
-        assert.deepEqual(names([...geometry(master.getRoot()), ...geometry(props.getRoot())]), names(before));
-        const layer = await readFile(dir + '/stock-pot.glb');
-        assert.equal(createHash('sha256').update(layer).digest('hex'), receipt.stockPot.sha256);
-        assert.equal(layer.length, receipt.stockPot.runtime_bytes);
-        assert(layer.length < 2500000);
-        assert(props.getRoot().listNodes().every(n => n.getExtras().walkable === false));
-        await checkPacked(props, layer, receipt.stockPot);
+        const outdoor = names(geometry(master.getRoot()));
+        const all = [...outdoor];
+        for (const name of ['Unmelted · Cottage shell', 'Unmelted · Back door',
+          'Chilli Jam · Shopfront', 'Chilli Jam · Windows · window glass', 'Stock Pot · Shopfront']) {
+          assert(outdoor.includes(name), name);
+        }
+        const expected = {
+          'unmelted': ['Unmelted · Living room', 'Unmelted · Sandwich and kimchi'],
+          'chilli-jam': ['Chilli Jam · Island', 'Chilli Jam · Bowl flip'],
+          'stock-pot': ['Stock Pot · Island', 'Stock Pot · Interior lettering', 'Stock Pot · Pantry'],
+        };
+        for (const [id, interior] of interiors) {
+          const meshes = names(geometry(interior.getRoot()));
+          for (const name of expected[id]) assert(meshes.includes(name), name);
+          all.push(...meshes);
+          const layer = await readFile(dir + '/' + id + '.glb');
+          const stats = receipt.interiors[id];
+          assert.equal(createHash('sha256').update(layer).digest('hex'), stats.sha256);
+          assert.equal(layer.length, stats.runtime_bytes);
+          assert(layer.length < 2500000);
+          await checkPacked(interior, layer, stats);
+        }
+        assert.deepEqual(all.sort(), names(before), 'every baked mesh appears exactly once');
       }
       await checkPacked(master, packed, receipt);
       assert(packed.length < original.length);

@@ -36,9 +36,10 @@ node --test tools/about/three/*.test.mjs tools/about/village/tests/lightweight-m
   in memory, bakes local shading into vertex colors and preserves the printed labels and clear glass.
   The elevated foundation and path cover the existing meadow without changing the terrain bake.
 - The assembled daylight world contains the complete shop for offline reviews. In the app,
-  the shell, solid fixtures and signs ship with the world. Explore requests `stock-pot.glb`
-  within 50 m of the plot. This layer contains the food, pantry items, stock pots and interior lettering.
-  Returning to the guided tour hides it. The shop does not add a chapter.
-- Collision comes from the full daylight geometry. Only non-solid props can be deferred.
+  the shell, structural fixtures and signs ship with the world. After the first draw,
+  the tour loads `stock-pot.glb` in the background with the other Explore interiors.
+  This layer contains the island, food, pantry items, stock pots and interior lettering.
+  It renders within 50 m of the plot. The shop does not add a chapter.
+- Collision comes from the full daylight geometry, including the island.
   If the building moves, update [the bounds and foundation height](../../../tools/about/village/explore-buildings.js),
   the approach and the walking tests together.

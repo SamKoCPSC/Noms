@@ -401,6 +401,8 @@ const VILLAGE_LAYOUT: Asset = asset!("/assets/about/village/layout.json");
 // Track regenerated derivatives so incremental builds refresh Manganis URLs.
 const _: &str = include_str!("../../assets/about/village/layout.json");
 const _: &[u8] = include_bytes!("../../assets/about/village/world.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/unmelted.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/chilli-jam.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/stock-pot.glb");
 const _: &str = include_str!("../../assets/about/village/collision.json");
 const _: &[u8] = include_bytes!("../../assets/about/village/tabby.glb");
@@ -419,6 +421,8 @@ const _: &[u8] = include_bytes!("../../assets/about/village/garden.glb");
 
 const VILLAGE_PREVIEWS: Asset = asset!("/assets/about/village/preview", AssetOptions::folder());
 const VILLAGE_TABBY: Asset = asset!("/assets/about/village/tabby.glb");
+const VILLAGE_UNMELTED: Asset = asset!("/assets/about/village/unmelted.glb");
+const VILLAGE_CHILLI_JAM: Asset = asset!("/assets/about/village/chilli-jam.glb");
 const VILLAGE_STOCK_POT: Asset = asset!("/assets/about/village/stock-pot.glb");
 const VILLAGE_WORLD: Asset = asset!("/assets/about/village/world.glb");
 const VILLAGE_KITCHEN: Asset = asset!("/assets/about/village/kitchen.glb");
@@ -493,6 +497,8 @@ pub fn About() -> Element {
       document::Stylesheet{href:TOUR_CSS}
       div{id:"about-tour",class:"about-tour is-reader","data-kitchen-url":KITCHEN_MODEL,"data-kitchen-laptop-url":KITCHEN_LAPTOP,"data-kitchen-cookbook-url":KITCHEN_COOKBOOK,"data-kitchen-surface-color-url":KITCHEN_SURFACE_COLOR,"data-kitchen-surface-normal-url":KITCHEN_SURFACE_NORMAL,
        "data-village-previews-url":VILLAGE_PREVIEWS,
+       "data-village-unmelted-url":VILLAGE_UNMELTED,
+       "data-village-chilli-jam-url":VILLAGE_CHILLI_JAM,
        "data-village-stock-pot-url":VILLAGE_STOCK_POT,
        "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-bridge-url":VILLAGE_BRIDGE,
     "data-village-kitchen-url":VILLAGE_KITCHEN,
