@@ -2,6 +2,10 @@
 
 Find **The Sauce** in Explore across from Stop 7. Follow the sign on Supper Lane south along the limestone walk to the red carpet.
 
+In Explore, click or tap near Table 07’s empty sauce boat, its order ticket or a lamb sauce bottle from within 3.5 m. When the mouse is locked, aim with the centre of the screen. The sound plays once per click with a three-second cooldown.
+
+The [voice clip](../../about/lamb-sauce.mp3) comes from [Myinstants](https://www.myinstants.com/en/instant/wheres-the-lamb-sauce-42438/). The tour uses a cleaned mono version with reduced background music. Redistribution rights have not been verified.
+
 [View from Supper Lane](previews/explore-lane.png) · [Dining room](previews/explore-dining.png) · [Blue kitchen](previews/explore-blue.png)
 
 The [village master](../terraced-village/daylight/models/terraced-village-daylight.blend) contains the editable **Village painted scenery → The Sauce** collection. Its 30 meshes include the restaurant, foundation, path and sign. Edit that collection for changes to Explore, then follow the [world export instructions](../terraced-village/daylight/README.md). The app loads it with the world. All twelve guided stops are unchanged.

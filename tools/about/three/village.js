@@ -12,6 +12,7 @@ import { createWalkingTurn, frameCamera } from './village-camera.js';
 import {createPerimeter} from '../village/perimeter.js';
 import {createCollisionMap} from './village-collision.js';
 import { createVillageCat } from './village-cat.js';
+import { createSauceInteraction } from './village-sauce.js';
 import { createFirstPersonCamera } from './village-walk.js';
 
 export function createVillage(canvas,catalog) {
@@ -37,7 +38,7 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let firstPerson,cat,solids,catWalk,stream;
+ let firstPerson,cat,sauce,solids,catWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
@@ -130,6 +131,7 @@ export function createVillage(canvas,catalog) {
    if(!walk?.length) catLoadFailed=false;
    else if(catalog.tabby && !cat && !loadingCat && !catLoadFailed) void loadCat();
    cat?.update(walk);
+   sauce?.update(walk);
    renderer.render(scene,camera);
    const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
    const waiting=detail && !visible.has(detail.index) ? detail : null;
@@ -182,6 +184,7 @@ export function createVillage(canvas,catalog) {
    }
    await Promise.all(Array.from({length: Math.min(3, opening.size)}, loadOpeningModels));
    if(disposed)throw new DOMException('Disposed','AbortError');
+   sauce=createSauceInteraction(visible.get('world'),camera,canvas,lifetime.signal);
    const detailedRooms = new Set(layout.stops.map((_, i) => i).filter(i => !previews.has(i)));
    stream=createRoomStream(layout.stops,entry,i=>loadModel(i, catalog.models[i], { streamed: true }),()=>{
      if(!disposed)notify();
