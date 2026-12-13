@@ -4,15 +4,29 @@
     "source": "assets/models/terraced-village/daylight/models/world.glb",
     "source_sha256": "c422aee637de25f91d4295126ebe30d657682c5f791c847706901fa5ecd79453",
     "original_bytes": 67783552,
-    "original_triangles": 2322358,
-    "runtime_bytes": 17083504,
-    "runtime_triangles": 1183146,
-    "sha256": "bfb2f3615af316d5663c62c5369bd65ab6f716ec7eff0bae188f5a26530ca8bf",
-    "stockPot": {
-      "original_triangles": 510244,
-      "runtime_bytes": 1986636,
-      "runtime_triangles": 213337,
-      "sha256": "1fd83214536977d2cf63d3644c9044edd85fc3db6930be40acf6db4525bb6c0d"
+    "original_triangles": 2032150,
+    "runtime_bytes": 15476984,
+    "runtime_triangles": 1057309,
+    "sha256": "50fd1374301517c61ab498479164aaccb37a976306c974e97fb50ff1df98aad0",
+    "interiors": {
+      "unmelted": {
+        "original_triangles": 102240,
+        "runtime_bytes": 577796,
+        "runtime_triangles": 39380,
+        "sha256": "fe0a7db46e9580edd3157089f3956481038b1f411de4850724534b41da88fd94"
+      },
+      "chilli-jam": {
+        "original_triangles": 147912,
+        "runtime_bytes": 945908,
+        "runtime_triangles": 76443,
+        "sha256": "750eb1d97dbebc6a4fbd4cbde9b58193b009f360f3e30c908cdca5d1b6d35b88"
+      },
+      "stock-pot": {
+        "original_triangles": 550300,
+        "runtime_bytes": 2110252,
+        "runtime_triangles": 228747,
+        "sha256": "5a87b1cd0174273d2e457ae94934b7fce0ef7a772879b04ff8a3e1a8eca0539b"
+      }
     }
   },
   {

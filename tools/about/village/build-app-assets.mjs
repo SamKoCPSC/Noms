@@ -6,7 +6,7 @@ import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extension
 import { compactPrimitive, listTextureInfoByMaterial, prune, reorder, textureCompress, weldPrimitive } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
-import { extractStockPotDetails } from './stock-pot-details.mjs';
+import { extractInteriors } from './explore-interiors.mjs';
 import { simplifySurfaceGeometry } from './simplify-surface.mjs';
 
 const layout = JSON.parse(await readFile('assets/models/terraced-village/layout.json'));
@@ -132,9 +132,12 @@ const receipts = [];
 for (const { id, source } of assets) {
   const bytes = await readFile(source);
   const doc = await io.readBinary(bytes);
-  const details = id === 'world' ? await extractStockPotDetails(doc) : null;
+  const details = id === 'world' ? await extractInteriors(doc) : null;
   const receipt = { id, source, source_sha256: hash(bytes), original_bytes: bytes.length, ...await pack(id, doc) };
-  if (details) receipt.stockPot = await pack('stock-pot', details);
+  if (details) {
+    receipt.interiors = {};
+    for (const [name, interior] of details) receipt.interiors[name] = await pack(name, interior);
+  }
   receipts.push(receipt);
 }
 await writeFile(output + '/receipts.json', JSON.stringify(receipts, null, 2) + '\n');
