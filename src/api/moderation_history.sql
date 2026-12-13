@@ -51,7 +51,7 @@ WITH restrictions AS (
 
     UNION ALL
     SELECT resolved_at, 'user_' || status, id, reviewer_id, subject_id, rationale, NULL, NULL, NULL, id
-    FROM user_reports WHERE resolved_at IS NOT NULL
+    FROM user_reports WHERE resolved_at IS NOT NULL AND subject_id IS DISTINCT FROM $10::uuid
 ), page AS (
     SELECT * FROM events e
     WHERE ($1::uuid IS NULL OR e.actor_id=$1)

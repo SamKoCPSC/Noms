@@ -132,12 +132,19 @@ pub async fn moderation_history(
     }
     crate::security::enforce_request_budget(Some(actor), crate::security::RequestClass::Search)
         .map_err(|_| ServerFnError::new("Too many history requests."))?;
-    super::search::database_budget(read(&crate::db::get_pool(), &filters, before.as_ref())).await
+    super::search::database_budget(read(
+        &crate::db::get_pool(),
+        actor,
+        &filters,
+        before.as_ref(),
+    ))
+    .await
 }
 
 #[cfg(feature = "server")]
 async fn read(
     pool: &sqlx::PgPool,
+    viewer: Uuid,
     filters: &Filters,
     before: Option<&Cursor>,
 ) -> Result<Vec<Event>, crate::db::DbError> {
@@ -181,6 +188,7 @@ async fn read(
         .bind(before.map(|c| &c.action))
         .bind(before.map(|c| c.event_id))
         .bind((super::moderation::PAGE_SIZE + 1) as i64)
+        .bind(viewer)
         .fetch_all(pool)
         .await
         .map_err(DbError::Query)
@@ -226,7 +234,7 @@ mod tests {
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert!(read(&pool, &Filters::default(), None)
+        assert!(read(&pool, reviewer.id, &Filters::default(), None)
             .await
             .unwrap()
             .is_empty());
@@ -237,13 +245,31 @@ mod tests {
             action: "user_dismissed".into(),
             ..Default::default()
         };
-        let rows = read(&pool, &filters, None).await.unwrap();
-        assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].actor_id, Some(reviewer.id));
-        assert_eq!(rows[0].user_report, Some(id));
-        assert_eq!(rows[0].reason, "Reviewed");
+        let independent = insert_test_user(&pool).await;
+        for view in [
+            Filters::default(),
+            filters.clone(),
+            Filters {
+                moderator: reviewer.username.clone(),
+                member: subject.username.clone(),
+                ..Default::default()
+            },
+        ] {
+            assert!(read(&pool, subject.id, &view, None)
+                .await
+                .unwrap()
+                .is_empty());
+            let rows = read(&pool, independent.id, &view, None).await.unwrap();
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].actor_id, Some(reviewer.id));
+            assert_eq!(rows[0].user_report, Some(id));
+            assert_eq!(rows[0].reason, "Reviewed");
+        }
         filters.member = reporter.id.to_string();
-        assert!(read(&pool, &filters, None).await.unwrap().is_empty());
+        assert!(read(&pool, reviewer.id, &filters, None)
+            .await
+            .unwrap()
+            .is_empty());
     }
 
     #[tokio::test]
@@ -288,7 +314,9 @@ mod tests {
             ..Default::default()
         };
         // The unfiltered path resolves evidence after LIMIT.
-        let unfiltered = read(&pool, &Filters::default(), None).await.unwrap();
+        let unfiltered = read(&pool, reviewer.id, &Filters::default(), None)
+            .await
+            .unwrap();
         assert_eq!(unfiltered.len(), 2);
         assert!(unfiltered
             .iter()
@@ -311,15 +339,18 @@ mod tests {
             member: member.id.to_string(),
             ..Default::default()
         };
-        let filtered = read(&pool, &by_member, None).await.unwrap();
+        let filtered = read(&pool, reviewer.id, &by_member, None).await.unwrap();
         assert!(filtered == unfiltered);
 
         let other = Filters {
             member: "@baker".into(),
             ..filters.clone()
         };
-        assert!(read(&pool, &other, None).await.unwrap().is_empty());
-        let events = read(&pool, &filters, None).await.unwrap();
+        assert!(read(&pool, reviewer.id, &other, None)
+            .await
+            .unwrap()
+            .is_empty());
+        let events = read(&pool, reviewer.id, &filters, None).await.unwrap();
         assert_eq!(events.len(), 2);
         assert_eq!(events[0].reason, "appeal");
         assert_eq!(events[0].actor_id, Some(second.id));
@@ -332,16 +363,31 @@ mod tests {
             action: "comment_upheld_and_hid_comment".into(),
             ..filters
         };
-        assert_eq!(read(&pool, &filters, None).await.unwrap().len(), 1);
+        assert_eq!(
+            read(&pool, reviewer.id, &filters, None)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
         filters.moderator = "baker".into();
-        assert!(read(&pool, &filters, None).await.unwrap().is_empty());
+        assert!(read(&pool, reviewer.id, &filters, None)
+            .await
+            .unwrap()
+            .is_empty());
         filters.moderator = "missing_user".into();
-        assert!(read(&pool, &filters, None).await.unwrap().is_empty());
+        assert!(read(&pool, reviewer.id, &filters, None)
+            .await
+            .unwrap()
+            .is_empty());
         filters = Filters {
             from: "2026-06-02".into(),
             ..by_member
         };
-        assert!(read(&pool, &filters, None).await.unwrap().is_empty());
+        assert!(read(&pool, reviewer.id, &filters, None)
+            .await
+            .unwrap()
+            .is_empty());
     }
 
     #[tokio::test]
@@ -365,6 +411,7 @@ mod tests {
             .bind(evidence).bind(user.id).execute(&pool).await.unwrap();
         let rows = read(
             &pool,
+            actor.id,
             &Filters {
                 member: user.id.to_string(),
                 ..Default::default()
@@ -401,7 +448,7 @@ mod tests {
         let mut cursor = None;
         let mut seen = std::collections::HashSet::new();
         loop {
-            let rows = read(&pool, &Filters::default(), cursor.as_ref())
+            let rows = read(&pool, actor.id, &Filters::default(), cursor.as_ref())
                 .await
                 .unwrap();
             assert!(rows.len() <= super::super::moderation::PAGE_SIZE + 1);
