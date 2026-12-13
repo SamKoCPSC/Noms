@@ -13,11 +13,20 @@ macro_rules! define_app_routes {
             $( $variant { $( $field: $field_type ),* }, )*
         }
 
-        #[doc(hidden)]
-        $(#[$derive])*
-        pub enum $generated {
-            $( $(#[$attribute])* $variant { $( $field: $field_type ),* }, )*
+        // Dioxus 0.7.9 wraps Infallible errors for String path segments.
+        // Rust 1.100 flags those generated constructor calls as unreachable.
+        #[allow(unreachable_code)]
+        mod generated_routes {
+            use super::*;
+
+            $(#[$derive])*
+            pub enum $generated {
+                $( $(#[$attribute])* $variant { $( $field: $field_type ),* }, )*
+            }
         }
+
+        #[doc(hidden)]
+        pub use generated_routes::$generated;
 
         impl From<$generated> for Route {
             fn from(route: $generated) -> Self {
@@ -40,7 +49,7 @@ macro_rules! define_app_routes {
 
             fn from_str(url: &str) -> Result<Self, Self::Err> {
                 let mut route = Self::from(url.parse::<$generated>()?);
-                if let Self::Search { query } | Self::AdminUsers { query } | Self::AdminRecipes { query } | Self::AdminComments { query } | Self::AdminCommentThread { query, .. } = &mut route {
+                if let Self::Search { query } | Self::AdminHistory { query } | Self::AdminUsers { query } | Self::AdminRecipes { query } | Self::AdminComments { query } | Self::AdminCommentThread { query, .. } = &mut route {
                     // Match the path with Dioxus, but pass the untouched query
                     // to Search so its parser decodes each value exactly once.
                     let without_fragment = url.split_once('#').map_or(url, |(url, _)| url);

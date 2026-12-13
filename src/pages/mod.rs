@@ -1,3 +1,5 @@
+mod admin_history;
+pub use admin_history::AdminHistory;
 mod admin_comments;
 mod admin_restrictions;
 mod restriction_notice;

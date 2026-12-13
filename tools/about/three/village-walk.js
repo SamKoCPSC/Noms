@@ -44,10 +44,13 @@ export function createWalkSurface(layout, perimeter = createPerimeter(layout.wal
   // free-roaming building and let its collision mesh set the floor.
   let distance = Infinity;
   let base = ground;
-  for (const { minX, maxX, minZ, maxZ, floors } of exploreBuildings) {
-   distance = Math.min(distance, Math.hypot(Math.max(minX-x, x-maxX, 0), Math.max(minZ-z, z-maxZ, 0)));
+  for (const { minX, maxX, minZ, maxZ, foundation, floors } of exploreBuildings) {
+   const gap = Math.hypot(Math.max(minX-x, x-maxX, 0), Math.max(minZ-z, z-maxZ, 0));
+   distance = Math.min(distance, gap);
+   // A raised foundation can be more than one step above the buried meadow.
+   if (!gap && foundation != null) base = Math.max(base, foundation);
    // Start the search for standing room above the foundation, including on indoor respawns.
-   if (floors) {
+   if (!gap && floors) {
     for (const floor of floors) {
      if (x >= floor.minX && x <= floor.maxX && z >= floor.minZ && z <= floor.maxZ)
       base = Math.max(base, floor.level);

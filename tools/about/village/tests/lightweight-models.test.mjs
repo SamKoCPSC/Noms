@@ -6,6 +6,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { extractInteriors } from '../explore-interiors.mjs';
+import { exploreBuildings } from '../explore-buildings.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 
 const dir = 'assets/about/village';
@@ -40,29 +42,79 @@ test('streamed models retain the full village, materials and texture detail', as
       assert.equal(createHash('sha256').update(original).digest('hex'), receipt.source_sha256);
       assert.equal(createHash('sha256').update(packed).digest('hex'), receipt.sha256);
       assert.equal(packed.length, receipt.runtime_bytes);
-      const source = (await io.readBinary(original)).getRoot();
-      const runtime = (await io.readBinary(packed)).getRoot();
-      assert.deepEqual(geometry(runtime), geometry(source));
+      const master = await io.readBinary(original);
       if (receipt.id === 'world') {
-        // Simplifying flat lettering can erase individual strokes or parts of a bottle label.
-        for (const name of ['Chilli Jam · Lettering', 'The Sauce · Lettering', 'The Sauce · Printed labels']) {
-          const counts = root => root.listMeshes().find(m => m.getName() === name)
-            ?.listPrimitives().map(p => p.getIndices().getCount());
-          assert(counts(source), `missing ${name}`);
-          assert.deepEqual(counts(runtime), counts(source), `keep ${name} intact`);
+        const before = geometry(master.getRoot());
+        const interiors = await extractInteriors(master);
+        const ids = exploreBuildings.map(b => b.id);
+        assert.deepEqual([...interiors.keys()], ids);
+        assert.deepEqual(Object.keys(receipt.interiors), ids);
+        const names = meshes => meshes.map(m => m.name).sort();
+        const outdoor = names(geometry(master.getRoot()));
+        const all = [...outdoor];
+        for (const name of ['Unmelted · Cottage shell', 'Unmelted · Back door',
+          'Chilli Jam · Shopfront', 'Chilli Jam · Windows · window glass', 'Stock Pot · Shopfront',
+          'The Sauce · Frontage', 'The Sauce · Entrance and floor', 'The Sauce · Dining walls',
+          'The Sauce · Red kitchen', 'The Sauce · Blue kitchen', 'The Sauce · Roof']) {
+          assert(outdoor.includes(name), name);
         }
+        const expected = {
+          'unmelted': ['Unmelted · Living room', 'Unmelted · Sandwich and kimchi'],
+          'chilli-jam': ['Chilli Jam · Island', 'Chilli Jam · Bowl flip'],
+          'stock-pot': ['Stock Pot · Island', 'Stock Pot · Interior lettering', 'Stock Pot · Pantry'],
+          sauce: ['The Sauce · Dining furniture', 'The Sauce · Pass', 'The Sauce · House sauce',
+            'The Sauce · Printed labels', 'The Sauce · Cookware'],
+        };
+        for (const [id, interior] of interiors) {
+          const meshes = names(geometry(interior.getRoot()));
+          for (const name of expected[id]) assert(meshes.includes(name), name);
+          all.push(...meshes);
+          const layer = await readFile(dir + '/' + id + '.glb');
+          const stats = receipt.interiors[id];
+          assert.equal(createHash('sha256').update(layer).digest('hex'), stats.sha256);
+          assert.equal(layer.length, stats.runtime_bytes);
+          assert(layer.length < 2500000);
+          await checkPacked(interior, layer, stats);
+        }
+        assert.deepEqual(all.sort(), names(before), 'every baked mesh appears exactly once');
       }
-      assert.deepEqual(placements(runtime), placements(source));
-      assert.deepEqual((await io.binaryToJSON(packed)).json.materials, (await io.binaryToJSON(original)).json.materials);
-      assert.deepEqual(runtime.listTextures().map(tex => tex.getSize()), source.listTextures().map(tex => tex.getSize()));
-      const primitives = runtime.listMeshes().flatMap(mesh => mesh.listPrimitives());
-      assert(primitives.every(p => p.getIndices().getCount() >= 3));
-      assert.equal(primitives.reduce((n, p) => n + p.getIndices().getCount() / 3, 0), receipt.runtime_triangles);
-      assert(receipt.runtime_triangles < receipt.original_triangles);
+      await checkPacked(master, packed, receipt);
       assert(packed.length < original.length);
     });
   }
 });
+
+async function checkPacked(master, packed, receipt) {
+  const source = master.getRoot();
+  const runtime = (await io.readBinary(packed)).getRoot();
+  assert.deepEqual(geometry(runtime), geometry(source));
+  // Even a surviving mesh can lose individual strokes on a jar, packet or sign.
+  const labels = root => root.listMeshes().filter(m =>
+    /^(Chilli Jam|Stock Pot|The Sauce) · .*lettering$/i.test(m.getName()) || m.getName() === 'The Sauce · Printed labels');
+  const strokes = root => labels(root).map(m => m.listPrimitives().map(p => p.getIndices().getCount()));
+  if (receipt.id === 'world') {
+    for (const name of ['Chilli Jam · Lettering', 'Stock Pot · Lettering', 'Stock Pot · Wayfinder lettering', 'The Sauce · Lettering']) {
+      assert(labels(source).some(m => m.getName() === name), name);
+    }
+  }
+  assert.deepEqual(strokes(runtime), strokes(source), 'keep complete letter outlines and bottle labels');
+  assert.deepEqual(placements(runtime), placements(source));
+  // Avoid re-encoding mesh buffers when serializing just the source materials.
+  source.listExtensionsUsed().find(e => e.extensionName === 'EXT_meshopt_compression')?.dispose();
+  const materials = (await io.binaryToJSON(packed)).json.materials;
+  assert.deepEqual(materials, (await io.writeJSON(master)).json.materials);
+  for (const material of materials.filter(m => m.name?.startsWith('Stock Pot · '))) {
+    if (material.extras?.village_clear_glass) {
+      assert.equal(material.extensions.KHR_materials_transmission.transmissionFactor, 1);
+      assert.equal(material.pbrMetallicRoughness.roughnessFactor, 0);
+    } else assert(material.extensions.KHR_materials_unlit);
+  }
+  assert.deepEqual(runtime.listTextures().map(tex => tex.getSize()), source.listTextures().map(tex => tex.getSize()));
+  const primitives = runtime.listMeshes().flatMap(mesh => mesh.listPrimitives());
+  assert(primitives.every(p => p.getIndices().getCount() >= 3));
+  assert.equal(primitives.reduce((n, p) => n + p.getIndices().getCount() / 3, 0), receipt.runtime_triangles);
+  assert(receipt.runtime_triangles < receipt.original_triangles);
+}
 
 test('preview assets keep their detailed model placements and size savings', async () => {
   let backgroundBytes = 0, detailedBackgroundBytes = 0;

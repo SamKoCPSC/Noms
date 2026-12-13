@@ -6,7 +6,7 @@ const tolerance = 0.13;
 // Table 07's plate, empty sauce boat and ticket on the centre of the pass.
 const order = new THREE.Box3(new THREE.Vector3(19.22, 0.69, 75.86), new THREE.Vector3(20.55, 0.97, 76.44));
 
-export function createSauceInteraction(world, camera, canvas, signal) {
+export function createSauceInteraction(roots, camera, canvas, signal) {
   const tour = canvas.closest('#about-tour');
   const surface = tour?.querySelector('#village-look-surface');
   const url = tour?.dataset.lambSauceUrl;
@@ -14,7 +14,7 @@ export function createSauceInteraction(world, camera, canvas, signal) {
 
   const solids = [];
   let labels;
-  world.traverse((mesh) => {
+  for (const root of roots) root.traverse((mesh) => {
     const name = mesh.userData.name;
     if (!mesh.isMesh || !name?.startsWith('The Sauce · ')) return;
     if (name === 'The Sauce · Printed labels') labels = mesh;

@@ -7,6 +7,7 @@ pub mod commenting_restrictions;
 pub mod comments;
 pub mod grocery_list;
 pub mod moderation;
+pub mod moderation_history;
 pub mod pantry;
 pub mod recipe;
 pub mod recipe_reports;

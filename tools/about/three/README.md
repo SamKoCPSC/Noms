@@ -42,7 +42,7 @@ The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
 
 The loading curtain waits for the detailed outdoor world, the detailed Test
-Kitchen, and previews of all eleven other stops. Together they total 31.6 MB of
+Kitchen, and previews of all eleven other stops. Together they total 31.1 MB of
 model files before HTTP compression. Up to three models load concurrently. A
 direct chapter link loads its destination in detail and skips that room's preview.
 If a preview cannot load, the curtain waits for its detailed model. If both fail,
@@ -58,14 +58,24 @@ batches. During travel, preview upgrades get occasional GPU time, and a
 destination with no visible model takes priority. Reading mode pauses
 preparation. Leaving the tour cancels outstanding work and releases both tiers.
 
-The Unmelted Cottage, Chilli Jam Kitchen and The Sauce share the outdoor world GLB.
-Explore uses a fine collision grid at each building for steps, doorways and
-narrow kitchen aisles. Eye height eases back to 1.65 m on approach. The guided
-route and the number of model requests stay the same. The collision builder
-merges vertical gaps under 1 m because the shortest standing body is 1.79 m.
-Revisit that threshold if Explore ever supports crouching.
+The Unmelted Cottage, Chilli Jam Kitchen, [Stock Pot Exchange](../../../assets/models/stock-pot-exchange/README.md)
+and [The Sauce](../../../assets/models/lamb-sauce-restaurant/README.md) are part of the outdoor world. Each has a fine collision grid for steps, doorways
+and narrow kitchen aisles. Eye height eases back to 1.65 m on approach.
+The 12 guided chapters share the same world. Walls, entrances, exterior signs
+and collision are ready at startup. The [app packer](../village/explore-interiors.mjs)
+extracts the interior meshes from the full daylight bake in world coordinates.
+Collision still comes from the complete bake, including the furniture.
+The collision builder merges vertical gaps under 1 m. Revisit that threshold
+if the player can fit through smaller openings.
 
-The 13 detailed runtime GLBs in `assets/about/village/` total 51.6 MB. They
+After the first draw, the tour fetches nearby interiors first, one at a time at
+low priority. A walker within 25 m of another building can start that download
+alongside a pending request. Each interior stays cached for the session and
+renders within 50 m. These downloads never advance the chapter progress bar.
+Reading mode pauses the queue. Failed downloads can retry on approach.
+
+The 13 detailed tour GLBs in `assets/about/village/` total 50.1 MB. The four
+interiors add 4.6 MB in the background, even on guided-only visits. All models
 retain full-resolution baked textures, ground tile boundaries and physical
 glass materials. The editable
 models and full-detail daylight bakes live in `assets/models/`. Those bakes

@@ -340,10 +340,10 @@
     },
     {
       "id": "world",
-      "bytes": 62957704,
-      "triangles": 2416809,
-      "baked_materials": 57,
-      "clear_glass_materials": 1,
+      "bytes": 75869772,
+      "triangles": 3210132,
+      "baked_materials": 62,
+      "clear_glass_materials": 2,
       "texture_dimensions": [
         [
           2048,
@@ -360,6 +360,18 @@
         [
           2048,
           2048
+        ],
+        [
+          960,
+          540
+        ],
+        [
+          1536,
+          3456
+        ],
+        [
+          1000,
+          2010
         ],
         [
           832,
@@ -438,7 +450,7 @@
           1024
         ]
       ],
-      "sha256": "fb8b3bfb2dca2a550a0e281134fe1048c0c509e1a18dedec649285aeb81954e9"
+      "sha256": "7cd9c0204654c37fbdc43eeb1a08c654227d4af4d826b01ed5accfa77b4c06d4"
     }
   ]
 }

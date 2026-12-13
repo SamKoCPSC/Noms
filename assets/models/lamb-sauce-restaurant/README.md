@@ -8,7 +8,7 @@ The [stereo clip](../../about/lamb-sauce.mp3) uses audio from [Myinstants](https
 
 [View from Supper Lane](previews/explore-lane.png) · [Dining room](previews/explore-dining.png) · [Blue kitchen](previews/explore-blue.png)
 
-The [village master](../terraced-village/daylight/models/terraced-village-daylight.blend) contains the editable **Village painted scenery → The Sauce** collection. Its 30 meshes include the restaurant, foundation, path and sign. Edit that collection for changes to Explore, then follow the [world export instructions](../terraced-village/daylight/README.md). The app loads it with the world. All twelve guided stops are unchanged.
+The [village master](../terraced-village/daylight/models/terraced-village-daylight.blend) contains the editable **Village painted scenery → The Sauce** collection. Its 30 meshes include the restaurant, foundation, path and sign. Edit that collection for changes to Explore, then follow the [world export instructions](../terraced-village/daylight/README.md). The opening world includes the exterior, walls, floors and collision for the entire restaurant. After the first frame the tour loads the furnishings, pass, cookware and bottles from `sauce.glb` in the background. The audio interaction uses the bottle labels in that file and checks for obstructions in both models.
 
 The front door faces north at tour X = 20, Z = 66.4 m. The interior floor is 0.365 m below the world origin. The building and furnishings use fine collision cells. Small props, labels and painted shadows are decorative. Keep the ramp, landing and indoor floor bounds in `tools/about/village/explore-buildings.js` aligned with the foundation if moving the building.
 

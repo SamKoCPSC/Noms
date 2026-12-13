@@ -12,9 +12,13 @@ loader.register(() => ({
   name: 'geometryOnly',
   loadMaterial: async () => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
 }));
-const bytes = await readFile('assets/about/village/world.glb');
-const { scene: world } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
-world.updateMatrixWorld();
+const roots = [];
+for (const id of ['world', 'sauce']) {
+  const bytes = await readFile('assets/about/village/' + id + '.glb');
+  const { scene } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
+  scene.updateMatrixWorld();
+  roots.push(scene);
+}
 
 function setup(t) {
   const doc = new EventTarget(), surface = new EventTarget(), events = new AbortController();
@@ -52,7 +56,7 @@ function setup(t) {
     pointer('pointerdown', x, type);
     pointer('pointerup', x, type);
   }
-  const secret = createSauceInteraction(world, camera, canvas, events.signal);
+  const secret = createSauceInteraction(roots, camera, canvas, events.signal);
   return { secret, doc, surface, events, aim, pointer, tap, recordings, advance: ms => { now += ms; } };
 }
 

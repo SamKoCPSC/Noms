@@ -4,9 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { mergeDocuments, prune, reorder, unpartition } from '@gltf-transform/functions';
+import { mergeDocuments, prune, reorder, unpartition, weldPrimitive } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { addTreeMeshes } from '../trees/grow.mjs';
 import { treePlantings } from '../trees/plantings.mjs';
@@ -66,6 +66,13 @@ try {
   if (bakedTriangles !== (receipt.baked_terrain_triangles ?? receipt.triangles))
     throw Error('Terrain bake triangle count changed');
 
+  // The Exchange bake emits individual triangle corners for hard shading seams.
+  // Share identical corners before storing the full-resolution world.
+  for (const mesh of scenery.getRoot().listMeshes()) {
+    if (!mesh.getName().startsWith('Stock Pot · ')) continue;
+    for (const primitive of mesh.listPrimitives()) weldPrimitive(primitive, { overwrite: true });
+  }
+  await scenery.transform(prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }));
   await addTreeMeshes(scenery, await treePlantings());
   await scenery.transform(reorder({ encoder: MeshoptEncoder, target: 'size' }));
   const copied = mergeDocuments(terrain, scenery);
