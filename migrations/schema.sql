@@ -124,6 +124,9 @@ CREATE TABLE IF NOT EXISTS media_assets (
     full_key TEXT NOT NULL UNIQUE,
     thumbnail_key TEXT NOT NULL UNIQUE,
     original_key TEXT UNIQUE,
+    -- Deleted variant keys remain reserved, as for fully deleted assets.
+    -- Set only after storage removes the original and thumbnail.
+    avatar_crop_only BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT avatar_crop_only OR purpose = 'avatar'),
     capability_digest BYTEA UNIQUE CHECK (
         capability_digest IS NULL OR octet_length(capability_digest) = 32
     ),

@@ -400,6 +400,17 @@ impl StorageClient {
         Ok(bytes)
     }
 
+    /// Attempt every claimed key. A partial failure leaves the claim retryable.
+    pub async fn delete_claimed_objects(&self, keys: &[String]) -> Option<String> {
+        let mut failures = Vec::new();
+        for key in keys {
+            if let Err(error) = self.delete_object(key).await {
+                failures.push(format!("{key}: {error}"));
+            }
+        }
+        (!failures.is_empty()).then(|| failures.join("; "))
+    }
+
     /// Delete an object from the configured bucket by key.
     pub async fn delete_object(&self, key: &str) -> Result<(), StorageError> {
         self.inner

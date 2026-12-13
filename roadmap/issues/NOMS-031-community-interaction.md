@@ -56,14 +56,16 @@ refresh before submission.
 Moderators can review pending and resolved cases at `/admin/moderation/users`.
 They can compare the original profile with the current one and open recipes,
 collections, comments, moderation history and the existing restriction controls.
-A moderator cannot view the report against their own account or decide a report
-they filed. Upholding or dismissing requires a reason and adds a history entry.
-Applying a restriction requires a separate explicit action.
+Moderators cannot see reports or decisions about their own accounts, including
+in history. They cannot decide reports they filed. Upholding or dismissing a report
+requires a reason and adds a history entry. Applying a restriction requires a
+separate explicit action.
 
 Account deletion removes the links to deleted accounts. Reports retain the
 public username, display name, bio and avatar as evidence, including after a
-decision. Noms retains managed avatar assets. Third-party avatar URLs can
-change or expire. Reports exclude private account fields and login data.
+decision. When only reports reference a managed avatar, cleanup keeps the
+public crop and deletes the uncropped original and thumbnail. Third-party avatar
+URLs can change or expire. Reports exclude private account fields and login data.
 
 Apply the updated `migrations/schema.sql` before deploying. The isolated test
 schema uses the matching `migrations/user-reports.sql` fragment.

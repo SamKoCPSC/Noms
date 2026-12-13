@@ -924,7 +924,7 @@ async fn external_avatar_urls_remain_readable_without_a_managed_reference() {
 }
 
 #[tokio::test]
-async fn user_report_retains_only_the_reported_avatar_after_replacement_and_deletion() {
+async fn dismissed_user_report_retains_only_public_crop_after_replacement_and_deletion() {
     let (_db, pool) = crate::test_utils::setup_test_db().await;
     let member = owner(&pool, "reported_user").await;
     let reporter = owner(&pool, "reader").await;
@@ -950,6 +950,18 @@ async fn user_report_retains_only_the_reported_avatar_after_replacement_and_dele
     )
     .await
     .unwrap();
+    let reviewer = owner(&pool, "reviewer").await;
+    sqlx::query("UPDATE user_reports SET status='dismissed', reviewer_id=$1, rationale='No violation', resolved_at=now() WHERE subject_id=$2")
+        .bind(reviewer.id)
+        .bind(member.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    // The member can still edit their current photo.
+    assert_eq!(
+        claim_media_cleanup(&pool, original.id).await.unwrap(),
+        MediaDiscardDecision::Retained
+    );
     register_media_asset(&pool, &replacement).await.unwrap();
     replace_avatar_media_reference(&pool, member.id, replacement.id)
         .await
@@ -964,15 +976,69 @@ async fn user_report_retains_only_the_reported_avatar_after_replacement_and_dele
     )
     .await
     .is_err());
-    delete_user_with_media_cleanup(&pool, member.id)
-        .await
-        .unwrap();
+    let server = wiremock::MockServer::start().await;
+    let storage = crate::storage::StorageClient::for_test_with_endpoint(&server.uri());
+    // Retry after a failed storage cleanup, even if the account disappears.
+    for status in [500, 204] {
+        wiremock::Mock::given(wiremock::matchers::method("DELETE"))
+            .respond_with(wiremock::ResponseTemplate::new(status))
+            .mount(&server)
+            .await;
+        crate::worker::orphan_cleanup::run_cleanup(&pool, &storage)
+            .await
+            .unwrap();
+        let requests = server.received_requests().await.unwrap();
+        for key in [
+            &original.thumbnail_key,
+            original.original_key.as_ref().unwrap(),
+        ] {
+            assert!(requests.iter().any(|r| r.url.path().ends_with(key)));
+        }
+        assert!(!requests
+            .iter()
+            .any(|r| r.url.path().ends_with(&original.full_key)));
+        server.reset().await;
+        if status == 500 {
+            assert!(
+                replace_avatar_media_reference(&pool, member.id, original.id)
+                    .await
+                    .is_err()
+            );
+            delete_user_with_media_cleanup(&pool, member.id)
+                .await
+                .unwrap();
+        }
+    }
+    let retained: bool = sqlx::query_scalar(
+        "SELECT a.lifecycle='retained' AND a.avatar_crop_only
+            AND a.delete_failure IS NULL AND r.avatar_url=a.full_url
+         FROM media_assets a JOIN user_reports r ON r.avatar_asset_id=a.id
+         WHERE a.id=$1 AND r.status='dismissed' AND r.subject_id IS NULL",
+    )
+    .bind(original.id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(retained);
     assert_eq!(
         claim_media_cleanup(&pool, original.id).await.unwrap(),
         MediaDiscardDecision::Retained
     );
-    assert!(matches!(
+    assert_eq!(
         claim_media_cleanup(&pool, replacement.id).await.unwrap(),
-        MediaDiscardDecision::Claimed(_)
-    ));
+        MediaDiscardDecision::Denied
+    );
+    // Removing the last reference must release the crop, without retrying
+    // variants already removed by the earlier successful cleanup.
+    sqlx::query("DELETE FROM user_reports WHERE avatar_asset_id=$1")
+        .bind(original.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let MediaDiscardDecision::Claimed(claim) =
+        claim_media_cleanup(&pool, original.id).await.unwrap()
+    else {
+        panic!("unreferenced crop was not claimed");
+    };
+    assert_eq!(claim.keys, [original.full_key]);
 }
