@@ -242,7 +242,7 @@ fn HistoryRow(row: HistoryEvent) -> Element {
                     }
                 }
                 if let Some(id) = row.user_report {
-                    Link { class:"history-case",to:Route::UserReportCase{id},"User report #{id}" }
+                    Link { class:"history-case",to:Route::UserReportCase{id, resolved: None, page: None},"User report #{id}" }
                 }
                 if let Some(id) = row.recipe_report {
                     Link { class: "history-case", to: Route::RecipeReportCase { id },

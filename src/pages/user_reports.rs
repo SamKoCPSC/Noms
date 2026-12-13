@@ -144,6 +144,19 @@ pub(super) fn queue(resolved: bool, page: u32) -> Route {
     }
 }
 
+fn case_route(id: i64, resolved: bool, page: u32) -> Route {
+    Route::UserReportCase {
+        id,
+        // Explicit false distinguishes the pending queue from a direct link.
+        resolved: Some(resolved),
+        page: (page > 0).then_some(page),
+    }
+}
+
+fn return_route(origin: Option<bool>, page: u32, resolved: bool) -> Route {
+    queue(origin.unwrap_or(resolved), page)
+}
+
 #[component]
 pub fn UserReportQueue(resolved: Option<bool>, page: Option<u32>) -> Element {
     let auth = use_auth();
@@ -221,9 +234,7 @@ pub(super) fn ReportList(
                         Link {
                             key: "{item.id}",
                             class: "admin-queue-row",
-                            to: Route::UserReportCase {
-                                id: item.id,
-                            },
+                            to: case_route(item.id, resolved, page),
                             div {
                                 strong { "@{item.username} · {category_label(&item.category).unwrap_or(\"Other\")}" }
                                 small { "Report #{item.id} · {stamp(item.reported_at)}" }
@@ -248,12 +259,12 @@ pub(super) fn ReportList(
 }
 
 #[component]
-pub fn UserReportCase(id: i64) -> Element {
+pub fn UserReportCase(id: i64, resolved: Option<bool>, page: Option<u32>) -> Element {
     let auth = use_auth();
     rsx! {
         AdminShell {
             for actor in auth.current_user_id {
-                Review { key: "{actor}-{id}", actor, id }
+                Review { key: "{actor}-{id}", actor, id, origin: resolved, page: page.unwrap_or_default() }
             }
         }
     }
@@ -301,7 +312,7 @@ fn ProfileCard(title: &'static str, profile: Snapshot) -> Element {
 }
 
 #[component]
-fn Review(actor: Uuid, id: i64) -> Element {
+fn Review(actor: Uuid, id: i64, origin: Option<bool>, page: u32) -> Element {
     let mut detail = use_resource(move || api::user_report_detail(Some(actor), id));
     let mut reason = use_signal(String::new);
     let mut busy = use_signal(|| false);
@@ -316,7 +327,7 @@ fn Review(actor: Uuid, id: i64) -> Element {
         }
         Some(Err(_)) => {
             return rsx! {
-                Link { to: queue(false, 0), "← User reports" }
+                Link { to: return_route(origin, page, false), "← User reports" }
                 p { role: "alert", "Report unavailable." }
                 button { class: "btn", onclick: move |_| detail.restart(), "Retry" }
             }
@@ -340,7 +351,7 @@ fn Review(actor: Uuid, id: i64) -> Element {
     let category = category_label(&report.category).unwrap_or("Other");
     let reporter = report.reporter.as_deref().unwrap_or("Former member");
     rsx! {
-        Link { to: queue(resolved, 0), "← User reports" }
+        Link { to: return_route(origin, page, resolved), "← User reports" }
         h1 { "User report #{id}" }
         article { class: "neumo-card admin-card",
             div { class: "history-caption",
@@ -442,6 +453,29 @@ fn Review(actor: Uuid, id: i64) -> Element {
                     }
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn user_report_return_keeps_queue_after_decision_and_falls_back_for_direct_links() {
+        for (url, destination) in [
+            (case_route(3, false, 1).to_string(), queue(false, 1)),
+            (case_route(3, false, 0).to_string(), queue(false, 0)),
+            (case_route(3, true, 2).to_string(), queue(true, 2)),
+            ("/admin/moderation/users/3".to_string(), queue(true, 0)),
+        ] {
+            let Route::UserReportCase { resolved, page, .. } = url.parse::<Route>().unwrap() else {
+                panic!("invalid case link {url}");
+            };
+            assert_eq!(
+                return_route(resolved, page.unwrap_or_default(), true),
+                destination
+            );
         }
     }
 }

@@ -92,8 +92,8 @@ enum GeneratedRoute {
         RecipeReportCase { id: i64 },
         #[route("/admin/moderation/users?:resolved&:page")]
         UserReportQueue { resolved: Option<bool>, page: Option<u32> },
-        #[route("/admin/moderation/users/:id")]
-        UserReportCase { id: i64 },
+        #[route("/admin/moderation/users/:id?:resolved&:page")]
+        UserReportCase { id: i64, resolved: Option<bool>, page: Option<u32> },
         #[route("/dashboard")]
         Dashboard {},
         #[route("/recipes/new")]

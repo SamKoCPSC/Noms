@@ -516,7 +516,11 @@ mod tests {
             admin_section(&queue_route(None, 0))
         );
         assert_eq!(
-            admin_section(&Route::UserReportCase { id: 9 }),
+            admin_section(&Route::UserReportCase {
+                id: 9,
+                resolved: None,
+                page: None
+            }),
             admin_section(&super::super::user_reports::queue(false, 0))
         );
         assert_eq!(
