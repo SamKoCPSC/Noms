@@ -79,8 +79,16 @@ test('the pass accepts nearby clicks and taps only in Explore and refuses drags 
   advance(3001);
   tap();
   assert.equal(recordings.length, 2);
+  await Promise.resolve();
+  // The second line is still playing after the three-second cooldown.
+  advance(3500);
+  tap();
+  assert.equal(recordings.length, 2);
+  recordings[1].onended();
+  tap();
+  assert.equal(recordings.length, 3);
   secret.update([]);
-  assert.ok(recordings[1].paused);
+  assert.ok(recordings[2].paused);
 });
 
 test('nearby labels respect walls, pointer lock, visibility, playback errors and teardown', t => {
