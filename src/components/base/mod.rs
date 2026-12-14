@@ -67,6 +67,8 @@ pub(crate) use modal_lifecycle::browser::set_form_modals_suspended;
 mod modal_lifecycle_tests;
 #[cfg(target_arch = "wasm32")]
 mod overlay_dom;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use overlay_dom::Listener as DomListener;
 #[cfg(any(target_arch = "wasm32", test))]
 mod overlay_logic;
 #[cfg(test)]

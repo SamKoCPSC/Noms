@@ -114,6 +114,7 @@ pub fn IngredientAutocomplete(
                         }
                         Key::Enter if open() => {
                             if let Some(row) = active().and_then(|i| keyboard_rows.get(i)) {
+                                event.stop_propagation();
                                 event.prevent_default();
                                 oninput.call((row.label.clone(), Some(row.id)));
                                 open.set(false);

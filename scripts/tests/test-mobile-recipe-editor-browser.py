@@ -150,7 +150,7 @@ async def main(args):
             tab_boxes = [await link.bounding_box() for link in await sections.get_by_role('link').all()]
             assert max(box['y'] for box in tab_boxes) - min(box['y'] for box in tab_boxes) <= 1
             assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            await check_toolbar(3)
+            await check_toolbar(4)
             timing = page.locator('.recipe-editor__timing')
             timing_boxes = [await timing.get_by_role('spinbutton', name=label, exact=True).bounding_box()
                             for label in ['Prep time in minutes', 'Cook time in minutes', 'Servings']]
@@ -252,7 +252,7 @@ async def main(args):
         await page.set_viewport_size({'width': 1440, 'height': 1000})
         await keyboard(False)
         await expect(page.locator('.recipe-editor__actions')).to_have_css('position', 'static')
-        await expect(page.get_by_role('button', name='Publish Changes', exact=True)).to_be_visible()
+        await expect(page.get_by_role('button', name='Review & publish', exact=True)).to_be_visible()
         await sections.get_by_role('link', name='Notes', exact=False).click()
         await expect(page.locator('#recipe-notes')).to_be_focused()
         await sections.get_by_role('link', name='Basics', exact=False).click()

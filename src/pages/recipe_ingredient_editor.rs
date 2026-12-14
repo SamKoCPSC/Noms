@@ -18,6 +18,11 @@ pub(super) fn RecipeIngredientEditor(
                 id: "recipe-ingredient-{index}",
                 label: "Ingredient {index + 1}",
                 value,
+                onnext: move |_| {
+                    let mut rows = ingredients.write();
+                    if index + 1 == rows.len() { rows.push(RecipeIngredient::default()); }
+                    format!("recipe-ingredient-{}", index + 1)
+                },
                 onchange: move |value| {
                     if let Some(row) = ingredients.write().get_mut(index) { *row = value; }
                 },
@@ -73,6 +78,7 @@ fn IngredientFields(
     value: RecipeIngredient,
     onchange: EventHandler<RecipeIngredient>,
     onremove: EventHandler<()>,
+    #[props(default)] onnext: Option<Callback<(), String>>,
     #[props(default = rsx! {})] children: Element,
 ) -> Element {
     let preview = value.display_line(&value.amount);
@@ -91,18 +97,40 @@ fn IngredientFields(
             focus_target.set(None);
             if let Some(element) = web_sys::window()
                 .and_then(|window| window.document())
-                .and_then(|document| document.get_element_by_id(&id))
+                .and_then(|document| {
+                    document
+                        .get_element_by_id(&id)
+                        .or_else(|| document.get_element_by_id(&id.replace("-name", "-edit")))
+                })
                 .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok())
             {
                 let _ = element.focus();
             }
         }
     });
+    let advance = {
+        let value = value.clone();
+        move |event: KeyboardEvent| {
+            if event.key() == Key::Enter
+                && !event.is_composing()
+                && confirmation_issue(&value).is_none()
+            {
+                if let Some(next) = onnext {
+                    event.prevent_default();
+                    confirmed.set(Some(value.clone()));
+                    focus_target.set(Some(format!("{}-name", next.call(()))));
+                }
+            }
+        }
+    };
     rsx! {
         if compact {
             div { class: "recipe-ingredient-compact",
                 div { class: "recipe-ingredient-compact-text",
-                    p { "{preview}" }
+                    p { class: "editor-measure",
+                        strong { "{value.amount} {value.unit} " }
+                        span { "{value.label()}" if value.optional { " (optional)" } }
+                    }
                     if substitution_count > 0 {
                         small {
                             if substitution_count == 1 { "1 alternative substitution" }
@@ -129,7 +157,7 @@ fn IngredientFields(
             }
         } else {
             div { class: "recipe-ingredient-basic",
-                div { class: "recipe-ingredient-name",
+                div { class: "recipe-ingredient-name", onkeydown: advance.clone(),
                     label { r#for: "{id}-name", "Ingredient" }
                     IngredientAutocomplete {
                         id: "{id}-name", accessible_name: "{label} name",
@@ -140,13 +168,13 @@ fn IngredientFields(
                         },
                     }
                 }
-                label { class: "recipe-ingredient-amount", "Amount"
+                label { class: "recipe-ingredient-amount", onkeydown: advance.clone(), "Amount"
                     input { class: "neumo-inset input input--shared", aria_label: "{label} amount", value: value.amount.clone(), placeholder: "e.g. 2",
                         maxlength: crate::types::MAX_INGREDIENT_AMOUNT_CHARS as i64,
                         oninput: { let mut value = value.clone(); move |event| { value.amount = event.value(); onchange.call(value.clone()); } },
                     }
                 }
-                div { class: "recipe-ingredient-unit",
+                div { class: "recipe-ingredient-unit", onkeydown: advance,
                     label { r#for: "{id}-unit", "Unit" }
                     crate::components::unit_autocomplete::UnitAutocomplete {
                         id: "{id}-unit", accessible_name: "{label} unit", align_end: false,
@@ -253,6 +281,7 @@ pub(super) fn RecipeIngredientLine(
     #[props(default)] amount: Option<String>,
     #[props(default)] multiplier: Option<f64>,
     #[props(default = true)] checkable: bool,
+    #[props(default)] align_quantity: bool,
     #[props(default)] control_id: Option<String>,
 ) -> Element {
     let amount = amount.unwrap_or_else(|| ingredient.amount.clone());
@@ -261,7 +290,12 @@ pub(super) fn RecipeIngredientLine(
         if checkable {
             label { class: "mobile-ingredient", r#for: control_id.clone(),
                 input { id: control_id, r#type: "checkbox", aria_label: "Mark {ingredient.name} prepared" }
-                span { "{line}" }
+                if align_quantity {
+                    span { class: "ingredient-quantity", "{amount} {ingredient.unit}" }
+                    span { "{ingredient.label()}" if ingredient.optional { " (optional)" } }
+                } else {
+                    span { "{line}" }
+                }
             }
         } else {
             span { "{line}" }
