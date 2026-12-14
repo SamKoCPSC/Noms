@@ -1016,6 +1016,8 @@ fn trigger_file_input(_id: &str) {
 #[cfg(not(target_arch = "wasm32"))]
 fn reset_file_input(_id: &str) {}
 
+const ACCOUNT_DELETION_NOTICE: &str = "Your account will be permanently deleted. Moderation records may retain previously reported content, including your public profile and avatar.";
+
 /// User profile settings page.
 ///
 /// Displays editable display name and bio fields with validation,
@@ -1787,7 +1789,7 @@ pub fn SettingsProfile() -> Element {
                 summary {
                     div {
                         h2 { "Account deletion" }
-                        p { "Permanently delete your account and associated data." }
+                        p { "{ACCOUNT_DELETION_NOTICE}" }
                     }
                     span { class: "user-disclosure__chevron", aria_hidden: "true", "⌄" }
                 }
@@ -1837,7 +1839,7 @@ pub fn SettingsProfile() -> Element {
                             p {
                                 font_size: "14px",
                                 color: "var(--text-secondary)",
-                                "This will permanently delete your account and all associated data."
+                                "{ACCOUNT_DELETION_NOTICE}"
                             }
                             div {
                                 display: "flex",
@@ -1924,7 +1926,7 @@ pub fn SettingsProfile() -> Element {
                             p {
                                 font_size: "14px",
                                 color: "var(--text-secondary)",
-                                "All your data will be permanently deleted."
+                                "{ACCOUNT_DELETION_NOTICE}"
                             }
                             AccountDeletionFeedback {
                                 pending: deleting, error: deletion.read().error.clone(),

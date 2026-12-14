@@ -671,13 +671,8 @@ pub async fn discard_upload(
     let Some(storage) = crate::storage::try_get_storage_client() else {
         return Err(ServerFnError::new("Image storage is unavailable"));
     };
-    let full = storage.delete_object(&claim.full_key).await;
-    let thumbnail = storage.delete_object(&claim.thumbnail_key).await;
-    let failure = match (&full, &thumbnail) {
-        (Ok(()), Ok(())) => None,
-        _ => Some(format!("full={full:?}; thumbnail={thumbnail:?}")),
-    };
-    crate::db::finish_media_discard(&crate::db::get_pool(), claim.id, failure.as_deref())
+    let failure = storage.delete_claimed_objects(&claim.keys).await;
+    crate::db::finish_media_asset_delete(&crate::db::get_pool(), &claim, failure.as_deref())
         .await
         .map_err(|error| {
             tracing::error!(%error, claim_id = %claim.id, "Failed to record media discard result");

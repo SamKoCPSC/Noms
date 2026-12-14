@@ -9,6 +9,8 @@ mod admin_recipes;
 pub use admin_recipes::AdminRecipes;
 mod admin_users;
 pub use admin_users::{AdminUser, AdminUserThread, AdminUsers};
+mod user_reports;
+pub use user_reports::{UserReportCase, UserReportQueue};
 mod recipe_reports;
 pub use recipe_reports::{RecipeReportCase, RecipeReportQueue};
 pub(crate) mod admin;

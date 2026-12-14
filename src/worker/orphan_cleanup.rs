@@ -78,21 +78,13 @@ pub async fn run_cleanup(
         else {
             continue;
         };
-        let mut failures = Vec::new();
-        let mut keys = vec![claim.full_key, claim.thumbnail_key];
-        keys.extend(claim.original_key);
-        for key in &keys {
-            if let Err(error) = storage.delete_object(key).await {
-                failures.push(format!("{key}: {error}"));
-            }
-        }
-        let failure = (!failures.is_empty()).then(|| failures.join("; "));
-        db::finish_media_asset_delete(pool, claim.id, failure.as_deref()).await?;
+        let failure = storage.delete_claimed_objects(&claim.keys).await;
+        db::finish_media_asset_delete(pool, &claim, failure.as_deref()).await?;
         if let Some(error) = failure {
             warn!(claim_id = %claim.id, %error, "Failed to delete tracked orphan family");
         } else {
-            deleted_count += keys.len() as u64;
-            debug!(claim_id = %claim.id, "Deleted unreferenced media asset");
+            deleted_count += claim.keys.len() as u64;
+            debug!(claim_id = %claim.id, "Deleted unreferenced media objects");
         }
     }
 

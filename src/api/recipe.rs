@@ -1414,17 +1414,8 @@ async fn cleanup_unreferenced_media_asset(
     let crate::db::MediaDiscardDecision::Claimed(claim) = decision else {
         return;
     };
-    let mut failures = Vec::new();
-    let mut keys = vec![claim.full_key, claim.thumbnail_key];
-    keys.extend(claim.original_key);
-    for key in keys {
-        if let Err(error) = storage.delete_object(&key).await {
-            failures.push(format!("{key}: {error}"));
-        }
-    }
-    let failure = (!failures.is_empty()).then(|| failures.join("; "));
-    if let Err(error) =
-        crate::db::finish_media_asset_delete(pool, claim.id, failure.as_deref()).await
+    let failure = storage.delete_claimed_objects(&claim.keys).await;
+    if let Err(error) = crate::db::finish_media_asset_delete(pool, &claim, failure.as_deref()).await
     {
         tracing::warn!(%error, claim_id = %claim.id, "Failed to finish media cleanup");
     }
