@@ -75,6 +75,7 @@ export function createVillage(canvas,catalog) {
      if (roots.delete(root)) disposeRoot(root);
      throw error;
    }
+   if (slot === "exteriors") return root;
    // This prop layer has no story slot and must not affect loading progress.
    if (slot === 'stockPot') {
      stockDetails = root;
@@ -181,12 +182,11 @@ export function createVillage(canvas,catalog) {
  canvas.dataset.renderer='three-village';canvas.dataset.animations='0';canvas.dataset.residentModels='0';canvas.dataset.loadedModels='0';canvas.dataset.previewModels='0';canvas.dataset.bakedShadows='true';canvas.dataset.totalModels=String(catalog.models.length+1);canvas.dataset.ready='false';
  api.ready=(async()=>{
   try{
-   const [villageLayout,collision]=await Promise.all([fetchAsset(catalog.layout,true),fetchAsset(catalog.collision,true)]);
+   const [villageLayout,collision,shells]=await Promise.all([fetchAsset(catalog.layout,true),fetchAsset(catalog.collision,true),loadModel("exteriors",catalog.exteriors)]);
    layout=villageLayout;if(disposed)throw new DOMException('Disposed','AbortError');
    if(layout.stops.length!==catalog.models.length)throw Error('Village/story mismatch');
    const perimeter=createPerimeter(layout.walk.outline);
-   exteriors=createVillageExteriors(layout,createCollisionMap(collision));
-   roots.add(exteriors.root);
+   exteriors=createVillageExteriors(layout,createCollisionMap(collision),shells);
    scene.add(exteriors.root);
    solids=exteriors;
    firstPerson=createFirstPersonCamera(layout,perimeter,solids);
