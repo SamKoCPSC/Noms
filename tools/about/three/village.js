@@ -13,6 +13,7 @@ import {createPerimeter} from '../village/perimeter.js';
 import {createCollisionMap} from './village-collision.js';
 import { createVillageCat } from './village-cat.js';
 import { createSauceInteraction } from './village-sauce.js';
+import { createVillageExteriors } from './village-exteriors.js';
 import { createInteriorStream } from './village-interiors.js';
 import { createFirstPersonCamera } from './village-walk.js';
 
@@ -39,7 +40,7 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let firstPerson,cat,sauce,solids,currentWalk,stream;
+ let exteriors,firstPerson,cat,sauce,solids,currentWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
@@ -75,6 +76,7 @@ export function createVillage(canvas,catalog) {
      if (roots.delete(root)) disposeRoot(root);
      throw error;
    }
+   if (slot === 'exteriors') return root;
    // Interiors have no story slot. Their stream controls visibility.
    if (slot === null) {
      root.visible = false;
@@ -145,6 +147,7 @@ export function createVillage(canvas,catalog) {
    const {backwards, offset} = walkingTurn(layout, progress);
    frameCamera(camera,layout,progress,width,height,slot,backwards,openingDistance,look,offset);
    firstPerson(camera,walk);
+   exteriors.update(progress, openingDistance, walk?.[0] ?? 0);
    const nearbyInterior = interiors.update(camera.position, Boolean(walk?.length));
    currentWalk=walk;
    if(!walk?.length) catLoadFailed=false;
@@ -172,11 +175,16 @@ export function createVillage(canvas,catalog) {
  canvas.dataset.renderer='three-village';canvas.dataset.animations='0';canvas.dataset.residentModels='0';canvas.dataset.loadedModels='0';canvas.dataset.previewModels='0';canvas.dataset.bakedShadows='true';canvas.dataset.totalModels=String(catalog.models.length+1);canvas.dataset.ready='false';
  api.ready=(async()=>{
   try{
-   const [villageLayout,collision]=await Promise.all([fetchAsset(catalog.layout,true),fetchAsset(catalog.collision,true)]);
+   const [villageLayout,collision,shells]=await Promise.all([
+     fetchAsset(catalog.layout,true), fetchAsset(catalog.collision,true),
+     loadModel('exteriors',catalog.exteriors),
+   ]);
    layout=villageLayout;if(disposed)throw new DOMException('Disposed','AbortError');
    if(layout.stops.length!==catalog.models.length)throw Error('Village/story mismatch');
    const perimeter=createPerimeter(layout.walk.outline);
-   solids=createCollisionMap(collision);
+   exteriors=createVillageExteriors(layout,createCollisionMap(collision),shells);
+   scene.add(exteriors.root);
+   solids=exteriors;
    firstPerson=createFirstPersonCamera(layout,perimeter,solids);
    const settings=layout.lighting;renderer.toneMappingExposure=2**settings.exposure;
    scene.add(new THREE.HemisphereLight(new THREE.Color(...settings.sky_color),'#869956',settings.sky_strength));

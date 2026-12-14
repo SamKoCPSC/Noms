@@ -499,6 +499,7 @@ fn maybe_load(state: &StateRef) {
             "layout": url("data-village-layout-url"),
             "collision": url("data-village-collision-url"),
             "world": url("data-village-world-url"),
+            "exteriors": url("data-village-exteriors-url"),
             "interiors": {
                 "unmelted": url("data-village-unmelted-url"),
                 "chilli-jam": url("data-village-chilli-jam-url"),
