@@ -9,16 +9,16 @@ const props = [
   { id: 'kimchi', label: 'Kimchi bowl', batch: food, regions: [
     box([-20.95, .82, 27.41], [-20.71, 1.02, 27.65]),
   ] },
-  { id: 'cheese', label: 'Romano & Asiago', batch: 'Prep island', regions: [
+  { id: 'cheese', label: 'Romano & Asiago', action: 'inspect the cheese', batch: 'Prep island', separate: true, regions: [
     box([-21.31, .825, 27.29], [-21.00, .92, 27.56]), // wheel and wedge
-    box([-20.87, .87, 28.03], [-20.71, .91, 28.25]), // spare slices
+    box([-20.859, .871, 28.038], [-20.725, .895, 28.233]), // spare slices
   ] },
   // The skillet shares the fireplace mesh. Check its pan and handle first.
   { id: 'pan', label: 'Cast-iron skillet', batch: 'Fireplace', regions: [
-    box([-17.69, .31, 29.84], [-17.29, .39, 30.24]),
+    box([-17.69, .330, 29.84], [-17.29, .39, 30.24]),
     box([-17.82, .35, 29.69], [-17.59, .43, 29.94]),
   ] },
-  { id: 'fireplace', label: 'Open fire', batch: 'Fireplace', regions: [
+  { id: 'fireplace', label: 'Open fire', action: 'inspect the fireplace', batch: 'Fireplace', regions: [
     box([-18.29, -.08, 29.69], [-16.31, 2.67, 30.75]),
   ] },
 ];
@@ -69,8 +69,8 @@ function floatSandwich(meshes, audio, redraw) {
   };
 }
 
-export function createUnmeltedInteraction(roots, camera, canvas, signal, redraw) {
-  return createPropReactions(roots, camera, canvas, signal, {
+export function createUnmeltedInteraction(roots, camera, controls, signal, redraw) {
+  return createPropReactions(roots, camera, controls, signal, {
     prefix: 'Unmelted · ', directory: 'unmeltedReactions', props,
     bonus: {
       id: 'bonus', label: 'Bonus · Still unmelted', hint: '5/5 found · Look at the sandwich',

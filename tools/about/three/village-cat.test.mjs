@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { makeTabby } from '../village/tabby/model.mjs';
+import { createExploreControls } from './explore-tap.js';
 import { createVillageCat } from './village-cat.js';
 
 test('nearby taps unlock the song on the third interaction and restore the tour afterward', (t) => {
@@ -59,15 +60,18 @@ test('nearby taps unlock the song on the third interaction and restore the tour 
   }
   const canvas = {
     closest: () => ({
-      dataset: { catSongUrl: '/assets/about/oiia-spinning-cat.mp3' },
-      querySelector: (selector) => (selector === '#village-look-surface' ? surface : ambient)
+      dataset: { walking: '', catSongUrl: '/assets/about/oiia-spinning-cat.mp3' },
+      querySelector: (selector) => (selector === '#village-look-surface' ? surface : selector === '#explore-prompt' ? null : ambient)
     }),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 })
   };
+  const events = new AbortController();
+  const controls = createExploreControls(canvas, events.signal, () => {});
+  t.after(() => events.abort());
   const secret = createVillageCat(
     scene,
     camera,
-    canvas,
+    controls,
     { gap: () => (blocked ? null : {}) },
     () => {
       draws++;
@@ -114,7 +118,11 @@ test('nearby taps unlock the song on the third interaction and restore the tour 
   pointer('pointermove', 65);
   pointer('pointerup');
   assert.ok(!callback);
-  tap();
+  controls.refresh();
+  assert.equal(controls.focus.action, 'pet the cat');
+  assert.deepEqual(controls.focus.meshes, [cat]);
+  doc.dispatchEvent(Object.assign(new Event('keydown'), { key: 'f' }));
+  assert.ok(!controls.focus);
   assert.ok(callback);
   callback(performance.now() + 500);
   assert.notEqual(cat.rotation.y, home);

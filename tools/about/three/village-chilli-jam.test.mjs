@@ -21,8 +21,8 @@ const targets = {
 
 function setup(t) {
   const fixture = tapFixture(t, { chilliJamReactions: directory });
-  const { camera, canvas, events } = fixture;
-  const interaction = createChilliJamInteraction(roots, camera, canvas, events.signal);
+  const { camera, controls, events } = fixture;
+  const interaction = createChilliJamInteraction(roots, camera, controls, events.signal);
   function aim(id, x = ['mug', 'oil', 'packet'].includes(id) ? 32.126 : 29.76) {
     const target = targets[id];
     camera.position.set(x, 1.815, target[2]);
@@ -102,4 +102,47 @@ test('kitchen reactions respect Explore mode, reach, occlusion, gestures, pointe
   assert.ok(recordings[3].paused);
   tap();
   assert.equal(recordings.length, 4);
+});
+
+test('F activates only the highlighted prop and never steals shortcuts or repeats', t => {
+  const { interaction, aim, controls, prompt, doc, action, recordings, events } = setup(t);
+  function pressF(modifiers) {
+    const e = Object.assign(new Event('keydown', { cancelable: true }), { key: 'F' }, modifiers);
+    doc.dispatchEvent(e);
+    return e.defaultPrevented;
+  }
+  aim('jam');
+  controls.refresh();
+  assert.ok(prompt.hidden);
+  interaction.update([1]);
+  controls.refresh();
+  assert.equal(action.textContent, 'inspect the chilli jam');
+  assert.equal(prompt.hidden, false);
+  assert.equal(controls.focus.id, 'jam');
+  assert.ok(controls.focus.meshes.length);
+  assert.ok(!pressF({ ctrlKey: true }));
+  assert.ok(!pressF({ metaKey: true }));
+  assert.ok(!pressF({ repeat: true }));
+  delete controls.tour.dataset.walking; // Reading mode can pause the scene before its next draw.
+  assert.ok(!pressF());
+  controls.tour.dataset.walking = '';
+  aim('pan'); // The camera moved before the next draw. Never trigger a stale prompt.
+  pressF();
+  assert.equal(recordings.length, 0);
+  assert.equal(controls.focus.id, 'pan');
+  assert.ok(pressF());
+  assert.equal(recordings[0].src, directory + '/pan.mp3');
+  assert.ok(prompt.hidden);
+  assert.ok(!controls.focus);
+  recordings[0].onended();
+  assert.ok(!prompt.hidden);
+  aim('mug', 34.5);
+  controls.refresh();
+  assert.ok(prompt.hidden);
+  aim('jam');
+  controls.refresh();
+  events.abort();
+  assert.ok(prompt.hidden);
+  assert.ok(!pressF());
+  assert.equal(recordings.length, 1);
 });

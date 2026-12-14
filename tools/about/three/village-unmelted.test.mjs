@@ -18,7 +18,7 @@ const targets = {
 
 function setup(t, reduced = false) {
   const fixture = tapFixture(t, { unmeltedReactions: directory });
-  const { camera, canvas, events, tap, recordings } = fixture;
+  const { camera, controls, events, tap, recordings } = fixture;
   let frame, draws = 0;
   for (const [key, value] of Object.entries({
     requestAnimationFrame: fn => { frame = fn; return 1; },
@@ -29,7 +29,7 @@ function setup(t, reduced = false) {
     Object.defineProperty(globalThis, key, { value, configurable: true });
     t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
   }
-  const interaction = createUnmeltedInteraction(roots, camera, canvas, events.signal, () => draws++);
+  const interaction = createUnmeltedInteraction(roots, camera, controls, events.signal, () => draws++);
   function aim(id) {
     if (id === 'pan' || id === 'fireplace') camera.position.set(-17.55, 1.57, 28.55);
     else camera.position.set(-22.06, 1.57, 27.76);
@@ -47,7 +47,6 @@ function setup(t, reduced = false) {
     return audio;
   }
   interaction.update([1]);
-  t.after(() => events.abort());
   return { ...fixture, aim, visit, interaction, tick: () => frame?.(), draws: () => draws };
 }
 
@@ -114,4 +113,41 @@ test('finishing at the board unlocks immediately and reduced motion keeps the fo
   assert.match(status.textContent, /Still unmelted/);
   bonus.onended();
   assert.equal(status.textContent, '');
+});
+
+test('the touch prompt interacts with the centred object even after an off-centre swipe', t => {
+  const { aim, controls, prompt, pointer, interaction, recordings } = setup(t);
+  aim('sandwich');
+  pointer('pointerdown', 12);
+  pointer('pointermove', 72);
+  pointer('pointerup', 72);
+  assert.equal(prompt['data-touch'], true);
+  assert.equal(controls.focus.id, 'sandwich');
+  assert.equal(recordings.length, 0);
+  prompt.dispatchEvent(new Event('click'));
+  assert.equal(recordings[0].src, directory + '/sandwich.mp3');
+  assert.ok(prompt.hidden);
+  recordings[0].onended();
+  assert.equal(controls.focus.id, 'sandwich');
+  interaction.update([]);
+  controls.refresh();
+  assert.ok(prompt.hidden);
+});
+
+test('free mouse hover targets the cursor and pointer lock returns to the centre', t => {
+  const { aim, controls, pointer, tick, doc, surface, prompt } = setup(t);
+  aim('sandwich');
+  pointer('pointermove', 12, 'mouse');
+  tick();
+  assert.ok(prompt.hidden);
+  pointer('pointermove', 110, 'mouse');
+  tick();
+  assert.equal(controls.focus.id, 'sandwich');
+  assert.equal(prompt['data-touch'], false);
+  pointer('pointermove', 12, 'mouse');
+  tick();
+  assert.ok(!controls.focus);
+  doc.pointerLockElement = surface;
+  doc.dispatchEvent(new Event('pointerlockchange'));
+  assert.equal(controls.focus.id, 'sandwich');
 });
