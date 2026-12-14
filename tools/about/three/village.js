@@ -1,3 +1,4 @@
+import { createVillageExteriors } from './village-exteriors.js';
 // Three.js renders a single baked world. Rust owns navigation, timing, scrolling,
 // text, loading/fallback decisions and the lifetime of this adapter.
 import * as THREE from 'three';
@@ -38,7 +39,7 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let firstPerson,cat,solids,catWalk,stream;
+ let exteriors,firstPerson,cat,solids,catWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
@@ -153,6 +154,7 @@ export function createVillage(canvas,catalog) {
    const {backwards, offset} = walkingTurn(layout, progress);
    frameCamera(camera,layout,progress,width,height,slot,backwards,openingDistance,look,offset);
    firstPerson(camera,walk);
+   exteriors.update(progress, openingDistance, walk?.[0] ?? 0);
    updateShop(Boolean(walk?.length));
    catWalk=walk;
    if(!walk?.length) catLoadFailed=false;
@@ -183,7 +185,10 @@ export function createVillage(canvas,catalog) {
    layout=villageLayout;if(disposed)throw new DOMException('Disposed','AbortError');
    if(layout.stops.length!==catalog.models.length)throw Error('Village/story mismatch');
    const perimeter=createPerimeter(layout.walk.outline);
-   solids=createCollisionMap(collision);
+   exteriors=createVillageExteriors(layout,createCollisionMap(collision));
+   roots.add(exteriors.root);
+   scene.add(exteriors.root);
+   solids=exteriors;
    firstPerson=createFirstPersonCamera(layout,perimeter,solids);
    const settings=layout.lighting;renderer.toneMappingExposure=2**settings.exposure;
    scene.add(new THREE.HemisphereLight(new THREE.Color(...settings.sky_color),'#869956',settings.sky_strength));
