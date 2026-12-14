@@ -3791,12 +3791,12 @@ pub struct NewMediaAsset {
     pub expires_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MediaDiscardClaim {
     pub id: Uuid,
-    pub full_key: String,
-    pub thumbnail_key: String,
-    pub original_key: Option<String>,
+    /// Only these objects are authorized for deletion, including on retry.
+    pub keys: Vec<String>,
+    keep_avatar_crop: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3812,14 +3812,6 @@ pub async fn claim_media_discard(
     capability_digest: &[u8],
 ) -> Result<MediaDiscardDecision, DbError> {
     media_assets::claim_media_discard_by_digest(pool, owner_id, capability_digest).await
-}
-
-pub async fn finish_media_discard(
-    pool: &PgPool,
-    claim_id: Uuid,
-    delete_failure: Option<&str>,
-) -> Result<(), DbError> {
-    media_assets::finish_media_asset_delete(pool, claim_id, delete_failure).await
 }
 
 // ── Tests ───────────────────────────────────────────────────────────────────

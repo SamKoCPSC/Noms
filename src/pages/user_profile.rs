@@ -192,6 +192,7 @@ pub fn UserProfile(username: String) -> Element {
 
 #[component]
 fn UserProfileContents(username: String) -> Element {
+    let auth = crate::auth::context::use_auth();
     let mut mobile_section = use_signal(|| "recipes");
     let uname_profile = username.clone();
     let mut profile = use_resource(move || get_user_profile(uname_profile.clone()));
@@ -332,6 +333,12 @@ fn UserProfileContents(username: String) -> Element {
                 }
                 p { class: "profile-stats",
                     "{recipe_count_text} shared publicly"
+                }
+                for viewer in auth.current_user_id.filter(|id| *id != profile_data.id) {
+                    super::user_reports::ReportUser {
+                        key: "{viewer}-{profile_data.id}", subject: profile_data.id,
+                        observed: crate::api::user_reports::Snapshot::from(&profile_data)
+                    }
                 }
                 }
             }

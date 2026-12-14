@@ -403,6 +403,7 @@ const VILLAGE_LAYOUT: Asset = asset!("/assets/about/village/layout.json");
 // Track regenerated derivatives so incremental builds refresh Manganis URLs.
 const _: &str = include_str!("../../assets/about/village/layout.json");
 const _: &[u8] = include_bytes!("../../assets/about/village/world.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/exteriors.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/unmelted.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/chilli-jam.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/stock-pot.glb");
@@ -428,6 +429,7 @@ const VILLAGE_UNMELTED: Asset = asset!("/assets/about/village/unmelted.glb");
 const VILLAGE_CHILLI_JAM: Asset = asset!("/assets/about/village/chilli-jam.glb");
 const VILLAGE_STOCK_POT: Asset = asset!("/assets/about/village/stock-pot.glb");
 const VILLAGE_SAUCE: Asset = asset!("/assets/about/village/sauce.glb");
+const VILLAGE_EXTERIORS: Asset = asset!("/assets/about/village/exteriors.glb");
 const VILLAGE_WORLD: Asset = asset!("/assets/about/village/world.glb");
 const VILLAGE_KITCHEN: Asset = asset!("/assets/about/village/kitchen.glb");
 const VILLAGE_LIBRARY: Asset = asset!("/assets/about/village/library.glb");
@@ -507,7 +509,7 @@ pub fn About() -> Element {
        "data-village-chilli-jam-url":VILLAGE_CHILLI_JAM,
        "data-village-stock-pot-url":VILLAGE_STOCK_POT,
        "data-village-sauce-url":VILLAGE_SAUCE,
-       "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-bridge-url":VILLAGE_BRIDGE,
+       "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-exteriors-url":VILLAGE_EXTERIORS,"data-village-bridge-url":VILLAGE_BRIDGE,
     "data-village-kitchen-url":VILLAGE_KITCHEN,
     "data-village-library-url":VILLAGE_LIBRARY,
     "data-village-bedroom-url":VILLAGE_BEDROOM,

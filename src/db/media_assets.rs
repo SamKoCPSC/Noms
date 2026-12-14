@@ -398,7 +398,7 @@ pub(crate) async fn replace_avatar_media_reference_in_transaction(
     lock_ids.dedup();
     let asset = sqlx::query_as::<_, LockedMediaAsset>(
         "SELECT id, uploader_id, purpose, full_url, thumbnail_url, lifecycle, expires_at \
-         FROM media_assets WHERE id = ANY($1) ORDER BY id FOR UPDATE",
+         FROM media_assets WHERE id = ANY($1) AND NOT avatar_crop_only ORDER BY id FOR UPDATE",
     )
     .bind(&lock_ids)
     .fetch_all(&mut **transaction)
@@ -452,17 +452,18 @@ pub(crate) async fn clear_avatar_media_reference_in_transaction(
     Ok(previous)
 }
 
-async fn asset_has_reference(
+async fn asset_references(
     transaction: &mut sqlx::Transaction<'_, Postgres>,
     asset_id: Uuid,
-) -> Result<bool, DbError> {
-    sqlx::query_scalar(
+) -> Result<(bool, bool), DbError> {
+    sqlx::query_as(
         "SELECT EXISTS(SELECT 1 FROM recipe_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM recipe_version_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM recipe_report_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM recipe_draft_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM collection_media_refs WHERE asset_id = $1) \
-          OR EXISTS(SELECT 1 FROM avatar_media_refs WHERE asset_id = $1)",
+          OR EXISTS(SELECT 1 FROM avatar_media_refs WHERE asset_id = $1), \
+             EXISTS(SELECT 1 FROM user_reports WHERE avatar_asset_id = $1)",
     )
     .bind(asset_id)
     .fetch_one(&mut **transaction)
@@ -479,7 +480,11 @@ async fn claim_locked_asset(
     let lifecycle: String = row.try_get("lifecycle").map_err(DbError::Query)?;
     let expires_at: Option<chrono::DateTime<Utc>> =
         row.try_get("expires_at").map_err(DbError::Query)?;
-    if asset_has_reference(transaction, id).await? {
+    // Recheck references after locking the asset. A live profile needs the
+    // editable original. A report only needs the rendered public image.
+    let (live, reported) = asset_references(transaction, id).await?;
+    let crop_only: bool = row.try_get("avatar_crop_only").map_err(DbError::Query)?;
+    if live || (reported && crop_only) {
         sqlx::query(
             "UPDATE media_assets SET lifecycle = 'retained', cleanup_checked_at = NOW(), \
                  retained_at = COALESCE(retained_at, NOW()) WHERE id = $1",
@@ -491,7 +496,9 @@ async fn claim_locked_asset(
         return Ok(MediaDiscardDecision::Retained);
     }
     if lifecycle == "delete_claimed" && !direct_discard {
-        return Ok(MediaDiscardDecision::Claimed(media_claim_from_row(row)?));
+        return Ok(MediaDiscardDecision::Claimed(media_claim_from_row(
+            row, reported,
+        )?));
     }
     if matches!(lifecycle.as_str(), "delete_claimed" | "deleted") {
         return Ok(MediaDiscardDecision::Denied);
@@ -515,19 +522,38 @@ async fn claim_locked_asset(
     .execute(&mut **transaction)
     .await
     .map_err(DbError::Query)?;
-    Ok(MediaDiscardDecision::Claimed(media_claim_from_row(row)?))
+    Ok(MediaDiscardDecision::Claimed(media_claim_from_row(
+        row, reported,
+    )?))
 }
 
-fn media_claim_from_row(row: sqlx::postgres::PgRow) -> Result<MediaDiscardClaim, DbError> {
+fn media_claim_from_row(
+    row: sqlx::postgres::PgRow,
+    keep_avatar_crop: bool,
+) -> Result<MediaDiscardClaim, DbError> {
+    let mut keys = Vec::new();
+    if !keep_avatar_crop {
+        keys.push(row.try_get("full_key").map_err(DbError::Query)?);
+    }
+    if !row
+        .try_get::<bool, _>("avatar_crop_only")
+        .map_err(DbError::Query)?
+    {
+        keys.push(row.try_get("thumbnail_key").map_err(DbError::Query)?);
+        keys.extend(
+            row.try_get::<Option<String>, _>("original_key")
+                .map_err(DbError::Query)?,
+        );
+    }
     Ok(MediaDiscardClaim {
         id: row.try_get("id").map_err(DbError::Query)?,
-        full_key: row.try_get("full_key").map_err(DbError::Query)?,
-        thumbnail_key: row.try_get("thumbnail_key").map_err(DbError::Query)?,
-        original_key: row.try_get("original_key").map_err(DbError::Query)?,
+        keys,
+        keep_avatar_crop,
     })
 }
 
-const CLAIM_COLUMNS: &str = "id, full_key, thumbnail_key, original_key, lifecycle, expires_at";
+const CLAIM_COLUMNS: &str =
+    "id, full_key, thumbnail_key, original_key, lifecycle, expires_at, avatar_crop_only";
 
 pub async fn claim_media_discard_by_digest(
     pool: &PgPool,
@@ -598,20 +624,23 @@ pub async fn list_media_asset_cleanup_candidates(pool: &PgPool) -> Result<Vec<Uu
 
 pub async fn finish_media_asset_delete(
     pool: &PgPool,
-    asset_id: Uuid,
+    claim: &MediaDiscardClaim,
     delete_failure: Option<&str>,
 ) -> Result<(), DbError> {
     let lifecycle = if delete_failure.is_some() {
         "delete_claimed"
+    } else if claim.keep_avatar_crop {
+        "retained"
     } else {
         "deleted"
     };
     sqlx::query(
         "UPDATE media_assets SET lifecycle = $2, \
+             avatar_crop_only = avatar_crop_only OR ($2 = 'retained'), \
              deleted_at = CASE WHEN $2 = 'deleted' THEN NOW() ELSE deleted_at END, \
              delete_failure = LEFT($3, 4096) WHERE id = $1 AND lifecycle = 'delete_claimed'",
     )
-    .bind(asset_id)
+    .bind(claim.id)
     .bind(lifecycle)
     .bind(delete_failure)
     .execute(pool)

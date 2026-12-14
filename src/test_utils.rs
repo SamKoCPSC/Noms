@@ -211,6 +211,7 @@ pub async fn apply_test_schema(pool: &PgPool) {
          purpose TEXT NOT NULL CHECK (purpose IN ('recipe', 'collection_cover', 'avatar')),\
          full_url TEXT NOT NULL, thumbnail_url TEXT NOT NULL, original_url TEXT,\
          full_key TEXT NOT NULL UNIQUE, thumbnail_key TEXT NOT NULL UNIQUE, original_key TEXT UNIQUE,\
+         avatar_crop_only BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT avatar_crop_only OR purpose = 'avatar'),\
          capability_digest BYTEA UNIQUE CHECK (capability_digest IS NULL OR octet_length(capability_digest) = 32),\
          lifecycle TEXT NOT NULL DEFAULT 'uncommitted'\
              CHECK (lifecycle IN ('uncommitted', 'retained', 'delete_claimed', 'deleted')),\
@@ -491,6 +492,10 @@ pub async fn apply_test_schema(pool: &PgPool) {
         .execute(pool)
         .await
         .expect("failed to create recipe report tables");
+    sqlx::raw_sql(include_str!("../migrations/user-reports.sql"))
+        .execute(pool)
+        .await
+        .expect("failed to create user report tables");
     sqlx::raw_sql(include_str!("../migrations/comment-reports.sql"))
         .execute(pool)
         .await

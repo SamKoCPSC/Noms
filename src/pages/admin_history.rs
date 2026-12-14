@@ -208,6 +208,8 @@ fn HistoryRow(row: HistoryEvent) -> Element {
         ("Comment", "comment")
     } else if row.recipe_report.is_some() {
         ("Recipe", "recipe")
+    } else if row.user_report.is_some() {
+        ("User", "user")
     } else {
         ("Restriction", "restriction")
     };
@@ -238,6 +240,9 @@ fn HistoryRow(row: HistoryEvent) -> Element {
                         "Comment case #{id}"
                         if let Some(title) = &row.title { " · {title}" }
                     }
+                }
+                if let Some(id) = row.user_report {
+                    Link { class:"history-case",to:Route::UserReportCase{id, resolved: None, page: None},"User report #{id}" }
                 }
                 if let Some(id) = row.recipe_report {
                     Link { class: "history-case", to: Route::RecipeReportCase { id },
