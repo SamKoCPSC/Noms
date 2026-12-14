@@ -54,6 +54,7 @@ mod recipe_pantry;
 mod recipe_version_graph;
 pub(crate) mod search;
 mod settings;
+mod terms;
 mod user_profile;
 
 pub use about::About;
@@ -76,6 +77,7 @@ pub use recipe_version_graph::RecipeVersionGraph;
 pub use search::Search;
 pub use settings::SettingsAccounts;
 pub use settings::SettingsProfile;
+pub use terms::Terms;
 pub use user_profile::UserProfile;
 
 pub use crate::components::mobile::MobileYou;

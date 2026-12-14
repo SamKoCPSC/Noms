@@ -47,7 +47,7 @@ use pages::{
     GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue, NotFound, Pantry,
     PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew,
     RecipeReportCase, RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search,
-    SettingsAccounts, SettingsProfile, UserProfile, UserReportCase, UserReportQueue,
+    SettingsAccounts, SettingsProfile, Terms, UserProfile, UserReportCase, UserReportQueue,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -64,6 +64,8 @@ enum GeneratedRoute {
         About {},
         #[route("/how-to")]
         HowTo {},
+        #[route("/terms")]
+        Terms {},
         #[route("/login")]
         Login {},
         #[route("/admin")]
@@ -715,5 +717,6 @@ mod marketing_route_tests {
         assert_eq!(Route::Home {}.to_string(), "/");
         assert_eq!(Route::About {}.to_string(), "/about");
         assert_eq!(Route::HowTo {}.to_string(), "/how-to");
+        assert_eq!(Route::Terms {}.to_string(), "/terms");
     }
 }
