@@ -1,18 +1,21 @@
-"""Run from the repository root with blender -b -t 4 -P tools/about/village/build_exteriors.py."""
+"""Export the linked village exteriors. See assets/models/village-exteriors/README.md."""
+import argparse
 import json
 import math
 import random
 import subprocess
-import tempfile
 import sys
+import tempfile
 from pathlib import Path
 
 import bpy
 from math import cos, sin, pi
+from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[3]
 LAYOUT = json.loads((ROOT / 'assets/about/village/layout.json').read_text())
-SOURCE = ROOT / 'assets/models/village-exteriors/village-exteriors.blend'
+SOURCES = ROOT / 'assets/models/village-exteriors'
+MASTER = SOURCES / 'village-exteriors.blend'
 # Paint, joinery, roof, ridge height and raised lettering.
 STYLES = {
     'kitchen': ('fff0d9','517962','db5038',3,'TEST KITCHEN'),
@@ -27,27 +30,37 @@ STYLES = {
 }
 OAK, DARK, GOLD, MILK = 'bc7843','302832','ffc666','fff1d4'
 rng = random.Random(73)
-def export():
-    with tempfile.TemporaryDirectory() as tmp:
-        raw = str(Path(tmp)/'models.glb')
-        bpy.ops.export_scene.gltf(filepath=raw,export_extras=True,export_texcoords=False)
-        subprocess.run(['node',str(Path(__file__).with_name('pack-exteriors.mjs')),raw],
-                       cwd=ROOT,check=True)
 
 
-if '--export-existing' in sys.argv:
-    bpy.ops.wm.open_mainfile(filepath=str(SOURCE))
-    export()
-    sys.exit(0)
+def reset_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.preferences.filepaths.save_version = 0
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.context.preferences.filepaths.save_version = 0
-material = bpy.data.materials.new('Paint and timber')
-material.use_nodes = True
-nodes = material.node_tree.nodes
-paint = nodes.new('ShaderNodeVertexColor')
-paint.layer_name = 'Paint'
-material.node_tree.links.new(paint.outputs[0], nodes.get('Principled BSDF').inputs[0])
+
+def save_scene(path, root=None):
+    # Frame the facade when opening a single building, or the full site for the master.
+    for area in bpy.context.screen.areas:
+        if area.type == 'VIEW_3D':
+            view = area.spaces.active
+            view.shading.color_type = 'VERTEX'
+            view.overlay.show_extras = False
+            region = view.region_3d
+            region.view_distance = 27 if root else 115
+            if root:
+                region.view_location = root.location + Vector((0,0,5))
+                direction = root.rotation_euler.to_matrix() @ Vector((-6,24,-8))
+                region.view_rotation = direction.to_track_quat('-Z','Y')
+    bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True, relative_remap=False)
+
+
+def paint_material():
+    material = bpy.data.materials.new('Paint and timber')
+    material.use_nodes = True
+    nodes = material.node_tree.nodes
+    paint = nodes.new('ShaderNodeVertexColor')
+    paint.layer_name = 'Paint'
+    material.node_tree.links.new(paint.outputs[0], nodes.get('Principled BSDF').inputs[0])
+    return material
 
 
 class Part:
@@ -159,7 +172,8 @@ def badge(part, kind, x,y,z):
 
 
 def build(index, stop):
-    global collection
+    global collection, material
+    material = paint_material()
     kind = stop['id']
     wall, trim, roof, pitch, title = STYLES[kind]
     walk = LAYOUT['walk']['stops'][index]
@@ -331,15 +345,72 @@ def build(index, stop):
                     b('658399',x+j*.81,h+.45,-.5,.75,.11,3.24)
                 b(trim,x,h+.54,-.5,4.24,.09,.12)
     cap.finish()
+    return root
 
 
-for i, stop in enumerate(LAYOUT['stops']):
-    if stop['id'] in STYLES:
-        build(i,stop)
-for area in bpy.context.screen.areas:
-    if area.type=='VIEW_3D':
-        area.spaces.active.shading.color_type = 'VERTEX'
-        area.spaces.active.region_3d.view_distance = 115
-        area.spaces.active.overlay.show_extras = False
-bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE),compress=True)
-export()
+def generate(target):
+    # Keep the original sequence of brick and flower colors, even for one stop.
+    # Only write the requested sources, preserving edits to all other files.
+    for index, stop in enumerate(LAYOUT['stops']):
+        kind = stop['id']
+        if kind not in STYLES:
+            continue
+        reset_scene()
+        root = build(index, stop)
+        if target in ('all', kind):
+            save_scene(SOURCES / f'{kind}.blend', root)
+        if kind == target:
+            break
+
+
+def link_master():
+    reset_scene()
+    for stop in LAYOUT['stops']:
+        if stop['id'] not in STYLES:
+            continue
+        path = SOURCES / (stop['id'] + '.blend')
+        with bpy.data.libraries.load(str(path), link=True) as (source, linked):
+            if stop['title'] not in source.collections:
+                raise ValueError(f"Missing collection {stop['title']} in {path}")
+            linked.collections = [stop['title']]
+        building = linked.collections[0]
+        bpy.context.scene.collection.children.link(building)
+    for library in bpy.data.libraries:
+        library.filepath = '//' + Path(library.filepath).name
+    save_scene(MASTER)
+
+
+def export():
+    bpy.ops.wm.open_mainfile(filepath=str(MASTER))
+    # Blender can silently load placeholders for missing libraries. Reject a
+    # partial scene before replacing the working runtime asset.
+    for kind in STYLES:
+        root = bpy.context.scene.objects.get(kind)
+        if not root or not root.library or root.library.filepath != f'//{kind}.blend':
+            raise ValueError(f'Expected linked building from {kind}.blend')
+        if not {'door','entry'} <= set(root.keys()):
+            raise ValueError(f'Missing entrance metadata on {kind}')
+        for suffix in ('base', 'walls', 'roof'):
+            name = f'{kind}-{suffix}'
+            part = bpy.context.scene.objects.get(name)
+            if not part or part.parent != root or part.type != 'MESH' or not part.data.vertices:
+                raise ValueError(f'Missing or invalid mesh {name}')
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = str(Path(tmp)/'models.glb')
+        bpy.ops.export_scene.gltf(filepath=raw, export_extras=True, export_texcoords=False)
+        subprocess.run(['node', str(Path(__file__).with_name('pack-exteriors.mjs')), raw],
+                       cwd=ROOT, check=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--generate', choices=[*STYLES, 'all'], help='Replace selected Blender sources')
+    action.add_argument('--relink', action='store_true', help='Rebuild the linked master scene')
+    action.add_argument('--export-existing', action='store_true', help='Export saved edits (default)')
+    args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+    if args.generate:
+        generate(args.generate)
+    if args.relink or args.generate == 'all':
+        link_master()
+    export()
