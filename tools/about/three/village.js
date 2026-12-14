@@ -11,6 +11,8 @@ import { createWalkingTurn, frameCamera } from './village-camera.js';
 
 import {createPerimeter} from '../village/perimeter.js';
 import {createCollisionMap} from './village-collision.js';
+import { createExploreControls } from './explore-tap.js';
+import { createExploreOutline } from './explore-outline.js';
 import { createVillageCat } from './village-cat.js';
 import { createUnmeltedInteraction } from './village-unmelted.js';
 import { createChilliJamInteraction } from './village-chilli-jam.js';
@@ -46,6 +48,15 @@ export function createVillage(canvas,catalog) {
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
+ const controls = createExploreControls(canvas, lifetime.signal, render);
+ const outline = createExploreOutline(renderer, camera, lifetime.signal);
+ function render() {
+   if (disposed) return;
+   renderer.render(scene, camera);
+   const calls = renderer.info.render.calls;
+   if (controls.focus) outline(controls.focus);
+   return calls;
+ }
  const streamLoader = new GLTFLoader().setMeshoptDecoder(createStreamDecoder(MeshoptDecoder, lifetime.signal));
  async function loadModel(slot, url, { preview = false, streamed = false, background = false } = {}) {
    const bytes = await fetchAsset(url, false, background ? 'low' : 'auto');
@@ -115,19 +126,20 @@ export function createVillage(canvas,catalog) {
      const root = await loadModel(null, url, { streamed: true, background });
      if (id === 'sauce' && !disposed) {
        // Bottle labels arrive with the interior. Walls stay in the opening world.
-       sauce = createSauceInteraction([visible.get('world'), root], camera, canvas, lifetime.signal);
+       sauce = createSauceInteraction([visible.get('world'), root], camera, controls, lifetime.signal);
        sauce?.update(currentWalk);
      } else if (id === 'chilli-jam' && !disposed) {
-       chilliJam = createChilliJamInteraction([visible.get('world'), root], camera, canvas, lifetime.signal);
+       chilliJam = createChilliJamInteraction([visible.get('world'), root], camera, controls, lifetime.signal);
        chilliJam?.update(currentWalk);
      } else if (id === 'unmelted' && !disposed) {
-       unmelted = createUnmeltedInteraction([visible.get('world'), root], camera, canvas, lifetime.signal,
-         () => renderer.render(scene, camera));
+       unmelted = createUnmeltedInteraction([visible.get('world'), root], camera, controls, lifetime.signal,
+         render);
        unmelted?.update(currentWalk);
      }
+     controls.refresh(false);
      return root;
    },
-   () => renderer.render(scene, camera));
+   render);
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
    loadingCat=true;
@@ -137,9 +149,10 @@ export function createVillage(canvas,catalog) {
      if(disposed){disposeRoot(gltf.scene);return;}
      const mesh=gltf.scene.getObjectByName('Tabby');
      if(!mesh?.isMesh){disposeRoot(gltf.scene);throw Error('Missing tabby mesh');}
-     cat=createVillageCat(scene,camera,canvas,solids,()=>renderer.render(scene,camera),sky,mesh);
+     cat=createVillageCat(scene,camera,controls,solids,render,sky,mesh);
      cat.update(currentWalk);
-     if(mesh.visible) renderer.render(scene,camera);
+     controls.refresh(false);
+     if(mesh.visible) render();
    } catch(error) {
      if(!disposed){catLoadFailed=true;console.warn('Village cat could not load',error);}
    } finally {
@@ -165,7 +178,8 @@ export function createVillage(canvas,catalog) {
    sauce?.update(walk);
    chilliJam?.update(walk);
    unmelted?.update(walk);
-   renderer.render(scene,camera);
+   controls.refresh(false);
+   const calls = render();
    const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
    const waiting=detail && !visible.has(detail.index) ? detail : null;
    preparation.update(!previousView.equals(camera.matrixWorld), Boolean(waiting),
@@ -173,14 +187,18 @@ export function createVillage(canvas,catalog) {
    previousView.copy(camera.matrixWorld);
    canvas.dataset.waitingRoom=waiting ? String(waiting.index) : '';
    canvas.dataset.roomFailed=String(waiting?.state==='failed');
-   canvas.dataset.progress=String(progress);canvas.dataset.renderer='three-village';canvas.dataset.ready='true';canvas.dataset.calls=String(renderer.info.render.calls);
+   canvas.dataset.progress=String(progress);canvas.dataset.renderer='three-village';canvas.dataset.ready='true';canvas.dataset.calls=String(calls);
    canvas.dataset.cameraEye=JSON.stringify(camera.position.toArray());canvas.dataset.projection=JSON.stringify(camera.projectionMatrix.elements);
    const index=Math.round(progress),projected=[];
    for(const vertex of layout.stops[index].framing.extrema){const p=new THREE.Vector3(...vertex).project(camera);projected.push([(p.x+1)*width/2,(1-p.y)*height/2]);}
    canvas.dataset.modelBounds=JSON.stringify([Math.min(...projected.map(p=>p[0])),Math.min(...projected.map(p=>p[1])),Math.max(...projected.map(p=>p[0])),Math.max(...projected.map(p=>p[1]))]);
    return true;
   },
-  pauseStreaming(){stream?.pause();interiors.pause();preparation.pause();},
+  pauseStreaming(){
+   controls.cancel();
+   controls.refresh(false);
+   stream?.pause();interiors.pause();preparation.pause();
+  },
   dispose(){if(disposed)return;disposed=true;stream?.pause();interiors.pause();lifetime.abort();preparation.dispose();cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.clear();visible.clear();previews.clear();disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}
  };
  canvas.dataset.renderer='three-village';canvas.dataset.animations='0';canvas.dataset.residentModels='0';canvas.dataset.loadedModels='0';canvas.dataset.previewModels='0';canvas.dataset.bakedShadows='true';canvas.dataset.totalModels=String(catalog.models.length+1);canvas.dataset.ready='false';

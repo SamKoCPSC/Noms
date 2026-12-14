@@ -1,6 +1,5 @@
 // A standing tabby on the limestone slab east of the first kitchen.
 import * as THREE from 'three';
-import { bindExploreTap } from './explore-tap.js';
 import { createCatDancers } from './cat-dancers.js';
 import { createCatPartyLights } from './cat-party-lights.js';
 import { burstSpin, danceToRecording } from './cat-choreography.js';
@@ -91,15 +90,14 @@ function chant(context) {
   };
 }
 
-export function createVillageCat(scene, camera, canvas, collision, redraw, sky, cat) {
+export function createVillageCat(scene, camera, controls, collision, redraw, sky, cat) {
   const restYaw = -1.48;
   cat.position.set(-15.1, 0.208, 42.51);
   cat.rotation.y = restYaw;
   const shadow = makeContactShadow();
   cat.visible = shadow.visible = false;
   scene.add(cat, shadow);
-  const tour = canvas.closest('#about-tour');
-  const surface = tour.querySelector('#village-look-surface');
+  const { tour } = controls;
   const home = cat.position.clone();
   let interactions = 0,
     song = null;
@@ -110,8 +108,9 @@ export function createVillageCat(scene, camera, canvas, collision, redraw, sky, 
     context = null,
     silence = null;
 
+  const target = { action: 'pet the cat', meshes: [cat] };
   function hitsCat(ray, pointer) {
-    if (!cat.visible || camera.position.distanceTo(cat.position) > 5.5) return false;
+    if (active || !cat.visible || camera.position.distanceTo(cat.position) > 5.5) return false;
     ray.setFromCamera(pointer, camera);
     cat.updateMatrixWorld(true);
     const hit = ray.intersectObject(cat, false)[0];
@@ -121,7 +120,7 @@ export function createVillageCat(scene, camera, canvas, collision, redraw, sky, 
       ray.ray.at(d, sample);
       if (!collision.gap(sample.x, sample.z, -Infinity, sample.y, 0.025)) return false;
     }
-    return true;
+    return target;
   }
   function stop() {
     cancelAnimationFrame(frame);
@@ -133,6 +132,7 @@ export function createVillageCat(scene, camera, canvas, collision, redraw, sky, 
     cat.rotation.set(0, restYaw, 0);
     cat.scale.setScalar(1);
     shadow.material.opacity = 1;
+    controls.refresh(false);
   }
 
   function playRecording() {
@@ -214,12 +214,12 @@ export function createVillageCat(scene, camera, canvas, collision, redraw, sky, 
     frame = requestAnimationFrame(animate);
   }
 
-  const cancelTap = bindExploreTap(canvas, surface, hitsCat, play, events.signal);
+  controls.register(hitsCat, play);
   document.addEventListener(
     'visibilitychange',
     () => {
       if (document.hidden) {
-        cancelTap();
+        controls.cancel();
         stop();
       } else if (cat.visible) redraw();
     },
@@ -229,7 +229,7 @@ export function createVillageCat(scene, camera, canvas, collision, redraw, sky, 
     update(walk) {
       cat.visible = shadow.visible = (walk?.[0] ?? 0) >= 0.999;
       if (!cat.visible) {
-        cancelTap();
+        controls.cancel();
         if (active) stop();
       }
     },

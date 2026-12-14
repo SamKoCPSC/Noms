@@ -1,3 +1,4 @@
+import { createExploreControls } from './explore-tap.js';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
@@ -17,8 +18,13 @@ export async function loadScene(id) {
 }
 
 export function tapFixture(t, dataset) {
-  const status = {};
+  const status = {}, action = {};
+  const prompt = new EventTarget();
+  prompt.hidden = true;
+  prompt.querySelector = () => action;
+  prompt.toggleAttribute = (name, value) => { prompt[name] = value; };
   const doc = new EventTarget(), surface = new EventTarget(), events = new AbortController();
+  t.after(() => events.abort());
   const recordings = [];
   let now = 0;
   t.mock.method(performance, 'now', () => now);
@@ -35,7 +41,7 @@ export function tapFixture(t, dataset) {
     t.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
   }
   const canvas = {
-    closest: () => ({ dataset, querySelector: selector => selector === '#village-look-surface' ? surface : status }),
+    closest: () => ({ dataset: { walking: '', ...dataset }, querySelector: selector => selector === '#village-look-surface' ? surface : selector === '#explore-prompt' ? prompt : status }),
     getBoundingClientRect: () => ({ left: 10, top: 20, width: 200, height: 200 })
   };
   const camera = new THREE.PerspectiveCamera(65, 1, 0.08, 650);
@@ -48,5 +54,6 @@ export function tapFixture(t, dataset) {
     pointer('pointerdown', x, type);
     pointer('pointerup', x, type);
   }
-  return { canvas, camera, doc, surface, status, events, pointer, tap, recordings, advance: ms => { now += ms; } };
+  const controls = createExploreControls(canvas, events.signal, () => {});
+  return { canvas, controls, prompt, action, camera, doc, surface, status, events, pointer, tap, recordings, advance: ms => { now += ms; } };
 }

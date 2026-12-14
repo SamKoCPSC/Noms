@@ -74,6 +74,13 @@ alongside a pending request. Each interior stays cached for the session and
 renders within 50 m. These downloads never advance the chapter progress bar.
 Reading mode pauses the queue. Failed downloads can retry on approach.
 
+In Explore, aim with the centre dot or move the free mouse over a nearby
+interactive object. Press F, click the object, or tap the object or touch prompt.
+`explore-tap.js` selects one target for both input and feedback. Each interaction
+registers a hit test and a playback callback. The hit test returns a stable target
+with action text, meshes and optional world-space regions. `explore-outline.js`
+uses those regions to outline just the selected prop within a shared mesh.
+
 The 13 detailed tour GLBs in `assets/about/village/` total 50.1 MB. The four
 interiors add 4.6 MB in the background, even on guided-only visits. All models
 retain full-resolution baked textures, ground tile boundaries and physical

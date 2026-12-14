@@ -1,12 +1,10 @@
 import * as THREE from 'three';
-import { bindExploreTap } from './explore-tap.js';
 
 const reach = 3.5;
 
 // Each streamed interior owns its discovery set and optional completion scene.
-export function createPropReactions(roots, camera, canvas, signal, { prefix, directory, props, bonus }) {
-  const tour = canvas.closest('#about-tour');
-  const surface = tour?.querySelector('#village-look-surface');
+export function createPropReactions(roots, camera, controls, signal, { prefix, directory, props, bonus }) {
+  const { tour, surface } = controls;
   const status = tour?.querySelector('#explore-reaction-status');
   const url = tour?.dataset[directory];
   if (!surface || !url) return;
@@ -18,17 +16,26 @@ export function createPropReactions(roots, camera, canvas, signal, { prefix, dir
     if (mesh.isMesh && mesh.userData.name?.startsWith(prefix)) meshes.push(mesh);
   });
 
+  const targets = props.flatMap(prop => {
+    const target = {
+      ...prop,
+      action: prop.action ?? 'inspect the ' + prop.label.toLowerCase(),
+      meshes: meshes.filter(mesh => mesh.userData.name.startsWith(prefix + prop.batch)),
+    };
+    // Separate servings can share one discovery without lighting up across the counter.
+    return prop.separate ? prop.regions.map(region => ({ ...target, regions: [region] })) : [target];
+  });
   const found = new Set();
   let exploring = false, playing = null, bonusPlayed = false, waiting = false, endEffect;
   function target(caster, pointer) {
     if (!exploring || document.hidden || bounds.distanceToPoint(camera.position) > reach) return;
     caster.setFromCamera(pointer, camera);
-    if (!caster.ray.intersectsBox(bounds)) return;
+    if (!targets.some(prop => prop.regions.some(region => caster.ray.intersectsBox(region)))) return;
     caster.far = reach;
     // Only the nearest surface counts. The exterior includes walls and glass.
     const hit = caster.intersectObjects(meshes, false)[0];
-    if (hit) return props.find(prop =>
-      (!prop.batch || hit.object.userData.name.startsWith(prefix + prop.batch)) &&
+    if (hit) return targets.find(prop =>
+      prop.meshes.includes(hit.object) &&
       prop.regions.some(region => region.containsPoint(hit.point)));
   }
 
@@ -42,7 +49,7 @@ export function createPropReactions(roots, camera, canvas, signal, { prefix, dir
   }
 
   function stop() {
-    cancelTap();
+    controls.cancel();
     if (!playing) return;
     const audio = playing;
     playing = null;
@@ -54,6 +61,7 @@ export function createPropReactions(roots, camera, canvas, signal, { prefix, dir
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
+    controls.refresh();
   }
 
   function start(clip) {
@@ -89,7 +97,7 @@ export function createPropReactions(roots, camera, canvas, signal, { prefix, dir
     start(unlocked && prop.id === bonus.subject ? bonus : prop);
   }
 
-  const cancelTap = bindExploreTap(canvas, surface, target, play, signal);
+  controls.register((ray, point) => !playing && target(ray, point), play);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
   }, { signal });
@@ -97,8 +105,8 @@ export function createPropReactions(roots, camera, canvas, signal, { prefix, dir
   return {
     update(walk) {
       const active = (walk?.[0] ?? 0) >= 0.999;
-      if (exploring && !active) stop();
       exploring = active;
+      if (!active && playing) stop();
       if (waiting) {
         if (bounds.distanceToPoint(camera.position) > 6) stop();
         else if (bonusInView()) start(bonus);

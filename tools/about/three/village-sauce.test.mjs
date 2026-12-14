@@ -7,13 +7,13 @@ const roots = await Promise.all(['world', 'sauce'].map(loadScene));
 
 function setup(t) {
   const fixture = tapFixture(t, { lambSauceUrl: '/assets/about/lamb-sauce.mp3' });
-  const { camera, canvas, events } = fixture;
+  const { camera, controls, events } = fixture;
   function aim(z, target = [19.96, 0.8, 76.15], x = 20) {
     camera.position.set(x, 1.31, z);
     camera.lookAt(...target);
     camera.updateMatrixWorld();
   }
-  const secret = createSauceInteraction(roots, camera, canvas, events.signal);
+  const secret = createSauceInteraction(roots, camera, controls, events.signal);
   return { ...fixture, secret, aim };
 }
 
@@ -53,7 +53,7 @@ test('the pass accepts nearby clicks and taps only in Explore and refuses drags 
 });
 
 test('nearby labels respect walls, pointer lock, visibility, playback errors and teardown', t => {
-  const { secret, doc, surface, events, aim, tap, recordings } = setup(t);
+  const { secret, controls, doc, surface, events, aim, tap, recordings } = setup(t);
   secret.update([1]);
   const besideBottle = [15.06, 0.94, 86.795];
   aim(88.8, besideBottle, 15.04); // outside the walk-in, behind its rear wall
@@ -61,6 +61,11 @@ test('nearby labels respect walls, pointer lock, visibility, playback errors and
   assert.equal(recordings.length, 0);
   aim(85.7, besideBottle, 15.04);
   doc.pointerLockElement = surface;
+  controls.refresh();
+  assert.equal(controls.focus.action, 'find the lamb sauce');
+  const [bottle] = controls.focus.regions;
+  assert.ok(bottle.min.x < 15.06 && bottle.max.x > 15.06);
+  assert.ok(bottle.max.x - bottle.min.x < 0.15);
   tap(12, 'mouse');
   recordings[0].onerror();
   tap();
