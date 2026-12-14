@@ -12,6 +12,7 @@ import { createWalkingTurn, frameCamera } from './village-camera.js';
 import {createPerimeter} from '../village/perimeter.js';
 import {createCollisionMap} from './village-collision.js';
 import { createVillageCat } from './village-cat.js';
+import { createChilliJamInteraction } from './village-chilli-jam.js';
 import { createSauceInteraction } from './village-sauce.js';
 import { createVillageExteriors } from './village-exteriors.js';
 import { createInteriorStream } from './village-interiors.js';
@@ -40,7 +41,7 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let exteriors,firstPerson,cat,sauce,solids,currentWalk,stream;
+ let exteriors,firstPerson,cat,sauce,chilliJam,solids,currentWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
@@ -115,6 +116,9 @@ export function createVillage(canvas,catalog) {
        // Bottle labels arrive with the interior. Walls stay in the opening world.
        sauce = createSauceInteraction([visible.get('world'), root], camera, canvas, lifetime.signal);
        sauce?.update(currentWalk);
+     } else if (id === 'chilli-jam' && !disposed) {
+       chilliJam = createChilliJamInteraction([visible.get('world'), root], camera, canvas, lifetime.signal);
+       chilliJam?.update(currentWalk);
      }
      return root;
    },
@@ -154,6 +158,7 @@ export function createVillage(canvas,catalog) {
    else if(catalog.tabby && !cat && !loadingCat && !catLoadFailed) void loadCat();
    cat?.update(walk);
    sauce?.update(walk);
+   chilliJam?.update(walk);
    renderer.render(scene,camera);
    const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
    const waiting=detail && !visible.has(detail.index) ? detail : null;

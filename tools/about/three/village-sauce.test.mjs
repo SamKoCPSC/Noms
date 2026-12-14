@@ -1,63 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
-import * as THREE from 'three';
+import { loadScene, tapFixture } from './explore-tap-fixture.mjs';
 import { createSauceInteraction } from './village-sauce.js';
 
-// Test against the shipped countertop, bottles and walls. No image decoding is needed for raycasts.
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-loader.register(() => ({
-  name: 'geometryOnly',
-  loadMaterial: async () => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
-}));
-const roots = [];
-for (const id of ['world', 'sauce']) {
-  const bytes = await readFile('assets/about/village/' + id + '.glb');
-  const { scene } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
-  scene.updateMatrixWorld();
-  roots.push(scene);
-}
+const roots = await Promise.all(['world', 'sauce'].map(loadScene));
 
 function setup(t) {
-  const doc = new EventTarget(), surface = new EventTarget(), events = new AbortController();
-  const recordings = [];
-  let now = 0;
-  t.mock.method(performance, 'now', () => now);
-  class Audio {
-    constructor() { recordings.push(this); }
-    play() { return Promise.resolve(); }
-    pause() { this.paused = true; }
-    removeAttribute(name) { delete this[name]; }
-    load() {}
-  }
-  for (const [key, value] of Object.entries({ document: doc, Audio })) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, key);
-    Object.defineProperty(globalThis, key, { value, configurable: true });
-    t.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
-  }
-  const canvas = {
-    closest: () => ({ dataset: { lambSauceUrl: '/assets/about/lamb-sauce.mp3' }, querySelector: () => surface }),
-    getBoundingClientRect: () => ({ left: 10, top: 20, width: 200, height: 200 })
-  };
-  const camera = new THREE.PerspectiveCamera(65, 1, 0.08, 650);
+  const fixture = tapFixture(t, { lambSauceUrl: '/assets/about/lamb-sauce.mp3' });
+  const { camera, canvas, events } = fixture;
   function aim(z, target = [19.96, 0.8, 76.15], x = 20) {
     camera.position.set(x, 1.31, z);
     camera.lookAt(...target);
     camera.updateMatrixWorld();
   }
-  function pointer(type, x = 110, pointerType = 'touch') {
-    surface.dispatchEvent(Object.assign(new Event(type), {
-      pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: 120, pointerType
-    }));
-  }
-  function tap(x, type) {
-    pointer('pointerdown', x, type);
-    pointer('pointerup', x, type);
-  }
   const secret = createSauceInteraction(roots, camera, canvas, events.signal);
-  return { secret, doc, surface, events, aim, pointer, tap, recordings, advance: ms => { now += ms; } };
+  return { ...fixture, secret, aim };
 }
 
 test('the pass accepts nearby clicks and taps only in Explore and refuses drags and repeats', async t => {
