@@ -64,7 +64,11 @@ for (const id of [...layout.stops.map(s => s.id), 'world']) {
     assert.equal(m.getAlphaMode(),'OPAQUE',m.getName()); // Transmission, not alpha-faded plastic.
     assert(!m.getNormalTexture() && !m.getMetallicRoughnessTexture(),m.getName());
     assert(!m.getExtension('KHR_materials_unlit'),m.getName());
-    if(!m.getExtras().intentional_stained_glass)assert.deepEqual(m.getBaseColorFactor(),[1,1,1,1],m.getName());
+    if (!m.getExtras().intentional_stained_glass) {
+      // The Exchange exporter gives the shop and pantry glass a subtle blue tint.
+      const color = m.getName() === 'Stock Pot · Glass' ? [0.95, 0.985, 1, 1] : [1, 1, 1, 1];
+      assert.deepEqual(m.getBaseColorFactor(), color.map(Math.fround), m.getName());
+    }
   }
   assert.equal(id==='world'?receipt.ground.glass_revision:receipt.glass_revision,glassRevision,id);
   if (id === 'world') {

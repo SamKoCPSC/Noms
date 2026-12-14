@@ -53,13 +53,17 @@ test('streamed models retain the full village, materials and texture detail', as
         const outdoor = names(geometry(master.getRoot()));
         const all = [...outdoor];
         for (const name of ['Unmelted · Cottage shell', 'Unmelted · Back door',
-          'Chilli Jam · Shopfront', 'Chilli Jam · Windows · window glass', 'Stock Pot · Shopfront']) {
+          'Chilli Jam · Shopfront', 'Chilli Jam · Windows · window glass', 'Stock Pot · Shopfront',
+          'The Sauce · Frontage', 'The Sauce · Entrance and floor', 'The Sauce · Dining walls',
+          'The Sauce · Red kitchen', 'The Sauce · Blue kitchen', 'The Sauce · Roof']) {
           assert(outdoor.includes(name), name);
         }
         const expected = {
           'unmelted': ['Unmelted · Living room', 'Unmelted · Sandwich and kimchi'],
           'chilli-jam': ['Chilli Jam · Island', 'Chilli Jam · Bowl flip'],
           'stock-pot': ['Stock Pot · Island', 'Stock Pot · Interior lettering', 'Stock Pot · Pantry'],
+          sauce: ['The Sauce · Dining furniture', 'The Sauce · Pass', 'The Sauce · House sauce',
+            'The Sauce · Printed labels', 'The Sauce · Cookware'],
         };
         for (const [id, interior] of interiors) {
           const meshes = names(geometry(interior.getRoot()));
@@ -85,14 +89,15 @@ async function checkPacked(master, packed, receipt) {
   const runtime = (await io.readBinary(packed)).getRoot();
   assert.deepEqual(geometry(runtime), geometry(source));
   // Even a surviving mesh can lose individual strokes on a jar, packet or sign.
-  const labels = root => root.listMeshes().filter(m => /^(Chilli Jam|Stock Pot) · .*lettering$/i.test(m.getName()));
+  const labels = root => root.listMeshes().filter(m =>
+    /^(Chilli Jam|Stock Pot|The Sauce) · .*lettering$/i.test(m.getName()) || m.getName() === 'The Sauce · Printed labels');
   const strokes = root => labels(root).map(m => m.listPrimitives().map(p => p.getIndices().getCount()));
   if (receipt.id === 'world') {
-    for (const name of ['Chilli Jam · Lettering', 'Stock Pot · Lettering', 'Stock Pot · Wayfinder lettering']) {
+    for (const name of ['Chilli Jam · Lettering', 'Stock Pot · Lettering', 'Stock Pot · Wayfinder lettering', 'The Sauce · Lettering']) {
       assert(labels(source).some(m => m.getName() === name), name);
     }
   }
-  assert.deepEqual(strokes(runtime), strokes(source), 'keep complete letter outlines');
+  assert.deepEqual(strokes(runtime), strokes(source), 'keep complete letter outlines and bottle labels');
   assert.deepEqual(placements(runtime), placements(source));
   // Avoid re-encoding mesh buffers when serializing just the source materials.
   source.listExtensionsUsed().find(e => e.extensionName === 'EXT_meshopt_compression')?.dispose();

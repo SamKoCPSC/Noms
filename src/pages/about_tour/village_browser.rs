@@ -503,6 +503,7 @@ fn maybe_load(state: &StateRef) {
                 "unmelted": url("data-village-unmelted-url"),
                 "chilli-jam": url("data-village-chilli-jam-url"),
                 "stock-pot": url("data-village-stock-pot-url"),
+                "sauce": url("data-village-sauce-url"),
             },
             "previews": previews,
             "tabby": url("data-village-tabby-url"),

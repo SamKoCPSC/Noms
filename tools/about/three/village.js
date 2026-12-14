@@ -12,6 +12,7 @@ import { createWalkingTurn, frameCamera } from './village-camera.js';
 import {createPerimeter} from '../village/perimeter.js';
 import {createCollisionMap} from './village-collision.js';
 import { createVillageCat } from './village-cat.js';
+import { createSauceInteraction } from './village-sauce.js';
 import { createInteriorStream } from './village-interiors.js';
 import { createFirstPersonCamera } from './village-walk.js';
 
@@ -38,7 +39,7 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let firstPerson,cat,solids,catWalk,stream;
+ let firstPerson,cat,sauce,solids,currentWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
@@ -106,7 +107,15 @@ export function createVillage(canvas,catalog) {
    await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
  }
  const interiors = createInteriorStream(catalog.interiors,
-   (url, background) => loadModel(null, url, { streamed: true, background }),
+   async (url, background, id) => {
+     const root = await loadModel(null, url, { streamed: true, background });
+     if (id === 'sauce' && !disposed) {
+       // Bottle labels arrive with the interior. Walls stay in the opening world.
+       sauce = createSauceInteraction([visible.get('world'), root], camera, canvas, lifetime.signal);
+       sauce?.update(currentWalk);
+     }
+     return root;
+   },
    () => renderer.render(scene, camera));
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
@@ -118,7 +127,7 @@ export function createVillage(canvas,catalog) {
      const mesh=gltf.scene.getObjectByName('Tabby');
      if(!mesh?.isMesh){disposeRoot(gltf.scene);throw Error('Missing tabby mesh');}
      cat=createVillageCat(scene,camera,canvas,solids,()=>renderer.render(scene,camera),sky,mesh);
-     cat.update(catWalk);
+     cat.update(currentWalk);
      if(mesh.visible) renderer.render(scene,camera);
    } catch(error) {
      if(!disposed){catLoadFailed=true;console.warn('Village cat could not load',error);}
@@ -137,10 +146,11 @@ export function createVillage(canvas,catalog) {
    frameCamera(camera,layout,progress,width,height,slot,backwards,openingDistance,look,offset);
    firstPerson(camera,walk);
    const nearbyInterior = interiors.update(camera.position, Boolean(walk?.length));
-   catWalk=walk;
+   currentWalk=walk;
    if(!walk?.length) catLoadFailed=false;
    else if(catalog.tabby && !cat && !loadingCat && !catLoadFailed) void loadCat();
    cat?.update(walk);
+   sauce?.update(walk);
    renderer.render(scene,camera);
    const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
    const waiting=detail && !visible.has(detail.index) ? detail : null;

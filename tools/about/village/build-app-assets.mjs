@@ -76,12 +76,14 @@ function packPaintedProps(primitive) {
 // At arm's length a few millimetres can erase the mug hooks or cut into a label.
 const kitchenDetails = new Set([
   'Chilli Jam · Chilli jam and prep', 'Chilli Jam · Bowl flip', 'Chilli Jam · Counter ceramics',
+  'The Sauce · Service plates', 'The Sauce · Place settings', 'The Sauce · House sauce',
+  'The Sauce · Bar accessories', 'The Sauce · Cookware',
   'Chilli Jam · Shelving', 'Chilli Jam · Sink and drawers', 'Chilli Jam · Island',
 ]);
 
 function simplifySurface(primitive, doc, preserveTopology, closeUp) {
   const material = primitive.getMaterial();
-  const paintedProps = /^(Unmelted|Chilli Jam|Stock Pot) · /.test(material.getName());
+  const paintedProps = /^(Unmelted|Chilli Jam|Stock Pot|The Sauce) · /.test(material.getName());
   if (paintedProps) packPaintedProps(primitive);
   const uvs = listTextureInfoByMaterial(material).map(info => 'TEXCOORD_' + info.getTexCoord());
   for (const semantic of primitive.listSemantics()) {
@@ -110,7 +112,8 @@ async function pack(id, doc) {
     // The four ground tiles must retain matching boundaries and the same terrain as Explore.
     // The shop lettering is already flat. Collapsing its outlines removes strokes.
     const name = mesh.getName();
-    const preserve = name.startsWith('Daylight ground ') || /^(Chilli Jam|Stock Pot) · .*lettering$/i.test(name);
+    const preserve = name.startsWith('Daylight ground ') || name === 'The Sauce · Printed labels' ||
+      /^(Chilli Jam|Stock Pot|The Sauce) · .*lettering$/i.test(name);
     const closeUp = id === 'stock-pot' || kitchenDetails.has(name);
     for (const primitive of mesh.listPrimitives()) simplifySurface(primitive, doc, preserve, closeUp);
   }

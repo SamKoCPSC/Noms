@@ -16,7 +16,7 @@ in the **Village painted scenery** collection of the native world. Its mesh obje
 a boolean `walkable` custom property. Set it to `true` for Explore collision on solid surfaces. Use `false`
 for water, foliage, painted shadows and the fence, whose boundary is defined by the tour layout.
 
-All three metre-scale Explore buildings live in **Village painted scenery**. The Stock Pot
+All four metre-scale Explore buildings live in **Village painted scenery**. The Stock Pot
 Exchange retains its original editable objects, including live text and curves. Its numbered
 subcollections are batched and shaded during export. Keep the material prefixes for compression.
 
@@ -24,6 +24,7 @@ subcollections are batched and shaded during export. Keep the material prefixes 
 | --- | --- | --- | --- |
 | [The Unmelted Cottage](../../grilled-cheese-cottage/README.md) | −20, 28.25 | Front porch from Sourdough Rise or green back door from the meadow | `Unmelted · ` |
 | [Chilli Jam Kitchen](../../chilli-jam-kitchen/README.md) | 30.45, 23.40 | Limestone walk east from Market Mews to the open red door | `Chilli Jam · ` |
+| [The Sauce](../../lamb-sauce-restaurant/README.md) | 20, 75 | Limestone walk south from Supper Lane, across from Stop 7 | `The Sauce · ` |
 | [The Stock Pot Exchange](../../stock-pot-exchange/README.md) | 90, −39 | Bouillon Boulevard from Bluebell Footbridge | `Stock Pot · ` |
 
 If a building moves, update the walk bounds in `tools/about/village/explore-buildings.js`

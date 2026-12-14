@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="512" viewBox="0 0 384 256">
+  <rect width="384" height="256" fill="#fff0c8"/>
+  <path fill="#851d28" d="M0 0H384V16H0ZM0 240H384V256H0Z"/>
+  <path stroke="#c7832f" stroke-width="4" d="M0 23H384M0 233H384"/>
+  <circle cx="192" cy="90" r="60" fill="#ae3330"/>
+  <circle cx="192" cy="90" r="55" fill="none" stroke="#ecbd62" stroke-width="2"/>
+  <g stroke="#381e22" stroke-width="4" stroke-linejoin="round">
+    <path fill="#fff9df" d="M157 78Q144 66 162 60 Q162 46 181 50 Q192 35 205 51 Q223 45 224 61 Q243 67 228 80 Q240 91 226 104 Q230 118 213 118 Q192 136 171 118 Q155 118 158 103 Q143 94 157 78Z"/>
+    <path fill="#462733" d="M169 75Q144 70 138 86Q155 96 169 83C162 147 222 147 215 83Q229 97 246 86Q239 70 215 75Q192 56 169 75Z"/>
+    <path fill="#fff9df" d="M168 72Q165 59 180 58Q191 44 204 58Q222 57 216 74Q206 82 197 75Q186 86 180 76Q172 79 168 72Z"/>
+  </g>
+  <g fill="#fff6d9"><circle cx="181" cy="92" r="4"/><circle cx="203" cy="92" r="4"/></g>
+  <path d="M185 106Q192 102 199 106L192 112Z" fill="#ffa089"/>
+  <path d="M192 111V115M186 116Q189 119 192 115Q195 119 198 116" stroke="#fff6d9" stroke-width="2" fill="none"/>
+  <path d="M106 72L111 85L124 90L111 95L106 108L101 95L88 90L101 85Z M278 72L283 85L296 90L283 95L278 108L273 95L260 90L273 85Z" fill="#c37c25"/>
+  <g text-anchor="middle" font-weight="bold">
+    <text x="192" y="187" font-family="DejaVu Serif" font-size="42" fill="#561b23">LAMB</text>
+    <text x="195" y="222" font-family="DejaVu Sans" font-size="30" letter-spacing="6" fill="#a03029">SAUCE</text>
+  </g>
+</svg>

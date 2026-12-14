@@ -58,13 +58,15 @@ batches. During travel, preview upgrades get occasional GPU time, and a
 destination with no visible model takes priority. Reading mode pauses
 preparation. Leaving the tour cancels outstanding work and releases both tiers.
 
-The Unmelted Cottage, Chilli Jam Kitchen and [Stock Pot Exchange](../../../assets/models/stock-pot-exchange/README.md)
-are part of the outdoor world. Each has a fine collision grid for steps, doorways
+The Unmelted Cottage, Chilli Jam Kitchen, [Stock Pot Exchange](../../../assets/models/stock-pot-exchange/README.md)
+and [The Sauce](../../../assets/models/lamb-sauce-restaurant/README.md) are part of the outdoor world. Each has a fine collision grid for steps, doorways
 and narrow kitchen aisles. Eye height eases back to 1.65 m on approach.
 The 12 guided chapters share the same world. Walls, entrances, exterior signs
 and collision are ready at startup. The [app packer](../village/explore-interiors.mjs)
 extracts the interior meshes from the full daylight bake in world coordinates.
 Collision still comes from the complete bake, including the furniture.
+The collision builder merges vertical gaps under 1 m. Revisit that threshold
+if the player can fit through smaller openings.
 
 After the first draw, the tour fetches nearby interiors first, one at a time at
 low priority. A walker within 25 m of another building can start that download
@@ -72,8 +74,8 @@ alongside a pending request. Each interior stays cached for the session and
 renders within 50 m. These downloads never advance the chapter progress bar.
 Reading mode pauses the queue. Failed downloads can retry on approach.
 
-The 13 detailed tour GLBs in `assets/about/village/` total 49.5 MB. The three
-interiors add 3.6 MB in the background, even on guided-only visits. All models
+The 13 detailed tour GLBs in `assets/about/village/` total 50.1 MB. The four
+interiors add 4.6 MB in the background, even on guided-only visits. All models
 retain full-resolution baked textures, ground tile boundaries and physical
 glass materials. The editable
 models and full-detail daylight bakes live in `assets/models/`. Those bakes

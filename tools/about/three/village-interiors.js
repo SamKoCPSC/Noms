@@ -28,7 +28,7 @@ export function createInteriorStream(urls, load, redraw) {
     if (!room || (pending && room !== nearest)) return;
     const { id } = room.bounds;
     room.loading = true;
-    load(urls[id], !urgent).then(root => {
+    load(urls[id], !urgent, id).then(root => {
       room.root = root;
       root.visible = room.distance < 50;
       if (active && root.visible) redraw();

@@ -16,6 +16,12 @@ const interiorsByBuilding = {
   },
   // The Studio and Stockroom batches also contain structural walls and floors.
   'stock-pot': { prefix: 'Stock Pot', batches: ['Island'] },
+  // Keep the walls in the red and blue kitchen batches and all exterior signs.
+  'sauce': {
+    prefix: 'The Sauce',
+    batches: ['Bar and reception', 'Bar accessories', 'Dining furniture', 'Place settings',
+      'Pass', 'Service plates', 'Cookware', 'Extraction', 'House sauce', 'Printed labels'],
+  },
 };
 
 export async function extractInteriors(world) {
@@ -55,7 +61,12 @@ function extract(world, nodes, prefix) {
     if (!node.getMesh() || node.listChildren().length) {
       throw Error('Expected a leaf mesh: ' + node.getName());
     }
-    scene.addChild(copied.get(node).setMatrix(node.getWorldMatrix()));
+    const copy = copied.get(node);
+    // Retain the exact authored rotation when the parent adds no transform.
+    // Decomposing the matrix again can introduce a tiny scale change.
+    const local = node.getMatrix(), placement = node.getWorldMatrix();
+    if (placement.some((value, i) => value !== local[i])) copy.setMatrix(placement);
+    scene.addChild(copy);
     node.dispose();
   }
   return details;

@@ -1,5 +1,6 @@
 // A standing tabby on the limestone slab east of the first kitchen.
 import * as THREE from 'three';
+import { bindExploreTap } from './explore-tap.js';
 import { createCatDancers } from './cat-dancers.js';
 import { createCatPartyLights } from './cat-party-lights.js';
 import { burstSpin, danceToRecording } from './cat-choreography.js';
@@ -102,24 +103,15 @@ export function createVillageCat(scene, camera, canvas, collision, redraw, sky, 
   const home = cat.position.clone();
   let interactions = 0,
     song = null;
-  const ray = new THREE.Raycaster(),
-    pointer = new THREE.Vector2(),
-    sample = new THREE.Vector3();
-  const events = new AbortController(),
-    options = { signal: events.signal, capture: true };
-  let gesture = null,
-    active = false,
+  const sample = new THREE.Vector3();
+  const events = new AbortController();
+  let active = false,
     frame = 0,
     context = null,
     silence = null;
 
-  function hitsCat(x, y) {
+  function hitsCat(ray, pointer) {
     if (!cat.visible || camera.position.distanceTo(cat.position) > 5.5) return false;
-    if (x === null) pointer.set(0, 0);
-    else {
-      const box = canvas.getBoundingClientRect();
-      pointer.set((2 * (x - box.left)) / box.width - 1, 1 - (2 * (y - box.top)) / box.height);
-    }
     ray.setFromCamera(pointer, camera);
     cat.updateMatrixWorld(true);
     const hit = ray.intersectObject(cat, false)[0];
@@ -222,63 +214,22 @@ export function createVillageCat(scene, camera, canvas, collision, redraw, sky, 
     frame = requestAnimationFrame(animate);
   }
 
-  surface.addEventListener(
-    'pointerdown',
-    (e) => {
-      if (!e.isPrimary || e.button !== 0 || !cat.visible) return;
-      const locked = document.pointerLockElement === surface;
-      gesture = hitsCat(locked ? null : e.clientX, e.clientY)
-        ? { id: e.pointerId, x: e.clientX, y: e.clientY, locked }
-        : null;
-      // Keep this click on the cat; an ordinary click on the scenery still locks the mouse.
-      if (gesture && !locked && e.pointerType === 'mouse') e.stopImmediatePropagation();
-    },
-    options
-  );
-  surface.addEventListener(
-    'pointermove',
-    (e) => {
-      if (
-        gesture?.id === e.pointerId &&
-        !gesture.locked &&
-        Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 8
-      )
-        gesture = null;
-    },
-    options
-  );
-  surface.addEventListener(
-    'pointerup',
-    (e) => {
-      if (gesture?.id !== e.pointerId) return;
-      const { locked } = gesture;
-      gesture = null;
-      if (hitsCat(locked ? null : e.clientX, e.clientY)) play();
-    },
-    options
-  );
-  surface.addEventListener(
-    'pointercancel',
-    () => {
-      gesture = null;
-    },
-    options
-  );
+  const cancelTap = bindExploreTap(canvas, surface, hitsCat, play, events.signal);
   document.addEventListener(
     'visibilitychange',
     () => {
       if (document.hidden) {
-        gesture = null;
+        cancelTap();
         stop();
       } else if (cat.visible) redraw();
     },
-    options
+    { signal: events.signal, capture: true }
   );
   return {
     update(walk) {
       cat.visible = shadow.visible = (walk?.[0] ?? 0) >= 0.999;
       if (!cat.visible) {
-        gesture = null;
+        cancelTap();
         if (active) stop();
       }
     },
