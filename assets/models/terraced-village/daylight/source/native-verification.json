@@ -47,8 +47,8 @@
   "portable_images": true,
   "external_libraries": 0,
   "walking_camera_preserved": true,
-  "sha256": "874b48927ae36ea444605a63238df31a7e2543379ae7c627752053ea2fe4a6ba",
-  "bytes": 96277069,
+  "sha256": "3f298d4f2e1968ae31f2ebebc288a0f2ea1feef5778d136c52d4755f09ca3140",
+  "bytes": 93586963,
   "authored_campsite_window_rays": 24,
   "authored_garden_window_rays": 16,
   "bedroom_revision": "c12d867b06204c8be0d0621b881f4e9cee3de10e73f9971e46db6058d1ae0572",
@@ -59,9 +59,9 @@
   "appliance_objects": 457,
   "perimeter_objects": 463,
   "stone_path_geometry_sha256": "13aa38622309bd47176c870801262f7514b65ccaff2fc2ef945d3f1e9cf7e612",
-  "vegetation_geometry_sha256": "d17ab7e5ddd0ec15d10fec417a4568488a9cc0f624c3b6c3715a2b18d54c76c2",
+  "vegetation_geometry_sha256": "6b3aa6673cc3be3702fb779b9871bf84e17cc7c57cb6e4e7e675d11eebafe2ec",
   "signage_geometry_sha256": "5191fe7f9e3abc9c60108558900834988cb191573c93aecb9b9701f70da39664",
-  "painted_scenery_meshes": 93,
+  "painted_scenery_meshes": 123,
   "stock_pot_exchange_objects": 4819,
   "stock_pot_exchange_batches": 20
 }

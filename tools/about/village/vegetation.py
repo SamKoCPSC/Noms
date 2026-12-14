@@ -195,6 +195,15 @@ def under_chilli_jam(x, z):
             27<x<33.7 and 26.76<z<29 or
             18.92<x<26 and abs(z-np.interp(x,market_walk_x,market_walk_z))<.79)
 
+# Supper Lane to the red carpet. Leave the bench west of the walk
+# and the small flower patch east of it intact.
+def under_the_sauce(x, z):
+    return (11.82<x<28.18 and 64.65<z<88.1 or
+            15.1<x<24.9 and 87.9<z<89.8 or
+            18.12<x<21.88 and 60<z<64.7 or
+            50.8<z<60.2 and abs(x-np.interp(z,[50,54,56,60.134],[19.8,19.04,19.28,20]))<.83 or
+            abs(x-21.52)<.2 and abs(z-52.8)<.2)
+
 spacing=.52
 for row in range(math.ceil(-137.36/spacing),math.floor(68/spacing)+1):
     z=row*spacing
@@ -209,9 +218,10 @@ for row in range(math.ceil(-137.36/spacing),math.floor(68/spacing)+1):
             tip=[base[0]+math.cos(angle)*height*.23,y+height,base[2]+math.sin(angle)*height*.23]
             spike(m,base,tip,rng.uniform(.05,.085),cap=False)
         # Test the complete tuft after drawing its random values. This keeps
-        # every blade outside the two buildings in its original position.
+        # every blade outside the Explore buildings in its original position.
         if ((-26<x<-2 and 24<zz<34 and any(under_cottage(a,b) for a,_,b in m['vertices'][start:])) or
-            (18<x<35 and 19<zz<30 and any(under_chilli_jam(a,b) for a,_,b in m['vertices'][start:]))):
+            (18<x<35 and 19<zz<30 and any(under_chilli_jam(a,b) for a,_,b in m['vertices'][start:])) or
+            (11<x<29 and 50<zz<90 and any(under_the_sauce(a,b) for a,_,b in m['vertices'][start:]))):
             for key in ('vertices','indices','normals','colors'):
                 del m[key][start:]
             continue

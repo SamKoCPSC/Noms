@@ -1,4 +1,3 @@
-import { createVillageExteriors } from './village-exteriors.js';
 // Three.js renders a single baked world. Rust owns navigation, timing, scrolling,
 // text, loading/fallback decisions and the lifetime of this adapter.
 import * as THREE from 'three';
@@ -13,7 +12,9 @@ import { createWalkingTurn, frameCamera } from './village-camera.js';
 import {createPerimeter} from '../village/perimeter.js';
 import {createCollisionMap} from './village-collision.js';
 import { createVillageCat } from './village-cat.js';
-import { stockPot } from '../village/explore-buildings.js';
+import { createSauceInteraction } from './village-sauce.js';
+import { createVillageExteriors } from './village-exteriors.js';
+import { createInteriorStream } from './village-interiors.js';
 import { createFirstPersonCamera } from './village-walk.js';
 
 export function createVillage(canvas,catalog) {
@@ -31,21 +32,21 @@ export function createVillage(canvas,catalog) {
    canvas.dataset.previewModels=String(previews.size);
    canvas.dispatchEvent(new Event('villageassetready'));
  };
- async function fetchAsset(url,json=false){
+ async function fetchAsset(url,json=false,priority='auto'){
   if(disposed)throw new DOMException('Disposed','AbortError');
   const controller=new AbortController();controllers.add(controller);const timer=setTimeout(()=>controller.abort(),60000);
-  try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw Error('Village asset unavailable');return await (json?response.json():response.arrayBuffer());}
+  try{const response=await fetch(url,{signal:controller.signal,priority});if(!response.ok)throw Error('Village asset unavailable');return await (json?response.json():response.arrayBuffer());}
   finally{clearTimeout(timer);controllers.delete(controller);}
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let exteriors,firstPerson,cat,solids,catWalk,stream;
+ let exteriors,firstPerson,cat,sauce,solids,currentWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
  const streamLoader = new GLTFLoader().setMeshoptDecoder(createStreamDecoder(MeshoptDecoder, lifetime.signal));
- async function loadModel(slot, url, { preview = false, streamed = false } = {}) {
-   const bytes = await fetchAsset(url);
+ async function loadModel(slot, url, { preview = false, streamed = false, background = false } = {}) {
+   const bytes = await fetchAsset(url, false, background ? 'low' : 'auto');
    if (disposed) throw new DOMException('Disposed', 'AbortError');
    const modelLoader = streamed ? streamLoader : loader;
    const { scene: root } = await modelLoader.parseAsync(bytes, new URL('.', new URL(url, document.baseURI)).href);
@@ -75,14 +76,12 @@ export function createVillage(canvas,catalog) {
      if (roots.delete(root)) disposeRoot(root);
      throw error;
    }
-   if (slot === "exteriors") return root;
-   // This prop layer has no story slot and must not affect loading progress.
-   if (slot === 'stockPot') {
-     stockDetails = root;
-     root.visible = nearShop;
+   if (slot === 'exteriors') return root;
+   // Interiors have no story slot. Their stream controls visibility.
+   if (slot === null) {
+     root.visible = false;
      scene.add(root);
-     if (nearShop) renderer.render(scene,camera);
-     return;
+     return root;
    }
    // Both tiers use the same world coordinates. Replace them together between
    // draws, after the detailed materials are ready, then release the old tier.
@@ -109,24 +108,17 @@ export function createVillage(canvas,catalog) {
    }
    await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
  }
- // Start across the river. Keep the decorated room cached on return visits
- // but skip its draw calls when far away or back in the guided story.
- let stockDetails, loadingShop=false, nearShop=false, retryAfter=0;
- function updateShop(walking) {
-   if (!catalog.stockPot) return;
-   const {x,z} = camera.position;
-   const distance = Math.hypot(Math.max(stockPot.minX-x, x-stockPot.maxX, 0),
-                               Math.max(stockPot.minZ-z, z-stockPot.maxZ, 0));
-   nearShop = walking && distance < 50;
-   if (stockDetails) stockDetails.visible = nearShop;
-   else if (nearShop && !loadingShop && performance.now() >= retryAfter) {
-     loadingShop = true;
-     loadModel('stockPot', catalog.stockPot, { streamed: true }).catch(error => {
-       retryAfter = performance.now() + 15000;
-       if (!disposed) console.warn('Stock Pot Exchange props could not load',error);
-     }).finally(() => { loadingShop = false; });
-   }
- }
+ const interiors = createInteriorStream(catalog.interiors,
+   async (url, background, id) => {
+     const root = await loadModel(null, url, { streamed: true, background });
+     if (id === 'sauce' && !disposed) {
+       // Bottle labels arrive with the interior. Walls stay in the opening world.
+       sauce = createSauceInteraction([visible.get('world'), root], camera, canvas, lifetime.signal);
+       sauce?.update(currentWalk);
+     }
+     return root;
+   },
+   () => renderer.render(scene, camera));
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
    loadingCat=true;
@@ -137,7 +129,7 @@ export function createVillage(canvas,catalog) {
      const mesh=gltf.scene.getObjectByName('Tabby');
      if(!mesh?.isMesh){disposeRoot(gltf.scene);throw Error('Missing tabby mesh');}
      cat=createVillageCat(scene,camera,canvas,solids,()=>renderer.render(scene,camera),sky,mesh);
-     cat.update(catWalk);
+     cat.update(currentWalk);
      if(mesh.visible) renderer.render(scene,camera);
    } catch(error) {
      if(!disposed){catLoadFailed=true;console.warn('Village cat could not load',error);}
@@ -156,16 +148,17 @@ export function createVillage(canvas,catalog) {
    frameCamera(camera,layout,progress,width,height,slot,backwards,openingDistance,look,offset);
    firstPerson(camera,walk);
    exteriors.update(progress, openingDistance, walk?.[0] ?? 0);
-   updateShop(Boolean(walk?.length));
-   catWalk=walk;
+   const nearbyInterior = interiors.update(camera.position, Boolean(walk?.length));
+   currentWalk=walk;
    if(!walk?.length) catLoadFailed=false;
    else if(catalog.tabby && !cat && !loadingCat && !catLoadFailed) void loadCat();
    cat?.update(walk);
+   sauce?.update(walk);
    renderer.render(scene,camera);
    const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
    const waiting=detail && !visible.has(detail.index) ? detail : null;
    preparation.update(!previousView.equals(camera.matrixWorld), Boolean(waiting),
-     previews.has(detail?.index) || (nearShop && loadingShop));
+     previews.has(detail?.index) || nearbyInterior);
    previousView.copy(camera.matrixWorld);
    canvas.dataset.waitingRoom=waiting ? String(waiting.index) : '';
    canvas.dataset.roomFailed=String(waiting?.state==='failed');
@@ -176,13 +169,16 @@ export function createVillage(canvas,catalog) {
    canvas.dataset.modelBounds=JSON.stringify([Math.min(...projected.map(p=>p[0])),Math.min(...projected.map(p=>p[1])),Math.max(...projected.map(p=>p[0])),Math.max(...projected.map(p=>p[1]))]);
    return true;
   },
-  pauseStreaming(){stream?.pause();preparation.pause();},
-  dispose(){if(disposed)return;disposed=true;stream?.pause();lifetime.abort();preparation.dispose();cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.clear();visible.clear();previews.clear();disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}
+  pauseStreaming(){stream?.pause();interiors.pause();preparation.pause();},
+  dispose(){if(disposed)return;disposed=true;stream?.pause();interiors.pause();lifetime.abort();preparation.dispose();cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.clear();visible.clear();previews.clear();disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}
  };
  canvas.dataset.renderer='three-village';canvas.dataset.animations='0';canvas.dataset.residentModels='0';canvas.dataset.loadedModels='0';canvas.dataset.previewModels='0';canvas.dataset.bakedShadows='true';canvas.dataset.totalModels=String(catalog.models.length+1);canvas.dataset.ready='false';
  api.ready=(async()=>{
   try{
-   const [villageLayout,collision,shells]=await Promise.all([fetchAsset(catalog.layout,true),fetchAsset(catalog.collision,true),loadModel("exteriors",catalog.exteriors)]);
+   const [villageLayout,collision,shells]=await Promise.all([
+     fetchAsset(catalog.layout,true), fetchAsset(catalog.collision,true),
+     loadModel('exteriors',catalog.exteriors),
+   ]);
    layout=villageLayout;if(disposed)throw new DOMException('Disposed','AbortError');
    if(layout.stops.length!==catalog.models.length)throw Error('Village/story mismatch');
    const perimeter=createPerimeter(layout.walk.outline);

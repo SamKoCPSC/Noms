@@ -500,7 +500,12 @@ fn maybe_load(state: &StateRef) {
             "collision": url("data-village-collision-url"),
             "world": url("data-village-world-url"),
             "exteriors": url("data-village-exteriors-url"),
-            "stockPot": url("data-village-stock-pot-url"),
+            "interiors": {
+                "unmelted": url("data-village-unmelted-url"),
+                "chilli-jam": url("data-village-chilli-jam-url"),
+                "stock-pot": url("data-village-stock-pot-url"),
+                "sauce": url("data-village-sauce-url"),
+            },
             "previews": previews,
             "tabby": url("data-village-tabby-url"),
             "models": models,

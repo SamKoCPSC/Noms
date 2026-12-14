@@ -52,6 +52,15 @@ for part in ('Shopfront', 'Windows · window glass', 'Floor', 'Island', 'Dining 
     assert shop.objects['Chilli Jam · ' + part]['walkable'], part
 for part in ('Chilli jam and prep', 'Bowl flip', 'Lettering', 'Ground shadow'):
     assert not shop.objects['Chilli Jam · ' + part]['walkable'], part
+club = scene.collection.children[PAINTED_SCENERY].children['The Sauce']
+assert not club.library
+for part in ('Limestone walk', 'Red carpet', 'Entrance and floor', 'Dining walls', 'Dining furniture',
+             'Pass', 'Red kitchen', 'Blue kitchen', 'Stores', 'Roof', 'Receiving bay'):
+    assert club.objects['The Sauce · ' + part]['walkable'], part
+for part in ('House sauce', 'Printed labels', 'Lettering', 'Place settings', 'Ground shadow'):
+    assert not club.objects['The Sauce · ' + part]['walkable'], part
+# Each bottle has a body, lid and tamper band. The paper wraps share a separate textured mesh.
+assert club.objects['The Sauce · House sauce']['source_parts'] == 266 * 3
 assert json.loads(scene['shared_daylight']) == CONFIG
 lights = [o for o in scene.objects if o.type == 'LIGHT']
 assert len(lights) == 1 and lights[0].data.type == 'SUN'

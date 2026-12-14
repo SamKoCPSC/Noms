@@ -37,9 +37,12 @@ function makeGrid(minX,minZ,cell,unit,width,depth){
   let lo=Math.floor(min/unit), hi=Math.max(lo+1,Math.ceil(max/unit));
   const spans=columns[at]??(columns[at]=[]);
   let i=0;
-  while(i<spans.length && spans[i+1]<lo) i+=2;
+  // A standing player is at least 1.79 m tall. Fill sub-metre voids inside
+  // roofs, cabinets and foundations so their hidden layers share one span.
+  const clearance=1/unit;
+  while(i<spans.length && lo-spans[i+1]>=clearance) i+=2;
   let end=i;
-  while(end<spans.length && spans[end]<=hi){
+  while(end<spans.length && spans[end]-hi<clearance){
    if(spans[end]<=lo && spans[end+1]>=hi)return;
    lo=Math.min(lo,spans[end]);hi=Math.max(hi,spans[end+1]);end+=2;
   }
