@@ -21,7 +21,9 @@ export function bindExploreTap(canvas, surface, hitTest, play, signal) {
   surface.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     const locked = document.pointerLockElement === surface;
-    gesture = hits(e, locked) ? { id: e.pointerId, x: e.clientX, y: e.clientY, locked } : null;
+    // A batched model can contain adjacent targets. Require the same one on release.
+    const target = hits(e, locked);
+    gesture = target ? { id: e.pointerId, x: e.clientX, y: e.clientY, locked, target } : null;
     // Leave ordinary scenery clicks to the mouse capture handler.
     if (gesture && !locked && e.pointerType === 'mouse') e.stopImmediatePropagation();
   }, options);
@@ -31,9 +33,9 @@ export function bindExploreTap(canvas, surface, hitTest, play, signal) {
   }, options);
   surface.addEventListener('pointerup', (e) => {
     if (gesture?.id !== e.pointerId) return;
-    const { locked } = gesture;
+    const { locked, target } = gesture;
     cancel();
-    if (hits(e, locked)) play();
+    if (hits(e, locked) === target) play(target);
   }, options);
   surface.addEventListener('pointercancel', cancel, options);
   return cancel;

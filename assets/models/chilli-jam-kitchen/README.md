@@ -8,6 +8,27 @@ Open **Village painted scenery → Chilli Jam Kitchen** in the [village Blender 
 
 The worktops, shelves, table and floor use painted contact shadows. When moving props, adjust the shadows in the receiving mesh’s `Col` vertex colors. Keep the flat label faces together in `Chilli Jam · Lettering` so the web build preserves the letter outlines. The island, shelving, sink, prep and ceramics meshes use a tighter simplification tolerance for close-up views.
 
+## Explore reactions
+
+Click or tap a prop from within 3.5 m. With mouse capture, aim at the centre of the screen. The counter tracks distinct finds during the current tour. Finding all nine plays the free-wok bonus after the last clip. Return visits in the same tour keep the count.
+
+The [reaction clips](../../about/chilli-jam/) use audio from [Uncle Roger HATE Jamie Oliver Egg Fried Rice](https://www.youtube.com/watch?v=t_KdbASIkB8) by Nigel Ng, sourced from the [archived recording](https://archive.org/details/youtube-t_KdbASIkB8). Redistribution rights have not been verified. The player requests each file on interaction.
+
+| Prop | Source time | File |
+| --- | --- | --- |
+| Chilli jam jar | 0:00 | `jam.mp3` |
+| Haiyaa mug by the mortar | 0:51 | `mug.mp3` |
+| Frying pan | 0:54 | `pan.mp3` |
+| Completion bonus | 1:11 | `bonus.mp3` |
+| Olive oil | 2:06 | `oil.mp3` |
+| Spring onions | 2:24 | `onions.mp3` |
+| Packet rice | 3:13 | `packet.mp3` |
+| Tofu carton | 6:36 | `carton.mp3` |
+| Tofu on the board | 6:58 | `tofu.mp3` |
+| Plated fried rice | 9:18 | `rice.mp3` |
+
+The [interaction code](../../../tools/about/three/village-chilli-jam.js) identifies props within the merged meshes using the study coordinates. Update the hit regions and the [raycast tests](../../../tools/about/three/village-chilli-jam.test.mjs) if the kitchen or its props move.
+
 ## Design study
 
 [Cutaway](previews/layout.png) · [Measured plan](previews/plan.png) · [Eye level](previews/explore.png) · [Side view](previews/side.png) · [Frying pan and jam](previews/counter.png) · [Bowl flip](previews/plating.png) · [Mug and mortar](previews/shelf.png)

@@ -390,6 +390,7 @@ fn LoadingPenguini() -> Element {
     }
 }
 
+const CHILLI_JAM_REACTIONS: Asset = asset!("/assets/about/chilli-jam", AssetOptions::folder());
 const LAMB_SAUCE: Asset = asset!("/assets/about/lamb-sauce.mp3");
 const CAT_SONG: Asset = asset!("/assets/about/oiia-spinning-cat.mp3");
 const VILLAGE_BRIDGE: Asset = asset!(
@@ -501,6 +502,7 @@ pub fn About() -> Element {
       div{id:"about-tour",class:"about-tour is-reader","data-kitchen-url":KITCHEN_MODEL,"data-kitchen-laptop-url":KITCHEN_LAPTOP,"data-kitchen-cookbook-url":KITCHEN_COOKBOOK,"data-kitchen-surface-color-url":KITCHEN_SURFACE_COLOR,"data-kitchen-surface-normal-url":KITCHEN_SURFACE_NORMAL,
        "data-village-previews-url":VILLAGE_PREVIEWS,
        "data-lamb-sauce-url":LAMB_SAUCE,
+       "data-chilli-jam-reactions":CHILLI_JAM_REACTIONS,
        "data-village-unmelted-url":VILLAGE_UNMELTED,
        "data-village-chilli-jam-url":VILLAGE_CHILLI_JAM,
        "data-village-stock-pot-url":VILLAGE_STOCK_POT,
@@ -561,6 +563,7 @@ pub fn About() -> Element {
      }
      div{id:"world",class:"world",aria_hidden:"true",canvas{id:"story-canvas",tabindex:"-1"}canvas{id:"story-three-canvas",tabindex:"-1"}div{id:"tour-scene-framing",img{id:"village-room-poster",alt:"",hidden:true}}div{class:"world-vignette"}}
      span{id:"village-room-status",role:"status"}
+     span{id:"chilli-jam-status",role:"status"}
      div{id:"village-look-surface",aria_hidden:"true"}
      button{id:"village-look-toggle",class:"village-view-toggle",r#type:"button",hidden:true,aria_describedby:"village-look-hint","Explore village"}
      span{id:"village-look-hint",
