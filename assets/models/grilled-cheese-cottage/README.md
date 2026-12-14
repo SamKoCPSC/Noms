@@ -7,6 +7,25 @@ In Explore, take the limestone path west from Sourdough Rise. Walk through the p
 
 [Explore from Sourdough Rise](previews/explore-approach.png) · [Explore from the kitchen counter](previews/explore-counter.png)
 
+## Explore interactions
+
+Click or tap each prop within 3.5 m. With mouse capture, aim at the centre of the screen. Discoveries last for one tour and replaying a clip never increments the count. Both halves of the sandwich count as one find, as do the wheel, wedge and slices of cheese.
+
+After all five, the sandwich rises, turns and settles back on its board. If you finish by the fire, look back at the sandwich from near the counter to start the bonus. Reduced motion keeps the sandwich stationary and plays the same closing line.
+
+The [audio clips](../../about/unmelted/) come from Gordon Ramsay’s [Tasmania grilled cheese video](https://www.youtube.com/watch?v=8E4cQHejFq0) via the [archived recording](https://archive.org/details/gordon-ramsays-ultimate-grilled-cheese-sandwich-ramsay-around-the-world-8-e-4c-qhej-fq-0). The clips use dialogue separation and noise reduction to quiet the music and cooking sounds. Redistribution rights have not been verified. Each clip loads on demand.
+
+| Prop | Source time | File |
+| --- | --- | --- |
+| Cheese | 0:25 and 1:15 | `cheese.mp3` |
+| Kimchi bowl | 2:23 | `kimchi.mp3` |
+| Fireplace | 2:55 and 5:29 | `fireplace.mp3` |
+| Cast-iron skillet | 4:35 | `pan.mp3` |
+| Grilled cheese | 4:44 | `sandwich.mp3` |
+| Completion bonus | 5:18 | `bonus.mp3` |
+
+The [interaction code](../../../tools/about/three/village-unmelted.js) uses the world coordinates in the streamed interior. The sandwich and kimchi bowl share a material batch. If you move either in Blender, update the hit regions and focus point, then run the [interaction tests](../../../tools/about/three/village-unmelted.test.mjs) against the rebuilt GLBs.
+
 ## Design study
 
 The following previews and local coordinates describe the original design before placement in the village.
