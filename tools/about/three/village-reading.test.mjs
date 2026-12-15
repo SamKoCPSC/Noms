@@ -146,7 +146,11 @@ test('the desk blocks walking, leaves the entrance open and supports the F key f
   assert.ok(activity.group.visible);
   controls.refresh();
   assert.equal(action.textContent,'wave to Owlfredo');
-  assert.ok(controls.focus.meshes.length>0);
+  assert.ok(controls.focus.meshes.includes(model.getObjectByName('Tufted_head')));
+  const desk=activity.group.getObjectByName('Library desk');
+  const boards=desk.children.find(part=>part.isInstancedMesh);
+  assert.ok(controls.focus.occluders.includes(boards));
+  assert.ok(!controls.focus.meshes.includes(boards));
   const key=Object.assign(new Event('keydown',{cancelable:true}),{key:'f'});
   doc.dispatchEvent(key);
   assert.ok(key.defaultPrevented);

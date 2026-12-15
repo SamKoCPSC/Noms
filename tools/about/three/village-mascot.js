@@ -83,8 +83,14 @@ export function createMascotClock(redraw) {
 
 export function createMascot({name, group, model, pose, reactions, height, water = -Infinity},
     camera, controls, signal, clock, collision) {
-  const focus = {action:'wave to '+name, meshes:[]};
-  model.traverse(part=>{if (part.isMesh) focus.meshes.push(part);});
+  const focus = {action:'wave to '+name, meshes:[], occluders:[]};
+  for (const root of group.children) {
+    root.traverse(part=>{
+      if (!part.isMesh) return;
+      if (root===model) focus.meshes.push(part);
+      else if (!part.material.transparent) focus.occluders.push(part);
+    });
+  }
   const target = new THREE.Sphere(new THREE.Vector3(),.69);
   const frustum = new THREE.Frustum(), matrix = new THREE.Matrix4();
   const bounds = new THREE.Sphere(group.position.clone(),3.5);
