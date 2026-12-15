@@ -7,6 +7,42 @@ Bluebell Footbridge, turn right around the lookout bench and take the limestone 
 trees. The open door leads into the demonstration kitchen. Pass the right end of the island to
 reach the stockroom.
 
+## Stock Pot Apocalypse
+
+In Explore, get within 3.5 m and aim at the stock pot or carton, the copper pan,
+the white salt mill on the back counter and the stockroom shelves. Press F,
+click or tap to hear each reaction. The tub and carton count as one discovery.
+The four discoveries work in any order.
+
+The golden pot on the red cushion now glows. Choose **Add one more stock pot**
+to start the 12-second finale. The pot rises and spins as copies pile up in
+both rooms. Reduced motion shows a still version. Leaving midway restores
+the scene and keeps the bonus available. Completing it resets the discoveries.
+
+The [effects](../../../tools/about/three/stock-pot-apocalypse.js) reuse the
+golden pot and label from the shop's existing meshes, with two instanced draws
+for the falling pots. During the fourth reaction, the tour builds a 2.5 cm
+height grid from the shop meshes, including props omitted from walking collision.
+Pots only drop where the whole spinning tub fits above a level surface. They
+finish tumbling before touching down, and later pots land on the stack below.
+Moving the shop or its props also requires checking the
+[interaction regions](../../../tools/about/three/village-stock-pot.js) and
+landing positions.
+
+The [clips](../../about/stock-pot/) use short excerpts from Marco Pierre
+White's [archived recipe videos](https://archive.org/details/mallardproductionsuk).
+Dialogue separation and noise reduction reduce the music and kitchen noise.
+The finale adds synthesized chimes, chords and impacts. Each clip loads on
+demand. Redistribution rights have not been verified.
+
+| File | Recipe | Source time |
+| --- | --- | --- |
+| `pot.mp3` | Beef Stroganoff | 2:12 |
+| `salt.mp3` | Beef Stroganoff | 2:15 |
+| `pan.mp3` | Steak with flavoured butters | 1:02 |
+| `stockroom.mp3` | Chilli Con Carne | 2:36 |
+| `bonus.mp3` | Chilli Con Carne and Spaghetti Carbonara | 3:53 and 1:44 |
+
 ## Editing in Blender
 
 Open the [village master](../terraced-village/daylight/models/terraced-village-daylight.blend)

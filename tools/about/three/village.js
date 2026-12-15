@@ -16,6 +16,7 @@ import { createExploreOutline } from './explore-outline.js';
 import { createVillageCat } from './village-cat.js';
 import { createUnmeltedInteraction } from './village-unmelted.js';
 import { createChilliJamInteraction } from './village-chilli-jam.js';
+import { createStockPotInteraction } from './village-stock-pot.js';
 import { createSauceInteraction } from './village-sauce.js';
 import { createVillageExteriors } from './village-exteriors.js';
 import { createInteriorStream } from './village-interiors.js';
@@ -44,7 +45,7 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let exteriors,firstPerson,cat,sauce,chilliJam,unmelted,solids,currentWalk,stream;
+ let exteriors,firstPerson,cat,sauce,chilliJam,unmelted,stockPot,solids,currentWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
@@ -131,6 +132,9 @@ export function createVillage(canvas,catalog) {
      } else if (id === 'chilli-jam' && !disposed) {
        chilliJam = createChilliJamInteraction([visible.get('world'), root], camera, controls, lifetime.signal);
        chilliJam?.update(currentWalk);
+     } else if (id === 'stock-pot' && !disposed) {
+       stockPot = createStockPotInteraction([visible.get('world'), root], camera, controls, lifetime.signal, render);
+       stockPot?.update(currentWalk);
      } else if (id === 'unmelted' && !disposed) {
        unmelted = createUnmeltedInteraction([visible.get('world'), root], camera, controls, lifetime.signal,
          render);
@@ -159,6 +163,15 @@ export function createVillage(canvas,catalog) {
      loadingCat=false;
    }
  }
+ function updateInteractions(walk) {
+   currentWalk = walk;
+   cat?.update(walk);
+   sauce?.update(walk);
+   chilliJam?.update(walk);
+   unmelted?.update(walk);
+   stockPot?.update(walk);
+   controls.refresh(false);
+ }
  const walkingTurn = createWalkingTurn();
  const previousView = new THREE.Matrix4();
  const api={
@@ -171,14 +184,9 @@ export function createVillage(canvas,catalog) {
    firstPerson(camera,walk);
    exteriors.update(progress, openingDistance, walk?.[0] ?? 0);
    const nearbyInterior = interiors.update(camera.position, Boolean(walk?.length));
-   currentWalk=walk;
    if(!walk?.length) catLoadFailed=false;
    else if(catalog.tabby && !cat && !loadingCat && !catLoadFailed) void loadCat();
-   cat?.update(walk);
-   sauce?.update(walk);
-   chilliJam?.update(walk);
-   unmelted?.update(walk);
-   controls.refresh(false);
+   updateInteractions(walk);
    const calls = render();
    const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
    const waiting=detail && !visible.has(detail.index) ? detail : null;
@@ -196,7 +204,7 @@ export function createVillage(canvas,catalog) {
   },
   pauseStreaming(){
    controls.cancel();
-   controls.refresh(false);
+   updateInteractions(null);
    stream?.pause();interiors.pause();preparation.pause();
   },
   dispose(){if(disposed)return;disposed=true;stream?.pause();interiors.pause();lifetime.abort();preparation.dispose();cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.clear();visible.clear();previews.clear();disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}

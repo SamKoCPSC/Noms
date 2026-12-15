@@ -390,6 +390,7 @@ fn LoadingPenguini() -> Element {
     }
 }
 
+const STOCK_POT_REACTIONS: Asset = asset!("/assets/about/stock-pot", AssetOptions::folder());
 const UNMELTED_REACTIONS: Asset = asset!("/assets/about/unmelted", AssetOptions::folder());
 const CHILLI_JAM_REACTIONS: Asset = asset!("/assets/about/chilli-jam", AssetOptions::folder());
 const LAMB_SAUCE: Asset = asset!("/assets/about/lamb-sauce.mp3");
@@ -506,6 +507,7 @@ pub fn About() -> Element {
        "data-village-previews-url":VILLAGE_PREVIEWS,
        "data-lamb-sauce-url":LAMB_SAUCE,
        "data-chilli-jam-reactions":CHILLI_JAM_REACTIONS,
+       "data-stock-pot-reactions":STOCK_POT_REACTIONS,
        "data-unmelted-reactions":UNMELTED_REACTIONS,
        "data-village-unmelted-url":VILLAGE_UNMELTED,
        "data-village-chilli-jam-url":VILLAGE_CHILLI_JAM,
