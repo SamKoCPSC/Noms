@@ -13,6 +13,13 @@ import {createPerimeter} from '../village/perimeter.js';
 import {createCollisionMap} from './village-collision.js';
 import { createExploreControls } from './explore-tap.js';
 import { createExploreOutline } from './explore-outline.js';
+
+import { createMascotClock } from './village-mascot.js';
+import { readingNook, createReading, withDeskCollision } from './owlfredo-reading.js';
+import { cookout, createGrilling, withGrillCollision } from './terrimisu-grill.js';
+import { bakery, createBaking, withBakeryCollision } from './pandacotta-baking.js';
+import { garden, createGardening, withGardenCollision } from './cattatouille-garden.js';
+import { bank, createFishing } from './penguini-fishing.js';
 import { createVillageCat } from './village-cat.js';
 import { createUnmeltedInteraction } from './village-unmelted.js';
 import { createChilliJamInteraction } from './village-chilli-jam.js';
@@ -90,7 +97,7 @@ export function createVillage(canvas,catalog) {
      if (roots.delete(root)) disposeRoot(root);
      throw error;
    }
-   if (slot === 'exteriors') return root;
+   if (slot === 'exteriors' || slot === 'mascot') return root;
    // Interiors have no story slot. Their stream controls visibility.
    if (slot === null) {
      root.visible = false;
@@ -165,6 +172,7 @@ export function createVillage(canvas,catalog) {
  }
  function updateInteractions(walk) {
    currentWalk = walk;
+   for (const update of mascots) update(walk);
    cat?.update(walk);
    sauce?.update(walk);
    chilliJam?.update(walk);
@@ -172,6 +180,50 @@ export function createVillage(canvas,catalog) {
    stockPot?.update(walk);
    controls.refresh(false);
  }
+
+ function renderMascots() {
+   controls.refresh(false);
+   render();
+ }
+ const mascotClock=createMascotClock(renderMascots);
+ function nearbyMascot(name,position,create) {
+   let activity, loading=false, retry=null;
+   lifetime.signal.addEventListener('abort',()=>clearTimeout(retry),{once:true});
+   async function load() {
+     loading=true;
+     try {
+       const model = await loadModel('mascot',catalog[name],{background:true});
+       if (disposed) return;
+       activity = create(model,camera,controls,lifetime.signal,mascotClock,solids);
+       roots.delete(model);
+       roots.add(activity.group);
+       scene.add(activity.group);
+       activity.update(currentWalk);
+       if (activity.group.visible) renderMascots();
+     } catch (error) {
+       if (disposed) return;
+       console.warn(name+' could not load',error);
+       // A stationary visitor may never trigger another camera draw.
+       if (!activity) retry=setTimeout(()=>{
+         retry=null;
+         update(currentWalk);
+       },15000);
+     } finally {
+       loading=false;
+     }
+   }
+   function update(walk) {
+     if (catalog[name] && walk?.length && !activity && !loading &&
+         camera.position.distanceTo(position)<32 && retry===null) void load();
+     activity?.update(walk);
+   }
+   return update;
+ }
+ const mascots = [nearbyMascot('penguini',bank,createFishing),
+                  nearbyMascot('cattatouille',garden,createGardening),
+                  nearbyMascot('pandacotta',bakery,createBaking),
+                  nearbyMascot('terrimisu',cookout,createGrilling),
+                  nearbyMascot('owlfredo',readingNook,createReading)];
  const walkingTurn = createWalkingTurn();
  const previousView = new THREE.Matrix4();
  const api={
@@ -222,7 +274,12 @@ export function createVillage(canvas,catalog) {
    exteriors=createVillageExteriors(layout,createCollisionMap(collision),shells);
    scene.add(exteriors.root);
    solids=exteriors;
-   firstPerson=createFirstPersonCamera(layout,perimeter,solids);
+   let walkingMap=solids;
+   if (catalog.cattatouille) walkingMap=withGardenCollision(walkingMap);
+   if (catalog.pandacotta) walkingMap=withBakeryCollision(walkingMap);
+   if (catalog.owlfredo) walkingMap=withDeskCollision(walkingMap);
+   if (catalog.terrimisu) walkingMap=withGrillCollision(walkingMap);
+   firstPerson=createFirstPersonCamera(layout,perimeter,walkingMap);
    const settings=layout.lighting;renderer.toneMappingExposure=2**settings.exposure;
    scene.add(new THREE.HemisphereLight(new THREE.Color(...settings.sky_color),'#869956',settings.sky_strength));
    const sun=new THREE.DirectionalLight(new THREE.Color(...settings.sun_color),settings.sun_energy);sun.position.fromArray(settings.sun_direction_y_up);scene.add(sun);

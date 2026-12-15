@@ -15,8 +15,12 @@ export function createExploreOutline(renderer, camera, signal) {
     uniforms: { lower: { value: lower }, upper: { value: upper }, count: { value: 0 } },
     vertexShader: `
       varying vec3 world;
+      #include <skinning_pars_vertex>
       void main() {
-        world = (modelMatrix * vec4(position, 1.)).xyz;
+        vec3 transformed = position;
+        #include <skinbase_vertex>
+        #include <skinning_vertex>
+        world = (modelMatrix * vec4(transformed, 1.)).xyz;
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: `
@@ -71,9 +75,11 @@ export function createExploreOutline(renderer, camera, signal) {
     if (focus !== previous) {
       mask.clear();
       for (const source of focus.meshes) {
-        const proxy = new THREE.Mesh(source.geometry, material);
+        const proxy = source.isSkinnedMesh
+          ? new THREE.SkinnedMesh(source.geometry, material)
+          : new THREE.Mesh(source.geometry, material);
+        if (source.isSkinnedMesh) proxy.bind(source.skeleton, source.bindMatrix);
         proxy.matrixAutoUpdate = false;
-        proxy.matrix.copy(source.matrixWorld);
         mask.add(proxy);
       }
       const regions = focus.regions ?? [];
@@ -83,6 +89,15 @@ export function createExploreOutline(renderer, camera, signal) {
         upper[i] = regions[i]?.max ?? new THREE.Vector3();
       }
       previous = focus;
+    }
+    // A focused mascot keeps moving and changing expressions between picks.
+    for (let i=0; i<focus.meshes.length; i++) {
+      const source = focus.meshes[i], proxy = mask.children[i];
+      proxy.matrix.copy(source.matrixWorld);
+      proxy.visible = true;
+      for (let part=source; part; part=part.parent) {
+        if (!part.visible) { proxy.visible = false; break; }
+      }
     }
     renderer.getSize(size);
     const scale = Math.min(1, 1440 / Math.max(size.x, size.y));
