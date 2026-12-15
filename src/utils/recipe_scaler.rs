@@ -136,25 +136,26 @@ pub fn parse_amount(s: &str) -> Option<f64> {
 
 // ── Formatting ───────────────────────────────────────────────────────────────
 
+fn round_to_hundredths(value: f64) -> f64 {
+    let cents = value * 100.0;
+    if cents >= 1.0 / f64::EPSILON {
+        return value;
+    }
+    // Account for binary noise just below a decimal half-way boundary.
+    (cents + cents * f64::EPSILON).round() / 100.0
+}
+
 /// Round to hundredths, retaining three significant digits below a tenth.
 pub fn format_amount(value: f64) -> String {
     let value = value.abs();
     if value == 0.0 || !value.is_finite() {
         return String::new();
     }
-    let formatted = if value < 0.1 {
-        let precision = 2 + (-value.log10().floor()) as usize;
-        format!("{value:.precision$}")
-    } else {
-        // Account for binary noise just below a decimal half-way boundary.
-        let cents = value * 100.0;
-        if cents >= 1.0 / f64::EPSILON {
-            return value.to_string();
-        }
-        let rounded = (cents + cents * f64::EPSILON).round() / 100.0;
-        format!("{rounded:.2}")
-    };
-    formatted
+    if value >= 0.1 {
+        return round_to_hundredths(value).to_string();
+    }
+    let precision = 2 + (-value.log10().floor()) as usize;
+    format!("{value:.precision$}")
         .trim_end_matches('0')
         .trim_end_matches('.')
         .to_string()
@@ -254,13 +255,13 @@ impl ScaleCalculator {
             .collect()
     }
 
-    /// Keep fractional batches. Snap only floating-point noise near whole servings
-    /// so the stepper can reliably move to the next or previous integer.
+    /// Step from the displayed whole count while keeping fractional batches intact.
     pub fn scaled_servings(&self) -> Option<f64> {
         self.original_servings.map(|base| {
             let servings = f64::from(base) * self.multiplier();
-            if (servings - servings.round()).abs() <= servings * f64::EPSILON {
-                servings.round()
+            let displayed = round_to_hundredths(servings);
+            if displayed > 0.0 && displayed.fract() == 0.0 {
+                displayed
             } else {
                 servings
             }
@@ -531,6 +532,22 @@ mod tests {
         assert_eq!(calc.scaled_servings(), Some(0.25));
         calc.reset();
         assert_eq!(calc.scaled_servings(), Some(1.0));
+    }
+
+    #[test]
+    fn stepper_uses_displayed_whole_servings_without_changing_target_amounts() {
+        let mut rows = test_ingredients();
+        rows[0].amount = "400".into();
+        let mut calc = ScaleCalculator::new(rows, Some(3), None, None);
+        for (target, expected) in [(133.0, 1.0), (266.0, 2.0), (267.0, 2.0)] {
+            calc.set_target_ingredient(0, target);
+            assert_eq!(calc.scaled_servings(), Some(expected));
+            assert_eq!(calc.scaled_ingredients()[0].amount, target.to_string());
+        }
+
+        // A tiny batch must not snap to zero.
+        calc.set_target_ingredient(0, 0.5);
+        assert_eq!(calc.scaled_servings(), Some(0.00375));
     }
 
     #[test]
