@@ -508,6 +508,11 @@ fn maybe_load(state: &StateRef) {
             },
             "previews": previews,
             "tabby": url("data-village-tabby-url"),
+            "penguini": url("data-village-penguini-url"),
+            "cattatouille": url("data-village-cattatouille-url"),
+            "pandacotta": url("data-village-pandacotta-url"),
+            "terrimisu": url("data-village-terrimisu-url"),
+            "owlfredo": url("data-village-owlfredo-url"),
             "models": models,
             "initialStop": s.active,
         });

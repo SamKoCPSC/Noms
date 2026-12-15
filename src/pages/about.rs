@@ -412,6 +412,11 @@ const _: &[u8] = include_bytes!("../../assets/about/village/stock-pot.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/sauce.glb");
 const _: &str = include_str!("../../assets/about/village/collision.json");
 const _: &[u8] = include_bytes!("../../assets/about/village/tabby.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/penguini.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/cattatouille.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/pandacotta.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/terrimisu.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/owlfredo.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/kitchen.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/library.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/bedroom.glb");
@@ -426,6 +431,11 @@ const _: &[u8] = include_bytes!("../../assets/about/village/riverside-campsite.g
 const _: &[u8] = include_bytes!("../../assets/about/village/garden.glb");
 
 const VILLAGE_PREVIEWS: Asset = asset!("/assets/about/village/preview", AssetOptions::folder());
+const VILLAGE_PENGUINI: Asset = asset!("/assets/about/village/penguini.glb");
+const VILLAGE_CATTATOUILLE: Asset = asset!("/assets/about/village/cattatouille.glb");
+const VILLAGE_PANDACOTTA: Asset = asset!("/assets/about/village/pandacotta.glb");
+const VILLAGE_TERRIMISU: Asset = asset!("/assets/about/village/terrimisu.glb");
+const VILLAGE_OWLFREDO: Asset = asset!("/assets/about/village/owlfredo.glb");
 const VILLAGE_TABBY: Asset = asset!("/assets/about/village/tabby.glb");
 const VILLAGE_UNMELTED: Asset = asset!("/assets/about/village/unmelted.glb");
 const VILLAGE_CHILLI_JAM: Asset = asset!("/assets/about/village/chilli-jam.glb");
@@ -513,7 +523,11 @@ pub fn About() -> Element {
        "data-village-chilli-jam-url":VILLAGE_CHILLI_JAM,
        "data-village-stock-pot-url":VILLAGE_STOCK_POT,
        "data-village-sauce-url":VILLAGE_SAUCE,
-       "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-exteriors-url":VILLAGE_EXTERIORS,"data-village-bridge-url":VILLAGE_BRIDGE,
+       "data-village-cattatouille-url":VILLAGE_CATTATOUILLE,
+       "data-village-pandacotta-url":VILLAGE_PANDACOTTA,
+       "data-village-terrimisu-url":VILLAGE_TERRIMISU,
+       "data-village-owlfredo-url":VILLAGE_OWLFREDO,
+       "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-penguini-url":VILLAGE_PENGUINI,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-exteriors-url":VILLAGE_EXTERIORS,"data-village-bridge-url":VILLAGE_BRIDGE,
     "data-village-kitchen-url":VILLAGE_KITCHEN,
     "data-village-library-url":VILLAGE_LIBRARY,
     "data-village-bedroom-url":VILLAGE_BEDROOM,

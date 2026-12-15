@@ -81,6 +81,75 @@ registers a hit test and a playback callback. The hit test returns a stable targ
 with action text, meshes and optional world-space regions. `explore-outline.js`
 uses those regions to outline just the selected prop within a shared mesh.
 
+### Penguini at Bluebell footbridge
+
+In Explore, walk east from Simmer Street to the middle of the wooden bridge
+and look down toward the bench on the south bank. Penguini fishes for
+3–6 seconds between randomly chosen routines. All nine play once each
+before the next shuffle, without consecutive repeats across rounds.
+Penguini faces the pool during these routines. His gaze follows the line
+or butterfly, and the heart and notes drift forward in the riverbank's
+local coordinates. Only the wave uses the visitor's bearing.
+
+Tap or click Penguini to have him turn toward you, wave, and resume fishing.
+With mouse capture, aim the crosshair at him. If a routine is playing, he
+finishes it first. Extra taps never queue multiple waves. Walking 26 m away
+or leaving Explore clears any pending greeting and resets the shuffle.
+
+The lightweight skinned model loads within 32 m in Explore. The fishing
+controller requests extra frames only while the pool is in view nearby.
+It uses the existing head, expression and flipper controls. To regenerate the
+village model after updating the original Penguini GLB, run
+`node tools/about/village/build-mascots.mjs`. For changes to the choreography
+in `penguini-fishing.js`, run `npm run about:three:build`.
+
+### Cattatouille at the farmers’ market
+
+In Explore, face the farmers’ market from the path and look left of the
+steps. Cattatouille waters the bed, pulls a carrot, chases a butterfly,
+sniffs a tomato, wrestles with a turnip, shakes off dirt, stretches, jumps
+at a worm and naps. Tap her for a wave with perked ears and a tail wiggle.
+
+### Pandacotta at the bakery
+
+In Explore, follow the storefront to the left of the bakery steps. Pandacotta
+kneads and rolls dough, tosses it, occasionally catches it on his hat, sneezes
+into the flour, pipes icing, sneaks a cookie, watches the dough rise and naps
+against the bench. Tap him for a wave that shakes flour off his paw.
+
+### Terrimisu at the garden cookout
+
+In Explore, approach the garden from camp and look to the left of the steps.
+Terrimisu flips a burger, jumps to catch a high toss, turns a vegetable skewer,
+shakes seasoning, adds sauce, sniffs the food, fans away smoke, sneaks a bite
+and dances. Tap him to see him step back from the grill, turn to face you,
+wink and wave with his tail wagging.
+
+### Owlfredo at the library
+
+In Explore, face the library entrance and look to the right of the steps,
+beneath the flower boxes. Owlfredo turns a cookbook page, adjusts his glasses,
+pencils in notes, drinks tea, dozes off, wrestles with windblown pages,
+watches a butterfly land on his beak, has a bright idea and flaps for joy.
+Tap him to see him step back, turn toward you, wink and wave a wing.
+
+### Maintaining the mascots
+
+All five use `village-mascot.js` for shuffling, queued greetings, hit testing
+and Explore visibility. Each has its own state. Aim and press F, click or tap
+to wave. Only the wave turns toward the visitor. A single frame loop updates
+all visible mascots before rendering. The bench, planter, grill and desk block
+walking without blocking taps.
+
+Regenerate the five village GLBs from the brand assets with
+`node tools/about/village/build-mascots.mjs`. The props and choreography
+live in `garden-props.js`, `cattatouille-garden.js`, `bakery-props.js`,
+`pandacotta-baking.js`, `grill-props.js`, `terrimisu-grill.js`,
+`reading-props.js`, `owlfredo-reading.js` and `penguini-fishing.js`. Rebuild with
+`npm run about:three:build` and run `node --test tools/about/three/*.test.mjs`.
+
+### Village assets
+
 The 13 detailed tour GLBs in `assets/about/village/` total 50.1 MB. The four
 interiors add 4.6 MB in the background, even on guided-only visits. All models
 retain full-resolution baked textures, ground tile boundaries and physical
