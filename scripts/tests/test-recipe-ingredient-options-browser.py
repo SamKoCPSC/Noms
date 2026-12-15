@@ -214,8 +214,12 @@ async def main(args):
         await page.get_by_role('button', name='+ Add Step', exact=True).click()
         await page.get_by_label('Method step 1', exact=True).fill('Warm the beans and serve.')
         # Wait for autosave before reloading.
+        await primary.get_by_role('button', name='Edit Ingredient 1', exact=True).click()
+        await page.get_by_label('Ingredient 1 amount', exact=True).press('Enter')
+        await expect(page.get_by_label('Ingredient 2 name', exact=True)).to_be_focused()
         await expect(page.get_by_role('button',name='Saved',exact=True)).to_be_visible()
         await page.reload(wait_until='networkidle')
+        await expect(page.locator('.recipe-ingredient-editor')).to_have_count(1)
         await expect(page.get_by_role('button',name='Edit Ingredient 1',exact=True)).to_be_visible()
         await page.get_by_role('button',name='Edit Ingredient 1',exact=True).click()
         await page.get_by_label('Ingredient 1 name',exact=True).press('Escape')
@@ -233,17 +237,22 @@ async def main(args):
         await expect(page.get_by_label('Ingredient 1 substitution 1 optional',exact=True)).to_be_checked()
         await expect(page.get_by_label('Ingredient 1 substitution 1 text after',exact=True)).to_have_value('and cooled')
         checks.append('private draft reload retains all ingredient and substitute fields')
+        await page.get_by_label('Ingredient 1 amount', exact=True).press('Enter')
+        await expect(page.get_by_label('Ingredient 2 name', exact=True)).to_be_focused()
         await page.get_by_role('button', name='Review & publish', exact=True).click()
         await page.get_by_role('dialog').get_by_role('button', name='Publish recipe', exact=True).click()
         await page.wait_for_url(re.compile(r'.*/recipes/[0-9a-f-]{36}$'))
         recipe_id = str(uuid.UUID(page.url.rsplit('/',1)[1]))
         stored=json.loads(sql(args.instance,f"SELECT ingredients FROM recipes WHERE id='{recipe_id}';"))
+        assert len(stored) == 1
         assert stored[0]['optional'] is True and stored[0]['text_before']=='Acme'
         assert stored[0]['vocabulary_id'] and stored[0]['substitutes'][0]['vocabulary_id']
         assert stored[0]['substitutes'][0]['amount']=='400' and stored[0]['substitutes'][0]['unit']=='g'
         assert stored[0]['substitutes'][0]['optional'] is True
-        await expect(page.locator('.recipe-detail__ingredients-section')).to_contain_text('Acme ' + primary_name + ', drained and rinsed (optional)')
-        await expect(page.locator('.recipe-detail__ingredients-section')).to_contain_text('Or 400 g cooked ' + substitute_name + ' and cooled (optional)')
+        checklist = page.locator('.session-checklist')
+        await expect(checklist).to_be_visible()
+        await expect(checklist).to_contain_text('Acme ' + primary_name + ', drained and rinsed (optional)')
+        await expect(checklist).to_contain_text('Or 400 g cooked ' + substitute_name + ' and cooled (optional)')
         checks.append('publication persists full JSON and shows modifiers, optional flags, and alternatives')
         await page.goto(base+f'/recipes/{recipe_id}/edit',wait_until='networkidle')
         await page.get_by_role('button',name='Edit Ingredient 1',exact=True).click()
@@ -260,10 +269,13 @@ async def main(args):
         await page.get_by_label('Ingredient 1 substitution 1 amount',exact=True).fill('500')
         await page.get_by_label('Ingredient 1 substitution 1 name',exact=True).fill('Grandma’s bean mix')
         await expect(page.get_by_role('button',name='Saved',exact=True)).to_be_visible()
+        await page.get_by_label('Ingredient 1 amount', exact=True).press('Enter')
+        await expect(page.get_by_label('Ingredient 2 name', exact=True)).to_be_focused()
         await page.get_by_role('button', name='Review & publish', exact=True).click()
         await page.get_by_role('dialog').get_by_role('button', name='Publish recipe', exact=True).click()
         await page.wait_for_url(base+f'/recipes/{recipe_id}')
         stored=json.loads(sql(args.instance,f"SELECT ingredients FROM recipes WHERE id='{recipe_id}';"))
+        assert len(stored) == 1
         assert not stored[0].get('optional',False)
         assert stored[0]['text_after']==', warmed' and stored[0]['substitutes'][0]['amount']=='500'
         assert 'vocabulary_id' not in stored[0]['substitutes'][0] and stored[0]['vocabulary_id']
@@ -273,10 +285,11 @@ async def main(args):
         assert versions[-1]['ingredients']==stored
         checks.append('edit publication, free-text identity clearing, and immutable history preserve independent values')
         await page.set_viewport_size({'width':390,'height':1000})
-        await expect(page.locator('.mobile-scaling')).to_contain_text('Or 500 g cooked Grandma’s bean mix and cooled (optional)')
-        await page.locator('.mobile-scaling').screenshot(path=str(args.output/'detail-mobile.png'))
+        await expect(checklist).to_be_visible()
+        await expect(checklist).to_contain_text('Or 500 g cooked Grandma’s bean mix and cooled (optional)')
+        await checklist.screenshot(path=str(args.output/'detail-mobile.png'))
         await page.get_by_role('button',name='Increase servings',exact=True).click()
-        await expect(page.locator('.mobile-scaling')).to_contain_text('Or 750 g cooked Grandma’s bean mix and cooled (optional)')
+        await expect(checklist).to_contain_text('Or 750 g cooked Grandma’s bean mix and cooled (optional)')
         checks.append('mobile recipe view and independent substitute quantity scaling')
         await browser.close()
     assert not errors,errors

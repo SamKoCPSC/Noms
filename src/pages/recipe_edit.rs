@@ -3,6 +3,7 @@
 //! Loads an owner-only draft, autosaves it with revision guards, and publishes
 //! the draft explicitly while leaving the current recipe visible.
 
+use super::recipe_ingredient_editor::authored_ingredients;
 use dioxus::prelude::*;
 
 use crate::api::recipe::{
@@ -82,7 +83,7 @@ fn editor_state(
         prep_time_minutes: prep_time.trim().parse().ok(),
         cook_time_minutes: cook_time.trim().parse().ok(),
         servings: servings.trim().parse().ok(),
-        ingredients,
+        ingredients: authored_ingredients(ingredients),
         instructions: build_step_tree(&steps),
         equipment,
         images,
@@ -371,7 +372,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             {
                 return;
             }
-            if ingredients()
+            if authored_ingredients(ingredients())
                 .iter()
                 .flat_map(|row| std::iter::once(row).chain(row.substitutes.iter()))
                 .any(|row| noms::units::canonicalize(&row.unit).is_err())
@@ -597,7 +598,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             return;
         }
 
-        let ings = ingredients();
+        let ings = authored_ingredients(ingredients());
         if ings
             .iter()
             .flat_map(|row| std::iter::once(row).chain(row.substitutes.iter()))

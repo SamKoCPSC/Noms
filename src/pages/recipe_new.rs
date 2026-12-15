@@ -3,6 +3,7 @@
 //! Collects typed ingredients, steps (with depth for nesting), and equipment
 //! in the UI, then passes them directly to `create_recipe()`.
 
+use super::recipe_ingredient_editor::authored_ingredients;
 use dioxus::prelude::*;
 
 use crate::api::recipe::{create_recipe_draft, publish_recipe_draft};
@@ -80,7 +81,7 @@ fn editor_state(
         prep_time_minutes: prep_time.trim().parse().ok(),
         cook_time_minutes: cook_time.trim().parse().ok(),
         servings: servings.trim().parse().ok(),
-        ingredients,
+        ingredients: authored_ingredients(ingredients),
         instructions: build_step_tree(&steps),
         equipment,
         images,
@@ -328,7 +329,7 @@ pub fn RecipeNew() -> Element {
     let on_save_draft = move |_| {
         #[cfg(target_arch = "wasm32")]
         {
-            if ingredients()
+            if authored_ingredients(ingredients())
                 .iter()
                 .flat_map(|row| std::iter::once(row).chain(row.substitutes.iter()))
                 .any(|row| noms::units::canonicalize(&row.unit).is_err())
@@ -637,7 +638,7 @@ pub fn RecipeNew() -> Element {
         }
 
         // Validate at least one ingredient with a non-empty name
-        let ings = ingredients();
+        let ings = authored_ingredients(ingredients());
         if ings
             .iter()
             .flat_map(|row| std::iter::once(row).chain(row.substitutes.iter()))

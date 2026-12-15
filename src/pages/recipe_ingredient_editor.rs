@@ -3,6 +3,15 @@ use crate::components::ingredient_autocomplete::IngredientAutocomplete;
 use crate::types::RecipeIngredient;
 use dioxus::prelude::*;
 
+/// Enter leaves an empty input at the end for the next ingredient. Keep it
+/// mounted for focus, but include any partially authored row in validation.
+pub(super) fn authored_ingredients(mut rows: Vec<RecipeIngredient>) -> Vec<RecipeIngredient> {
+    if rows.last() == Some(&RecipeIngredient::default()) {
+        rows.pop();
+    }
+    rows
+}
+
 #[component]
 pub(super) fn RecipeIngredientEditor(
     mut ingredients: Signal<Vec<RecipeIngredient>>,
@@ -306,7 +315,7 @@ pub(super) fn RecipeIngredientLine(
                     li {
                         "Or "
                         {
-                            let amount = multiplier.and_then(|factor| crate::utils::recipe_scaler::parse_amount(&substitute.amount).map(|amount| crate::utils::recipe_scaler::format_amount(amount * factor))).unwrap_or_else(|| substitute.amount.clone());
+                            let amount = crate::utils::recipe_scaler::scaled_amount(&substitute.amount, multiplier.unwrap_or(1.0)).unwrap_or_else(|| substitute.amount.clone());
                             substitute.display_line(&amount)
                         }
                     }
@@ -319,6 +328,18 @@ pub(super) fn RecipeIngredientLine(
 #[cfg(all(test, feature = "server"))]
 mod tests {
     use super::*;
+    #[test]
+    fn only_an_empty_trailing_ingredient_is_omitted() {
+        let partial = RecipeIngredient {
+            amount: "200".into(),
+            ..Default::default()
+        };
+        let blank = RecipeIngredient::default();
+        let rows = vec![blank.clone(), partial.clone(), blank.clone()];
+        assert_eq!(authored_ingredients(rows), vec![blank, partial.clone()]);
+        assert_eq!(authored_ingredients(vec![partial.clone()]), vec![partial]);
+    }
+
     #[test]
     fn ingredient_options_render_escaped_wording_and_scale_each_substitute() {
         let mut dom = VirtualDom::new(|| {

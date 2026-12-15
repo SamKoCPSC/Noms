@@ -125,8 +125,21 @@ async def main(args):
             await expect(toolbar.get_by_role('button')).to_have_count(button_count)
             assert (await toolbar.bounding_box())['height'] <= 64
             await expect(toolbar).to_have_css('box-shadow', 'none')
+            await expect(toolbar.get_by_role('button', name='Draft actions', exact=True)).to_be_visible()
             for button in await toolbar.get_by_role('button').all():
-                assert '\n' not in (await button.inner_text()).strip()
+                # Measure rendered text, excluding the visually hidden menu name.
+                assert await button.evaluate("""el => {
+                    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                    const lines = [];
+                    while (walker.nextNode()) {
+                        const node = walker.currentNode;
+                        if (!node.textContent.trim() || node.parentElement.closest('.sr-only')) continue;
+                        const range = document.createRange();
+                        range.selectNodeContents(node);
+                        lines.push(...range.getClientRects());
+                    }
+                    return lines.length > 0 && lines.every(r => Math.abs(r.top - lines[0].top) < 2);
+                }""")
                 await expect(button).to_have_css('box-shadow', 'none')
                 assert 'system-ui' in await button.evaluate('el=>getComputedStyle(el).fontFamily')
 
@@ -255,6 +268,7 @@ async def main(args):
         await expect(page.get_by_role('button', name='Review & publish', exact=True)).to_be_visible()
         await sections.get_by_role('link', name='Notes', exact=False).click()
         await expect(page.locator('#recipe-notes')).to_be_focused()
+        await expect(sections.get_by_role('link', name='Notes', exact=False)).to_have_attribute('aria-current', 'location')
         await sections.get_by_role('link', name='Basics', exact=False).click()
         await expect(page.locator('#recipe-basics')).to_be_focused()
         await page.screenshot(path=str(args.output / 'basics-desktop.png'))

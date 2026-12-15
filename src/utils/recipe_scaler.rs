@@ -156,6 +156,14 @@ pub fn format_amount(value: f64) -> String {
     s.to_string()
 }
 
+/// Only replace an authored amount when a numeric conversion is needed.
+pub fn scaled_amount(amount: &str, multiplier: f64) -> Option<String> {
+    if multiplier == 1.0 {
+        return None;
+    }
+    parse_amount(amount).map(|value| format_amount(value * multiplier))
+}
+
 // ── ScaleCalculator ──────────────────────────────────────────────────────────
 
 impl ScaleCalculator {
@@ -225,30 +233,18 @@ impl ScaleCalculator {
 
     /// Return ingredients with scaled amounts.
     ///
-    /// If mode is None, returns originals with formatted amounts and scaled=false.
+    /// Preserve the exact input at 1×, including fractions and small decimals.
     pub fn scaled_ingredients(&self) -> Vec<ScaledIngredient> {
         let m = self.multiplier();
-        let is_scaling = m != 1.0;
-
         self.original_ingredients
             .iter()
             .map(|ing| {
-                if let Some(orig_val) = parse_amount(&ing.amount) {
-                    let scaled_val = orig_val * m;
-                    ScaledIngredient {
-                        amount: format_amount(scaled_val),
-                        unit: ing.unit.clone(),
-                        name: ing.name.clone(),
-                        scaled: is_scaling,
-                    }
-                } else {
-                    // Non-numeric amount — keep original display
-                    ScaledIngredient {
-                        amount: ing.amount.clone(),
-                        unit: ing.unit.clone(),
-                        name: ing.name.clone(),
-                        scaled: false,
-                    }
+                let amount = scaled_amount(&ing.amount, m);
+                ScaledIngredient {
+                    scaled: amount.is_some(),
+                    amount: amount.unwrap_or_else(|| ing.amount.clone()),
+                    unit: ing.unit.clone(),
+                    name: ing.name.clone(),
                 }
             })
             .collect()
@@ -403,6 +399,31 @@ mod tests {
         let calc = ScaleCalculator::new(test_ingredients(), Some(4), Some(15), Some(30));
         assert!(*calc.mode() == ScaleMode::None);
         assert_eq!(calc.multiplier(), 1.0);
+    }
+
+    #[test]
+    fn authored_amounts_survive_initial_load_and_return_to_one() {
+        let amounts = ["0.29", "0.005", "1/8"];
+        let mut rows = test_ingredients();
+        for (row, amount) in rows.iter_mut().zip(amounts) {
+            row.amount = amount.into();
+        }
+        let mut calc = ScaleCalculator::new(rows, Some(4), None, None);
+        let check = |calc: &ScaleCalculator| {
+            for (item, amount) in calc.scaled_ingredients().iter().zip(amounts) {
+                assert_eq!(item.amount, amount);
+                assert!(!item.scaled);
+                assert_eq!(scaled_amount(amount, calc.multiplier()), None);
+            }
+        };
+        check(&calc);
+        calc.set_multiplier(2.0);
+        assert_eq!(calc.scaled_ingredients()[2].amount, "0.25");
+        calc.set_multiplier(1.0);
+        check(&calc);
+        calc.set_multiplier(3.0);
+        calc.reset();
+        check(&calc);
     }
 
     #[test]

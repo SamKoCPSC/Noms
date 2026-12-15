@@ -28,6 +28,21 @@ pub(super) fn move_step(rows: &mut [StepForm], from: usize, to: usize) {
     }
 }
 
+// Promote the whole branch after its parent's other children. Changing the
+// depth in place would turn later siblings into children of the promoted step.
+fn outdent_step(rows: &mut [StepForm], idx: usize) {
+    let depth = rows[idx].depth;
+    let Some(parent) = (0..idx).rev().find(|&i| rows[i].depth < depth) else {
+        return;
+    };
+    let end = step_end(rows, idx);
+    let parent_end = step_end(rows, parent);
+    for step in &mut rows[idx..end] {
+        step.depth -= 1;
+    }
+    rows[idx..parent_end].rotate_left(end - idx);
+}
+
 #[component]
 pub(super) fn StepActions(
     mut steps: Signal<Vec<StepForm>>,
@@ -68,7 +83,7 @@ pub(super) fn StepActions(
             }
             if depth > 0 {
                 button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
-                    onclick: move |_| { for row in &mut steps.write()[idx..end] {row.depth -= 1;} }, "Outdent step" }
+                    onclick: move |_| outdent_step(&mut steps.write(), idx), "Outdent step" }
             }
             button { class: "account-menu-item editor-danger", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
                 onclick: move |_| onremove.call(()), "Remove step" }
@@ -184,6 +199,7 @@ pub(super) fn RecipeEditorContents(
     equipment_count: usize,
     notes_present: bool,
 ) -> Element {
+    let mut selected = use_signal(|| None::<&'static str>);
     // Track the heading nearest the top without overriding the selected
     // column when Basics and Photos share the same row.
     #[cfg(target_arch = "wasm32")]
@@ -196,6 +212,25 @@ pub(super) fn RecipeEditorContents(
             false,
             move |_| {
                 let current = *active_section.peek();
+                // Last anchors may run out of scroll range before reaching the top.
+                if let Some(name) = *selected.peek() {
+                    if let (Some(root), Some(heading)) = (
+                        document.document_element(),
+                        document.get_element_by_id(&format!("recipe-{name}")),
+                    ) {
+                        let rect = heading.get_bounding_client_rect();
+                        let height = root.client_height();
+                        if root.scroll_top() + height >= root.scroll_height() - 1
+                            && rect.top() >= 0.0
+                            && rect.bottom() <= f64::from(height)
+                        {
+                            if current != name {
+                                active_section.set(name);
+                            }
+                            return;
+                        }
+                    }
+                }
                 let mut visible = "basics";
                 let mut top = f64::NEG_INFINITY;
                 for name in [
@@ -299,8 +334,10 @@ pub(super) fn RecipeEditorContents(
                             href: "#recipe-{id}",
                             class: if active_section() == id { "recipe-editor__section-link--active" } else { "" },
                             aria_current: if active_section() == id { Some("location") } else { None },
-                            onclick: move | _ |
-                                    active_section.set(id),
+                            onclick: move |_| {
+                                selected.set(Some(id));
+                                active_section.set(id);
+                            },
                             span {
                                 class: "recipe-editor__timeline-node",
                                 aria_hidden: "true",
@@ -558,6 +595,44 @@ pub(super) fn reset_step_photo_input(_step_index: usize) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn outdent_preserves_siblings_and_nested_instructions() {
+        let row = |text: &str, depth| super::StepForm {
+            text: text.into(),
+            depth,
+            photos: vec![],
+        };
+        let original = vec![
+            row("Mix", 0),
+            row("Sift", 1),
+            row("Whisk", 1),
+            row("Add milk", 2),
+            row("Fold", 1),
+            row("Bake", 0),
+        ];
+        for (index, promoted, remaining) in [
+            (1, "Sift", ["Whisk", "Fold"]),
+            (2, "Whisk", ["Sift", "Fold"]),
+        ] {
+            let mut rows = original.clone();
+            super::outdent_step(&mut rows, index);
+            let tree = super::build_step_tree(&rows);
+            assert_eq!(tree.len(), 3);
+            assert_eq!(tree[0].sub_steps.len(), 2);
+            assert_eq!(tree[0].sub_steps[0].text, remaining[0]);
+            assert_eq!(tree[0].sub_steps[1].text, remaining[1]);
+            assert_eq!(tree[1].text, promoted);
+            assert_eq!(tree[2].text, "Bake");
+            let whisk = if index == 1 {
+                &tree[0].sub_steps[0]
+            } else {
+                &tree[1]
+            };
+            assert_eq!(whisk.sub_steps[0].text, "Add milk");
+            assert_eq!(super::flatten_steps(&tree), rows);
+        }
+    }
+
     #[test]
     fn moving_a_step_keeps_its_children_and_rejects_cross_parent_drops() {
         let row = |text: &str, depth| super::StepForm {

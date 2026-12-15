@@ -31,7 +31,7 @@ use crate::types::{
 };
 #[cfg(any(target_arch = "wasm32", test))]
 use crate::utils::recipe_scaler::{
-    format_amount, parse_amount, IngredientRef, ScaleCalculator, ScaleMode, ScaledIngredient,
+    parse_amount, IngredientRef, ScaleCalculator, ScaleMode, ScaledIngredient,
 };
 
 const LINEAGE_DESCENDANT_DISPLAY_DEPTH: usize = 8;
@@ -1498,10 +1498,7 @@ fn RecipeScaler(
     // Pre-computed option labels for target ingredient select
     let option_labels: Vec<String> = refs
         .iter()
-        .map(|r| {
-            let amt = parse_amount(&r.amount).unwrap_or(0.0);
-            format!("- {} ({})", r.name, format_amount(amt))
-        })
+        .map(|r| format!("- {} ({})", r.name, r.amount))
         .collect();
 
     rsx! {
