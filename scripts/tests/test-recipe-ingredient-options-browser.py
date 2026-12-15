@@ -301,6 +301,28 @@ async def main(args):
         await page.get_by_role('button',name='Increase servings',exact=True).click()
         await expect(checklist).to_contain_text('Or 750 g cooked Grandma’s bean mix and cooled (optional)')
         checks.append('mobile recipe view and independent substitute quantity scaling')
+
+        async def check_yield(multiplier, count, summary, substitute):
+            await expect(page.locator('.recipe-scaler__badge')).to_have_text('×' + multiplier)
+            await expect(page.locator('.recipe-facts > div').filter(has_text='Servings').locator('strong')).to_have_text(count)
+            await expect(checklist.locator('.mobile-servings-stepper strong')).to_have_text(count)
+            await expect(checklist).to_contain_text(substitute)
+            await page.get_by_role('button', name='Start cooking', exact=True).click()
+            dialog = page.locator('.mobile-cooking')
+            await expect(dialog.locator('summary')).to_have_text('Ingredients · ' + summary)
+            await dialog.locator('summary').click()
+            await expect(dialog).to_contain_text(substitute)
+            await dialog.get_by_role('button', name='Close', exact=True).click()
+
+        await page.get_by_role('button', name='Scale Recipe').click()
+        await page.get_by_role('button', name='½x', exact=True).click()
+        await check_yield('0.5', '1', '1 serving', 'Or 250 g cooked')
+        await page.get_by_label('Desired ingredient amount', exact=True).fill('0.5')
+        await page.get_by_role('button', name='Apply ingredient amount').click()
+        await check_yield('0.25', '0.5', '0.5 servings', 'Or 125 g cooked')
+        await page.get_by_role('button', name='Increase servings', exact=True).click()
+        await check_yield('0.5', '1', '1 serving', 'Or 250 g cooked')
+        checks.append('fractional batches and singular servings agree across the header, checklist and cooking mode')
         await browser.close()
     assert not errors,errors
     result={'checks':checks,'javascript_errors':errors}

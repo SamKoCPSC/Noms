@@ -58,7 +58,9 @@
     .recipe-editor__timeline-node { flex-basis: 12px; width: 12px; height: 12px; margin-top: 5px; }
     .recipe-editor__contents strong { font-size: 14px; }
     .recipe-editor__panel { padding: 20px; }
-    .recipe-editor__step-row { flex-wrap: wrap; padding-left: min(var(--step-indent), 48px) !important; }
+    .app-shell .recipe-editor__method .recipe-editor__step-row {
+        padding-left: calc(12px + var(--step-indent, 0px) / 2) !important;
+    }
     .recipe-editor__step-row > div:first-of-type { flex-basis: calc(100% - 40px) !important; }
     .recipe-editor__step-row > div:last-child { width: 100%; justify-content: flex-end; }
     .recipe-editor__ingredient-row { flex-wrap: wrap; }

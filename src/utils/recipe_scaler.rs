@@ -254,10 +254,17 @@ impl ScaleCalculator {
             .collect()
     }
 
-    /// Return scaled servings (rounded), or None if original is None.
-    pub fn scaled_servings(&self) -> Option<i32> {
-        self.original_servings
-            .map(|s| (s as f64 * self.multiplier()).round() as i32)
+    /// Keep fractional batches. Snap only floating-point noise near whole servings
+    /// so the stepper can reliably move to the next or previous integer.
+    pub fn scaled_servings(&self) -> Option<f64> {
+        self.original_servings.map(|base| {
+            let servings = f64::from(base) * self.multiplier();
+            if (servings - servings.round()).abs() <= servings * f64::EPSILON {
+                servings.round()
+            } else {
+                servings
+            }
+        })
     }
 
     /// Return original prep time (does not scale with recipe size).
@@ -456,7 +463,7 @@ mod tests {
         assert_eq!(scaled[2].amount, "pinch");
         assert_eq!(scaled[2].scaled, false);
 
-        assert_eq!(calc.scaled_servings(), Some(8));
+        assert_eq!(calc.scaled_servings(), Some(8.0));
         // Prep/cook times do not scale
         assert_eq!(calc.scaled_prep_time(), Some(15));
         assert_eq!(calc.scaled_cook_time(), Some(30));
@@ -470,7 +477,7 @@ mod tests {
 
         assert_eq!(scaled[0].amount, "1");
         assert_eq!(scaled[1].amount, "0.25");
-        assert_eq!(calc.scaled_servings(), Some(2));
+        assert_eq!(calc.scaled_servings(), Some(2.0));
     }
 
     #[test]
@@ -491,7 +498,7 @@ mod tests {
         // Original flour is "2", target is "1" → multiplier = 0.5
         calc.set_target_ingredient(0, 1.0);
         assert_eq!(calc.multiplier(), 0.5);
-        assert_eq!(calc.scaled_servings(), Some(2));
+        assert_eq!(calc.scaled_servings(), Some(2.0));
     }
 
     #[test]
@@ -514,11 +521,23 @@ mod tests {
     }
 
     #[test]
-    fn time_and_servings_round_correctly() {
+    fn one_serving_scales_with_presets_and_target_amounts() {
+        let mut rows = test_ingredients();
+        rows[0].amount = "400".into();
+        let mut calc = ScaleCalculator::new(rows, Some(1), None, None);
+        calc.set_multiplier(0.5);
+        assert_eq!(calc.scaled_servings(), Some(0.5));
+        calc.set_target_ingredient(0, 100.0);
+        assert_eq!(calc.scaled_servings(), Some(0.25));
+        calc.reset();
+        assert_eq!(calc.scaled_servings(), Some(1.0));
+    }
+
+    #[test]
+    fn fractional_servings_do_not_change_cooking_times() {
         let mut calc = ScaleCalculator::new(test_ingredients(), Some(3), Some(10), Some(20));
         calc.set_multiplier(1.5);
-        assert_eq!(calc.scaled_servings(), Some(5)); // 3 * 1.5 = 4.5 → 5 (round)
-                                                     // Prep/cook times do not scale
+        assert_eq!(calc.scaled_servings(), Some(4.5));
         assert_eq!(calc.scaled_prep_time(), Some(10));
         assert_eq!(calc.scaled_cook_time(), Some(20));
     }

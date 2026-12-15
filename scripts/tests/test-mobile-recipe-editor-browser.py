@@ -256,6 +256,25 @@ async def main(args):
         await sections.get_by_role('link', name='Ingredients', exact=False).click()
         await page.screenshot(path=str(args.output / 'editor-mobile.png'))
 
+        await sections.get_by_role('link', name='Method', exact=False).click()
+        for index, step in enumerate(['Make sauce', 'Prepare vegetables', 'Dice onions'], 1):
+            await page.get_by_role('button', name='+ Add Step', exact=True).click()
+            await page.get_by_label(f'Method step {index}', exact=True).fill(step)
+
+        async def step_action(index, action):
+            await page.get_by_role('button', name=f'Step {index} actions', exact=True).click()
+            await page.get_by_role('menuitem', name=action, exact=True).click()
+
+        for index in [2, 3, 3]:
+            await step_action(index, 'Indent step')
+        grips = page.locator('.recipe-editor__step-row .editor-grip')
+        positions = 'nodes => nodes.map(node => node.getBoundingClientRect().left)'
+        first, second, third = await grips.evaluate_all(positions)
+        assert second - first >= 8 and third - second >= 8, (first, second, third)
+        await step_action(3, 'Outdent step')
+        assert await grips.evaluate_all(positions) == [first, second, second]
+        checks.append('mobile step numbers visibly reflect indentation and outdenting')
+
         await page.set_viewport_size({'width': 1440, 'height': 1000})
         await keyboard(False)
         await expect(page.locator('.recipe-editor__actions')).to_have_css('position', 'static')

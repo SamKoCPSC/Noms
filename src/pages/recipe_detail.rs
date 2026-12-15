@@ -29,6 +29,7 @@ use crate::types::{
     RecipeLineageNode, RecipeLineageView, RecipeStep, RecipeVersionChange, RecipeVersionComparison,
     RecipeVersionSummary, RecipeVersionSummaryPage, RecipeVersionView,
 };
+use crate::utils::recipe_scaler::format_amount;
 #[cfg(any(target_arch = "wasm32", test))]
 use crate::utils::recipe_scaler::{
     parse_amount, IngredientRef, ScaleCalculator, ScaleMode, ScaledIngredient,
@@ -680,6 +681,14 @@ mod layout_tests {
     };
     use crate::types::{RecipeLineageBranch, RecipeLineageNode};
     use dioxus::prelude::*;
+
+    #[test]
+    fn serving_labels_preserve_fractional_batches_and_singular() {
+        assert_eq!(super::serving_label(0.25), "0.25 servings");
+        assert_eq!(super::serving_label(0.5), "0.5 servings");
+        assert_eq!(super::serving_label(1.0), "1 serving");
+        assert_eq!(super::serving_label(2.0), "2 servings");
+    }
 
     #[test]
     fn expanded_scalers_have_unique_associated_labels_and_distinct_apply_actions() {
@@ -1380,8 +1389,17 @@ fn StepNode(step: RecipeStep, path: Vec<usize>, level: usize) -> Element {
 #[derive(Clone, Default, PartialEq)]
 struct CookingAmounts {
     multiplier: f64,
-    servings: Option<i32>,
+    servings: Option<f64>,
     amounts: Vec<String>,
+}
+
+fn serving_label(servings: f64) -> String {
+    let amount = format_amount(servings);
+    if amount == "1" {
+        "1 serving".into()
+    } else {
+        format!("{amount} servings")
+    }
 }
 
 /// Collapsible recipe scaling widget.
@@ -1505,16 +1523,22 @@ fn RecipeScaler(
         div { class: "recipe-scaler",
             div { class: if session.is_some() { "session-checklist" } else { "mobile-only mobile-scaling" },
                 div { class: "mobile-scaling-heading",
-                    if let Some(base) = servings.filter(|value| *value > 0) {
+                    if let (Some(base), Some(count)) = (servings.filter(|value| *value > 0), scaled_servings) {
                         span { "Servings" }
                         div { class: "mobile-servings-stepper", role: "group", aria_label: "Scale servings",
-                            button { r#type: "button", class: "touch-target", aria_label: "Decrease servings", disabled: scaled_servings.unwrap_or(base) <= 1,
-                                onclick: move |_| { let desired = (calculator.read().scaled_servings().unwrap_or(base) - 1).max(1); calculator.with_mut(|value| value.set_multiplier(f64::from(desired) / f64::from(base))); }, "−" }
-                            strong { aria_live: "polite", "{scaled_servings.unwrap_or(base)}" }
-                            button { r#type: "button", class: "touch-target", aria_label: "Increase servings", disabled: scaled_servings.unwrap_or(base) >= 100,
-                                onclick: move |_| { let desired = (calculator.read().scaled_servings().unwrap_or(base) + 1).min(100); calculator.with_mut(|value| value.set_multiplier(f64::from(desired) / f64::from(base))); }, "+" }
+                            button { r#type: "button", class: "touch-target", aria_label: "Decrease servings", disabled: count <= 1.0,
+                                onclick: move |_| {
+                                    let desired = count.ceil() - 1.0;
+                                    calculator.with_mut(|calc| calc.set_multiplier(desired / f64::from(base)));
+                                }, "−" }
+                            strong { aria_live: "polite", {format_amount(count)} }
+                            button { r#type: "button", class: "touch-target", aria_label: "Increase servings", disabled: count >= 100.0,
+                                onclick: move |_| {
+                                    let desired = count.floor() + 1.0;
+                                    calculator.with_mut(|calc| calc.set_multiplier(desired / f64::from(base)));
+                                }, "+" }
                         }
-                    } else { span { "Ingredients · ×{current_multiplier:.1}" } }
+                    } else { span { "Ingredients · ×" {format_amount(current_multiplier)} } }
                 }
                 if show_scaled {
                     p { class: "recipe-editor__hint", "Scaled for this session only" }
@@ -1541,7 +1565,7 @@ fn RecipeScaler(
                 "Scale Recipe"
                 span {
                     class: "recipe-scaler__badge",
-                    "×{current_multiplier:.1}"
+                    "×" {format_amount(current_multiplier)}
                 }
             }
 
@@ -1652,7 +1676,7 @@ fn RecipeScaler(
                             color: "var(--text-secondary)",
 
                             if let Some(s) = scaled_servings {
-                                span { "🍽 {s} servings" }
+                                span { "🍽 " {serving_label(s)} }
                             }
                             if let Some(p) = scaled_prep {
                                 span { "⏱ Prep: {p} min" }
@@ -3665,7 +3689,7 @@ fn recipe_facts(
                 RecipeFact { label: "Total", value: "{i64::from(prep) + i64::from(cook)} min", icon: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2" }
             }
             if let Some(servings) = servings {
-                RecipeFact { label: "Servings", value: "{session.read().servings.unwrap_or(servings)}", icon: "M3 12h18a9 9 0 0 1-18 0M7 8V5m5 3V3m5 5V5" }
+                RecipeFact { label: "Servings", value: format_amount(session.read().servings.unwrap_or(f64::from(servings))), icon: "M3 12h18a9 9 0 0 1-18 0M7 8V5m5 3V3m5 5V5" }
             }
         }
     }
@@ -3723,8 +3747,8 @@ fn CookingReader(
                         details { class: "neumo-card",
                             summary {
                                 "Ingredients"
-                                if let Some(servings) = session.read().servings { " · {servings} servings" }
-                                else if !session.read().amounts.is_empty() { " · ×{session.read().multiplier:.2}" }
+                                if let Some(servings) = session.read().servings { " · " {serving_label(servings)} }
+                                else if !session.read().amounts.is_empty() { " · ×" {format_amount(session.read().multiplier)} }
                             }
                             for (index, ingredient) in ingredients.iter().enumerate() {
                                 super::recipe_ingredient_editor::RecipeIngredientLine {
