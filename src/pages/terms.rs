@@ -13,6 +13,7 @@ struct Topic {
 struct Chapter {
     id: &'static str,
     title: &'static str,
+    intro: Option<&'static str>,
     topics: &'static [Topic],
 }
 
@@ -21,6 +22,7 @@ const CHAPTERS: &[Chapter] = &[
     Chapter {
         id: "terms",
         title: "Terms of Service",
+        intro: None,
         topics: &[
             Topic {
                 id: "account",
@@ -85,13 +87,14 @@ const CHAPTERS: &[Chapter] = &[
     Chapter {
         id: "guidelines",
         title: "Usage Guidelines",
+        intro: Some("Everyone should feel welcome sharing a family recipe, asking a beginner’s question, or pointing out a mistake. These guidelines help us protect each other’s privacy and safety, give creators credit, and keep advice trustworthy. They apply to everything you share and every interaction you have on Noms."),
         topics: &[
             Topic {
                 id: "feedback",
-                title: "Respect the cook",
+                title: "Treat everyone with respect",
                 paragraphs: &[
-                    "Tell the cook what you tried and what happened. “Mine burned after 20 minutes in a fan oven” is useful feedback. Mention the recipe version if the instructions have changed.",
-                    "Respect differences in culture, budget, equipment, and ability. Don’t insult, threaten, harass, or target people with hate speech. Don’t encourage others to pile on.",
+                    "Be considerate of people with different backgrounds, traditions, abilities, and circumstances. When you disagree, explain your perspective and give others room to do the same. Respect people’s boundaries if they ask you to stop interacting with them.",
+                    "Don’t insult, threaten, or harass anyone. Hate speech, sexual harassment, and encouraging others to target someone are unacceptable anywhere on Noms.",
                 ],
             },
             Topic {
@@ -168,6 +171,9 @@ pub fn Terms() -> Element {
                     for chapter in CHAPTERS {
                         section { aria_labelledby: chapter.id,
                             h2 { id: chapter.id, tabindex: "-1", "{chapter.title}" }
+                            if let Some(intro) = chapter.intro {
+                                p { "{intro}" }
+                            }
                             for topic in chapter.topics {
                                 h3 { id: topic.id, tabindex: "-1", "{topic.title}" }
                                 for paragraph in topic.paragraphs {
