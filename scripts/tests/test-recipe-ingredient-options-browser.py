@@ -9,6 +9,8 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from editor_layout import check_ingredient_layout
+
 
 def sql(instance, statement):
     return subprocess.run(
@@ -100,21 +102,10 @@ async def main(args):
             await expect(primary).to_be_visible()
             assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow at {width}'
             basic=primary.locator(':scope > .recipe-ingredient-basic')
-            boxes=[await basic.get_by_label('Ingredient 1 '+name,exact=True).bounding_box() for name in ['amount','unit','optional']]
-            centers=[box['y']+box['height']/2 for box in boxes]
-            assert max(centers)-min(centers)<=8, f'Optional is not beside quantity at {width}'
-            if width>760:
-                inline_boxes=[await basic.get_by_label('Ingredient 1 '+name,exact=True).bounding_box() for name in ['name','amount','unit','optional']]
-                inline_boxes.append(await basic.get_by_role('button',name='Ingredient 1 modifiers',exact=True).bounding_box())
-                inline_centers=[box['y']+box['height']/2 for box in inline_boxes]
-                assert max(inline_centers)-min(inline_centers)<=8, f'Modifiers is not inline at {width}'
-            else:
-                name_box=await basic.get_by_label('Ingredient 1 name',exact=True).bounding_box()
-                basic_box=await basic.bounding_box()
-                modifier_box=await basic.get_by_role('button',name='Ingredient 1 modifiers',exact=True).bounding_box()
-                assert abs(name_box['width']-basic_box['width'])<=1, f'Ingredient name is not full width at {width}'
-                assert modifier_box['y']>=max(box['y']+box['height'] for box in boxes), f'Modifiers must follow quantity at {width}'
-            assert all(box['width']>=44 for box in boxes[:2]), f'Quantity inputs too narrow at {width}'
+            await check_ingredient_layout(page, basic, 'Ingredient 1', width)
+            for label in ['amount', 'unit']:
+                box = await basic.get_by_label('Ingredient 1 ' + label, exact=True).bounding_box()
+                assert box['width'] >= 44, f'Quantity inputs too narrow at {width}'
             for row in [primary, primary.locator('.recipe-ingredient-substitute').first]:
                 assert await row.evaluate('el=>el.scrollWidth<=el.clientWidth'), f'Ingredient row overflow at {width}'
             order=await primary.evaluate("""el=>{const mods=el.querySelector(':scope > .recipe-ingredient-modifier-section'), preview=el.querySelector(':scope > .recipe-ingredient-preview'), subs=el.querySelector(':scope > .recipe-ingredient-substitutions');return !!(mods.compareDocumentPosition(preview)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(preview.compareDocumentPosition(subs)&Node.DOCUMENT_POSITION_FOLLOWING)}""")
@@ -213,13 +204,27 @@ async def main(args):
         print('PASS:',checks[-1],flush=True)
         await page.get_by_role('button', name='+ Add Step', exact=True).click()
         await page.get_by_label('Method step 1', exact=True).fill('Warm the beans and serve.')
-        # Wait for autosave before reloading.
+        async def enter_then_add(number):
+            await page.get_by_label(f'Ingredient {number} amount', exact=True).press('Enter')
+            next_name = page.get_by_label(f'Ingredient {number + 1} name', exact=True)
+            await expect(next_name).to_be_focused()
+            await page.get_by_role('button', name='+ Add Ingredient', exact=True).click()
+            await expect(next_name).to_be_focused()
+            await expect(page.locator('.recipe-ingredient-editor')).to_have_count(number + 1)
+            await next_name.fill(f'Extra ingredient {number + 1}')
+            await next_name.press('Escape')
+            await page.get_by_label(f'Ingredient {number + 1} amount', exact=True).fill('3')
+            unit = page.get_by_label(f'Ingredient {number + 1} unit', exact=True)
+            await unit.fill('g')
+            await unit.press('Enter')
+            await expect(page.get_by_role('button', name='Saved', exact=True)).to_be_visible()
+
+        # Reuse the Enter-created placeholder and persist both ingredients.
         await primary.get_by_role('button', name='Edit Ingredient 1', exact=True).click()
-        await page.get_by_label('Ingredient 1 amount', exact=True).press('Enter')
-        await expect(page.get_by_label('Ingredient 2 name', exact=True)).to_be_focused()
-        await expect(page.get_by_role('button',name='Saved',exact=True)).to_be_visible()
+        await enter_then_add(1)
         await page.reload(wait_until='networkidle')
-        await expect(page.locator('.recipe-ingredient-editor')).to_have_count(1)
+        await expect(page.locator('.recipe-ingredient-editor')).to_have_count(2)
+        await expect(page.locator('.recipe-ingredient-editor').last).to_contain_text('Extra ingredient 2')
         await expect(page.get_by_role('button',name='Edit Ingredient 1',exact=True)).to_be_visible()
         await page.get_by_role('button',name='Edit Ingredient 1',exact=True).click()
         await page.get_by_label('Ingredient 1 name',exact=True).press('Escape')
@@ -237,14 +242,16 @@ async def main(args):
         await expect(page.get_by_label('Ingredient 1 substitution 1 optional',exact=True)).to_be_checked()
         await expect(page.get_by_label('Ingredient 1 substitution 1 text after',exact=True)).to_have_value('and cooled')
         checks.append('private draft reload retains all ingredient and substitute fields')
-        await page.get_by_label('Ingredient 1 amount', exact=True).press('Enter')
-        await expect(page.get_by_label('Ingredient 2 name', exact=True)).to_be_focused()
+        # Also publish with an untouched trailing placeholder.
+        await page.get_by_role('button', name='Edit Ingredient 2', exact=True).click()
+        await page.get_by_label('Ingredient 2 amount', exact=True).press('Enter')
+        await expect(page.get_by_label('Ingredient 3 name', exact=True)).to_be_focused()
         await page.get_by_role('button', name='Review & publish', exact=True).click()
         await page.get_by_role('dialog').get_by_role('button', name='Publish recipe', exact=True).click()
         await page.wait_for_url(re.compile(r'.*/recipes/[0-9a-f-]{36}$'))
         recipe_id = str(uuid.UUID(page.url.rsplit('/',1)[1]))
         stored=json.loads(sql(args.instance,f"SELECT ingredients FROM recipes WHERE id='{recipe_id}';"))
-        assert len(stored) == 1
+        assert len(stored) == 2
         assert stored[0]['optional'] is True and stored[0]['text_before']=='Acme'
         assert stored[0]['vocabulary_id'] and stored[0]['substitutes'][0]['vocabulary_id']
         assert stored[0]['substitutes'][0]['amount']=='400' and stored[0]['substitutes'][0]['unit']=='g'
@@ -269,13 +276,16 @@ async def main(args):
         await page.get_by_label('Ingredient 1 substitution 1 amount',exact=True).fill('500')
         await page.get_by_label('Ingredient 1 substitution 1 name',exact=True).fill('Grandma’s bean mix')
         await expect(page.get_by_role('button',name='Saved',exact=True)).to_be_visible()
-        await page.get_by_label('Ingredient 1 amount', exact=True).press('Enter')
-        await expect(page.get_by_label('Ingredient 2 name', exact=True)).to_be_focused()
+        await page.get_by_role('button', name='Edit Ingredient 2', exact=True).click()
+        await enter_then_add(2)
+        await page.reload(wait_until='networkidle')
+        await expect(page.locator('.recipe-ingredient-editor')).to_have_count(3)
+        await expect(page.locator('.recipe-ingredient-editor').last).to_contain_text('Extra ingredient 3')
         await page.get_by_role('button', name='Review & publish', exact=True).click()
         await page.get_by_role('dialog').get_by_role('button', name='Publish recipe', exact=True).click()
         await page.wait_for_url(base+f'/recipes/{recipe_id}')
         stored=json.loads(sql(args.instance,f"SELECT ingredients FROM recipes WHERE id='{recipe_id}';"))
-        assert len(stored) == 1
+        assert len(stored) == 3
         assert not stored[0].get('optional',False)
         assert stored[0]['text_after']==', warmed' and stored[0]['substitutes'][0]['amount']=='500'
         assert 'vocabulary_id' not in stored[0]['substitutes'][0] and stored[0]['vocabulary_id']

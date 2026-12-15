@@ -28,6 +28,15 @@ pub(super) fn move_step(rows: &mut [StepForm], from: usize, to: usize) {
     }
 }
 
+/// Retain descendant instructions and their photos at the deleted step's level.
+pub(super) fn remove_step(rows: &mut Vec<StepForm>, idx: usize) {
+    let end = step_end(rows, idx);
+    for child in &mut rows[idx + 1..end] {
+        child.depth -= 1;
+    }
+    rows.remove(idx);
+}
+
 // Promote the whole branch after its parent's other children. Changing the
 // depth in place would turn later siblings into children of the promoted step.
 fn outdent_step(rows: &mut [StepForm], idx: usize) {
@@ -595,6 +604,39 @@ pub(super) fn reset_step_photo_input(_step_index: usize) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn removing_first_or_later_parent_promotes_only_its_branch() {
+        let row = |text: &str, depth| super::StepForm {
+            text: text.into(),
+            depth,
+            photos: vec![],
+        };
+        for index in [0, 1] {
+            let mut rows = vec![row("Make sauce", 0), row("Serve", 0)];
+            let mut expected = rows.clone();
+            rows.splice(
+                index..index,
+                [
+                    row("Prepare vegetables", 0),
+                    row("Chop carrots", 1),
+                    row("Dice finely", 2),
+                    row("Chop onions", 1),
+                ],
+            );
+            expected.splice(
+                index..index,
+                [
+                    row("Chop carrots", 0),
+                    row("Dice finely", 1),
+                    row("Chop onions", 0),
+                ],
+            );
+            super::remove_step(&mut rows, index);
+            assert_eq!(rows, expected);
+            assert_eq!(super::flatten_steps(&super::build_step_tree(&rows)), rows);
+        }
+    }
+
     #[test]
     fn outdent_preserves_siblings_and_nested_instructions() {
         let row = |text: &str, depth| super::StepForm {

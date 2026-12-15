@@ -8,6 +8,8 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from editor_layout import check_ingredient_layout
+
 VIEWPORT = """(() => {
   const viewport = new EventTarget();
   let height = null, offset = 0;
@@ -150,15 +152,7 @@ async def main(args):
             for prefix in ['Ingredient 1', 'Ingredient 1 substitution 1']:
                 field = page.get_by_label(prefix + ' name', exact=True)
                 basic = field.locator('xpath=ancestor::div[contains(@class,"recipe-ingredient-basic")]')
-                field_box, basic_box = await field.bounding_box(), await basic.bounding_box()
-                assert abs(field_box['width'] - basic_box['width']) <= 1, (width, prefix)
-                quantity = [await basic.get_by_label(prefix + ' ' + part, exact=True).bounding_box() for part in ['amount', 'unit', 'optional']]
-                centers = [box['y'] + box['height']/2 for box in quantity]
-                assert max(centers) - min(centers) <= 8
-                modifier = await basic.get_by_role('button', name=prefix + ' modifiers', exact=True).bounding_box()
-                assert modifier['y'] >= max(box['y'] + box['height'] for box in quantity)
-                remove = await basic.get_by_role('button', name='Remove ' + prefix, exact=True).bounding_box()
-                assert remove['y'] + remove['height'] <= field_box['y']
+                await check_ingredient_layout(page, basic, prefix, width)
             assert (await sections.bounding_box())['height'] <= 52
             tab_boxes = [await link.bounding_box() for link in await sections.get_by_role('link').all()]
             assert max(box['y'] for box in tab_boxes) - min(box['y'] for box in tab_boxes) <= 1

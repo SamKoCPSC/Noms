@@ -12,6 +12,53 @@ pub(super) fn authored_ingredients(mut rows: Vec<RecipeIngredient>) -> Vec<Recip
     rows
 }
 
+fn use_field_focus() -> Signal<Option<String>> {
+    #[allow(unused_mut)]
+    let mut focus_target = use_signal(|| None::<String>);
+    #[cfg(target_arch = "wasm32")]
+    use_effect(move || {
+        use wasm_bindgen::JsCast;
+        if let Some(id) = focus_target() {
+            focus_target.set(None);
+            if let Some(element) = web_sys::window()
+                .and_then(|window| window.document())
+                .and_then(|document| {
+                    document
+                        .get_element_by_id(&id)
+                        .or_else(|| document.get_element_by_id(&id.replace("-name", "-edit")))
+                })
+                .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok())
+            {
+                let _ = element.focus();
+            }
+        }
+    });
+    focus_target
+}
+
+fn append_or_reuse(rows: &mut Vec<RecipeIngredient>) -> usize {
+    if rows.last() != Some(&RecipeIngredient::default()) {
+        rows.push(RecipeIngredient::default());
+    }
+    rows.len() - 1
+}
+
+#[component]
+pub(super) fn AddIngredient(mut ingredients: Signal<Vec<RecipeIngredient>>) -> Element {
+    use crate::components::base::{Button, ButtonVariant};
+    let mut focus_target = use_field_focus();
+    rsx! {
+        Button {
+            variant: ButtonVariant::Secondary,
+            onclick: move |_| {
+                let index = append_or_reuse(&mut ingredients.write());
+                focus_target.set(Some(format!("recipe-ingredient-{index}-name")));
+            },
+            "+ Add Ingredient"
+        }
+    }
+}
+
 #[component]
 pub(super) fn RecipeIngredientEditor(
     mut ingredients: Signal<Vec<RecipeIngredient>>,
@@ -98,25 +145,7 @@ fn IngredientFields(
     let mut confirmed = use_signal(|| confirmation_issue(&value).is_none().then(|| value.clone()));
     let compact = confirmed.read().as_ref() == Some(&value);
     let issue = confirmation_issue(&value);
-    let mut focus_target = use_signal(|| None::<String>);
-    #[cfg(target_arch = "wasm32")]
-    use_effect(move || {
-        use wasm_bindgen::JsCast;
-        if let Some(id) = focus_target() {
-            focus_target.set(None);
-            if let Some(element) = web_sys::window()
-                .and_then(|window| window.document())
-                .and_then(|document| {
-                    document
-                        .get_element_by_id(&id)
-                        .or_else(|| document.get_element_by_id(&id.replace("-name", "-edit")))
-                })
-                .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok())
-            {
-                let _ = element.focus();
-            }
-        }
-    });
+    let mut focus_target = use_field_focus();
     let advance = {
         let value = value.clone();
         move |event: KeyboardEvent| {
@@ -328,6 +357,44 @@ pub(super) fn RecipeIngredientLine(
 #[cfg(all(test, feature = "server"))]
 mod tests {
     use super::*;
+    #[test]
+    fn add_reuses_enter_placeholder_but_preserves_partial_rows() {
+        let mut rows = vec![
+            RecipeIngredient {
+                name: "Salt".into(),
+                ..Default::default()
+            },
+            RecipeIngredient::default(),
+        ];
+        assert_eq!(append_or_reuse(&mut rows), 1);
+        assert_eq!(rows.len(), 2);
+        rows[1].amount = "2".into();
+        assert_eq!(append_or_reuse(&mut rows), 2);
+        assert_eq!(authored_ingredients(rows)[1].amount, "2");
+    }
+
+    #[test]
+    fn substitutions_retain_small_scaled_amounts() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                for (amount, factor) in [("0.29",2.0),("0.005",0.75)] {
+                    RecipeIngredientLine {
+                        multiplier: factor,
+                        ingredient: RecipeIngredient {
+                            name: "pepper".into(),
+                            substitutes: vec![RecipeIngredient {name: "chili".into(), unit: "g".into(), amount: amount.into(), ..Default::default()}],
+                            ..Default::default()
+                        },
+                    }
+                }
+            }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("0.58 g chili"), "{html}");
+        assert!(html.contains("0.00375 g chili"), "{html}");
+    }
+
     #[test]
     fn only_an_empty_trailing_ingredient_is_omitted() {
         let partial = RecipeIngredient {

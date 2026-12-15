@@ -136,24 +136,28 @@ pub fn parse_amount(s: &str) -> Option<f64> {
 
 // ── Formatting ───────────────────────────────────────────────────────────────
 
-/// Format a numeric value as a decimal string truncated to 2 decimal places.
-/// Zero or near-zero returns empty string. Negative values use absolute value.
+/// Round to hundredths, retaining three significant digits below a tenth.
 pub fn format_amount(value: f64) -> String {
     let value = value.abs();
-    if value <= 0.0 {
+    if value == 0.0 || !value.is_finite() {
         return String::new();
     }
-
-    // Truncate to 2 decimal places
-    let truncated = (value * 100.0).floor() / 100.0;
-    if truncated <= 0.0 {
-        return String::new();
-    }
-
-    // Format with up to 2 decimal places, stripping trailing zeros
-    let s = format!("{:.2}", truncated);
-    let s = s.trim_end_matches('0').trim_end_matches('.');
-    s.to_string()
+    let formatted = if value < 0.1 {
+        let precision = 2 + (-value.log10().floor()) as usize;
+        format!("{value:.precision$}")
+    } else {
+        // Account for binary noise just below a decimal half-way boundary.
+        let cents = value * 100.0;
+        if cents >= 1.0 / f64::EPSILON {
+            return value.to_string();
+        }
+        let rounded = (cents + cents * f64::EPSILON).round() / 100.0;
+        format!("{rounded:.2}")
+    };
+    formatted
+        .trim_end_matches('0')
+        .trim_end_matches('.')
+        .to_string()
 }
 
 /// Only replace an authored amount when a numeric conversion is needed.
@@ -337,7 +341,7 @@ mod tests {
         assert_eq!(format_amount(0.5), "0.5");
         assert_eq!(format_amount(0.25), "0.25");
         assert_eq!(format_amount(0.333), "0.33");
-        assert_eq!(format_amount(0.667), "0.66");
+        assert_eq!(format_amount(0.667), "0.67");
     }
 
     #[test]
@@ -347,11 +351,11 @@ mod tests {
     }
 
     #[test]
-    fn format_truncation() {
-        assert_eq!(format_amount(0.125), "0.12");
-        assert_eq!(format_amount(0.375), "0.37");
-        assert_eq!(format_amount(0.625), "0.62");
-        assert_eq!(format_amount(0.875), "0.87");
+    fn format_rounds_half_up() {
+        assert_eq!(format_amount(0.125), "0.13");
+        assert_eq!(format_amount(0.375), "0.38");
+        assert_eq!(format_amount(0.625), "0.63");
+        assert_eq!(format_amount(0.875), "0.88");
     }
 
     #[test]
@@ -361,15 +365,15 @@ mod tests {
     }
 
     #[test]
-    fn format_truncation_not_rounding() {
-        assert_eq!(format_amount(3.339), "3.33");
-        assert_eq!(format_amount(1.875), "1.87");
+    fn format_rounds_to_nearest_hundredth() {
+        assert_eq!(format_amount(3.339), "3.34");
+        assert_eq!(format_amount(1.875), "1.88");
     }
 
     #[test]
     fn format_small_values() {
-        assert_eq!(format_amount(0.009), ""); // truncates to 0.00
-        assert_eq!(format_amount(0.015), "0.01");
+        assert_eq!(format_amount(0.009), "0.009");
+        assert_eq!(format_amount(0.015), "0.015");
     }
 
     // ── ScaleCalculator tests ──────────────────────────────────────────
@@ -392,6 +396,18 @@ mod tests {
                 name: "nutmeg".to_string(),
             },
         ]
+    }
+
+    #[test]
+    fn serving_changes_preserve_hundredths_and_tiny_amounts() {
+        let mut rows = test_ingredients();
+        rows[0].amount = "0.29".into();
+        rows[1].amount = "0.005".into();
+        let mut calc = ScaleCalculator::new(rows, Some(4), None, None);
+        calc.set_multiplier(2.0);
+        assert_eq!(calc.scaled_ingredients()[0].amount, "0.58");
+        calc.set_multiplier(0.75);
+        assert_eq!(calc.scaled_ingredients()[1].amount, "0.00375");
     }
 
     #[test]

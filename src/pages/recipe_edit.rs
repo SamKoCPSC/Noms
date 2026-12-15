@@ -847,17 +847,6 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
         });
     };
 
-    // ── Ingredient helpers ──────────────────────────────────────────────
-    let on_add_ingredient = move |_| {
-        ingredients.write().push(RecipeIngredient {
-            vocabulary_id: None,
-            amount: String::new(),
-            unit: String::new(),
-            name: String::new(),
-            ..Default::default()
-        });
-    };
-
     // ── Step helpers ────────────────────────────────────────────────────
     let on_add_step = move |_| {
         if step_photo_controls_locked() {
@@ -1340,11 +1329,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                             }
                         }
 
-                        Button {
-                            variant: ButtonVariant::Secondary,
-                            onclick: on_add_ingredient,
-                            "+ Add Ingredient"
-                        }
+                        super::recipe_ingredient_editor::AddIngredient { ingredients }
                     }
 
                     }
@@ -1533,7 +1518,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                                 pending_deletes.write().push(photo.url);
                                             }
                                         }
-                                        steps.write().remove(idx);
+                                        super::recipe_editor_form::remove_step(&mut steps.write(), idx);
                                     },
                                 }
                                 input {
