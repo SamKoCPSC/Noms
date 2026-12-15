@@ -9,16 +9,19 @@ export function createPropReactions(roots, camera, controls, signal, { prefix, d
   const url = tour?.dataset[directory];
   if (!surface || !url) return;
 
+  // A separate prop can launch the bonus explicitly after the discoveries.
+  const objects = bonus.trigger ? [...props, bonus.trigger] : props;
   const bounds = new THREE.Box3();
-  for (const prop of props) for (const region of prop.regions) bounds.union(region);
+  for (const prop of objects) for (const region of prop.regions) bounds.union(region);
   const meshes = [];
   for (const root of roots) root.traverse(mesh => {
     if (mesh.isMesh && mesh.userData.name?.startsWith(prefix)) meshes.push(mesh);
   });
 
-  const targets = props.flatMap(prop => {
+  const targets = objects.flatMap(prop => {
     const target = {
       ...prop,
+      trigger: prop === bonus.trigger,
       action: prop.action ?? 'inspect the ' + prop.label.toLowerCase(),
       meshes: meshes.filter(mesh => mesh.userData.name.startsWith(prefix + prop.batch)),
     };
@@ -27,6 +30,19 @@ export function createPropReactions(roots, camera, controls, signal, { prefix, d
   });
   const found = new Set();
   let exploring = false, playing = null, bonusPlayed = false, waiting = false, endEffect;
+  let hideReveal;
+  const unlocked = () => found.size === props.length && !bonusPlayed;
+
+  function syncReveal() {
+    if (!bonus.reveal) return;
+    if (exploring && unlocked() && !signal.aborted && !document.hidden) {
+      hideReveal ??= bonus.reveal(meshes);
+    } else if (hideReveal) {
+      hideReveal();
+      hideReveal = null;
+    }
+  }
+
   function target(caster, pointer) {
     if (!exploring || document.hidden || bounds.distanceToPoint(camera.position) > reach) return;
     caster.setFromCamera(pointer, camera);
@@ -35,7 +51,7 @@ export function createPropReactions(roots, camera, controls, signal, { prefix, d
     // Only the nearest surface counts. The exterior includes walls and glass.
     const hit = caster.intersectObjects(meshes, false)[0];
     if (hit) return targets.find(prop =>
-      prop.meshes.includes(hit.object) &&
+      (!prop.trigger || unlocked()) && prop.meshes.includes(hit.object) &&
       prop.regions.some(region => region.containsPoint(hit.point)));
   }
 
@@ -57,6 +73,8 @@ export function createPropReactions(roots, camera, controls, signal, { prefix, d
     if (status) status.textContent = '';
     endEffect?.();
     endEffect = null;
+    if (bonus.trigger) bonusPlayed = false;
+    syncReveal();
     audio.onplaying = audio.onended = audio.onerror = null;
     audio.pause();
     audio.removeAttribute('src');
@@ -73,14 +91,23 @@ export function createPropReactions(roots, camera, controls, signal, { prefix, d
     audio.onerror = failed;
     audio.onplaying = () => {
       if (clip === bonus) {
-        if (!bonusPlayed) endEffect = bonus.animate?.(meshes, audio);
+        if (bonusPlayed) return;
         bonusPlayed = true;
-      } else found.add(clip.id);
-      if (status) status.textContent = clip === bonus ? clip.label :
-        `${clip.label} · ${found.size}/${props.length} found`;
+        syncReveal();
+        endEffect = bonus.animate?.(meshes, audio);
+        if (status) status.textContent = clip.label;
+      } else {
+        found.add(clip.id);
+        syncReveal();
+        if (status) status.textContent = bonus.trigger && unlocked() ? bonus.hint :
+          `${clip.label} · ${found.size}/${props.length} found`;
+      }
     };
     audio.onended = () => {
-      if (bonusPlayed || found.size < props.length) return stop();
+      // Complete a new round to replay a manually triggered finale. An
+      // interruption keeps the discoveries so the visitor can try again.
+      if (bonus.trigger && clip === bonus) found.clear();
+      if (bonus.trigger || !unlocked()) return stop();
       if (bonusInView()) return start(bonus);
       waiting = true;
       if (status) status.textContent = bonus.hint;
@@ -93,20 +120,24 @@ export function createPropReactions(roots, camera, controls, signal, { prefix, d
     if (playing && !waiting) return;
     playing ??= new Audio();
     playing.volume = 0.35;
-    const unlocked = found.size === props.length && !bonusPlayed;
-    start(unlocked && prop.id === bonus.subject ? bonus : prop);
+    start(prop.trigger || (unlocked() && prop.id === bonus.subject) ? bonus : prop);
   }
 
   controls.register((ray, point) => !playing && target(ray, point), play);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
+    syncReveal();
   }, { signal });
-  signal.addEventListener('abort', stop, { once: true });
+  signal.addEventListener('abort', () => {
+    stop();
+    syncReveal();
+  }, { once: true });
   return {
     update(walk) {
       const active = (walk?.[0] ?? 0) >= 0.999;
       exploring = active;
-      if (!active && playing) stop();
+      if (playing && (!active || (bonus.trigger && bounds.distanceToPoint(camera.position) > 6))) stop();
+      syncReveal();
       if (waiting) {
         if (bounds.distanceToPoint(camera.position) > 6) stop();
         else if (bonusInView()) start(bonus);
