@@ -394,6 +394,7 @@ const STOCK_POT_REACTIONS: Asset = asset!("/assets/about/stock-pot", AssetOption
 const UNMELTED_REACTIONS: Asset = asset!("/assets/about/unmelted", AssetOptions::folder());
 const CHILLI_JAM_REACTIONS: Asset = asset!("/assets/about/chilli-jam", AssetOptions::folder());
 const LAMB_SAUCE: Asset = asset!("/assets/about/lamb-sauce.mp3");
+const CAT_PET: Asset = asset!("/assets/about/oiia-pet.mp3");
 const CAT_SONG: Asset = asset!("/assets/about/oiia-spinning-cat.mp3");
 const VILLAGE_BRIDGE: Asset = asset!(
     "/assets/about-three-village.js",
@@ -527,6 +528,7 @@ pub fn About() -> Element {
        "data-village-pandacotta-url":VILLAGE_PANDACOTTA,
        "data-village-terrimisu-url":VILLAGE_TERRIMISU,
        "data-village-owlfredo-url":VILLAGE_OWLFREDO,
+       "data-cat-pet-url":CAT_PET,
        "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-penguini-url":VILLAGE_PENGUINI,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-exteriors-url":VILLAGE_EXTERIORS,"data-village-bridge-url":VILLAGE_BRIDGE,
     "data-village-kitchen-url":VILLAGE_KITCHEN,
     "data-village-library-url":VILLAGE_LIBRARY,

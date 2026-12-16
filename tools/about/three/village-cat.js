@@ -1,8 +1,9 @@
 // A standing tabby on the limestone slab east of the first kitchen.
 import * as THREE from 'three';
+import { createTabbyPose, restingPose } from './cat-pose.js';
 import { createCatDancers } from './cat-dancers.js';
 import { createCatPartyLights } from './cat-party-lights.js';
-import { burstSpin, danceToRecording } from './cat-choreography.js';
+import { danceToRecording, restYaw } from './cat-choreography.js';
 
 // The slab has two pitched top faces. Fit a feathered contact shadow across their ridge.
 function makeContactShadow() {
@@ -40,64 +41,18 @@ function makeContactShadow() {
   return shadow;
 }
 
-// One short original vowel chant. Shape a pitched buzz with three vocal resonances.
-const beat = 0.235;
-const phrase = [
-  [196, 340, 800, 2450],
-  [247, 280, 2220, 3100],
-  [294, 280, 2220, 3100],
-  [220, 780, 1320, 2500],
-  [196, 340, 800, 2450],
-  [262, 280, 2220, 3100],
-  [330, 280, 2220, 3100],
-  [220, 780, 1320, 2500],
-  [247, 340, 800, 2450],
-  [294, 280, 2220, 3100],
-  [262, 280, 2220, 3100],
-  [196, 780, 1320, 2500]
-];
-const duration = beat * phrase.length;
-
-function chant(context) {
-  const start = context.currentTime + 0.015;
-  const voice = context.createOscillator(),
-    envelope = context.createGain();
-  voice.type = 'sawtooth';
-  envelope.gain.value = 0;
-  envelope.connect(context.destination);
-  const filters = [1, 2, 3].map((_, i) => {
-    const filter = context.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.Q.value = [3, 6, 9][i];
-    voice.connect(filter);
-    filter.connect(envelope);
-    return filter;
-  });
-  phrase.forEach(([pitch, ...formants], i) => {
-    const t = start + i * beat;
-    voice.frequency.setTargetAtTime(pitch, t, 0.022);
-    filters.forEach((f, j) => f.frequency.setTargetAtTime(formants[j], t, 0.028));
-    envelope.gain.setValueAtTime(0.0001, t);
-    envelope.gain.exponentialRampToValueAtTime(0.065, t + 0.026);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, t + beat - 0.005);
-  });
-  voice.start(start);
-  voice.stop(start + duration);
-  return () => {
-    voice.disconnect();
-    filters.forEach((f) => f.disconnect());
-    envelope.disconnect();
-  };
-}
-
-export function createVillageCat(scene, camera, controls, collision, redraw, sky, cat) {
-  const restYaw = -1.48;
+export function createVillageCat(scene, camera, controls, collision, redraw, sky, cat, dancerGeometry) {
   cat.position.set(-15.1, 0.208, 42.51);
   cat.rotation.y = restYaw;
   const shadow = makeContactShadow();
   cat.visible = shadow.visible = false;
   scene.add(cat, shadow);
   const { tour } = controls;
+  // The cat loads only in Explore. Prepare its short sound while the player
+  // approaches, leaving the music track on demand until the third pet.
+  const petSound = new Audio();
+  petSound.preload = 'auto';
+  petSound.src = tour.dataset.catPetUrl;
   const home = cat.position.clone();
   let interactions = 0,
     song = null;
@@ -105,9 +60,30 @@ export function createVillageCat(scene, camera, controls, collision, redraw, sky
   const events = new AbortController();
   let active = false,
     frame = 0,
-    context = null,
     silence = null;
 
+  const pose = createTabbyPose(cat);
+  pose();
+  let idleTimer, groomStart = -Infinity;
+  const direction = new THREE.Vector3();
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function rest() {
+    idleTimer = null;
+    if (active || !cat.visible || document.hidden || reducedMotion()) return;
+    const now = performance.now() / 1000;
+    direction.copy(home).project(camera);
+    if (Math.abs(direction.x) > 1.3 || Math.abs(direction.y) > 1.3 ||
+        direction.z > 1 || camera.position.distanceToSquared(home) > 64) return;
+    direction.copy(camera.position);
+    cat.worldToLocal(direction);
+    direction.y -= 0.55;
+    pose(restingPose(now, direction.normalize(), now - groomStart));
+    redraw();
+    idleTimer = setTimeout(rest, now - groomStart < 4.5 ? 40 : 80);
+  }
+  function scheduleRest() {
+    if (!active && !idleTimer && cat.visible && !reducedMotion()) idleTimer = setTimeout(rest, 70);
+  }
   const target = { action: 'pet the cat', meshes: [cat] };
   function hitsCat(ray, pointer) {
     if (active || !cat.visible || camera.position.distanceTo(cat.position) > 5.5) return false;
@@ -123,11 +99,14 @@ export function createVillageCat(scene, camera, controls, collision, redraw, sky
     return target;
   }
   function stop() {
+    clearTimeout(idleTimer);
+    idleTimer = null;
     cancelAnimationFrame(frame);
     frame = 0;
     active = false;
     silence?.();
     silence = null;
+    pose();
     cat.position.copy(home);
     cat.rotation.set(0, restYaw, 0);
     cat.scale.setScalar(1);
@@ -139,7 +118,7 @@ export function createVillageCat(scene, camera, controls, collision, redraw, sky
     const audio = new Audio();
     song = audio;
     const ambient = tour.querySelector('noms-tour-soundtrack audio');
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = reducedMotion();
     let lights = null;
     let dancers = null;
     let restoreAmbient = false;
@@ -147,14 +126,17 @@ export function createVillageCat(scene, camera, controls, collision, redraw, sky
       if (song !== audio) return;
       if (failed) interactions = 2;
       stop();
+      if (!failed && !reduced) groomStart = performance.now() / 1000;
+      scheduleRest();
       redraw();
     }
     function animate() {
       const elapsed = audio.currentTime;
       const duration = Number.isFinite(audio.duration) ? audio.duration : 30;
-      danceToRecording(cat, shadow, home, restYaw, elapsed, duration);
+      pose({ tuck: THREE.MathUtils.smootherstep(Math.min(elapsed, duration - elapsed), 0, 0.33) });
+      shadow.material.opacity = danceToRecording(cat, home, elapsed, duration);
       dancers.update(elapsed, duration);
-      lights.update(elapsed, duration, cat.position);
+      lights.update(elapsed, duration, cat, dancers.mesh);
       redraw();
       frame = requestAnimationFrame(animate);
     }
@@ -164,7 +146,7 @@ export function createVillageCat(scene, camera, controls, collision, redraw, sky
         restoreAmbient = true;
       }
       if (!reduced && !frame) {
-        dancers = createCatDancers(scene, cat, home);
+        dancers = createCatDancers(scene, cat, home, dancerGeometry);
         lights = createCatPartyLights(scene, sky, home, camera);
         animate();
       }
@@ -186,6 +168,10 @@ export function createVillageCat(scene, camera, controls, collision, redraw, sky
   }
   function play() {
     if (active || !cat.visible) return;
+    clearTimeout(idleTimer);
+    idleTimer = null;
+    groomStart = -Infinity;
+    pose();
     active = true;
     interactions++;
     if (interactions === 3) {
@@ -193,25 +179,71 @@ export function createVillageCat(scene, camera, controls, collision, redraw, sky
       playRecording();
       return;
     }
-    try {
-      context ??= new AudioContext();
-      context.resume().catch(() => {});
-      silence = chant(context);
-    } catch {
-      /* The visual routine also works when audio is unavailable. */
+    const second = interactions === 2;
+    const reduced = reducedMotion();
+    // Both spins follow one phrase at its original pitch and speed.
+    const audio = petSound;
+    let start;
+    let duration = 2.014;
+    function begin() {
+      if (silence !== cleanup || start !== undefined) return;
+      clearTimeout(timeout);
+      if (Number.isFinite(audio.duration) && audio.duration > 0) duration = audio.duration;
+      start = performance.now() - audio.currentTime * 1000;
+      frame = requestAnimationFrame(animate);
     }
-    const start = performance.now();
-    const turns = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2;
+    function silentStart() {
+      if (silence !== cleanup || start !== undefined) return;
+      audio.pause();
+      begin();
+    }
+    const top = sky.material.uniforms.top.value;
+    const bottom = sky.material.uniforms.bottom.value;
+    const day = [top.clone(), bottom.clone(), scene.fog.color.clone()];
+    const violet = new THREE.Color('#583d96');
+    function cleanup() {
+      clearTimeout(timeout);
+      audio.onplaying = audio.onerror = null;
+      audio.pause();
+      audio.currentTime = 0;
+      top.copy(day[0]);
+      bottom.copy(day[1]);
+      scene.fog.color.copy(day[2]);
+    }
     function animate(now) {
-      const t = Math.min(1, Math.max(0, (now - start) / (duration * 1000)));
-      if (t === 1) stop();
-      else {
-        cat.rotation.y = restYaw + burstSpin(t * phrase.length, turns);
+      const t = Math.max(0, (now - start) / 1000);
+      if (t >= duration) {
+        stop();
+        scheduleRest();
+      } else {
+        if (!reduced) {
+          const step = 8 * t / duration;
+          const ease = THREE.MathUtils.smootherstep;
+          const crouch = Math.sin(Math.min(1, step) * Math.PI) ** 2;
+          pose({ tuck: ease(Math.min(step, 8 - step), 0, 1.2) });
+          const turn = ease(step, 0.72, 7.5);
+          const hop = second ? Math.max(0, 1 - ((step - 4) / 2.2) ** 2) : 0;
+          cat.rotation.y = restYaw + Math.PI * 2 * (second ? -8 : 3) * turn;
+          cat.scale.set(1 + 0.09 * crouch, 1 - 0.23 * crouch, 1 + 0.09 * crouch);
+          cat.position.y = home.y + hop * 0.55;
+          shadow.material.opacity = 1 - 0.65 * hop;
+          if (second) {
+            const flicker = 0.6 * (1 - ease(Math.abs(step - 4), 0, 0.96));
+            top.copy(day[0]).lerp(violet, flicker);
+            bottom.copy(day[1]).lerp(violet, flicker);
+            scene.fog.color.copy(day[2]).lerp(violet, flicker);
+          }
+        }
         frame = requestAnimationFrame(animate);
       }
       redraw();
     }
-    frame = requestAnimationFrame(animate);
+    silence = cleanup;
+    const timeout = setTimeout(silentStart, 3000);
+    audio.onplaying = begin;
+    audio.onerror = silentStart;
+    if (audio.error) audio.load();
+    audio.play().catch(silentStart);
   }
 
   controls.register(hitsCat, play);
@@ -221,22 +253,31 @@ export function createVillageCat(scene, camera, controls, collision, redraw, sky
       if (document.hidden) {
         controls.cancel();
         stop();
-      } else if (cat.visible) redraw();
+      } else if (cat.visible) {
+        scheduleRest();
+        redraw();
+      }
     },
     { signal: events.signal, capture: true }
   );
   return {
     update(walk) {
       cat.visible = shadow.visible = (walk?.[0] ?? 0) >= 0.999;
-      if (!cat.visible) {
+      if (cat.visible) scheduleRest();
+      else {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+        groomStart = -Infinity;
         controls.cancel();
         if (active) stop();
       }
     },
     dispose() {
       events.abort();
+      dancerGeometry?.dispose();
       stop();
-      context?.close().catch(() => {});
+      petSound.removeAttribute('src');
+      petSound.load();
       cat.material.map.source.data?.close?.();
       cat.material.map.dispose();
       for (const mesh of [cat, shadow]) {
