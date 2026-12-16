@@ -125,6 +125,9 @@ export function createMascot({name, group, model, pose, reactions, height, water
     // Capture a single bearing for the turn, including visitors behind the mascot.
     // Crossing the ±π seam during a wave must not change the turn.
     if (action==='wave' && elapsed===0) {
+      controls.tour.dispatchEvent?.(new CustomEvent('noms:discovery', {
+        bubbles: true, detail: 'village.wave.' + name.toLowerCase()
+      }));
       group.worldToLocal(viewer.copy(camera.position));
       visitorYaw = Math.atan2(viewer.x,viewer.z);
     }

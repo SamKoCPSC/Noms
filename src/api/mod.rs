@@ -1,3 +1,4 @@
+pub mod achievements;
 pub mod admin_comments;
 pub mod admin_recipes;
 pub mod admin_users;

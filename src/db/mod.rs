@@ -11,6 +11,7 @@ use sqlx::{FromRow, PgPool, Postgres, Row};
 use std::collections::HashSet;
 use uuid::Uuid;
 
+pub mod achievements;
 pub mod diff;
 pub mod grocery;
 pub mod grocery_transfer;

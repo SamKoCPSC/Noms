@@ -3480,6 +3480,14 @@ async fn insert_recipe_from_snapshot(
         authority,
     )
     .await?;
+    super::achievements::record(
+        transaction,
+        user_id,
+        noms::achievements::Metric::RecipesCreated,
+        recipe.id,
+    )
+    .await
+    .map_err(DbError::Query)?;
     super::get_recipe_by_id_and_owner(&mut **transaction, recipe.id, user_id).await
 }
 

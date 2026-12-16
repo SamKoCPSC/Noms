@@ -43,6 +43,7 @@ impl State {
         } else {
             let _ = self.root.set_attribute("data-walking", "");
             self.look = Some(Look::default());
+            crate::achievement_client::entered_village();
             self.transition = None;
             self.focus = false;
             self.target = self.progress;
