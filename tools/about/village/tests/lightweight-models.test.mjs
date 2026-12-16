@@ -140,3 +140,22 @@ test('preview assets keep their detailed model placements and size savings', asy
   }
   assert(backgroundBytes < detailedBackgroundBytes / 2);
 });
+
+test('the tabby ships with pose labels and a lightweight chorus sharing its coat', async () => {
+  const root = (await io.read(dir + '/tabby.glb')).getRoot();
+  const lead = root.getDefaultScene().listChildren().find(node => node.getName() === 'Tabby')
+    .getMesh().listPrimitives()[0];
+  const chorus = root.listScenes().find(scene => scene.getName() === 'Chorus');
+  const dancer = chorus.listChildren().find(node => node.getName() === 'Dancer')
+    .getMesh().listPrimitives()[0];
+  assert.equal(lead.getAttribute('_PART').getCount(), lead.getAttribute('POSITION').getCount());
+  assert.deepEqual(new Set(lead.getAttribute('_PART').getArray()), new Set([0, 1, 2, 3, 4]));
+  // A bright cream patch wrapping past byte range used to leave cyan flecks.
+  const coat = lead.getAttribute('COLOR_0').getArray();
+  for (let i = 0; i < coat.length; i += 3) {
+    assert.ok(coat[i + 1] - coat[i] < 80, 'unexpected green cast on tabby');
+  }
+  assert.equal(dancer.getMaterial(), lead.getMaterial());
+  assert.ok(dancer.getIndices().getCount() > 0);
+  assert.ok(dancer.getIndices().getCount() < lead.getIndices().getCount() / 8);
+});

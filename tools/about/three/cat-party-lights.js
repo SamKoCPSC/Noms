@@ -1,17 +1,20 @@
-// Backlit shafts are camera-facing ribbons so the light remains visible in the baked village.
 import * as THREE from 'three';
+import { createSpotlights } from './cat-spotlights.js';
 import { createPartySmoke } from './cat-party-smoke.js';
+import { createCatStage } from './cat-stage.js';
 import { recordingBeat } from './cat-choreography.js';
 
 export function createCatPartyLights(scene, sky, home, camera) {
   const rig = new THREE.Group();
   rig.name = 'Cat party lights';
   rig.position.copy(home);
-  const shafts = new THREE.PlaneGeometry(1, 1);
-  shafts.translate(0, 0.5, 0);
-  const colors = ['#ff51ba', '#47e5ff', '#ffbb4d', '#9871ff', '#54ffad', '#608cff'].map(
-    (color) => new THREE.Color(color)
-  );
+  // A matched pair for each musical phrase, with warmer accents on the breaks.
+  const palette = [
+    ['#ff3196', '#26dbff'], ['#8450ff', '#23ffd2'],
+    ['#ff7833', '#ff3eb9'], ['#268fff', '#cd53ff']
+  ].map(pair => pair.map(hex => new THREE.Color(hex)));
+  const tint = new THREE.Color();
+  const sides = [new THREE.Color(), new THREE.Color()];
   const fixtures = [
     { x: 0.65, z: -2 },
     { x: 0.65, z: 2 },
@@ -32,57 +35,16 @@ export function createCatPartyLights(scene, sky, home, camera) {
       return { x: 3.2 * Math.cos(angle), z: 3.2 * Math.sin(angle), angle, bank: 'ring' };
     })
   ];
-  const beams = fixtures.map(({ x, z, bank }, i) => {
-    const material = new THREE.ShaderMaterial({
-      uniforms: { tint: { value: colors[i % colors.length].clone() }, strength: { value: 0 } },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      forceSinglePass: true,
-      vertexShader: `
-        #include <common>
-        #include <logdepthbuf_pars_vertex>
-        varying vec3 beamCoords;
-        void main() {
-          vec3 p = position;
-          float width = mix(0.12, 9.6, uv.y);
-          p.x *= width;
-          beamCoords = vec3(2. * p.x, width, uv.y);
-          p.y *= 7.;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-          #include <logdepthbuf_vertex>
-        }`,
-      fragmentShader: `
-        #include <common>
-        #include <logdepthbuf_pars_fragment>
-        uniform vec3 tint;
-        uniform float strength;
-        varying vec3 beamCoords;
-        void main() {
-          #include <logdepthbuf_fragment>
-          // Normalize after interpolation to keep the core straight across the taper.
-          float side = abs(beamCoords.x / beamCoords.y);
-          float haze = exp(-3.8 * side * side) * (1. - smoothstep(0.67, 1., side));
-          float core = exp(-26. * side * side) * (1. - beamCoords.z);
-          float fade = 1. - smoothstep(0.45, 1., beamCoords.z);
-          gl_FragColor = vec4(mix(tint, vec3(1.), 0.4 * core), strength * fade * (0.59 * haze + 0.4 * core));
-          #include <colorspace_fragment>
-        }`
-    });
-    const beam = new THREE.Mesh(shafts, material);
-    // The vertex shader widens and lengthens the unit plane.
-    beam.frustumCulled = false;
-    beam.position.set(x, -0.13, z);
-    if (bank === 'fan') beam.scale.set(0.62, 1.35, 1);
-    if (bank === 'wings') beam.scale.set(0.44, 1.15, 1);
-    if (bank === 'ring') beam.scale.set(0.30, 0.66, 1);
-    rig.add(beam);
-    return beam;
-  });
-  const fill = new THREE.PointLight(colors[0], 0, 7);
+  const focus = new THREE.Vector3(), eyeFocus = new THREE.Vector3();
+  const spots = createSpotlights(rig, fixtures.length);
+  const fill = new THREE.PointLight(palette[0][0], 0, 7);
+  fill.name = 'Tabby key light';
+  const warm = new THREE.Color('#fff0d9');
   const smoke = createPartySmoke();
+  const mist = smoke.material.uniforms;
   rig.add(fill, smoke);
   scene.add(rig);
+  const stage = createCatStage(rig);
 
   const daylight = scene.fog;
   const fog = daylight.clone();
@@ -93,85 +55,117 @@ export function createCatPartyLights(scene, sky, home, camera) {
     dayBottom = skyBottom.clone();
   const nightTop = new THREE.Color('#181b4c'),
     nightHorizon = new THREE.Color('#584479');
-  const axis = new THREE.Vector3(),
-    across = new THREE.Vector3(),
-    normal = new THREE.Vector3();
-  const view = new THREE.Vector3(),
-    basis = new THREE.Matrix4();
+  const axis = new THREE.Vector3(), aim = new THREE.Vector3();
+  const view = new THREE.Vector3(), source = new THREE.Vector3();
   return {
-    update(elapsed, duration, catPosition) {
+    update(elapsed, duration, cat, dancers) {
       const beat = recordingBeat(elapsed);
       const smooth = THREE.MathUtils.smootherstep;
       const envelope = smooth(elapsed, 0, 1.6) * (1 - smooth(elapsed, duration - 2, duration));
+
       const pulse = 0.5 + 0.5 * Math.cos(beat * Math.PI * 2);
       const sweep = (beat * Math.PI) / 8;
-      const flight = smooth(beat, 16, 24);
-      smoke.material.uniforms.beat.value = beat;
-      smoke.material.uniforms.density.value = envelope * (0.48 + 0.24 * flight);
+      const flight = smooth(beat, 15, 20) * smooth(duration - elapsed, 0.5, 1.85);
+      // Aim at the rotating chest, including the aerial roll and giant finale.
+      cat.updateMatrix();
+      focus.set(0, 0.37, 0).applyMatrix4(cat.matrix).sub(home);
+      const size = (cat.scale.x * 2 + cat.scale.y) / 3;
+      eyeFocus.copy(focus).add(home).applyMatrix4(camera.matrixWorldInverse);
+
+      stage.update(elapsed, duration, envelope, cat, dancers, focus, flight, size);
+      mist.beat.value = beat;
+      mist.density.value = envelope * (0.48 + 0.24 * flight);
+      mist.focus.value.copy(eyeFocus);
+      mist.radius.value = .54 * size;
       skyTop.copy(dayTop).lerp(nightTop, envelope);
       skyBottom.copy(dayBottom).lerp(nightHorizon, envelope);
       fog.color.copy(daylight.color).lerp(nightHorizon, envelope);
       fog.near = THREE.MathUtils.lerp(daylight.near, 0.75, envelope);
       fog.far = THREE.MathUtils.lerp(daylight.far, 22, envelope);
 
-      // Advance the palette every four beats, then every two, then every beat in the finale.
-      const colorSteps =
-        THREE.MathUtils.clamp(beat, 0, 16) / 4 +
-        THREE.MathUtils.clamp(beat - 16, 0, 24) / 2 +
-        Math.max(0, beat - 40);
-      beams.forEach((beam, i) => {
-        const { z, bank, angle } = fixtures[i];
-        // Stagger the accents across the stage; each beam holds its hue between hits.
-        const cue = colorSteps + (bank === 'ring' ? angle / (2 * Math.PI) : (5 - z) * 0.09);
-        const step = Math.floor(cue);
-        const phase = cue - step;
-        const previous = (i + step) % colors.length;
-        const next = (previous + 1) % colors.length;
-        const uniforms = beam.material.uniforms;
-        uniforms.tint.value.lerpColors(colors[previous], colors[next], smooth(phase, 0, 0.2));
-        const accent = 1 - smooth(phase, 0.16, 0.6);
-        const wave = sweep + (i * Math.PI) / 2;
+      const phrase = Math.max(0, beat) / 8 + Math.max(0, beat - 40) / 8;
+      const index = Math.floor(phrase) % palette.length;
+      for (let side = 0; side < 2; side++) {
+        sides[side].lerpColors(palette[index][side], palette[(index + 1) % palette.length][side],
+          smooth(phrase % 1, 0.72, 1));
+      }
+      const freeze = smooth(beat, 28, 29.5) * (1 - smooth(beat, 32, 33));
+      const rise = smooth(envelope, 0, 0.42);
+      const y = -0.60 + rise * 0.44;
+      fixtures.forEach(({ x, z, bank, angle }, i) => {
+        const side = Math.sign(z);
+        source.set(x, y, z);
+        tint.copy(sides[z < 0 ? 0 : 1]);
+        let strength, length, width;
         if (bank === 'fan') {
-          // Sweep the back row together, opening into a taller fan during flight.
-          const spread = 0.07 + 0.11 * flight;
-          axis.set(-0.15, 1, z * spread + 0.35 * Math.sin(sweep + z * 0.15));
-          const chase = 0.5 + 0.5 * Math.cos((beat * Math.PI) / 2 - z * 0.85);
-          uniforms.strength.value = envelope * (0.4 + 0.38 * flight + 0.22 * chase);
+          // Rear lights fan out and fold in pairs around the center line.
+          const spread = 0.09 + 0.1 * flight + 0.07 * Math.sin(sweep);
+          const chase = 0.5 + 0.5 * Math.cos(beat * Math.PI / 2 - Math.abs(z) * 1.15);
+          axis.set(-0.12, 1, z * spread + 0.38 * Math.sin(sweep + 0.3 * z) * (1 - freeze));
+          tint.lerp(sides[z < 0 ? 1 : 0], 0.26 * chase);
+          strength = (0.38 + 0.52 * flight + 0.34 * chase) * (1 - 0.5 * freeze);
+          length = 9.5;
+          width = 1.6 + 0.5 * pulse;
         } else if (bank === 'ring') {
-          // Tip the short beams outward to leave the dancers visible in the center.
-          const heading = angle + 0.48 * Math.sin(sweep + angle);
-          axis.set(0.58 * Math.cos(heading), 1, 0.58 * Math.sin(heading));
-          uniforms.strength.value = envelope * (0.38 + 0.24 * accent + 0.22 * flight);
+          // A travelling chase around the lawn. Keep the near beams low.
+          const chase = 0.5 + 0.5 * Math.cos(angle * 2 - sweep * 4);
+          const heading = angle + 0.65 * Math.sin(sweep + angle);
+          axis.set(0.67 * Math.cos(heading), 1, 0.67 * Math.sin(heading));
+          strength = (0.19 + 0.58 * chase) * (1 - 0.64 * freeze);
+          length = 2.35 + 2.1 * chase;
+          width = 0.64;
         } else if (bank === 'wings') {
-          // Cross the sky from opposite sides above the smoke jets.
-          axis.set(0.28 + 0.48 * Math.sin(wave), 1, -Math.sign(z) * (0.8 + 0.5 * Math.cos(wave)));
-          uniforms.strength.value = envelope * (0.34 + 0.48 * flight + 0.18 * pulse);
+          // Symmetric scissors, delayed along the two sides of the stage.
+          const pair = Math.floor((i - 10) / 2);
+          const cross = Math.cos(sweep * 2 - pair * Math.PI / 3);
+          axis.set(0.13 + 0.24 * Math.sin(sweep - pair), 1,
+            -side * (0.79 + 0.67 * cross - 0.54 * freeze));
+          strength = (0.30 + 0.52 * flight + 0.18 * pulse) * (1 - 0.58 * freeze);
+          length = 8.6;
+          width = 1.02 + 0.13 * cross;
         } else {
-          axis.set(0.18 + 0.36 * Math.sin(wave), 1, -Math.sign(z) * (0.3 + 0.45 * Math.cos(wave)));
-          uniforms.strength.value = envelope * (0.67 + 0.17 * pulse + 0.16 * flight);
+          const inner = i < 2;
+          axis.set(inner ? 0.33 : -0.19, 1, -side * (0.29 + 0.56 * Math.sin(sweep + (inner ? 0 : Math.PI))));
+          strength = 0.88 + 0.25 * pulse;
+          length = 7.45;
+          width = inner ? 1.47 : 1.86;
+          if (inner) {
+            // Both follow spots reach the chest before their falloff starts.
+            aim.subVectors(focus, source);
+            length = THREE.MathUtils.lerp(length, aim.length() * 1.52, flight);
+            width = THREE.MathUtils.lerp(width, 0.6 + size * 0.18, flight);
+            axis.normalize().lerp(aim.normalize(), flight);
+            tint.lerp(palette[0][i], flight);
+            strength += 0.56 * flight;
+          }
         }
-        uniforms.strength.value *= 0.74 + 0.26 * accent;
         axis.normalize();
-        view.copy(camera.position).sub(home).sub(beam.position);
-        across.crossVectors(axis, view).normalize();
-        normal.crossVectors(across, axis);
-        beam.quaternion.setFromRotationMatrix(basis.makeBasis(across, axis, normal));
+        spots.set(i, source, axis, tint, envelope * strength, length, width);
+        if (i === 2 || i === 3) {
+          const jet = i - 2;
+          mist.lamps.value[jet].copy(source);
+          mist.axes.value[jet].copy(axis);
+          mist.colors.value[jet].set(tint.r, tint.g, tint.b).multiplyScalar(strength);
+        }
       });
-      fill.position.copy(catPosition).sub(home);
-      fill.position.x -= 0.65;
-      fill.position.y += 0.85;
-      fill.color
-        .copy(beams[0].material.uniforms.tint.value)
-        .lerp(beams[1].material.uniforms.tint.value, 0.5 + 0.5 * Math.sin(sweep));
-      fill.intensity = envelope * (5 + 2 * pulse);
+      spots.update(beat, envelope, eyeFocus, 0.54 * size);
+      // Place the key on the spectator's side. Compensate for inverse-square
+      // attenuation as the performer grows, without lighting up the whole lawn.
+      view.copy(camera.position).sub(home).sub(focus).normalize();
+      fill.position.copy(focus).addScaledVector(view, 1.15 * size);
+      fill.position.y += 0.65 * size;
+      fill.distance = 4.5 * size;
+      fill.color.lerpColors(sides[0], sides[1], 0.5 + 0.5 * Math.sin(sweep))
+        .lerp(warm, 0.34 + 0.5 * flight);
+      fill.intensity = envelope * size * size * (6 + 1.3 * pulse + 1.5 * flight);
     },
     dispose() {
       skyTop.copy(dayTop);
       skyBottom.copy(dayBottom);
       scene.fog = daylight;
+      stage.dispose();
       rig.removeFromParent();
-      shafts.dispose();
-      beams.forEach((beam) => beam.material.dispose());
+      spots.dispose();
       smoke.dispose();
       smoke.geometry.dispose();
       smoke.material.dispose();

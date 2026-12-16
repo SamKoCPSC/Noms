@@ -38,6 +38,34 @@ and lands 0.37 seconds after its peak.
 Use the mouse, a touch drag or the arrow keys to look. Escape releases the mouse
 and stops movement. Resume tour eases back to the saved pose over 1.2 seconds.
 
+In Explore, pet the tabby on the limestone east of the Test Kitchen with F
+or a tap. The first two spins use the same short vocal at its original speed.
+See `assets/about/THIRD_PARTY_LICENSES.txt` for the clip source and edits.
+Let each spin finish before petting it again. The third pet plays
+the 30-second OIIA recording. The audio clock drives the lead, chorus and
+stage effects. Reduced motion keeps the sound and skips the animation.
+
+The rear lights fan out, the wings cross in pairs and a chase runs around the
+perch. All 28 spotlights share three instanced draws for the cones, fixtures
+and glow. Each lamp uses the same transform for its barrel and beam.
+
+The two outer spotlights tint the low fog and the taller jets. The first
+jets fire on the downbeat at 3.535 seconds. Wisps linger into the next bar,
+with a stronger burst at the pyramid.
+Both layers use one instanced draw and a small noise texture generated on
+the third pet. Leaving Explore releases it along with the lights.
+
+To check the follow spots, step back from the perch before the third pet.
+Watch the takeoff around 10 seconds, the pyramid at 15 seconds and the giant
+cat at 26 seconds. The beams should follow the chest through the roll, even
+when viewed from behind. The glow fades on landing. The sparks and spin
+ribbons sample earlier poses from the music clock so a dropped frame or seek
+does not leave a streak across the village.
+
+Run `node tools/about/village/tabby/build.mjs` after editing the model.
+Its default scene contains the lead with per-vertex pose labels. The Chorus
+scene contains one simplified mesh shared by the 18 dancers.
+
 The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
 

@@ -4,10 +4,10 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 
 const smooth = THREE.MathUtils.smoothstep;
 const tau = Math.PI * 2;
-const saddle = new THREE.Color('#746353'),
-  flank = new THREE.Color('#b7a18a');
-const charcoal = new THREE.Color('#54463e'),
-  cream = new THREE.Color('#fff0d8');
+const saddle = new THREE.Color('#948b87'),
+  flank = new THREE.Color('#d8bea7');
+const charcoal = new THREE.Color('#423940'),
+  cream = new THREE.Color('#fff2da');
 const mask = (distance, width) => Math.exp(-((distance / width) ** 2));
 
 // Tile short, slightly slanted guard hairs over the larger painted markings.
@@ -22,7 +22,7 @@ function furTexture() {
   for (let i = 0; i < 5200; i++) {
     const x = Math.floor(random() * size),
       y = Math.floor(random() * size);
-    const tone = 204 + random() * 51,
+    const tone = 188 + random() * 67,
       drift = random() - 0.5;
     for (let k = 0; k < 5; k++) {
       const j = 4 * (((y + k) % size) * size + ((x + Math.round(drift * k) + size) % size));
@@ -48,6 +48,8 @@ export function makeTabby() {
     side: THREE.DoubleSide
   });
   const pieces = [];
+  // Label the separate features before welding the coat into a single mesh.
+  let part = 0;
   function add(g, tint, fur = true) {
     const pos = g.attributes.position,
       uv = g.attributes.uv;
@@ -59,6 +61,7 @@ export function makeTabby() {
       else uv.setXY(i, 0.5 / 128, 0.5 / 128);
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    g.setAttribute('_part', new THREE.Uint8BufferAttribute(new Uint8Array(pos.count).fill(part), 1));
     pieces.push(g);
     return g;
   }
@@ -75,7 +78,7 @@ export function makeTabby() {
   }
   function strand(points, radius, tint, fur = false, tipScale = 1) {
     const line = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-    const tube = new THREE.TubeGeometry(line, 16, radius, 8, false);
+    const tube = new THREE.TubeGeometry(line, fur ? 48 : 16, radius, fur ? 20 : 8, false);
     const position = tube.attributes.position,
       uv = tube.attributes.uv;
     const center = new THREE.Vector3(),
@@ -86,14 +89,15 @@ export function makeTabby() {
       vertex.fromBufferAttribute(position, i).lerp(center, (1 - tipScale) * t);
       position.setXYZ(i, vertex.x, vertex.y, vertex.z);
     }
+    tube.computeVertexNormals();
     return add(tube, tint, fur);
   }
   const headX = 0.064,
     headY = 0.547,
     headZ = 0.228,
-    headWidth = 0.207,
-    headHeight = 0.166,
-    headDepth = 0.154;
+    headWidth = 0.221,
+    headHeight = 0.174,
+    headDepth = 0.158;
   const faceZ = (x, y) =>
     headZ + headDepth * Math.sqrt(Math.max(0, 1 - ((x - headX) / headWidth) ** 2 - ((y - headY) / headHeight) ** 2));
 
@@ -129,15 +133,18 @@ export function makeTabby() {
         }
       }
   }
-  ellipsoid(-0.046, 0.369, -0.207, 0.177, 0.199, 0.224, 0.026);
-  ellipsoid(0.002, 0.369, -0.012, 0.163, 0.165, 0.243, 0.059);
-  ellipsoid(0.049, 0.368, 0.139, 0.139, 0.183, 0.159, 0.046, 0.028);
-  ellipsoid(headX, 0.453, 0.186, 0.117, 0.143, 0.111, 0.037, 0.05);
+  ellipsoid(-0.046, 0.369, -0.207, 0.169, 0.184, 0.21, 0.026);
+  ellipsoid(0.002, 0.375, -0.012, 0.15, 0.153, 0.237, 0.059);
+  ellipsoid(0.049, 0.368, 0.139, 0.15, 0.18, 0.16, 0.046, 0.028);
+  ellipsoid(headX, 0.453, 0.186, 0.132, 0.15, 0.12, 0.037, 0.05);
   ellipsoid(headX, headY, headZ, headWidth, headHeight, headDepth, 0.021);
   // The bridge projects between the eyes and tapers down towards the nose leather.
-  ellipsoid(headX, 0.506, 0.372, 0.026, 0.041, 0.018, 0.012, -0.011);
+  ellipsoid(headX, 0.525, 0.382, 0.029, 0.044, 0.02, 0.012, -0.011);
   for (const side of [-1, 1]) {
-    ellipsoid(headX + side * 0.032, 0.481, 0.365, 0.045, 0.035, 0.039, 0.013);
+    // Full cheek pads taper into a small chin, with a narrower waist below.
+    ellipsoid(headX + side * 0.131, 0.494, 0.24, 0.096, 0.091, 0.109, 0.045);
+    ellipsoid(headX + side * 0.042, 0.49, 0.372, 0.058, 0.046, 0.044, 0.018);
+    ellipsoid(headX, 0.451, 0.345, 0.067, 0.037, 0.047, 0.017);
 
     for (const back of [false, true]) {
       const x = side * (back ? 0.105 : 0.081) + (back ? -0.055 : 0.046);
@@ -152,22 +159,22 @@ export function makeTabby() {
         x,
         back ? 0.099 : 0.129,
         z - (back ? 0.038 : 0),
-        0.041,
+        0.044,
         back ? 0.08 : 0.114,
         0.036,
         0.02,
         back ? -0.018 : -0.012
       );
-      ellipsoid(x, 0.032, z + (back ? -0.005 : 0.023), 0.054, 0.035, 0.067, 0.019);
+      ellipsoid(x, 0.032, z + (back ? -0.005 : 0.023), 0.057, 0.036, 0.067, 0.018);
       for (const toe of [-1, 0, 1]) {
         ellipsoid(
-          x + toe * 0.019,
+          x + toe * 0.027,
           0.022,
-          z + (back ? 0.025 : 0.056) - Math.abs(toe) * 0.004,
-          0.017,
+          z + (back ? 0.045 : 0.074) - Math.abs(toe) * 0.006,
           0.018,
           0.021,
-          0.008
+          0.026,
+          0.005
         );
       }
     }
@@ -193,43 +200,41 @@ export function makeTabby() {
     const crown = smooth(y, 0.26, 0.53);
     const c = flank.clone().lerp(saddle, 0.95 * crown);
     // Uneven mackerel stripes break and fork over the flanks and wrap down the legs.
-    const rib = Math.cos(z * 44 + 1.75 * Math.sin(10 * y + 8 * z) + 4.3 * y + 0.8 * Math.sin(z * 21 + x * 4));
+    const rib = Math.cos(z * 45 + 1.1 * Math.sin(13 * y + 5 * z) + 4.3 * y + 0.42 * Math.sin(z * 21 + x * 4));
     const branch = Math.cos(z * 111 + 15 * y + 1.3 * Math.sin(13 * y));
     const legBand = Math.cos(78 * y + 13 * z + 1.1 * Math.sin(18 * x + 11 * y));
     const toBody = smooth(y, 0.18, 0.35);
     const tiger = THREE.MathUtils.lerp(
-      smooth(legBand, 0.21, 0.86),
-      Math.max(smooth(rib, 0.14, 0.88), 0.44 * smooth(branch, 0.42, 0.9)),
+      0.62 * smooth(legBand, 0.21, 0.86),
+      Math.max(smooth(rib, 0.1, 0.75), 0.28 * smooth(branch, 0.42, 0.9)),
       toBody
     );
-    c.lerp(charcoal, 0.88 * tiger).lerp(cream, 0.78 * (1 - smooth(y, 0.027, 0.057)));
+    c.lerp(charcoal, 0.88 * tiger).lerp(cream, 0.94 * (1 - smooth(y, 0.05, 0.08)));
     // A pale chest with narrow, broken necklaces beneath the chin.
-    const bib = smooth(z, 0.175, 0.274) * (1 - smooth(Math.abs(x - headX), 0.05, 0.125));
-    c.lerp(cream, 0.89 * bib * (1 - 0.69 * smooth(Math.cos(117 * y - 8 * Math.abs(fx)), 0.44, 0.92)));
-    const face = smooth(y, 0.399, 0.493) * smooth(z, 0.105, 0.203);
-    const faceColor = flank.clone().lerp(saddle, 0.9 * smooth(fy, 0.47, 0.95));
+    const bib = smooth(z, 0.161, 0.239) * (1 - smooth(Math.abs(x - headX), 0.074, 0.153));
+    c.lerp(cream, 0.99 * bib * (1 - 0.22 * smooth(Math.cos(75 * y - 6 * ax), 0.38, 0.92)));
+    const face = smooth(y, 0.354, 0.44) * smooth(z, 0.091, 0.184);
+    const faceColor = flank.clone().lerp(saddle, 0.92 * smooth(fy, -0.12, 0.59));
     const eyes = mask((ax - 0.46) / 0.32, 1) * mask((fy - 0.17) / 0.22, 1);
-    faceColor.lerp(cream, 0.84 * eyes);
-    const forehead =
-      Math.max(
-        mask(ax - 0.09 - 0.35 * Math.abs(fy - 0.52), 0.065),
-        mask(ax - 0.47 - 0.11 * Math.sin(4 * fy), 0.07)
-      ) * smooth(fy, 0.2, 0.45);
-    const cheek =
-      Math.max(mask(fy + 0.14 - 0.5 * (ax - 0.5), 0.074), mask(fy + 0.38 - 0.37 * (ax - 0.5), 0.08)) *
-      smooth(ax, 0.38, 0.82);
-    const tear = mask(ax - 0.23 - 0.43 * (fy + 0.1), 0.068) * mask(fy + 0.03, 0.23);
-    faceColor.lerp(charcoal, Math.max(forehead, cheek, tear) * 0.96);
-    const bridge = mask(ax, 0.22) * mask(fy + 0.02, 0.42);
-    faceColor.lerp(saddle, 0.45 * bridge);
-    const noseSides = mask(ax - 0.18 - 0.25 * (fy + 0.15), 0.072) * mask(fy + 0.01, 0.26);
-    faceColor.lerp(charcoal, 0.65 * noseSides);
+    faceColor.lerp(cream, 0.98 * eyes);
+    // A soft M on the brow and two swept bands on each cheek.
+    const forehead = Math.max(
+      mask(ax - 0.16 - 0.44 * Math.abs(fy - 0.68), 0.082),
+      mask(ax - 0.5 - 0.15 * Math.sin(4 * fy), 0.088)
+    ) * smooth(fy, 0.24, 0.52);
+    const cheek = Math.max(
+      mask(fy + 0.17 - 0.42 * (ax - 0.54), 0.094),
+      mask(fy + 0.4 - 0.28 * (ax - 0.54), 0.096)
+    ) * smooth(ax, 0.46, 0.78);
+    faceColor.lerp(charcoal, Math.max(forehead, cheek));
+    const nose = mask(ax, 0.18) * mask(fy + 0.03, 0.29);
+    faceColor.lerp(flank, 0.8 * nose);
     c.lerp(faceColor, face);
-    const muzzle = smooth(z, 0.307, 0.348) * (1 - smooth(ax, 0.38, 0.63)) * (1 - smooth(y, 0.489, 0.518));
-    const chin = smooth(z, 0.246, 0.325) * smooth(y, 0.4, 0.45) * (1 - smooth(y, 0.454, 0.486));
-    const ruff = mask(y - 0.426 - 0.048 * ax, 0.024) * smooth(z, 0.19, 0.285);
+    const muzzle = smooth(z, 0.245, 0.324) * (1 - smooth(ax, 0.4, 0.76)) * (1 - smooth(y, 0.5, 0.544));
+    const chin = smooth(z, 0.206, 0.31) * smooth(y, 0.362, 0.414) * (1 - smooth(y, 0.44, 0.495));
+    const ruff = mask(y - 0.377 - 0.055 * ax, 0.019) * smooth(z, 0.16, 0.25);
     const speckle = Math.sin(192 * x + 63 * y + 27 * Math.sin(18 * z)) * Math.sin(164 * z + 41 * y);
-    return c.lerp(cream, Math.max(muzzle, chin)).multiplyScalar((1 - 0.59 * ruff) * (0.99 + 0.026 * speckle));
+    return c.lerp(cream, Math.max(muzzle, chin)).multiplyScalar((1 - 0.37 * ruff) * (0.99 + 0.026 * speckle));
   });
   // Trace facial details onto the sculpt rather than guessing their depth on the muzzle.
   body.computeBoundingSphere();
@@ -242,13 +247,14 @@ export function makeTabby() {
   }
   const innerEar = new THREE.Color('#f4ab9e');
   for (const side of [-1, 1]) {
+    part = 1; // ears
     skin(
       (x, y, z) => {
         const t = (y + 1) * 0.5,
           w = 1.2 - 0.77 * t;
         return [
-          headX + side * (0.115 + 0.049 * t) + x * 0.09 * w,
-          0.618 + t * 0.156,
+          headX + side * (0.121 + 0.047 * t) + x * 0.085 * w,
+          0.618 + t * 0.145,
           headZ + 0.016 - 0.023 * t + z * 0.043 * w
         ];
       },
@@ -258,28 +264,37 @@ export function makeTabby() {
     );
 
     // Round, domed eyes follow the skull. Painted catchlights stay legible under the party lights.
-    const iris = new THREE.Color('#b2bc72');
-    const ink = new THREE.Color('#322e34');
+    part = 2; // eyes
+    const iris = new THREE.Color('#d6e686');
+    const ink = new THREE.Color('#211d25');
     const glint = new THREE.Color('#fff9ec');
-    skin(
-      (x, y, z) => {
-        const px = headX + side * 0.086 + 0.042 * x;
-        const py = headY + 0.016 + 0.044 * y;
-        return [px, py, faceZ(px, py) + 0.002 + z * 0.015];
-      },
-      (x, y) => {
-        const rim = smooth(Math.hypot(x, y), 0.83, 0.96);
-        const pupil = 1 - smooth(Math.hypot(x + side * 0.06, y - 0.09), 0.65, 0.70);
-        const glints = Math.max(
-          1 - smooth(Math.hypot(x + 0.28, y - 0.38), 0.18, 0.24),
-          1 - smooth(Math.hypot(x - 0.28, y + 0.14), 0.065, 0.12)
-        );
-        return iris.clone().lerp(ink, Math.max(rim, pupil)).lerp(glint, glints);
-      }
-    );
+    // Concentric rings keep the iris and pupil round even at close range.
+    function eyePoint(u, v) {
+      const x = headX + side * 0.092 + 0.04 * u;
+      const y = headY + 0.016 + 0.041 * v;
+      return [x, y, faceZ(x, y) + 0.0015 + 0.015 * (1 - u * u - v * v)];
+    }
+    const eye = new THREE.RingGeometry(0, 1.1, 56, 14);
+    const vertices = eye.attributes.position;
+    add(eye, (u, v) => {
+      const radius = Math.hypot(u, v);
+      const rim = smooth(radius, 0.86, 0.94);
+      const pupil = 1 - smooth(radius, 0.59, 0.64);
+      return iris.clone().multiplyScalar(1 - 0.63 * smooth(v, -0.25, 0.82))
+        .lerp(ink, Math.max(rim, pupil));
+    }, false);
+    for (let i = 0; i < vertices.count; i++) {
+      vertices.setXYZ(i, ...eyePoint(vertices.getX(i), vertices.getY(i)));
+    }
+    eye.computeVertexNormals();
+    for (const [u, v, radius] of [[-0.3, 0.37, 0.007], [0.29, -0.16, 0.0029]]) {
+      const [x, y, z] = eyePoint(u, v);
+      oval(x, y, z, radius, radius, radius * 0.8, glint);
+    }
 
+    part = 3; // whiskers and muzzle
     strand(
-      [muzzlePoint(0, 0.478), muzzlePoint(side * 0.016, 0.469), muzzlePoint(side * 0.035, 0.477)],
+      [muzzlePoint(0, 0.49), muzzlePoint(side * 0.012, 0.481), muzzlePoint(side * 0.031, 0.478)],
       0.0024,
       charcoal
     );
@@ -293,44 +308,52 @@ export function makeTabby() {
       oval(x, y, z, 0.0015, 0.0012, 0.0009, saddle);
     }
     for (let w = 0; w < 3; w++) {
-      const start = muzzlePoint(side * (0.044 + 0.003 * w), 0.483 + 0.004 * w);
+      const start = muzzlePoint(side * (0.044 + 0.003 * w), 0.484 + 0.009 * w);
       strand(
         [
           start,
-          [headX + side * 0.093, 0.491 + 0.008 * w, 0.37],
-          [headX + side * (0.216 + 0.008 * w), 0.46 + 0.016 * w, 0.339]
+          [headX + side * 0.112, 0.495 + 0.013 * w, 0.391],
+          [headX + side * (0.235 + 0.013 * w), 0.437 + 0.036 * w, 0.335]
         ],
-        0.00125,
-        new THREE.Color('#bbaf9b'),
+        0.00165,
+        new THREE.Color('#fff2d8'),
         false,
         0.15
       );
     }
   }
-  const noseZ = muzzlePoint(0, 0.5)[2];
+  const noseZ = muzzlePoint(0, 0.517)[2];
   skin(
-    (x, y, z) => [headX + x * (0.019 + 0.008 * y), 0.5 + y * 0.013, noseZ + z * 0.011],
-    new THREE.Color('#ce857e'),
+    (x, y, z) => [headX + x * (0.021 + 0.009 * y), 0.517 + y * 0.015, noseZ + z * 0.011],
+    new THREE.Color('#ef9085'),
     24,
     16
   );
-  strand([muzzlePoint(0, 0.501), muzzlePoint(0, 0.488), muzzlePoint(0, 0.477)], 0.0018, charcoal);
+  strand([muzzlePoint(0, 0.517), muzzlePoint(0, 0.503), muzzlePoint(0, 0.49)], 0.0018, charcoal);
 
-  strand(
+  part = 4; // tail
+  // Space the rings along the curl so the bands follow the tip around the bend.
+  const tip = [-0.106, 0.758, -0.278];
+  const tail = strand(
     [
       [-0.082, 0.386, -0.353],
-      [-0.162, 0.38, -0.445],
-      [-0.237, 0.524, -0.429],
-      [-0.239, 0.604, -0.368],
-      [-0.208, 0.579, -0.316]
+      [-0.192, 0.403, -0.445],
+      [-0.262, 0.523, -0.437],
+      [-0.287, 0.68, -0.387],
+      [-0.242, 0.785, -0.32],
+      [-0.151, 0.798, -0.289],
+      tip
     ],
-    0.037,
-    (x, y, z) => saddle.clone().lerp(charcoal, smooth(Math.cos(z * 69 + y * 15), 0.05, 0.83)),
-    true,
-    0.55
+    0.053, saddle, true, 0.78
   );
-
-  oval(-0.208, 0.579, -0.316, 0.020, 0.020, 0.020, charcoal);
+  const band = new THREE.Color();
+  for (let i = 0; i < tail.attributes.uv.count; i++) {
+    const t = tail.attributes.uv.getX(i) / 3;
+    const stripe = smooth(Math.cos(t * 5 * tau), -0.45, 0.3);
+    band.copy(saddle).lerp(charcoal, stripe);
+    tail.attributes.color.setXYZ(i, band.r, band.g, band.b);
+  }
+  oval(...tip, 0.0415, 0.0415, 0.0415, charcoal);
   const merged = mergeGeometries(pieces);
   merged.normalizeNormals();
   const geometry = mergeVertices(merged);

@@ -157,10 +157,16 @@ export function createVillage(canvas,catalog) {
    try {
      const bytes=await fetchAsset(catalog.tabby);
      const gltf=await loader.parseAsync(bytes,new URL('.',new URL(catalog.tabby,document.baseURI)).href);
-     if(disposed){disposeRoot(gltf.scene);return;}
      const mesh=gltf.scene.getObjectByName('Tabby');
-     if(!mesh?.isMesh){disposeRoot(gltf.scene);throw Error('Missing tabby mesh');}
-     cat=createVillageCat(scene,camera,controls,solids,render,sky,mesh);
+     const dancer=gltf.scenes.find(s=>s.name==='Chorus')?.getObjectByName('Dancer');
+     if(disposed || !mesh?.isMesh || !mesh.geometry.hasAttribute('_part')){
+       // The chorus and soloist share their material and texture.
+       dancer?.geometry.dispose();
+       disposeRoot(gltf.scene);
+       if(disposed)return;
+       throw Error('Missing tabby mesh or pose data');
+     }
+     cat=createVillageCat(scene,camera,controls,solids,render,sky,mesh,dancer?.geometry);
      cat.update(currentWalk);
      controls.refresh(false);
      if(mesh.visible) render();
