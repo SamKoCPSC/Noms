@@ -3,7 +3,7 @@
 //! Loads an owner-only draft, autosaves it with revision guards, and publishes
 //! the draft explicitly while leaving the current recipe visible.
 
-use crate::components::base::PageIconKind;
+use super::recipe_ingredient_editor::authored_ingredients;
 use dioxus::prelude::*;
 
 use crate::api::recipe::{
@@ -12,7 +12,7 @@ use crate::api::recipe::{
 #[allow(unused_imports)]
 use crate::api::upload::upload_image;
 use crate::components::base::{
-    Button, ButtonVariant, Card, ImageEditorModal, ImageUpload, LoadingSpinner, PageHeader,
+    Button, ButtonVariant, Card, ImageEditorModal, ImageUpload, LoadingSpinner,
     RecipeVisibilityField, UploadOutcome,
 };
 use crate::components::AuthRequired;
@@ -22,11 +22,10 @@ use crate::pages::draft_save::{
     RecipeWriteAction,
 };
 use crate::pages::recipe_editor_form::{
-    apply_step_photo_edit, build_step_tree, can_indent_step, flatten_steps,
-    format_step_photo_file_size, reorder_step_photo_within_step, reset_step_photo_input,
-    step_photo_display_name, step_photo_editor_edit, RecipeEditorContents,
-    RecipeEditorInput as Input, RecipeTimingFields, StepForm, StepPhotoEditButton,
-    StepPhotoPreview, StepPhotoUploadFeedback,
+    apply_step_photo_edit, build_step_tree, flatten_steps, format_step_photo_file_size,
+    reorder_step_photo_within_step, reset_step_photo_input, step_photo_display_name,
+    step_photo_editor_edit, RecipeEditorContents, RecipeEditorInput as Input, RecipeTimingFields,
+    StepForm, StepPhotoEditButton, StepPhotoPreview, StepPhotoUploadFeedback,
 };
 use crate::types::{
     RecipeEditorState, RecipeEquipment, RecipeImage, RecipeImageEdit, RecipeIngredient,
@@ -84,7 +83,7 @@ fn editor_state(
         prep_time_minutes: prep_time.trim().parse().ok(),
         cook_time_minutes: cook_time.trim().parse().ok(),
         servings: servings.trim().parse().ok(),
-        ingredients,
+        ingredients: authored_ingredients(ingredients),
         instructions: build_step_tree(&steps),
         equipment,
         images,
@@ -153,6 +152,8 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
     let navigator = use_navigator();
     // ── Form signals ─────────────────────────────────────────────────────
     let mut title = use_signal(String::new);
+    let mut preview_open = use_signal(|| false);
+    let mut dragging_step = use_signal(|| None::<usize>);
     let mut active_editor_section = use_signal(|| "basics");
     let mut publication_review_open = use_signal(|| false);
     let mut description = use_signal(String::new);
@@ -371,7 +372,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             {
                 return;
             }
-            if ingredients()
+            if authored_ingredients(ingredients())
                 .iter()
                 .flat_map(|row| std::iter::once(row).chain(row.substitutes.iter()))
                 .any(|row| noms::units::canonicalize(&row.unit).is_err())
@@ -597,7 +598,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             return;
         }
 
-        let ings = ingredients();
+        let ings = authored_ingredients(ingredients());
         if ings
             .iter()
             .flat_map(|row| std::iter::once(row).chain(row.substitutes.iter()))
@@ -843,17 +844,6 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                     is_discarding.set(false);
                 }
             }
-        });
-    };
-
-    // ── Ingredient helpers ──────────────────────────────────────────────
-    let on_add_ingredient = move |_| {
-        ingredients.write().push(RecipeIngredient {
-            vocabulary_id: None,
-            amount: String::new(),
-            unit: String::new(),
-            name: String::new(),
-            ..Default::default()
         });
     };
 
@@ -1111,9 +1101,23 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             }
             // HTML inert is enabled by presence, including inert="false" after hydration.
             div { class: "container recipe-editor", inert: reviewing_image().then_some(""),
-                PageHeader {
-                    icon: Some(PageIconKind::Editor),
-                    title: if id_is_draft { "Edit Draft" } else { "Edit Recipe Draft" },
+                header { class: "editor-heading",
+                    h1 { "Edit recipe" }
+                    textarea {
+                        rows: "1",
+                        onkeydown: move |event| { if event.key() == Key::Enter && !event.is_composing() { event.prevent_default(); } },
+                        class: "editor-title", aria_label: "Recipe name", aria_required: "true",
+                        placeholder: "Name your recipe", value: title(),
+                        oninput: move |event| { title.set(event.value().replace(['\r', '\n'], " ")); form_error.set(None); },
+                    }
+                }
+                if preview_open() {
+                    super::recipe_detail::DraftPreview {
+                        title: title(), description: description(), images: images(), ingredients: ingredients(),
+                        steps: build_step_tree(&steps()), notes: commentary(), equipment: equipment(),
+                        prep: prep_time(), cook: cook_time(), servings: servings(), pending: pending_image_count(),
+                        onclose: move |_| preview_open.set(false),
+                    }
                 }
                 crate::pages::recipe_json_controls::ImportedImageReview {
                     images: import_images(), enabled: review_enabled, pending: reviewing_image(), on_resolve: on_review_image,
@@ -1158,35 +1162,39 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                             span { class: "desktop-editor-label", "{draft_save_state.label()}" }
                             span { class: "mobile-only", if draft_save_state.is_actionable() { "Save" } else { "{draft_save_state.label()}" } }
                         }
+                        button {
+                            class: "btn btn-secondary editor-preview-button", r#type: "button",
+                            onclick: move |_| preview_open.set(true), "Preview"
+                        }
                         Button {
                             variant: ButtonVariant::Primary,
                             disabled: pause.is_some() || draft_sync.conflicted() || editor_write_in_progress(is_saving(), is_manually_saving(), is_discarding()) || busy() || step_photo_upload_count() > 0,
-                            onclick: move |event| {
-                                if draft_sync.conflicted() || draft_sync.reviewing() { return; }
-                                if crate::components::mobile::is_mobile_layout() { publication_review_open.set(true); }
-                                else { let mut submit = on_submit; submit(event); }
+                            onclick: move |_| {
+                                if !draft_sync.conflicted() && !draft_sync.reviewing() { publication_review_open.set(true); }
                             },
                             if step_photo_upload_count() > 0 || (is_saving() && busy()) {
                                 "Uploading images..."
                             } else if is_saving() {
                                 "Publishing..."
                             } else {
-                                span { class: "desktop-publish-label", "Publish Changes" }
+                                span { class: "desktop-publish-label", "Review & publish" }
                                 span { class: "mobile-only", "Review" }
                             }
                         }
-                        Button {
-                            variant: ButtonVariant::Ghost,
-                            disabled: editor_write_in_progress(is_saving(), is_manually_saving(), is_discarding()) || busy() || step_photo_upload_count() > 0,
-                            id: "recipe-editor-exit",
-                            onclick: on_cancel,
-                            "Cancel"
-                        }
-                        Button {
-                            variant: ButtonVariant::Danger,
-                            disabled: editor_write_in_progress(is_saving(), is_manually_saving(), is_discarding()) || busy() || step_photo_upload_count() > 0,
-                            onclick: on_discard,
-                            if is_discarding() { "Discarding..." } else { span { class: "desktop-editor-label", "Discard Draft" } span { class: "mobile-only", "Discard" } }
+                        crate::components::base::ActionMenu { compact_label: "Draft actions",
+                            button { r#type: "button", role: "menuitem", tabindex: "-1",
+                                class: "account-menu-item",
+                                disabled: editor_write_in_progress(is_saving(), is_manually_saving(), is_discarding()) || busy() || step_photo_upload_count() > 0,
+                                id: "recipe-editor-exit",
+                                onclick: on_cancel,
+                                "Cancel"
+                            }
+                            button { r#type: "button", role: "menuitem", tabindex: "-1",
+                                class: "account-menu-item editor-danger",
+                                disabled: editor_write_in_progress(is_saving(), is_manually_saving(), is_discarding()) || busy() || step_photo_upload_count() > 0,
+                                onclick: on_discard,
+                                if is_discarding() { "Discarding..." } else { span { class: "desktop-editor-label", "Discard Draft" } span { class: "mobile-only", "Discard" } }
+                            }
                         }
                     }
                 div { class: "recipe-editor__layout",
@@ -1205,28 +1213,6 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                         onfocusin: move |_| active_editor_section.set("basics"),
                         onclick: move |_| active_editor_section.set("basics"),
                         h2 { id: "recipe-basics", tabindex: "-1", "Basics" }
-                    // ── Basic Info ──────────────────────────────────────
-                    div {
-                        display: "flex",
-                        flex_direction: "column",
-                        gap: "var(--space-sm)",
-                        label {
-                            font_size: "14px",
-                            font_weight: "600",
-                            color: "var(--text-secondary)",
-                            "Recipe Name *"
-                        }
-                        Input {
-                            accessible_name: "Recipe name",
-                            value: title().clone(),
-                            placeholder: "e.g. Grandma's Chocolate Chip Cookies",
-                            oninput: move |v| {
-                                title.set(v);
-                                form_error.set(None);
-                            },
-                        }
-                    }
-
                     // Description
                     div {
                         display: "flex",
@@ -1242,7 +1228,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                             class: "neumo-inset input",
                             placeholder: "Brief description of the recipe...",
                             aria_label: "Description",
-                            rows: "4",
+                            rows: "2",
                             padding: "var(--space-sm) var(--space-md)",
                             font_family: "var(--font-body)",
                             font_size: "14px",
@@ -1343,11 +1329,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                             }
                         }
 
-                        Button {
-                            variant: ButtonVariant::Secondary,
-                            onclick: on_add_ingredient,
-                            "+ Add Ingredient"
-                        }
+                        super::recipe_ingredient_editor::AddIngredient { ingredients }
                     }
 
                     }
@@ -1372,13 +1354,24 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                 align_items: "flex-start",
                                 // Indentation padding
                                 style: format!("--step-indent: {}px; padding-left: var(--step-indent)", steps()[idx].depth * 24),
-                                // Step number
+                                ondragover: move |event| {
+                                    if dragging_step().is_some() { event.prevent_default(); }
+                                },
+                                ondrop: move |drop_event| {
+                                    if let Some(from) = dragging_step() {
+                                        drop_event.prevent_default();
+                                        dragging_step.set(None);
+                                        if !step_photo_controls_locked() {
+                                            super::recipe_editor_form::move_step(&mut steps.write(), from, idx);
+                                        }
+                                    }
+                                },
                                 span {
-                                    font_weight: "600",
-                                    color: "var(--text-secondary)",
-                                    padding: "var(--space-sm) 0",
-                                    min_width: "24px",
-                                    "{idx + 1}."
+                                    class: "editor-grip", title: "Drag to reorder, or use step actions",
+                                    draggable: !step_photo_controls_locked(),
+                                    ondragstart: move |_| { if !step_photo_controls_locked() { dragging_step.set(Some(idx)); } },
+                                    ondragend: move |_| dragging_step.set(None),
+                                    "{idx + 1}"
                                 }
                                 div {
                                     display: "flex",
@@ -1390,7 +1383,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                         class: "neumo-inset input",
                                         placeholder: "Describe this step...",
                             aria_label: "Method step {idx + 1}",
-                                        rows: "4",
+                                        rows: "2",
                                         width: "100%",
                                         padding: "var(--space-sm) var(--space-md)",
                                         font_family: "var(--font-body)",
@@ -1507,106 +1500,37 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                         }
                                     }
                                 }
-                                // Reorder + indent + remove controls
-                                div {
-                                    display: "flex",
-                                    flex_direction: "column",
-                                    gap: "var(--space-xs)",
-                                    align_items: "center",
-                                    // Step photo upload
-                                    Button {
-                                        disabled: step_photo_controls_locked(),
-                                        variant: ButtonVariant::Ghost,
-                                        onclick: move |_| {
-                                            if step_photo_controls_locked() { return; }
-                                            trigger_file_input(&format!("#step-photo-{idx}"));
-                                        },
-                                        span { aria_hidden: "true", "📷" }
-                                        span { class: "sr-only", "Add step photo" }
-                                    }
-                                    input {
-                                        disabled: step_photo_controls_locked(),
-                                        id: format!("step-photo-{idx}"),
-                                        r#type: "file",
-                                        accept: "image/jpeg,image/png,image/webp",
-                                        multiple: true,
-                                        display: "none",
-                                        onchange: move |evt| {
-                                            on_step_photo_change(idx)(evt.files());
-                                        },
-                                    }
-                                    // Move up
-                                        Button {
-                                            disabled: (idx == 0) || step_photo_controls_locked(),
-                                            variant: ButtonVariant::Ghost,
-                                            onclick: move |_| {
-                                                if step_photo_controls_locked() { return; }
-                                                let mut s = steps.write();
-                                                s.swap(idx, idx - 1);
-                                            },
-                                            span { aria_hidden: "true", "↑" }
-                                        span { class: "sr-only", "Move step up" }
-                                        }
-                                    // Move down
-                                        Button {
-                                            disabled: (idx + 1 >= steps().len()) || step_photo_controls_locked(),
-                                            variant: ButtonVariant::Ghost,
-                                            onclick: move |_| {
-                                                if step_photo_controls_locked() { return; }
-                                                let mut s = steps.write();
-                                                s.swap(idx, idx + 1);
-                                            },
-                                            span { aria_hidden: "true", "↓" }
-                                        span { class: "sr-only", "Move step down" }
-                                        }
-                                    // Indent (increase depth)
-                                    if can_indent_step(steps()[idx].depth) {
-                                        Button {
-                                            disabled: step_photo_controls_locked(),
-                                            variant: ButtonVariant::Ghost,
-                                            onclick: move |_| {
-                                                if step_photo_controls_locked() { return; }
-                                                steps.write()[idx].depth += 1;
-                                            },
-                                            span { aria_hidden: "true", "→" }
-                                        span { class: "sr-only", "Indent step" }
-                                        }
-                                    }
-                                    // Unindent (decrease depth)
-                                    if steps()[idx].depth > 0 {
-                                        Button {
-                                            disabled: step_photo_controls_locked(),
-                                            variant: ButtonVariant::Ghost,
-                                            onclick: move |_| {
-                                                if step_photo_controls_locked() { return; }
-                                                steps.write()[idx].depth -= 1;
-                                            },
-                                            span { aria_hidden: "true", "←" }
-                                        span { class: "sr-only", "Outdent step" }
-                                        }
-                                    }
-                                    // Remove
-                                    Button {
-                                        disabled: step_photo_controls_locked(),
-                                        variant: ButtonVariant::Ghost,
-                                        onclick: move |_| {
-                                            if step_photo_controls_locked() { return; }
-                                            for photo in steps()[idx].photos.clone() {
-                                                if let Some(capability) = step_photo_discard_capabilities.write().remove(&photo.url) {
-                                                    spawn(async move {
-                                                        if let Err(problem) = crate::api::upload::discard_upload(form_account(), capability).await {
-                                                            tracing::warn!("Failed to discard unsaved step photo: {problem}");
-                                                        }
-                                                    });
-                                                } else {
-                                                    pending_deletes.write().push(photo.url);
-                                                }
+                                super::recipe_editor_form::StepActions {
+                                    steps, idx, locked: step_photo_controls_locked(),
+                                    onphoto: move |_| {
+                                        if !step_photo_controls_locked() { trigger_file_input(&format!("#step-photo-{idx}")); }
+                                    },
+                                    onremove: move |_| {
+                                        if step_photo_controls_locked() { return; }
+                                        for photo in steps()[idx].photos.clone() {
+                                            if let Some(capability) = step_photo_discard_capabilities.write().remove(&photo.url) {
+                                                spawn(async move {
+                                                    if let Err(problem) = crate::api::upload::discard_upload(form_account(), capability).await {
+                                                        tracing::warn!("Failed to discard unsaved step photo: {problem}");
+                                                    }
+                                                });
+                                            } else {
+                                                pending_deletes.write().push(photo.url);
                                             }
-                                            steps.write().remove(idx);
-                                        },
-                                        span { aria_hidden: "true", "✕" }
-                                        span { class: "sr-only", "Remove item" }
-                                    }
+                                        }
+                                        super::recipe_editor_form::remove_step(&mut steps.write(), idx);
+                                    },
+                                }
+                                input {
+                                    disabled: step_photo_controls_locked(),
+                                    id: format!("step-photo-{idx}"),
+                                    r#type: "file",
+                                    accept: "image/jpeg,image/png,image/webp",
+                                    multiple: true,
+                                    display: "none",
+                                    onchange: move |evt| {
+                                        on_step_photo_change(idx)(evt.files());
+                                    },
                                 }
                             }
                         }
@@ -1680,7 +1604,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                             class: "neumo-inset input",
                             placeholder: "Notes, tips, or additional context about this recipe...",
                             aria_label: "Notes",
-                            rows: "4",
+                            rows: "2",
                             padding: "var(--space-sm) var(--space-md)",
                             font_family: "var(--font-body)",
                             font_size: "14px",

@@ -108,6 +108,7 @@ pub fn UnitAutocomplete(
                             active.set(Some(active().map_or(count - 1, |i| (i + count - 1) % count)));
                         }
                         Key::Enter if open() => {
+                            event.stop_propagation();
                             event.prevent_default();
                             confirm();
                         }

@@ -3,6 +3,62 @@ use crate::components::ingredient_autocomplete::IngredientAutocomplete;
 use crate::types::RecipeIngredient;
 use dioxus::prelude::*;
 
+/// Enter leaves an empty input at the end for the next ingredient. Keep it
+/// mounted for focus, but include any partially authored row in validation.
+pub(super) fn authored_ingredients(mut rows: Vec<RecipeIngredient>) -> Vec<RecipeIngredient> {
+    if rows.last() == Some(&RecipeIngredient::default()) {
+        rows.pop();
+    }
+    rows
+}
+
+fn use_field_focus() -> Signal<Option<String>> {
+    #[allow(unused_mut)]
+    let mut focus_target = use_signal(|| None::<String>);
+    #[cfg(target_arch = "wasm32")]
+    use_effect(move || {
+        use wasm_bindgen::JsCast;
+        if let Some(id) = focus_target() {
+            focus_target.set(None);
+            if let Some(element) = web_sys::window()
+                .and_then(|window| window.document())
+                .and_then(|document| {
+                    document
+                        .get_element_by_id(&id)
+                        .or_else(|| document.get_element_by_id(&id.replace("-name", "-edit")))
+                })
+                .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok())
+            {
+                let _ = element.focus();
+            }
+        }
+    });
+    focus_target
+}
+
+fn append_or_reuse(rows: &mut Vec<RecipeIngredient>) -> usize {
+    if rows.last() != Some(&RecipeIngredient::default()) {
+        rows.push(RecipeIngredient::default());
+    }
+    rows.len() - 1
+}
+
+#[component]
+pub(super) fn AddIngredient(mut ingredients: Signal<Vec<RecipeIngredient>>) -> Element {
+    use crate::components::base::{Button, ButtonVariant};
+    let mut focus_target = use_field_focus();
+    rsx! {
+        Button {
+            variant: ButtonVariant::Secondary,
+            onclick: move |_| {
+                let index = append_or_reuse(&mut ingredients.write());
+                focus_target.set(Some(format!("recipe-ingredient-{index}-name")));
+            },
+            "+ Add Ingredient"
+        }
+    }
+}
+
 #[component]
 pub(super) fn RecipeIngredientEditor(
     mut ingredients: Signal<Vec<RecipeIngredient>>,
@@ -18,6 +74,11 @@ pub(super) fn RecipeIngredientEditor(
                 id: "recipe-ingredient-{index}",
                 label: "Ingredient {index + 1}",
                 value,
+                onnext: move |_| {
+                    let mut rows = ingredients.write();
+                    if index + 1 == rows.len() { rows.push(RecipeIngredient::default()); }
+                    format!("recipe-ingredient-{}", index + 1)
+                },
                 onchange: move |value| {
                     if let Some(row) = ingredients.write().get_mut(index) { *row = value; }
                 },
@@ -73,6 +134,7 @@ fn IngredientFields(
     value: RecipeIngredient,
     onchange: EventHandler<RecipeIngredient>,
     onremove: EventHandler<()>,
+    #[props(default)] onnext: Option<Callback<(), String>>,
     #[props(default = rsx! {})] children: Element,
 ) -> Element {
     let preview = value.display_line(&value.amount);
@@ -83,26 +145,30 @@ fn IngredientFields(
     let mut confirmed = use_signal(|| confirmation_issue(&value).is_none().then(|| value.clone()));
     let compact = confirmed.read().as_ref() == Some(&value);
     let issue = confirmation_issue(&value);
-    let mut focus_target = use_signal(|| None::<String>);
-    #[cfg(target_arch = "wasm32")]
-    use_effect(move || {
-        use wasm_bindgen::JsCast;
-        if let Some(id) = focus_target() {
-            focus_target.set(None);
-            if let Some(element) = web_sys::window()
-                .and_then(|window| window.document())
-                .and_then(|document| document.get_element_by_id(&id))
-                .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok())
+    let mut focus_target = use_field_focus();
+    let advance = {
+        let value = value.clone();
+        move |event: KeyboardEvent| {
+            if event.key() == Key::Enter
+                && !event.is_composing()
+                && confirmation_issue(&value).is_none()
             {
-                let _ = element.focus();
+                if let Some(next) = onnext {
+                    event.prevent_default();
+                    confirmed.set(Some(value.clone()));
+                    focus_target.set(Some(format!("{}-name", next.call(()))));
+                }
             }
         }
-    });
+    };
     rsx! {
         if compact {
             div { class: "recipe-ingredient-compact",
                 div { class: "recipe-ingredient-compact-text",
-                    p { "{preview}" }
+                    p { class: "editor-measure",
+                        strong { "{value.amount} {value.unit} " }
+                        span { "{value.label()}" if value.optional { " (optional)" } }
+                    }
                     if substitution_count > 0 {
                         small {
                             if substitution_count == 1 { "1 alternative substitution" }
@@ -129,7 +195,7 @@ fn IngredientFields(
             }
         } else {
             div { class: "recipe-ingredient-basic",
-                div { class: "recipe-ingredient-name",
+                div { class: "recipe-ingredient-name", onkeydown: advance.clone(),
                     label { r#for: "{id}-name", "Ingredient" }
                     IngredientAutocomplete {
                         id: "{id}-name", accessible_name: "{label} name",
@@ -140,13 +206,13 @@ fn IngredientFields(
                         },
                     }
                 }
-                label { class: "recipe-ingredient-amount", "Amount"
+                label { class: "recipe-ingredient-amount", onkeydown: advance.clone(), "Amount"
                     input { class: "neumo-inset input input--shared", aria_label: "{label} amount", value: value.amount.clone(), placeholder: "e.g. 2",
                         maxlength: crate::types::MAX_INGREDIENT_AMOUNT_CHARS as i64,
                         oninput: { let mut value = value.clone(); move |event| { value.amount = event.value(); onchange.call(value.clone()); } },
                     }
                 }
-                div { class: "recipe-ingredient-unit",
+                div { class: "recipe-ingredient-unit", onkeydown: advance,
                     label { r#for: "{id}-unit", "Unit" }
                     crate::components::unit_autocomplete::UnitAutocomplete {
                         id: "{id}-unit", accessible_name: "{label} unit", align_end: false,
@@ -253,6 +319,7 @@ pub(super) fn RecipeIngredientLine(
     #[props(default)] amount: Option<String>,
     #[props(default)] multiplier: Option<f64>,
     #[props(default = true)] checkable: bool,
+    #[props(default)] align_quantity: bool,
     #[props(default)] control_id: Option<String>,
 ) -> Element {
     let amount = amount.unwrap_or_else(|| ingredient.amount.clone());
@@ -261,7 +328,12 @@ pub(super) fn RecipeIngredientLine(
         if checkable {
             label { class: "mobile-ingredient", r#for: control_id.clone(),
                 input { id: control_id, r#type: "checkbox", aria_label: "Mark {ingredient.name} prepared" }
-                span { "{line}" }
+                if align_quantity {
+                    span { class: "ingredient-quantity", "{amount} {ingredient.unit}" }
+                    span { "{ingredient.label()}" if ingredient.optional { " (optional)" } }
+                } else {
+                    span { "{line}" }
+                }
             }
         } else {
             span { "{line}" }
@@ -272,7 +344,7 @@ pub(super) fn RecipeIngredientLine(
                     li {
                         "Or "
                         {
-                            let amount = multiplier.and_then(|factor| crate::utils::recipe_scaler::parse_amount(&substitute.amount).map(|amount| crate::utils::recipe_scaler::format_amount(amount * factor))).unwrap_or_else(|| substitute.amount.clone());
+                            let amount = crate::utils::recipe_scaler::scaled_amount(&substitute.amount, multiplier.unwrap_or(1.0)).unwrap_or_else(|| substitute.amount.clone());
                             substitute.display_line(&amount)
                         }
                     }
@@ -285,6 +357,56 @@ pub(super) fn RecipeIngredientLine(
 #[cfg(all(test, feature = "server"))]
 mod tests {
     use super::*;
+    #[test]
+    fn add_reuses_enter_placeholder_but_preserves_partial_rows() {
+        let mut rows = vec![
+            RecipeIngredient {
+                name: "Salt".into(),
+                ..Default::default()
+            },
+            RecipeIngredient::default(),
+        ];
+        assert_eq!(append_or_reuse(&mut rows), 1);
+        assert_eq!(rows.len(), 2);
+        rows[1].amount = "2".into();
+        assert_eq!(append_or_reuse(&mut rows), 2);
+        assert_eq!(authored_ingredients(rows)[1].amount, "2");
+    }
+
+    #[test]
+    fn substitutions_retain_small_scaled_amounts() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                for (amount, factor) in [("0.29",2.0),("0.005",0.75)] {
+                    RecipeIngredientLine {
+                        multiplier: factor,
+                        ingredient: RecipeIngredient {
+                            name: "pepper".into(),
+                            substitutes: vec![RecipeIngredient {name: "chili".into(), unit: "g".into(), amount: amount.into(), ..Default::default()}],
+                            ..Default::default()
+                        },
+                    }
+                }
+            }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("0.58 g chili"), "{html}");
+        assert!(html.contains("0.00375 g chili"), "{html}");
+    }
+
+    #[test]
+    fn only_an_empty_trailing_ingredient_is_omitted() {
+        let partial = RecipeIngredient {
+            amount: "200".into(),
+            ..Default::default()
+        };
+        let blank = RecipeIngredient::default();
+        let rows = vec![blank.clone(), partial.clone(), blank.clone()];
+        assert_eq!(authored_ingredients(rows), vec![blank, partial.clone()]);
+        assert_eq!(authored_ingredients(vec![partial.clone()]), vec![partial]);
+    }
+
     #[test]
     fn ingredient_options_render_escaped_wording_and_scale_each_substitute() {
         let mut dom = VirtualDom::new(|| {

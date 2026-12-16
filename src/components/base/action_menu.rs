@@ -74,7 +74,7 @@ pub fn ActionMenuBoundary(children: Element, on_dismiss: EventHandler<()>) -> El
 }
 
 #[component]
-pub fn ActionMenu(children: Element) -> Element {
+pub fn ActionMenu(children: Element, #[props(default)] compact_label: Option<String>) -> Element {
     let id = use_hook(|| format!("action-menu-{}", uuid::Uuid::new_v4()));
     let panel_id = format!("{id}-panel");
     let trigger_id = format!("{id}-trigger");
@@ -98,7 +98,11 @@ pub fn ActionMenu(children: Element) -> Element {
                 class: "btn btn-secondary touch-target",
                 "data-action-trigger": "",
                 aria_haspopup: "menu", aria_expanded: "false", aria_controls: panel_id.clone(),
-                "Recipe actions"
+                if let Some(label) = compact_label {
+                    span { class: "sr-only", "{label}" }
+                } else {
+                    "Recipe actions"
+                }
                 span { aria_hidden: "true", " ⋯" }
             }
             div {

@@ -44,7 +44,7 @@ impl Drop for AnimationFrame {
     }
 }
 
-pub(super) struct Listener {
+pub(crate) struct Listener {
     target: EventTarget,
     name: &'static str,
     capture: bool,
