@@ -178,6 +178,14 @@ fn MergeReviewDialog(
 ) -> Element {
     let current = review();
     let plan = current.as_ref().map(Review::plan);
+    let choices_complete = current
+        .as_ref()
+        .zip(plan.as_ref())
+        .is_some_and(|(review, plan)| {
+            plan.changes
+                .iter()
+                .all(|change| review.choices[change.field as usize].is_some())
+        });
     let resolved = current
         .as_ref()
         .zip(plan.as_ref())
@@ -219,7 +227,13 @@ fn MergeReviewDialog(
                             }
                         }
                     }
-                    if current.is_some() && !resolved { p { role: "status", "Choose a version for every conflicting field before saving." } }
+                    if current.is_some() && !resolved {
+                        if choices_complete {
+                            p { role: "status", "A step uses an ingredient missing from this selection. Choose ingredients and steps from the same version." }
+                        } else {
+                            p { role: "status", "Choose a version for every conflicting field before saving." }
+                        }
+                    }
                     div { class: "draft-merge-actions",
                         button { id: "draft-merge-back", r#type: "button", class: "btn btn-secondary touch-target", disabled: pending(), onclick: move |_| on_close.call(()), "Keep editing" }
                         button { r#type: "button", class: "btn btn-primary touch-target", disabled: pending() || !resolved || changed_locally || !ready, onclick: on_save, "Save merged draft" }

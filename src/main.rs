@@ -18,6 +18,7 @@ mod grocery;
 mod middleware;
 mod pages;
 mod pantry;
+mod recipe_flow;
 mod recipe_html;
 mod recipe_json;
 mod routing;

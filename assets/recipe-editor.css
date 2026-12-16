@@ -248,3 +248,61 @@
     .app-shell .recipe-editor .editor-title {font-size: 28px !important; padding: 4px 0}
     .app-shell .recipe-editor__contents .recipe-editor__timeline-node {display: none}
 }
+
+/* Optional links to ingredients and earlier preparations. */
+.flow-inputs { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; }
+.flow-inputs :is(.flow-add,.flow-chip) { font:800 14px var(--font-body); border:0; cursor:pointer; padding:7px 10px; border-radius:11px; max-width:100%; overflow-wrap:anywhere; }
+.flow-inputs .flow-chip { background:color-mix(in srgb, #adc69d 40%, var(--surface)); color:var(--text-primary); }
+.flow-inputs .from-step { background:color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+.flow-inputs .flow-add { background:transparent; color:var(--accent-ink); }
+.flow-add:hover { text-decoration:underline; }
+.flow-picker { display:grid; gap:6px; padding:14px; border-radius:16px; background:var(--surface); box-shadow:var(--elevation-raised-compact); max-height:300px; overflow:auto; }
+.flow-picker input[type=search] { width:100%; min-width:0; padding:11px 14px; margin-bottom:6px; }
+.flow-picker label { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px; cursor:pointer; font-size:14px; overflow-wrap:anywhere; }
+.flow-picker label:has(:checked) { background:color-mix(in srgb, #adc69d 28%, var(--surface)); border-radius:10px; }
+.flow-picker input[type=checkbox] { width:19px; height:19px; flex:none; accent-color:#536e47; }
+.flow-picker label span { color:var(--text-secondary); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.flow-picker strong { flex-shrink:0; max-width:65%; }
+@media (max-width:760px) {
+    .flow-inputs :is(.flow-add,.flow-chip) { min-height:44px; }
+    .flow-picker { margin-inline:-34px -46px; padding:12px; }
+    .flow-picker label { flex-wrap:wrap; gap:6px; }
+    .flow-picker label span { margin-left:25px; }
+}
+
+.method-intro > div, .flow-add-actions { display: flex; align-items: center; }
+.method-intro p { margin: 0; color: var(--text-secondary); font-size: 15px; line-height: 1.5; }
+.flow-add-actions { flex-wrap: wrap; }
+.flow-add-actions .help-trigger { margin-left: -7px; }
+.flow-add-actions .help-trigger svg { width: 17px; height: 17px; }
+.input-guide { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; counter-reset: guide; }
+.input-guide li { display: block; padding-left: 36px; position: relative; counter-increment: guide; }
+.input-guide li::before {
+    content: counter(guide);
+    display: grid;
+    place-items: center;
+    position: absolute;
+    left: 0;
+    width: 26px;
+    height: 26px;
+    font-weight: 800;
+    font-size: 14px;
+    border-radius: 50%;
+    background: color-mix(in srgb, #adc69d 36%, var(--surface));
+}
+.input-example { min-width: 0; }
+.input-example h3 { margin: 0; font: 600 21px/1.35 var(--font-display); }
+.input-example h3 + p { margin: 2px 0 12px; font-size: 14px; color: var(--text-secondary); }
+.input-example .flow-grid { grid-auto-rows: minmax(46px,auto); }
+.input-example .flow-focus { margin: 12px 0 0; font-size: 15px; }
+.input-example .flow-focus p { display: inline; margin-left: 10px; }
+.input-example .flow-focus p::after { content: ""; display: block; }
+.input-guide-note { font-size: 15px; color: var(--text-secondary); }
+.input-guide-note strong { color: var(--text-primary); }
+@media (max-width: 560px) {
+    .input-example .flow-grid { grid-template-columns: repeat(4, minmax(0,1fr)); grid-auto-rows: minmax(40px,auto); padding: 4px; }
+    .input-example .flow-grid > * { font-size: 13px; padding: 8px 3px; gap: 6px; }
+    .input-example .flow-step strong { font-size: 12px; padding: 3px; }
+    .input-example .flow-step span { display: block; }
+    .input-guide { gap: 6px; }
+}

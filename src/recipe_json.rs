@@ -14,7 +14,8 @@ mod server {
     use uuid::Uuid;
 
     const FORMAT: &str = "noms.recipe.json";
-    const SCHEMA: &str = "noms.recipe.snapshot.v3";
+    pub const RECIPE_VERSION: u32 = 4;
+    const SCHEMA: &str = "noms.recipe.snapshot.v4";
 
     #[derive(Debug, Serialize, Deserialize)]
     #[serde(deny_unknown_fields)]
@@ -111,7 +112,7 @@ mod server {
         tags.dedup();
         let file = RecipeFile {
             format: FORMAT.into(),
-            version: 3,
+            version: RECIPE_VERSION,
             snapshot_schema: SCHEMA.into(),
             generator: Generator {
                 name: "Noms".into(),
@@ -149,7 +150,8 @@ mod server {
                     file.snapshot_schema.as_str(),
                     file.image_mode.as_str()
                 ),
-                (3, SCHEMA, "references")
+                (RECIPE_VERSION, SCHEMA, "references")
+                    | (3, "noms.recipe.snapshot.v3", "references")
                     | (2, "noms.recipe.snapshot.v2", "none")
                     | (1, "noms.recipe.snapshot.v1", "references")
             )
@@ -174,12 +176,33 @@ mod server {
         if object.contains_key("visibility") {
             return Err("Portable snapshots cannot set visibility.".into());
         }
+        if file.version < RECIPE_VERSION {
+            // The existing file formats predate node IDs. Upgrade the working
+            // copy only, after digest verification and before the shape check.
+            fn identify(rows: &mut Value, children: &str) {
+                if let Some(rows) = rows.as_array_mut() {
+                    for row in rows.iter_mut().filter_map(Value::as_object_mut) {
+                        row.entry("id").or_insert_with(|| json!(Uuid::new_v4()));
+                        if let Some(children_rows) = row.get_mut(children) {
+                            identify(children_rows, children);
+                        }
+                    }
+                }
+            }
+            if let Some(rows) = object.get_mut("ingredients") {
+                identify(rows, "substitutes");
+            }
+            if let Some(rows) = object.get_mut("instructions") {
+                identify(rows, "sub_steps");
+            }
+        }
         object.insert("visibility".into(), json!("private"));
         let editor: RecipeEditorState =
-            serde_json::from_value(value).map_err(|_| "Invalid recipe fields.")?;
+            serde_json::from_value(value.clone()).map_err(|_| "Invalid recipe fields.")?;
         // A round-trip shape check rejects missing, unknown or defaulted fields
         // throughout nested steps and image edits instead of silently losing them.
-        if snapshot_value(&editor)? != file.snapshot {
+        value.as_object_mut().unwrap().remove("visibility");
+        if snapshot_value(&editor)? != value {
             return Err("The recipe contains missing or unsupported fields.".into());
         }
         crate::security::validate_recipe_editor(
@@ -260,7 +283,9 @@ mod server {
                             None,
                             RecipeImageEdit::default_rect_16x9(),
                         )],
+                        ..Default::default()
                     }],
+                    ..Default::default()
                 }],
                 equipment: vec![RecipeEquipment { name: "Pot".into() }],
                 images: vec![],
@@ -312,7 +337,11 @@ mod server {
 
         #[test]
         fn json_round_trip_preserves_text_images_nested_photos_and_edits() {
-            let original = recipe();
+            use crate::types::StepInput;
+            let mut original = recipe();
+            let first = &mut original.instructions[0];
+            first.inputs = vec![StepInput::Ingredient(original.ingredients[0].id)];
+            first.sub_steps[0].inputs = vec![StepInput::Step(first.id)];
             let output = export_recipe(&original, vec!["soup".into(), "beans".into()]).unwrap();
             let (file, editor) = parse_recipe(&output).unwrap();
             assert_eq!(editor.title, original.title);
@@ -364,6 +393,16 @@ mod server {
         #[test]
         fn legacy_references_are_preserved_and_image_free_v2_remains_supported() {
             let mut file = file();
+            file.snapshot["ingredients"][0]
+                .as_object_mut()
+                .unwrap()
+                .remove("id");
+            file.snapshot["instructions"][0]
+                .as_object_mut()
+                .unwrap()
+                .remove("id");
+            resign(&mut file);
+            assert!(parse_recipe(&encode(&file)).is_err());
             for version in [1, 3] {
                 file.version = version;
                 file.snapshot_schema = format!("noms.recipe.snapshot.v{version}");
@@ -443,6 +482,15 @@ mod server {
                 resign(&mut file);
                 assert!(parse_recipe(&encode(&file)).is_err(), "{mutation}");
             }
+        }
+
+        #[test]
+        fn signed_files_cannot_reference_unrelated_inputs() {
+            let mut file = file();
+            file.snapshot["instructions"][0]["inputs"] =
+                json!([{"type":"ingredient","id":Uuid::new_v4()}]);
+            resign(&mut file);
+            assert!(parse_recipe(&encode(&file)).is_err());
         }
 
         #[test]

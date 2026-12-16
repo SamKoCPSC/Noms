@@ -185,9 +185,35 @@ pub const MAX_INGREDIENT_NAME_CHARS: usize = 500;
 pub const MAX_INGREDIENT_MODIFIER_CHARS: usize = 500;
 pub const MAX_INGREDIENT_SUBSTITUTES: usize = 10;
 
+/// Identity within one recipe, independent of vocabulary, position and display text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct RecipeNodeId(pub Uuid);
+
+impl Default for RecipeNodeId {
+    fn default() -> Self {
+        Self(Uuid::new_v4())
+    }
+}
+
+/// A method step consumes an ingredient or the implicit result of an earlier step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(
+    tag = "type",
+    content = "id",
+    rename_all = "snake_case",
+    deny_unknown_fields
+)]
+pub enum StepInput {
+    Ingredient(RecipeNodeId),
+    Step(RecipeNodeId),
+}
+
 /// A single ingredient in a recipe.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RecipeIngredient {
+    #[serde(default)]
+    pub id: RecipeNodeId,
     /// Optional suggestion identity. Authored names remain authoritative.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vocabulary_id: Option<Uuid>,
@@ -238,8 +264,12 @@ impl RecipeIngredient {
 }
 
 /// A single step in a recipe (supports nested sub-steps).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RecipeStep {
+    #[serde(default)]
+    pub id: RecipeNodeId,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inputs: Vec<StepInput>,
     pub text: String,
     #[serde(default)]
     pub sub_steps: Vec<RecipeStep>,
@@ -1833,6 +1863,7 @@ mod tests {
                     edits: Vec::new(),
                 },
             ],
+            ..Default::default()
         };
 
         let photos = step.display_photos();
@@ -1928,7 +1959,7 @@ mod ingredient_vocabulary_tests {
 
     #[test]
     fn ingredient_vocabulary_reference_is_optional_and_lossless() {
-        let old = serde_json::json!({"amount":"1","unit":"cup","name":"grandma's spice mix"});
+        let old = serde_json::json!({"id":Uuid::new_v4(),"amount":"1","unit":"cup","name":"grandma's spice mix"});
         let mut ingredient: RecipeIngredient = serde_json::from_value(old.clone()).unwrap();
         assert_eq!(ingredient.vocabulary_id, None);
         assert_eq!(serde_json::to_value(&ingredient).unwrap(), old);

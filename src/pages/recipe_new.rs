@@ -968,11 +968,7 @@ pub fn RecipeNew() -> Element {
         if step_photo_controls_locked() {
             return;
         }
-        steps.write().push(StepForm {
-            text: String::new(),
-            depth: 0,
-            photos: Vec::new(),
-        });
+        steps.write().push(StepForm::default());
     };
 
     // ── Equipment helpers ───────────────────────────────────────────────
@@ -1222,7 +1218,7 @@ pub fn RecipeNew() -> Element {
 
                         for idx in 0..ingredients.read().len() {
                             super::recipe_ingredient_editor::RecipeIngredientEditor {
-                                key: "{idx}", ingredients, index: idx,
+                                key: "{idx}", ingredients, steps, index: idx,
                             }
                         }
 
@@ -1234,7 +1230,7 @@ pub fn RecipeNew() -> Element {
                     section { class: "recipe-editor__panel recipe-editor__method neumo-raised", aria_labelledby: "recipe-method",
                         onfocusin: move |_| active_editor_section.set("method"),
                         onclick: move |_| active_editor_section.set("method"),
-                        h2 { id: "recipe-method", tabindex: "-1", "Method" }
+                        super::recipe_inputs::MethodHeading {}
                         StepPhotoUploadFeedback { uploading: step_photo_upload_count() > 0, errors: step_photo_upload_errors() }
                     // ── Steps ───────────────────────────────────────────
                     div {
@@ -1293,6 +1289,7 @@ pub fn RecipeNew() -> Element {
                                             steps.write()[idx].text = evt.value();
                                         },
                                     }
+                                    super::recipe_inputs::InputPicker { steps, ingredients, index: idx }
                                     if !steps()[idx].photos.is_empty() {
                                         div {
                                             display: "flex",

@@ -591,6 +591,7 @@ pub(crate) fn test_recipe_snapshot(title: &str) -> crate::db::diff::RecipeSnapsh
             text: "Test instruction".to_string(),
             sub_steps: Vec::new(),
             photos: Vec::new(),
+            ..Default::default()
         }],
         equipment: Vec::new(),
         images: Vec::new(),

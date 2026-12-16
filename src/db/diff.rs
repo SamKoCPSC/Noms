@@ -264,8 +264,10 @@ mod tests {
                     text: "Stir".to_string(),
                     sub_steps: vec![],
                     photos: vec![image.clone()],
+                    ..Default::default()
                 }],
                 photos: vec![],
+                ..Default::default()
             }],
             equipment: vec![RecipeEquipment {
                 name: "Pot".to_string(),
@@ -283,7 +285,12 @@ mod tests {
 
     #[test]
     fn snapshot_round_trip_preserves_all_canonical_fields() {
-        let recipe = complete_recipe();
+        let mut recipe = complete_recipe();
+        let first = &mut recipe.instructions[0];
+        first.inputs = vec![crate::types::StepInput::Ingredient(
+            recipe.ingredients[0].id,
+        )];
+        first.sub_steps[0].inputs = vec![crate::types::StepInput::Step(first.id)];
         let snapshot = recipe_to_snapshot(&recipe, vec!["quick".into(), "vegan".into()]);
         let json = snapshot_to_json(&snapshot).unwrap();
         let decoded = json_to_snapshot(&json).unwrap();

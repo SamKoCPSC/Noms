@@ -139,6 +139,7 @@ pub(super) fn DraftPreview(
                         if !steps.is_empty() {
                             Card {
                                 h2 { class: "recipe-detail__section-title", "Method" }
+                                MethodFlow { steps: steps.clone(), ingredients: ingredients.clone(), session }
                                 ol { class: "recipe-detail__steps-list",
                                     for (idx, step) in steps.iter().enumerate() {
                                         StepNode { step: step.clone(), path: vec![idx], level: 0 }
@@ -1323,6 +1324,112 @@ fn build_step_label(path: &[usize]) -> String {
         }
     }
     format!("{}.", parts.join("-"))
+}
+
+fn input_label(
+    input: crate::types::StepInput,
+    ingredients: &[RecipeIngredient],
+    steps: &[&RecipeStep],
+    amounts: &[String],
+) -> String {
+    use crate::types::StepInput;
+    match input {
+        StepInput::Ingredient(id) => ingredients
+            .iter()
+            .enumerate()
+            .find(|(_, row)| row.id == id)
+            .map(|(i, row)| row.display_line(amounts.get(i).unwrap_or(&row.amount)))
+            .unwrap_or_default(),
+        StepInput::Step(id) => steps
+            .iter()
+            .enumerate()
+            .find(|(_, s)| s.id == id)
+            .map(|(i, s)| format!("Step {} · {}", i + 1, s.text))
+            .unwrap_or_default(),
+    }
+}
+
+#[component]
+fn MethodFlow(
+    steps: Vec<RecipeStep>,
+    ingredients: Vec<RecipeIngredient>,
+    session: Option<Signal<CookingAmounts>>,
+) -> Element {
+    let amounts = session
+        .map(|s| s.read().amounts.clone())
+        .unwrap_or_default();
+    rsx! { FlowDiagram { steps, ingredients, amounts } }
+}
+
+/// The same selectable grid powers the method view and embedded examples.
+#[component]
+pub(super) fn FlowDiagram(
+    steps: Vec<RecipeStep>,
+    ingredients: Vec<RecipeIngredient>,
+    #[props(default)] amounts: Vec<String>,
+    #[props(default)] inline: bool,
+    #[props(default)] initial_step: usize,
+) -> Element {
+    use crate::types::StepInput;
+    let mut selected = use_signal(|| initial_step);
+    let grid = crate::recipe_flow::layout(&ingredients, &steps);
+    if grid.is_empty() {
+        return rsx! {};
+    }
+    let ordered = crate::recipe_flow::ordered_steps(&steps);
+    let current = selected().min(ordered.len() - 1);
+    let active = ordered[current];
+    let diagram = rsx! {
+        document::Stylesheet { href: asset!("/assets/recipe-flow.css") }
+        div { class:"flow-scroll", tabindex:"0", role:"region", aria_label:"Recipe input diagram",
+            div { class:"flow-grid",
+                for cell in grid {
+                    {
+                        let style=format!("grid-row: {} / span {}; grid-column: {} / span {}",cell.row,cell.span,cell.column,cell.columns);
+                        let related = active.inputs.contains(&cell.input);
+                        match cell.input {
+                            StepInput::Ingredient(_) => rsx! {
+                                div { class:"flow-food", style:"{style}", "data-related": "{related}",
+                                    {input_label(cell.input,&ingredients,&ordered,&amounts)}
+                                }
+                            },
+                            StepInput::Step(id) => {
+                                let position=ordered.iter().position(|s|s.id==id).unwrap();
+                                let text=&ordered[position].text;
+                                rsx!{
+                                    button { r#type:"button", style:"{style}", class:"flow-step", aria_pressed:current==position,
+                                        "data-related": "{related}", onclick:move |_| selected.set(position),
+                                        strong { if cell.reference {"See "} "Step {position+1}" }
+                                        if !cell.reference {span { "{text}" }}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        div {class:"flow-focus", aria_live:"polite",
+            strong {"Step {current+1} of {ordered.len()}"}
+            p {"{active.text}"}
+            for input in &active.inputs {
+                span {class: "flow-source", "data-step": matches!(input, StepInput::Step(_)).to_string(), {input_label(*input,&ingredients,&ordered,&amounts)}}
+            }
+            for photo in active.display_photos() {
+                EditedRecipeImage { image: photo, class:"recipe-step-photo", loading:"lazy", fallback_fit:"cover".to_string(), alt:"Step photo".to_string(), on_error:move |_| {} }
+            }
+        }
+    };
+    if inline {
+        return diagram;
+    }
+    rsx! {
+        details { class: "method-flow",
+            summary { "Visual flow" }
+            p { class: "flow-help", "Read from left to right. Select a step for details. Repeated inputs refer to the same preparation." }
+            {diagram}
+        }
+    }
 }
 
 /// Recursive component that renders a `RecipeStep` and its nested sub-steps
@@ -2942,6 +3049,7 @@ fn RecipeDetailContents(id: String) -> Element {
                         Card {
                             div { class: "recipe-detail__steps-section",
                                 h2 { id: "recipe-method", class: "recipe-detail__section-title", "Method" }
+                                MethodFlow { steps: recipe.instructions.clone(), ingredients: recipe.ingredients.clone(), session }
                                 ol { class: "recipe-detail__steps-list",
                                     for (idx, step) in recipe.instructions.iter().enumerate() {
                                         StepNode { step: step.clone(), path: vec![idx], level: 0 }
@@ -3524,6 +3632,7 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
                 Card {
                     div { class: "recipe-detail__steps-section",
                         h2 { class: "recipe-detail__section-title", "Method" }
+                        MethodFlow { steps: editor.instructions.clone(), ingredients: editor.ingredients.clone() }
                         ol { class: "recipe-detail__steps-list",
                             for (index, step) in editor.instructions.iter().enumerate() {
                                 StepNode { step: step.clone(), path: vec![index], level: 0 }
@@ -3721,9 +3830,8 @@ fn CookingReader(
     let mut open = open;
     let mut current = use_signal(|| 0usize);
     let auth = crate::auth::context::use_auth();
-    let mut flat = Vec::new();
-    flatten_cooking_steps(&steps, &mut flat);
-    let count = flat.len();
+    let ordered = crate::recipe_flow::ordered_steps(&steps);
+    let count = ordered.len();
     let mut close = move || {
         current.set(0);
         open.set(false);
@@ -3739,9 +3847,17 @@ fn CookingReader(
                 section { class: "mobile-cooking", onclick: move |event| event.stop_propagation(),
                     header { class: "mobile-cooking-header", h2 { id: "mobile-cooking-title", "{title}" } button { id: "mobile-cooking-close", r#type: "button", class: "btn btn-secondary touch-target", onclick: move |_| close(), "Close" } }
                     p { class: "mobile-cooking-progress", aria_live: "polite", "STEP {current() + 1} OF {count}" }
-                    div { class: "mobile-cooking-step", "{flat[current().min(count - 1)].text}" }
-                    if !flat[current().min(count - 1)].photos.is_empty() {
-                        div { class: "mobile-cooking-photos", for image in &flat[current().min(count - 1)].photos { MobileCookingPhoto { image: image.clone() } } }
+                    if !ordered[current().min(count - 1)].inputs.is_empty() {
+                        div { class:"flow-sources",
+                            strong {"Inputs"}
+                            for input in &ordered[current().min(count - 1)].inputs {
+                                span {class:"flow-source", {input_label(*input,&ingredients,&ordered,&session.read().amounts)}}
+                            }
+                        }
+                    }
+                    div { class: "mobile-cooking-step", "{ordered[current().min(count - 1)].text}" }
+                    if !ordered[current().min(count - 1)].photos.is_empty() {
+                        div { class: "mobile-cooking-photos", for image in &ordered[current().min(count - 1)].photos { MobileCookingPhoto { image: image.clone() } } }
                     }
                     if !ingredients.is_empty() {
                         details { class: "neumo-card",
@@ -3768,13 +3884,6 @@ fn CookingReader(
                 }
             }
         }
-    }
-}
-
-fn flatten_cooking_steps(steps: &[RecipeStep], output: &mut Vec<RecipeStep>) {
-    for step in steps {
-        output.push(step.clone());
-        flatten_cooking_steps(&step.sub_steps, output);
     }
 }
 

@@ -1,4 +1,5 @@
 use crate::components::base::EditedRecipeImage;
+use crate::types::StepInput;
 use crate::types::{RecipeImage, RecipeImageEdit, RecipeStep};
 use dioxus::prelude::*;
 
@@ -8,6 +9,16 @@ fn step_end(rows: &[StepForm], start: usize) -> usize {
     (start + 1..rows.len())
         .find(|&i| rows[i].depth <= rows[start].depth)
         .unwrap_or(rows.len())
+}
+
+// Moving a branch past another must not reverse any dependency.
+fn can_swap(earlier: &[StepForm], later: &[StepForm]) -> bool {
+    let outputs: std::collections::HashSet<_> =
+        earlier.iter().map(|row| StepInput::Step(row.id)).collect();
+    !later
+        .iter()
+        .flat_map(|row| &row.inputs)
+        .any(|input| outputs.contains(input))
 }
 
 pub(super) fn move_step(rows: &mut [StepForm], from: usize, to: usize) {
@@ -20,6 +31,10 @@ pub(super) fn move_step(rows: &mut [StepForm], from: usize, to: usize) {
         return;
     }
     let end = step_end(rows, hi);
+    let middle = if from < to { step_end(rows, lo) } else { hi };
+    if !can_swap(&rows[lo..middle], &rows[middle..end]) {
+        return;
+    }
     if from < to {
         let count = step_end(rows, from) - from;
         rows[lo..end].rotate_left(count);
@@ -34,7 +49,11 @@ pub(super) fn remove_step(rows: &mut Vec<StepForm>, idx: usize) {
     for child in &mut rows[idx + 1..end] {
         child.depth -= 1;
     }
-    rows.remove(idx);
+    let deleted = rows.remove(idx);
+    for row in rows {
+        row.inputs
+            .retain(|input| *input != StepInput::Step(deleted.id));
+    }
 }
 
 // Promote the whole branch after its parent's other children. Changing the
@@ -46,6 +65,9 @@ fn outdent_step(rows: &mut [StepForm], idx: usize) {
     };
     let end = step_end(rows, idx);
     let parent_end = step_end(rows, parent);
+    if !can_swap(&rows[idx..end], &rows[end..parent_end]) {
+        return;
+    }
     for step in &mut rows[idx..end] {
         step.depth -= 1;
     }
@@ -71,19 +93,25 @@ pub(super) fn StepActions(
         .find(|&i| rows[i].depth <= depth)
         .filter(|&i| rows[i].depth == depth);
     let next = rows.get(end).is_some_and(|r| r.depth == depth);
+    let up_ok = prev.is_some_and(|p| can_swap(&rows[p..idx], &rows[idx..end]));
+    let down_ok = next && can_swap(&rows[idx..end], &rows[end..step_end(&rows, end)]);
+    let out_ok = (0..idx)
+        .rev()
+        .find(|&p| rows[p].depth < depth)
+        .is_some_and(|p| can_swap(&rows[idx..end], &rows[end..step_end(&rows, p)]));
     let indent = prev.is_some() && rows[idx..end].iter().all(|r| can_indent_step(r.depth));
     rsx! {
         crate::components::base::ActionMenu { compact_label: "Step {idx + 1} actions",
             button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
                 onclick: move |_| onphoto.call(()), "Add step photo" }
             button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
-                onclick: move |_| steps.write().insert(end, StepForm {text: String::new(), photos: vec![], depth}), "Insert step below" }
+                onclick: move |_| steps.write().insert(end, StepForm {depth, ..Default::default()}), "Insert step below" }
             if let Some(before) = prev {
-                button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
+                button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked || !up_ok,
                     onclick: move |_| move_step(&mut steps.write(), idx, before), "Move step up" }
             }
             if next {
-                button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
+                button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked || !down_ok,
                     onclick: move |_| move_step(&mut steps.write(), idx, end), "Move step down" }
             }
             if indent {
@@ -91,7 +119,7 @@ pub(super) fn StepActions(
                     onclick: move |_| { for row in &mut steps.write()[idx..end] {row.depth += 1;} }, "Indent step" }
             }
             if depth > 0 {
-                button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
+                button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked || !out_ok,
                     onclick: move |_| outdent_step(&mut steps.write(), idx), "Outdent step" }
             }
             button { class: "account-menu-item editor-danger", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
@@ -368,8 +396,10 @@ pub(super) fn RecipeEditorContents(
 /// `depth` controls nesting (zero is a root step), while photos retain the
 /// complete persisted image record so both editor routes display and save the
 /// same metadata.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct StepForm {
+    pub(super) id: crate::types::RecipeNodeId,
+    pub(super) inputs: Vec<crate::types::StepInput>,
     pub(super) text: String,
     pub(super) depth: usize,
     pub(super) photos: Vec<RecipeImage>,
@@ -402,6 +432,8 @@ pub(super) fn flatten_steps(steps: &[RecipeStep]) -> Vec<StepForm> {
     fn append_steps(steps: &[RecipeStep], depth: usize, flat: &mut Vec<StepForm>) {
         for step in steps {
             flat.push(StepForm {
+                id: step.id,
+                inputs: step.inputs.clone(),
                 text: step.text.clone(),
                 depth,
                 photos: step.photos.clone(),
@@ -448,6 +480,8 @@ pub(super) fn build_step_tree(flat: &[StepForm]) -> Vec<RecipeStep> {
         let node_index = nodes.len();
         nodes.push(StepNode {
             step: RecipeStep {
+                id: form.id,
+                inputs: form.inputs.clone(),
                 text: form.text.clone(),
                 sub_steps: Vec::new(),
                 photos: form.photos.clone(),
@@ -605,11 +639,32 @@ pub(super) fn reset_step_photo_input(_step_index: usize) {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn links_survive_round_trip_and_prevent_invalid_moves() {
+        let first = super::StepForm::default();
+        let input = super::StepInput::Step(first.id);
+        let second = super::StepForm {
+            inputs: vec![input],
+            ..Default::default()
+        };
+        let mut rows = vec![first, second, super::StepForm::default()];
+        let tree = super::build_step_tree(&rows);
+        assert_eq!(super::flatten_steps(&tree), rows);
+        super::move_step(&mut rows, 0, 2);
+        super::move_step(&mut rows, 1, 0);
+        assert_eq!(super::build_step_tree(&rows), tree);
+        super::move_step(&mut rows, 1, 2);
+        assert_eq!(rows[2].inputs, vec![input]);
+        super::remove_step(&mut rows, 0);
+        assert!(rows[1].inputs.is_empty());
+    }
+
+    #[test]
     fn removing_first_or_later_parent_promotes_only_its_branch() {
         let row = |text: &str, depth| super::StepForm {
             text: text.into(),
             depth,
             photos: vec![],
+            ..Default::default()
         };
         for index in [0, 1] {
             let mut rows = vec![row("Make sauce", 0), row("Serve", 0)];
@@ -625,11 +680,10 @@ mod tests {
             );
             expected.splice(
                 index..index,
-                [
-                    row("Chop carrots", 0),
-                    row("Dice finely", 1),
-                    row("Chop onions", 0),
-                ],
+                rows[index + 1..index + 4].iter().cloned().map(|mut row| {
+                    row.depth -= 1;
+                    row
+                }),
             );
             super::remove_step(&mut rows, index);
             assert_eq!(rows, expected);
@@ -643,6 +697,7 @@ mod tests {
             text: text.into(),
             depth,
             photos: vec![],
+            ..Default::default()
         };
         let original = vec![
             row("Mix", 0),
@@ -681,6 +736,7 @@ mod tests {
             text: text.into(),
             depth,
             photos: vec![],
+            ..Default::default()
         };
         let original = vec![
             row("A", 0),
@@ -736,11 +792,13 @@ mod tests {
                 text: "First step".into(),
                 depth: 0,
                 photos: vec![photo("first.webp", "first.png", 1024), edited.clone()],
+                ..Default::default()
             },
             super::StepForm {
                 text: "Second step".into(),
                 depth: 1,
                 photos: vec![photo("third.webp", "third.png", 3072)],
+                ..Default::default()
             },
         ];
         let original = steps.clone();
@@ -768,11 +826,13 @@ mod tests {
                     photo("first.webp", "first.png", 1024),
                     photo("second.webp", "second.png", 2048),
                 ],
+                ..Default::default()
             },
             super::StepForm {
                 text: "Second step".into(),
                 depth: 0,
                 photos: vec![photo("third.webp", "third.png", 3072)],
+                ..Default::default()
             },
         ];
         let original = steps.clone();
@@ -891,19 +951,24 @@ mod tests {
                                 2_048,
                             )],
                             sub_steps: vec![],
+                            ..Default::default()
                         }],
+                        ..Default::default()
                     },
                     RecipeStep {
                         text: "Mix".to_string(),
                         photos: vec![],
                         sub_steps: vec![],
+                        ..Default::default()
                     },
                 ],
+                ..Default::default()
             },
             RecipeStep {
                 text: "Serve".to_string(),
                 photos: vec![],
                 sub_steps: vec![],
+                ..Default::default()
             },
         ];
 
@@ -925,6 +990,7 @@ mod tests {
             text: "Mix".to_string(),
             depth: 0,
             photos: vec![image.clone()],
+            ..Default::default()
         };
 
         assert_eq!(form.photos, vec![image]);

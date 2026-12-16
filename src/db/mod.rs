@@ -4739,6 +4739,10 @@ mod tests {
         .await
         .unwrap();
 
+        let instructions = vec![RecipeStep {
+            text: "Mix batter, cook on griddle".into(),
+            ..Default::default()
+        }];
         let recipe = insert_recipe(
             &pool,
             user.id,
@@ -4749,11 +4753,7 @@ mod tests {
             Some(15),
             Some(4),
             &[],
-            &[RecipeStep {
-                text: "Mix batter, cook on griddle".to_string(),
-                sub_steps: vec![],
-                photos: Vec::new(),
-            }],
+            &instructions,
             &[],
             &[],
             "private",
@@ -4771,14 +4771,7 @@ mod tests {
         assert_eq!(recipe.cook_time_minutes, Some(15));
         assert_eq!(recipe.servings, Some(4));
         assert_eq!(recipe.ingredients, Vec::<RecipeIngredient>::new());
-        assert_eq!(
-            recipe.instructions,
-            vec![RecipeStep {
-                text: "Mix batter, cook on griddle".to_string(),
-                sub_steps: vec![],
-                photos: Vec::new(),
-            }]
-        );
+        assert_eq!(recipe.instructions, instructions);
     }
 
     #[tokio::test]
@@ -4972,6 +4965,10 @@ mod tests {
         let original_updated_at = recipe.updated_at;
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
 
+        let instructions = vec![RecipeStep {
+            text: "New instructions".into(),
+            ..Default::default()
+        }];
         let updated = update_recipe(
             &pool,
             recipe.id,
@@ -4983,11 +4980,7 @@ mod tests {
             Some(30),
             Some(6),
             &[],
-            &[RecipeStep {
-                text: "New instructions".to_string(),
-                sub_steps: vec![],
-                photos: Vec::new(),
-            }],
+            &instructions,
             &[],
             &[],
             None,
@@ -5000,14 +4993,7 @@ mod tests {
         assert_eq!(updated.prep_time_minutes, Some(20));
         assert_eq!(updated.cook_time_minutes, Some(30));
         assert_eq!(updated.servings, Some(6));
-        assert_eq!(
-            updated.instructions,
-            vec![RecipeStep {
-                text: "New instructions".to_string(),
-                sub_steps: vec![],
-                photos: Vec::new(),
-            }]
-        );
+        assert_eq!(updated.instructions, instructions);
         assert!(updated.updated_at >= original_updated_at);
 
         // Update nonexistent recipe

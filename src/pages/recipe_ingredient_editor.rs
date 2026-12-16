@@ -3,10 +3,21 @@ use crate::components::ingredient_autocomplete::IngredientAutocomplete;
 use crate::types::RecipeIngredient;
 use dioxus::prelude::*;
 
+fn is_blank(row: &RecipeIngredient) -> bool {
+    row.name.is_empty()
+        && row.amount.is_empty()
+        && row.unit.is_empty()
+        && row.vocabulary_id.is_none()
+        && !row.optional
+        && row.text_before.is_empty()
+        && row.text_after.is_empty()
+        && row.substitutes.is_empty()
+}
+
 /// Enter leaves an empty input at the end for the next ingredient. Keep it
 /// mounted for focus, but include any partially authored row in validation.
 pub(super) fn authored_ingredients(mut rows: Vec<RecipeIngredient>) -> Vec<RecipeIngredient> {
-    if rows.last() == Some(&RecipeIngredient::default()) {
+    if rows.last().is_some_and(is_blank) {
         rows.pop();
     }
     rows
@@ -37,7 +48,7 @@ fn use_field_focus() -> Signal<Option<String>> {
 }
 
 fn append_or_reuse(rows: &mut Vec<RecipeIngredient>) -> usize {
-    if rows.last() != Some(&RecipeIngredient::default()) {
+    if !rows.last().is_some_and(is_blank) {
         rows.push(RecipeIngredient::default());
     }
     rows.len() - 1
@@ -62,12 +73,20 @@ pub(super) fn AddIngredient(mut ingredients: Signal<Vec<RecipeIngredient>>) -> E
 #[component]
 pub(super) fn RecipeIngredientEditor(
     mut ingredients: Signal<Vec<RecipeIngredient>>,
+    mut steps: Signal<Vec<super::recipe_editor_form::StepForm>>,
     index: usize,
 ) -> Element {
     let Some(value) = ingredients.read().get(index).cloned() else {
         return rsx! {};
     };
     let substitutes = value.substitutes.clone();
+    let id = value.id;
+    let mut unlink = move || {
+        for step in steps.write().iter_mut() {
+            step.inputs
+                .retain(|input| *input != crate::types::StepInput::Ingredient(id));
+        }
+    };
     rsx! {
         div { class: "recipe-ingredient-editor",
             IngredientFields {
@@ -80,10 +99,11 @@ pub(super) fn RecipeIngredientEditor(
                     format!("recipe-ingredient-{}", index + 1)
                 },
                 onchange: move |value| {
+                    if is_blank(&value) { unlink(); }
                     if let Some(row) = ingredients.write().get_mut(index) { *row = value; }
                 },
                 onremove: move |_| {
-                    if index < ingredients.read().len() { ingredients.write().remove(index); }
+                    if index < ingredients.read().len() { ingredients.write().remove(index); unlink(); }
                 },
                 details { class: "recipe-ingredient-details recipe-ingredient-substitutions",
                     summary {

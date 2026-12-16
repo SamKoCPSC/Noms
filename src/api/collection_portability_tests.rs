@@ -75,6 +75,7 @@ pub(crate) async fn tree(pool: &sqlx::PgPool) -> (db::User, Uuid, Vec<Uuid>) {
             text: "Stir gently".into(),
             sub_steps: vec![],
             photos: vec![],
+            ..Default::default()
         });
     let first = db::create_published_recipe(
         pool,
