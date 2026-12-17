@@ -87,7 +87,7 @@ const CHAPTERS: &[Chapter] = &[
     Chapter {
         id: "guidelines",
         title: "Usage Guidelines",
-        intro: Some("Everyone should feel welcome sharing a family recipe, asking a beginner’s question, or pointing out a mistake. These guidelines help us protect each other’s privacy and safety, give creators credit, and keep advice trustworthy. They apply to everything you share and every interaction you have on Noms."),
+        intro: Some("At Noms, we aim to provide a community experience where everyone feels welcome to participate. While in general we aim to give everyone the opportunity to express themselves as freely as possible, some exceptions are best left to other platforms so that Noms can focus on its goal of making cooking easier. We ask that everyone use common sense when interacting with other community members and keep conversations constructive."),
         topics: &[
             Topic {
                 id: "feedback",
