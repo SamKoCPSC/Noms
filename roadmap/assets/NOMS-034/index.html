@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noms · Ingredient illustration study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fbf7ed;color:#343e32;font:15px system-ui,sans-serif}
+main{max-width:1380px;margin:auto;padding:32px}
+header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:26px}
+h1{font: bold 32px Georgia,serif;margin:5px 0}
+small{color:#9f4934;font-weight:700;letter-spacing:2px}
+button{border:1px solid #9ca692;color:inherit;background:transparent;border-radius:20px;padding:9px 15px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#39543f;color:white;border-color:#39543f}
+.grid{display:grid;grid-template-columns:170px repeat(10, minmax(90px,1fr));align-items:center;min-width:1080px}
+section{overflow:auto}
+.grid>div{padding:12px 0;text-align:center;font-weight:600;font-size:13px}
+.grid article{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;border-top:1px solid #dfdccd;padding:10px 0}
+h2{font:bold 19px Georgia,serif;margin:0 0 6px}
+span{font-size:13px;color:#63725d}
+img{display:block;max-width:100%;margin:auto}
+.menus{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:14px;min-width:1020px}
+.menus article{border:1px solid #dad7c7;background:#fffdf6;border-radius:18px;padding:18px 12px}
+.menus h2{padding-left:8px;margin-bottom:16px}
+.menus div{display:flex;align-items:center;gap:10px;padding:7px 6px;border-radius:8px}
+.menus img{margin:0}
+.menus div:nth-child(2){background:#e3ebd7}
+body.dark{background:#202623;color:#fff8e6}
+.dark article{background:#303934;border-color:#556358}
+.dark .menus div:nth-child(2){background:#475e46}
+.dark small{color:#ffad89}
+.dark button[aria-pressed=true]{background:#c6dfb9;color:#273528}
+@media(max-width:700px){main{padding:16px}h1{font-size:26px}}
+</style>
+<main>
+<header>
+<div><small>NOMS &nbsp; / &nbsp; NOMS-034</small><h1>Ingredient illustrations</h1></div>
+<nav aria-label="Preview size and theme"></nav>
+</header>
+<section aria-label="Illustration comparison"></section>
+</main>
+<script>
+const names = ['Tomato','Garlic','Carrot','Broccoli','Fried egg','Salmon fillet','Butter','Olive oil','Croissant','Cinnamon sticks']
+const styles = [
+  ['flat','Minimal flat',263],
+  ['shaded','Soft shaded',439],
+  ['sticker','Cozy sticker',304],
+  ['isometric','Isometric',276],
+  ['storybook','Storybook',360]
+]
+const section = document.querySelector('section')
+const nav = document.querySelector('nav')
+function render(size, dark, active) {
+  for (const button of nav.children) button.setAttribute('aria-pressed',button===active)
+  document.body.classList.toggle('dark',dark)
+  const full = size===100
+  const board = document.createElement('div')
+  board.className = full ? 'grid' : 'menus'
+  if (full) {
+    for (const title of ['Style',...names]) {
+      const label = document.createElement('div')
+      label.textContent = title
+      board.append(label)
+    }
+  }
+  for (const [folder,title,bytes] of styles) {
+    const row = document.createElement('article')
+    const heading = document.createElement('h2')
+    heading.textContent = title
+    if (full) {
+      const info = document.createElement('aside')
+      const note = document.createElement('span')
+      note.textContent = bytes+' B avg. gzip'
+      info.append(heading,note)
+      row.append(info)
+    } else row.append(heading)
+    for (const name of names) {
+      const icon = new Image(size,size)
+      icon.src = folder+'/'+name.toLowerCase().replaceAll(' ','-')+'.svg'
+      icon.alt = full ? name : ''
+      if (full) row.append(icon)
+      else {
+        const option = document.createElement('div')
+        option.append(icon,name)
+        row.append(option)
+      }
+    }
+    board.append(row)
+  }
+  section.replaceChildren(board)
+}
+for (const size of [100,24,32]) {
+  for (const dark of size===100 ? [false] : [false,true]) {
+    const button = document.createElement('button')
+    button.textContent = size===100 ? 'Overview' : size+' px · '+(dark?'Dark':'Light')
+    button.onclick = () => render(size,dark,button)
+    nav.append(button)
+  }
+}
+nav.firstChild.click()
+</script>
+</html>

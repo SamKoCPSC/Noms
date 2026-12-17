@@ -50,6 +50,26 @@ and free text. Recalculate coverage when the catalogs change.
 - [ ] **Reuse approved artwork** in recipe editing and detail views, pantry,
   grocery lists, cooking mode and ingredient discovery.
 
+## Design study
+
+![Five illustration styles applied to the same ten ingredients](../assets/NOMS-034/overview.png)
+
+Open the [comparison page](../assets/NOMS-034/index.html) in a browser to switch
+between the overview and simulated autocomplete lists at 24 and 32 px in
+both themes. The lists show all ten samples together for comparison.
+
+| Style | Mean SVG bytes | Mean gzip bytes |
+| --- | ---: | ---: |
+| Minimal flat | 426 | 263 |
+| Soft shaded | 1,139 | 439 |
+| Cozy sticker | 558 | 304 |
+| Isometric | 508 | 276 |
+| Storybook | 838 | 360 |
+
+Each mean covers ten standalone SVGs, rounded to the nearest byte. Gzip
+measurements use level 9 per file and exclude HTTP headers. The art direction
+is pending selection.
+
 ## Acceptance
 
 - Searching for “garbanzo bean” shows the chickpea illustration. Searching
