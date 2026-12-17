@@ -24,6 +24,7 @@ import { createVillageCat } from './village-cat.js';
 import { createUnmeltedInteraction } from './village-unmelted.js';
 import { createChilliJamInteraction } from './village-chilli-jam.js';
 import { createStockPotInteraction } from './village-stock-pot.js';
+import { createKitchenInteraction } from './village-kitchens.js';
 import { createSauceInteraction } from './village-sauce.js';
 import { createVillageExteriors } from './village-exteriors.js';
 import { createInteriorStream } from './village-interiors.js';
@@ -129,6 +130,7 @@ export function createVillage(canvas,catalog) {
    }
    await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
  }
+ const kitchens = [];
  const interiors = createInteriorStream(catalog.interiors,
    async (url, background, id) => {
      const root = await loadModel(null, url, { streamed: true, background });
@@ -146,11 +148,23 @@ export function createVillage(canvas,catalog) {
        unmelted = createUnmeltedInteraction([visible.get('world'), root], camera, controls, lifetime.signal,
          render);
        unmelted?.update(currentWalk);
+     } else if (!disposed) {
+       const reaction = createKitchenInteraction(id, [visible.get('world'), root], camera, controls,
+         lifetime.signal, render);
+       if (reaction) {
+         kitchens.push(reaction);
+         reaction.update(currentWalk);
+       }
      }
-     controls.refresh(false);
+     root.updateMatrixWorld();
      return root;
    },
-   render);
+   () => {
+     // The stream marks the room visible only after load resolves. Recheck a
+     // stationary visitor's crosshair then, even if they haven't moved.
+     controls.refresh(false);
+     render();
+   });
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
    loadingCat=true;
@@ -184,6 +198,7 @@ export function createVillage(canvas,catalog) {
    chilliJam?.update(walk);
    unmelted?.update(walk);
    stockPot?.update(walk);
+   for (const kitchen of kitchens) kitchen.update(walk);
    controls.refresh(false);
  }
 

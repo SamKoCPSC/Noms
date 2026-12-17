@@ -16,9 +16,9 @@ in the **Village painted scenery** collection of the native world. Its mesh obje
 a boolean `walkable` custom property. Set it to `true` for Explore collision on solid surfaces. Use `false`
 for water, foliage, painted shadows and the fence, whose boundary is defined by the tour layout.
 
-All four metre-scale Explore buildings live in **Village painted scenery**. The Stock Pot
-Exchange retains its original editable objects, including live text and curves. Its numbered
-subcollections are batched and shaded during export. Keep the material prefixes for compression.
+All seven metre-scale Explore buildings live in **Village painted scenery**. The Stock Pot
+Exchange and the three [Explore kitchens](../../explore-studies/README.md) retain editable objects,
+including live text and curves. The web export batches and shades them by room. Keep the material prefixes for compression.
 
 | Collection | Tour X, Z (m) | Approach | Material prefix |
 | --- | --- | --- | --- |
@@ -26,9 +26,14 @@ subcollections are batched and shaded during export. Keep the material prefixes 
 | [Chilli Jam Kitchen](../../chilli-jam-kitchen/README.md) | 30.45, 23.40 | Limestone walk east from Market Mews to the open red door | `Chilli Jam · ` |
 | [The Sauce](../../lamb-sauce-restaurant/README.md) | 20, 75 | Limestone walk south from Supper Lane, across from Stop 7 | `The Sauce · ` |
 | [The Stock Pot Exchange](../../stock-pot-exchange/README.md) | 90, −39 | Bouillon Boulevard from Bluebell Footbridge | `Stock Pot · ` |
+| [Ham & Cheese](../../explore-studies/README.md) | 16, −84.3 | East of The Noms Table | `Ham & Cheese · ` |
+| [French Alliums](../../explore-studies/README.md) | 43, −4 | West from the path between stops 5 and 6 | `French Alliums · ` |
+| [Nino’s Ristorante & Cleaning](../../explore-studies/README.md) | 41, 56.55 | South from the bend between stops 6 and 7 | `Nino’s · ` |
 
 If a building moves, update the walk bounds in `tools/about/village/explore-buildings.js`
-and the grass exclusions in `tools/about/village/vegetation.py` to match.
+and the grass exclusions in `tools/about/village/vegetation.py` to match. The three new kitchens
+use [plot definitions](../../explore-studies/source/plots.py) for groundcover clearance during assembly.
+After moving one, reassemble from a full terrain bake to restore plants at the old site.
 
 After editing and saving the master, run the following from the repository root.
 

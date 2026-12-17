@@ -22,6 +22,9 @@ const interiorsByBuilding = {
     batches: ['Bar and reception', 'Bar accessories', 'Dining furniture', 'Place settings',
       'Pass', 'Service plates', 'Cookware', 'Extraction', 'House sauce', 'Printed labels'],
   },
+  'ham-cheese': { prefix: 'Ham & Cheese', batches: ['Interior', 'Interior lettering', 'Ham', 'Diced ham'] },
+  'french-alliums': { prefix: 'French Alliums', batches: ['Interior', 'Onion'] },
+  ninos: { prefix: 'Nino’s', batches: ['Interior', 'Interior lettering', 'Photos', 'Bell'] },
 };
 
 export async function extractInteriors(world) {
