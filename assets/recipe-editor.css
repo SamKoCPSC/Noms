@@ -203,7 +203,11 @@
     font-weight: 800;
     display: grid;
     place-items: center;
-    height: 40px;
+    min-height: 40px;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.1;
+    font-size: 14px;
     border-radius: 50%;
     cursor: grab;
     user-select: none;
@@ -234,7 +238,7 @@
     .app-shell .recipe-editor__actions > .btn:first-child {font-size: 12px}
     .recipe-editor__timing {gap: 8px}
     .recipe-editor__method .recipe-editor__step-row {grid-template-columns: 30px minmax(0,1fr) 44px; gap: 8px !important}
-    .editor-grip {height: 30px; margin-top: 7px; font-size: 14px}
+    .editor-grip {min-height: 30px; margin-top: 7px}
     .recipe-editor__step-row textarea {padding: 12px !important; min-height: 108px}
     .recipe-ingredient-compact-text .editor-measure {grid-template-columns: minmax(54px, 30%) 1fr; gap: 8px; font-size: 14px}
     .editor-preview {width: 100%; border-radius: 24px 24px 0 0}

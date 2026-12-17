@@ -3,14 +3,121 @@
 use crate::types::{RecipeIngredient, RecipeStep, StepInput};
 use std::collections::HashSet;
 
-pub(crate) fn ordered_steps(steps: &[RecipeStep]) -> Vec<&RecipeStep> {
-    let mut result = Vec::new();
-    let mut stack: Vec<_> = steps.iter().rev().collect();
-    while let Some(step) = stack.pop() {
-        result.push(step);
-        stack.extend(step.sub_steps.iter().rev());
+fn steps_with_depth(steps: &[RecipeStep]) -> impl Iterator<Item = (&RecipeStep, usize)> {
+    let mut stack: Vec<_> = steps.iter().rev().map(|step| (step, 0)).collect();
+    std::iter::from_fn(move || {
+        let (step, depth) = stack.pop()?;
+        stack.extend(step.sub_steps.iter().rev().map(|child| (child, depth + 1)));
+        Some((step, depth))
+    })
+}
+
+pub(crate) struct NumberedStep<'a> {
+    pub step: &'a RecipeStep,
+    pub label: String,
+    pub depth: usize,
+}
+
+impl NumberedStep<'_> {
+    pub fn progress(&self, position: usize, count: usize) -> String {
+        let ordinal = position + 1;
+        if self.label == ordinal.to_string() {
+            format!("Step {ordinal} of {count}")
+        } else {
+            format!("Step {} · {ordinal} of {count}", self.label)
+        }
     }
-    result
+}
+
+/// Both the editor's flat rows and a saved tree advance in preorder.
+#[derive(Default)]
+pub(crate) struct StepNumbering(Vec<usize>);
+
+impl StepNumbering {
+    pub fn advance(&mut self, depth: usize) -> String {
+        if depth < self.0.len() {
+            self.0.truncate(depth + 1);
+            self.0[depth] += 1;
+        } else {
+            self.0.push(0);
+        }
+        build_step_label(&self.0)
+    }
+}
+
+pub(crate) fn numbered_steps(steps: &[RecipeStep]) -> Vec<NumberedStep<'_>> {
+    let mut numbering = StepNumbering::default();
+    steps_with_depth(steps)
+        .map(|(step, depth)| NumberedStep {
+            step,
+            depth,
+            label: numbering.advance(depth),
+        })
+        .collect()
+}
+
+/// Roman numeral for a given 1-based index (up to 10).
+fn roman_numeral(n: usize) -> String {
+    match n {
+        1 => "i".to_string(),
+        2 => "ii".to_string(),
+        3 => "iii".to_string(),
+        4 => "iv".to_string(),
+        5 => "v".to_string(),
+        6 => "vi".to_string(),
+        7 => "vii".to_string(),
+        8 => "viii".to_string(),
+        9 => "ix".to_string(),
+        10 => "x".to_string(),
+        _ => n.to_string(),
+    }
+}
+
+/// Build a hierarchical step label.
+/// For example, 1, 1-a, 1-a-i and 2.
+pub(crate) fn build_step_label(path: &[usize]) -> String {
+    if path.is_empty() {
+        return String::new();
+    }
+    let mut parts: Vec<String> = Vec::new();
+    for (i, &idx) in path.iter().enumerate() {
+        match i {
+            0 => parts.push(format!("{}", idx + 1)),
+            1 => {
+                let mut n = idx + 1;
+                let mut suffix = String::new();
+                while n > 0 {
+                    n -= 1;
+                    suffix.insert(0, char::from(b'a' + (n % 26) as u8));
+                    n /= 26;
+                }
+                parts.push(suffix);
+            }
+            _ => parts.push(roman_numeral(idx + 1)),
+        }
+    }
+    parts.join("-")
+}
+
+pub(crate) fn input_label(
+    input: StepInput,
+    ingredients: &[RecipeIngredient],
+    steps: &[NumberedStep<'_>],
+    amounts: &[String],
+) -> String {
+    match input {
+        StepInput::Ingredient(id) => ingredients
+            .iter()
+            .enumerate()
+            .find(|(_, row)| row.id == id)
+            .map(|(i, row)| row.display_line(amounts.get(i).unwrap_or(&row.amount)))
+            .unwrap_or_default(),
+        StepInput::Step(id) => steps
+            .iter()
+            .find(|item| item.step.id == id)
+            .map(|item| format!("Step {} · {}", item.label, item.step.text))
+            .unwrap_or_default(),
+    }
 }
 
 /// Only already-visited steps are available, ruling out self-links and cycles
@@ -27,7 +134,7 @@ pub(crate) fn valid_inputs(ingredients: &[RecipeIngredient], steps: &[RecipeStep
         }
         available.insert(StepInput::Ingredient(ingredient.id));
     }
-    for step in ordered_steps(steps) {
+    for (step, _) in steps_with_depth(steps) {
         let mut seen = HashSet::new();
         if step.id.0.is_nil()
             || !ids.insert(step.id)
@@ -106,7 +213,7 @@ pub(crate) fn layout(ingredients: &[RecipeIngredient], steps: &[RecipeStep]) -> 
     if !valid_inputs(ingredients, steps) {
         return Vec::new();
     }
-    let ordered = ordered_steps(steps);
+    let ordered: Vec<_> = steps_with_depth(steps).map(|(step, _)| step).collect();
     let used: HashSet<_> = ordered
         .iter()
         .flat_map(|s| s.inputs.iter().copied())
@@ -210,6 +317,28 @@ mod tests {
         assert_eq!(cells.len(), 4);
         assert_eq!(cells.iter().filter(|cell| cell.reference).count(), 1);
         assert!(layout(&[], &[step(&[])]).is_empty());
+    }
+
+    #[test]
+    fn references_keep_the_written_step_number_across_branches() {
+        let mut parent = step(&[]);
+        let mut child = step(&[Step(parent.id)]);
+        child.text = "Fold".into();
+        let source = Step(child.id);
+        child.sub_steps.push(step(&[source]));
+        parent.sub_steps = vec![child, step(&[])];
+        let steps = [parent, step(&[source])];
+        let ordered = numbered_steps(&steps);
+        assert_eq!(
+            ordered
+                .iter()
+                .map(|row| row.label.as_str())
+                .collect::<Vec<_>>(),
+            ["1", "1-a", "1-a-i", "1-b", "2"]
+        );
+        assert_eq!(input_label(source, &[], &ordered, &[]), "Step 1-a · Fold");
+        assert_eq!(ordered[4].progress(4, ordered.len()), "Step 2 · 5 of 5");
+        assert_eq!(build_step_label(&[0, 26]), "1-aa");
     }
 
     #[test]

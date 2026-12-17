@@ -76,6 +76,7 @@ fn outdent_step(rows: &mut [StepForm], idx: usize) {
 
 #[component]
 pub(super) fn StepActions(
+    number: String,
     mut steps: Signal<Vec<StepForm>>,
     idx: usize,
     locked: bool,
@@ -101,7 +102,7 @@ pub(super) fn StepActions(
         .is_some_and(|p| can_swap(&rows[idx..end], &rows[end..step_end(&rows, p)]));
     let indent = prev.is_some() && rows[idx..end].iter().all(|r| can_indent_step(r.depth));
     rsx! {
-        crate::components::base::ActionMenu { compact_label: "Step {idx + 1} actions",
+        crate::components::base::ActionMenu { compact_label: "Step {number} actions",
             button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
                 onclick: move |_| onphoto.call(()), "Add step photo" }
             button { class: "account-menu-item", r#type: "button", role: "menuitem", tabindex: "-1", disabled: locked,
@@ -425,6 +426,17 @@ const MAX_STEP_DEPTH: usize = 3;
 
 pub(super) fn can_indent_step(depth: usize) -> bool {
     depth < MAX_STEP_DEPTH
+}
+
+pub(super) fn use_step_numbers(steps: Signal<Vec<StepForm>>) -> Memo<Vec<String>> {
+    use_memo(move || {
+        let mut numbering = crate::recipe_flow::StepNumbering::default();
+        steps
+            .read()
+            .iter()
+            .map(|row| numbering.advance(row.depth))
+            .collect()
+    })
 }
 
 /// Flatten a tree of recipe steps into the editor's preorder representation.

@@ -1,6 +1,7 @@
 //! Shared ingredient authoring for new recipes, edit drafts and imported drafts.
+use super::recipe_editor_form::StepForm;
 use crate::components::ingredient_autocomplete::IngredientAutocomplete;
-use crate::types::RecipeIngredient;
+use crate::types::{RecipeIngredient, RecipeNodeId, StepInput};
 use dioxus::prelude::*;
 
 fn is_blank(row: &RecipeIngredient) -> bool {
@@ -70,10 +71,26 @@ pub(super) fn AddIngredient(mut ingredients: Signal<Vec<RecipeIngredient>>) -> E
     }
 }
 
+fn unlink(steps: &mut [StepForm], id: RecipeNodeId) {
+    for step in steps {
+        step.inputs
+            .retain(|input| *input != StepInput::Ingredient(id));
+    }
+}
+
+fn remove_substitute(row: &mut RecipeIngredient, index: usize, steps: &mut [StepForm]) {
+    if index < row.substitutes.len() {
+        row.substitutes.remove(index);
+        if is_blank(row) {
+            unlink(steps, row.id);
+        }
+    }
+}
+
 #[component]
 pub(super) fn RecipeIngredientEditor(
     mut ingredients: Signal<Vec<RecipeIngredient>>,
-    mut steps: Signal<Vec<super::recipe_editor_form::StepForm>>,
+    mut steps: Signal<Vec<StepForm>>,
     index: usize,
 ) -> Element {
     let Some(value) = ingredients.read().get(index).cloned() else {
@@ -81,12 +98,6 @@ pub(super) fn RecipeIngredientEditor(
     };
     let substitutes = value.substitutes.clone();
     let id = value.id;
-    let mut unlink = move || {
-        for step in steps.write().iter_mut() {
-            step.inputs
-                .retain(|input| *input != crate::types::StepInput::Ingredient(id));
-        }
-    };
     rsx! {
         div { class: "recipe-ingredient-editor",
             IngredientFields {
@@ -99,11 +110,11 @@ pub(super) fn RecipeIngredientEditor(
                     format!("recipe-ingredient-{}", index + 1)
                 },
                 onchange: move |value| {
-                    if is_blank(&value) { unlink(); }
+                    if is_blank(&value) { unlink(&mut steps.write(), id); }
                     if let Some(row) = ingredients.write().get_mut(index) { *row = value; }
                 },
                 onremove: move |_| {
-                    if index < ingredients.read().len() { ingredients.write().remove(index); unlink(); }
+                    if index < ingredients.read().len() { ingredients.write().remove(index); unlink(&mut steps.write(), id); }
                 },
                 details { class: "recipe-ingredient-details recipe-ingredient-substitutions",
                     summary {
@@ -124,7 +135,7 @@ pub(super) fn RecipeIngredientEditor(
                                     },
                                     onremove: move |_| {
                                         if let Some(row) = ingredients.write().get_mut(index) {
-                                            if sub_index < row.substitutes.len() { row.substitutes.remove(sub_index); }
+                                            remove_substitute(row, sub_index, &mut steps.write());
                                         }
                                     },
                                 }
@@ -413,6 +424,56 @@ mod tests {
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains("0.58 g chili"), "{html}");
         assert!(html.contains("0.00375 g chili"), "{html}");
+    }
+
+    #[test]
+    fn clearing_primary_then_removing_last_substitute_unlinks_the_omitted_row() {
+        let kept = RecipeIngredient {
+            name: "oil".into(),
+            ..Default::default()
+        };
+        let mut last = RecipeIngredient {
+            name: "basil".into(),
+            ..Default::default()
+        };
+        let mut steps = vec![StepForm {
+            text: "Stir in.".into(),
+            inputs: vec![
+                StepInput::Ingredient(kept.id),
+                StepInput::Ingredient(last.id),
+            ],
+            ..Default::default()
+        }];
+        last.substitutes.push(RecipeIngredient {
+            name: "mint".into(),
+            ..Default::default()
+        });
+        last.name.clear();
+        assert!(!is_blank(&last));
+        remove_substitute(&mut last, 0, &mut steps);
+        let rows = authored_ingredients(vec![kept.clone(), last]);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(steps[0].inputs, [StepInput::Ingredient(kept.id)]);
+        assert!(crate::recipe_flow::valid_inputs(
+            &rows,
+            &super::super::recipe_editor_form::build_step_tree(&steps)
+        ));
+    }
+
+    #[test]
+    fn removing_a_substitution_keeps_links_to_an_authored_ingredient() {
+        let mut row = RecipeIngredient {
+            name: "basil".into(),
+            substitutes: vec![RecipeIngredient::default()],
+            ..Default::default()
+        };
+        let input = StepInput::Ingredient(row.id);
+        let mut steps = vec![StepForm {
+            inputs: vec![input],
+            ..Default::default()
+        }];
+        remove_substitute(&mut row, 0, &mut steps);
+        assert_eq!(steps[0].inputs, [input]);
     }
 
     #[test]

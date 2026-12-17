@@ -18,6 +18,7 @@ fn toggle(mut steps: Signal<Vec<StepForm>>, index: usize, input: StepInput) {
 pub(super) fn InputPicker(
     steps: Signal<Vec<StepForm>>,
     ingredients: Signal<Vec<RecipeIngredient>>,
+    step_numbers: Memo<Vec<String>>,
     index: usize,
 ) -> Element {
     let mut open = use_signal(|| false);
@@ -26,14 +27,15 @@ pub(super) fn InputPicker(
     let Some(row) = rows.get(index) else {
         return rsx! {};
     };
-    let number = index + 1;
+    let numbers = step_numbers.read();
+    let number = &numbers[index];
     let needle = query.read().trim().to_lowercase();
     let mut choices = Vec::new();
     if open() || !row.inputs.is_empty() {
         for (i, item) in rows[..index].iter().enumerate() {
             let input = StepInput::Step(item.id);
             if !item.text.trim().is_empty() || row.inputs.contains(&input) {
-                choices.push((input, format!("Step {}", i + 1), item.text.clone()));
+                choices.push((input, format!("Step {}", numbers[i]), item.text.clone()));
             }
         }
         for item in ingredients.read().iter() {

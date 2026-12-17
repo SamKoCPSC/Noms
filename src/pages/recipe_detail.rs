@@ -7,6 +7,7 @@
 //! falls back to authenticated `get_recipe` for private/unlisted recipes.
 
 use crate::components::base::{PageIcon, PageIconKind};
+use crate::recipe_flow::{build_step_label, input_label, numbered_steps};
 use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use std::collections::VecDeque;
@@ -131,7 +132,7 @@ pub(super) fn DraftPreview(
                             Card {
                                 if !ingredients.is_empty() {
                                     h2 { class: "recipe-detail__section-title", "Ingredients" }
-                                    {render_recipe_scaler(Some(session), &ingredients, prep, cook, servings)}
+                                    {render_recipe_scaler(session, false, &ingredients, prep, cook, servings)}
                                 }
                                 {render_equipment(&equipment)}
                             }
@@ -704,9 +705,11 @@ mod layout_tests {
                 name: "water".into(),
                 ..Default::default()
             }];
+            let first = use_signal(super::CookingAmounts::default);
+            let second = use_signal(super::CookingAmounts::default);
             rsx! {
-                super::RecipeScaler { ingredients: ingredients.clone() }
-                super::RecipeScaler { ingredients }
+                super::RecipeScaler { ingredients: ingredients.clone(), session: first }
+                super::RecipeScaler { ingredients, session: second }
             }
         });
         let mutations = dom.rebuild_to_vec();
@@ -1289,75 +1292,13 @@ mod layout_tests {
 
 // ── Recursive Step Rendering ─────────────────────────────────────────────────
 
-/// Roman numeral for a given 1-based index (up to 10).
-fn roman_numeral(n: usize) -> String {
-    match n {
-        1 => "i".to_string(),
-        2 => "ii".to_string(),
-        3 => "iii".to_string(),
-        4 => "iv".to_string(),
-        5 => "v".to_string(),
-        6 => "vi".to_string(),
-        7 => "vii".to_string(),
-        8 => "viii".to_string(),
-        9 => "ix".to_string(),
-        10 => "x".to_string(),
-        _ => n.to_string(),
-    }
-}
-
-/// Build a hierarchical step label.
-/// Level 0: "1.", "2."
-/// Level 1: "1a.", "1b."
-/// Level 2+: "1a-i.", "1a-ii."
-fn build_step_label(path: &[usize]) -> String {
-    if path.is_empty() {
-        return String::new();
-    }
-    let mut parts: Vec<String> = Vec::new();
-    for (i, &idx) in path.iter().enumerate() {
-        let zero_idx = idx; // 0-based index from the parent's sub_steps vec
-        match i {
-            0 => parts.push(format!("{}", zero_idx + 1)),
-            1 => parts.push(format!("{}", ((b'a' as usize) + zero_idx) as u8 as char)),
-            _ => parts.push(roman_numeral(zero_idx + 1)),
-        }
-    }
-    format!("{}.", parts.join("-"))
-}
-
-fn input_label(
-    input: crate::types::StepInput,
-    ingredients: &[RecipeIngredient],
-    steps: &[&RecipeStep],
-    amounts: &[String],
-) -> String {
-    use crate::types::StepInput;
-    match input {
-        StepInput::Ingredient(id) => ingredients
-            .iter()
-            .enumerate()
-            .find(|(_, row)| row.id == id)
-            .map(|(i, row)| row.display_line(amounts.get(i).unwrap_or(&row.amount)))
-            .unwrap_or_default(),
-        StepInput::Step(id) => steps
-            .iter()
-            .enumerate()
-            .find(|(_, s)| s.id == id)
-            .map(|(i, s)| format!("Step {} · {}", i + 1, s.text))
-            .unwrap_or_default(),
-    }
-}
-
 #[component]
 fn MethodFlow(
     steps: Vec<RecipeStep>,
     ingredients: Vec<RecipeIngredient>,
-    session: Option<Signal<CookingAmounts>>,
+    session: Signal<CookingAmounts>,
 ) -> Element {
-    let amounts = session
-        .map(|s| s.read().amounts.clone())
-        .unwrap_or_default();
+    let amounts = session.read().amounts.clone();
     rsx! { FlowDiagram { steps, ingredients, amounts } }
 }
 
@@ -1376,9 +1317,10 @@ pub(super) fn FlowDiagram(
     if grid.is_empty() {
         return rsx! {};
     }
-    let ordered = crate::recipe_flow::ordered_steps(&steps);
+    let ordered = numbered_steps(&steps);
     let current = selected().min(ordered.len() - 1);
-    let active = ordered[current];
+    let active = ordered[current].step;
+    let progress = ordered[current].progress(current, ordered.len());
     let diagram = rsx! {
         document::Stylesheet { href: asset!("/assets/recipe-flow.css") }
         div { class:"flow-scroll", tabindex:"0", role:"region", aria_label:"Recipe input diagram",
@@ -1394,12 +1336,13 @@ pub(super) fn FlowDiagram(
                                 }
                             },
                             StepInput::Step(id) => {
-                                let position=ordered.iter().position(|s|s.id==id).unwrap();
-                                let text=&ordered[position].text;
+                                let position=ordered.iter().position(|item| item.step.id == id).unwrap();
+                                let text = &ordered[position].step.text;
+                                let number = &ordered[position].label;
                                 rsx!{
                                     button { r#type:"button", style:"{style}", class:"flow-step", aria_pressed:current==position,
                                         "data-related": "{related}", onclick:move |_| selected.set(position),
-                                        strong { if cell.reference {"See "} "Step {position+1}" }
+                                        strong { if cell.reference {"See "} "Step {number}" }
                                         if !cell.reference {span { "{text}" }}
                                     }
                                 }
@@ -1410,7 +1353,7 @@ pub(super) fn FlowDiagram(
             }
         }
         div {class:"flow-focus", aria_live:"polite",
-            strong {"Step {current+1} of {ordered.len()}"}
+            strong {"{progress}"}
             p {"{active.text}"}
             for input in &active.inputs {
                 span {class: "flow-source", "data-step": matches!(input, StepInput::Step(_)).to_string(), {input_label(*input,&ingredients,&ordered,&amounts)}}
@@ -1436,7 +1379,7 @@ pub(super) fn FlowDiagram(
 /// with hierarchical numbering.
 #[component]
 fn StepNode(step: RecipeStep, path: Vec<usize>, level: usize) -> Element {
-    let label = build_step_label(&path);
+    let label = format!("{}.", build_step_label(&path));
     let indent = if level == 0 {
         0.0
     } else {
@@ -1517,7 +1460,8 @@ fn serving_label(servings: f64) -> String {
 #[cfg(any(target_arch = "wasm32", test))]
 #[component]
 fn RecipeScaler(
-    session: Option<Signal<CookingAmounts>>,
+    session: Signal<CookingAmounts>,
+    #[props(default)] historical: bool,
     ingredients: Vec<RecipeIngredient>,
     prep_time_minutes: Option<i32>,
     cook_time_minutes: Option<i32>,
@@ -1542,18 +1486,17 @@ fn RecipeScaler(
     });
     // Both the checklist and the step reader use the calculator's formatted quantities.
     use_effect(move || {
-        if let Some(mut session) = session {
-            let calc = calculator.read();
-            session.set(CookingAmounts {
-                multiplier: calc.multiplier(),
-                servings: calc.scaled_servings(),
-                amounts: calc
-                    .scaled_ingredients()
-                    .into_iter()
-                    .map(|item| item.amount)
-                    .collect(),
-            });
-        }
+        let mut session = session;
+        let calc = calculator.read();
+        session.set(CookingAmounts {
+            multiplier: calc.multiplier(),
+            servings: calc.scaled_servings(),
+            amounts: calc
+                .scaled_ingredients()
+                .into_iter()
+                .map(|item| item.amount)
+                .collect(),
+        });
     });
     let mut multiplier_input = use_signal(String::new);
     let mut target_amount_input = use_signal(String::new);
@@ -1628,7 +1571,7 @@ fn RecipeScaler(
 
     rsx! {
         div { class: "recipe-scaler",
-            div { class: if session.is_some() { "session-checklist" } else { "mobile-only mobile-scaling" },
+            div { class: if historical { "mobile-only mobile-scaling" } else { "session-checklist" },
                 div { class: "mobile-scaling-heading",
                     if let (Some(base), Some(count)) = (servings.filter(|value| *value > 0), scaled_servings) {
                         span { "Servings" }
@@ -1653,7 +1596,7 @@ fn RecipeScaler(
                 ul { class: "recipe-detail__list",
                     for (index, ingredient) in scaled_ingredients.iter().enumerate() {
                         li { class: "recipe-detail__list-item",
-                            super::recipe_ingredient_editor::RecipeIngredientLine { ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, align_quantity: session.is_some(), control_id: "{scaler_id}-check-{index}" }
+                            super::recipe_ingredient_editor::RecipeIngredientLine { ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, align_quantity: !historical, control_id: "{scaler_id}-check-{index}" }
                         }
                     }
                 }
@@ -1795,7 +1738,7 @@ fn RecipeScaler(
                     }
 
                     // Historical snapshots keep their separate comparison list.
-                    if show_scaled && session.is_none() {
+                    if show_scaled && historical {
                         div {
                             margin_top: "var(--space-md)",
                             h3 {
@@ -1839,7 +1782,8 @@ fn RecipeScaler(
 
 /// Render the RecipeScaler widget on WASM; empty element on server.
 fn render_recipe_scaler(
-    #[allow(unused_variables)] session: Option<Signal<CookingAmounts>>,
+    #[allow(unused_variables)] session: Signal<CookingAmounts>,
+    #[allow(unused_variables)] historical: bool,
     ingredients: &[RecipeIngredient],
     #[allow(unused_variables)] prep_time_minutes: Option<i32>,
     #[allow(unused_variables)] cook_time_minutes: Option<i32>,
@@ -1853,6 +1797,7 @@ fn render_recipe_scaler(
         rsx! {
             RecipeScaler {
                 session,
+                historical,
                 ingredients: ingredients.to_vec(),
                 prep_time_minutes,
                 cook_time_minutes,
@@ -3038,7 +2983,7 @@ fn RecipeDetailContents(id: String) -> Element {
                                         }
                                     }
                                 }
-                                {render_recipe_scaler(Some(session), &recipe.ingredients, recipe.prep_time_minutes, recipe.cook_time_minutes, recipe.servings)}
+                                {render_recipe_scaler(session, false, &recipe.ingredients, recipe.prep_time_minutes, recipe.cook_time_minutes, recipe.servings)}
                             }
                             {render_equipment(&recipe.equipment)}
                         }
@@ -3470,6 +3415,7 @@ pub fn RecipeVersionDetail(id: String, version_number: i32) -> Element {
 
 #[component]
 fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
+    let session = use_signal(CookingAmounts::default);
     let recipe_id = id.clone();
     let mut version_resource = use_resource(move || {
         let recipe_id = recipe_id.clone();
@@ -3619,7 +3565,8 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
                         }
                     }
                     {render_recipe_scaler(
-                        None,
+                        session,
+                        true,
                         &editor.ingredients,
                         editor.prep_time_minutes,
                         editor.cook_time_minutes,
@@ -3632,7 +3579,7 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
                 Card {
                     div { class: "recipe-detail__steps-section",
                         h2 { class: "recipe-detail__section-title", "Method" }
-                        MethodFlow { steps: editor.instructions.clone(), ingredients: editor.ingredients.clone() }
+                        MethodFlow { steps: editor.instructions.clone(), ingredients: editor.ingredients.clone(), session }
                         ol { class: "recipe-detail__steps-list",
                             for (index, step) in editor.instructions.iter().enumerate() {
                                 StepNode { step: step.clone(), path: vec![index], level: 0 }
@@ -3830,8 +3777,9 @@ fn CookingReader(
     let mut open = open;
     let mut current = use_signal(|| 0usize);
     let auth = crate::auth::context::use_auth();
-    let ordered = crate::recipe_flow::ordered_steps(&steps);
+    let ordered = numbered_steps(&steps);
     let count = ordered.len();
+    let position = current().min(count.saturating_sub(1));
     let mut close = move || {
         current.set(0);
         open.set(false);
@@ -3846,18 +3794,18 @@ fn CookingReader(
             SharedModal { aria_labelledby: "mobile-cooking-title", focus_selector: "#mobile-cooking-close", on_dismiss: move |_| close(),
                 section { class: "mobile-cooking", onclick: move |event| event.stop_propagation(),
                     header { class: "mobile-cooking-header", h2 { id: "mobile-cooking-title", "{title}" } button { id: "mobile-cooking-close", r#type: "button", class: "btn btn-secondary touch-target", onclick: move |_| close(), "Close" } }
-                    p { class: "mobile-cooking-progress", aria_live: "polite", "STEP {current() + 1} OF {count}" }
-                    if !ordered[current().min(count - 1)].inputs.is_empty() {
+                    p { class: "mobile-cooking-progress", aria_live: "polite", {ordered[position].progress(position, count)} }
+                    if !ordered[position].step.inputs.is_empty() {
                         div { class:"flow-sources",
                             strong {"Inputs"}
-                            for input in &ordered[current().min(count - 1)].inputs {
+                            for input in &ordered[position].step.inputs {
                                 span {class:"flow-source", {input_label(*input,&ingredients,&ordered,&session.read().amounts)}}
                             }
                         }
                     }
-                    div { class: "mobile-cooking-step", "{ordered[current().min(count - 1)].text}" }
-                    if !ordered[current().min(count - 1)].photos.is_empty() {
-                        div { class: "mobile-cooking-photos", for image in &ordered[current().min(count - 1)].photos { MobileCookingPhoto { image: image.clone() } } }
+                    div { class: "mobile-cooking-step", "{ordered[position].step.text}" }
+                    if !ordered[position].step.photos.is_empty() {
+                        div { class: "mobile-cooking-photos", for image in &ordered[position].step.photos { MobileCookingPhoto { image: image.clone() } } }
                     }
                     if !ingredients.is_empty() {
                         details { class: "neumo-card",

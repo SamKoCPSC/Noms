@@ -163,6 +163,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
     let mut servings = use_signal(String::new);
     let mut ingredients = use_signal(Vec::<RecipeIngredient>::new);
     let mut steps = use_signal(Vec::<StepForm>::new);
+    let step_numbers = super::recipe_editor_form::use_step_numbers(steps);
     let mut tags_input = use_signal(String::new);
     let mut equipment = use_signal(Vec::<RecipeEquipment>::new);
     let mut visibility = use_signal(|| "private".to_string());
@@ -1341,7 +1342,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                         flex_direction: "column",
                         gap: "var(--space-sm)",
 
-                        for (idx, _step) in steps().iter().enumerate() {
+                        for (idx, number) in step_numbers.read().iter().enumerate() {
                             div {
                                 key: "{idx}",
                                 class: "recipe-editor__step-row",
@@ -1367,7 +1368,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                     draggable: !step_photo_controls_locked(),
                                     ondragstart: move |_| { if !step_photo_controls_locked() { dragging_step.set(Some(idx)); } },
                                     ondragend: move |_| dragging_step.set(None),
-                                    "{idx + 1}"
+                                    "{number}"
                                 }
                                 div {
                                     display: "flex",
@@ -1378,7 +1379,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                     textarea {
                                         class: "neumo-inset input",
                                         placeholder: "Describe this step...",
-                            aria_label: "Method step {idx + 1}",
+                                        aria_label: "Method step {number}",
                                         rows: "2",
                                         width: "100%",
                                         padding: "var(--space-sm) var(--space-md)",
@@ -1391,7 +1392,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                             steps.write()[idx].text = evt.value();
                                         },
                                     }
-                                    super::recipe_inputs::InputPicker { steps, ingredients, index: idx }
+                                    super::recipe_inputs::InputPicker { steps, ingredients, step_numbers, index: idx }
                                     if !steps()[idx].photos.is_empty() {
                                         div {
                                             display: "flex",
@@ -1498,7 +1499,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                     }
                                 }
                                 super::recipe_editor_form::StepActions {
-                                    steps, idx, locked: step_photo_controls_locked(),
+                                    steps, idx, number: number.clone(), locked: step_photo_controls_locked(),
                                     onphoto: move |_| {
                                         if !step_photo_controls_locked() { trigger_file_input(&format!("#step-photo-{idx}")); }
                                     },
