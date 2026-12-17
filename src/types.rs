@@ -212,7 +212,6 @@ pub enum StepInput {
 /// A single ingredient in a recipe.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RecipeIngredient {
-    #[serde(default)]
     pub id: RecipeNodeId,
     /// Optional suggestion identity. Authored names remain authoritative.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -266,7 +265,6 @@ impl RecipeIngredient {
 /// A single step in a recipe (supports nested sub-steps).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RecipeStep {
-    #[serde(default)]
     pub id: RecipeNodeId,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inputs: Vec<StepInput>,
@@ -1955,6 +1953,15 @@ mod ingredient_vocabulary_tests {
             serde_json::from_value(serde_json::to_value(&ingredient).unwrap()).unwrap();
         assert_eq!(restored, ingredient);
         assert_eq!(ingredient.name, "chickpeas");
+    }
+
+    #[test]
+    fn deserialization_requires_ingredient_and_step_ids() {
+        let ingredient = serde_json::json!({"amount":"1","unit":"cup","name":"beans"});
+        assert!(serde_json::from_value::<RecipeIngredient>(ingredient.clone()).is_err());
+        let parent = serde_json::json!({"id":Uuid::new_v4(),"amount":"1","unit":"cup","name":"peas","substitutes":[ingredient]});
+        assert!(serde_json::from_value::<RecipeIngredient>(parent).is_err());
+        assert!(serde_json::from_value::<RecipeStep>(serde_json::json!({"text":"Stir."})).is_err());
     }
 
     #[test]

@@ -311,9 +311,7 @@ mod server {
                 crate::security::RecipeValidationMode::Publish,
             )
             .map_err(|_| "Collection recipes must contain valid saved-recipe content.")?;
-            if !matches!(file.version, 3 | crate::recipe_json::RECIPE_VERSION)
-                || !ids.insert(file.portable_id.clone())
-            {
+            if !ids.insert(file.portable_id.clone()) {
                 return Err("A collection must contain unique canonical recipe snapshots.".into());
             }
             let mut steps = editor.instructions.iter().collect::<Vec<_>>();

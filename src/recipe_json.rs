@@ -14,7 +14,7 @@ mod server {
     use uuid::Uuid;
 
     const FORMAT: &str = "noms.recipe.json";
-    pub const RECIPE_VERSION: u32 = 4;
+    const RECIPE_VERSION: u32 = 4;
     const SCHEMA: &str = "noms.recipe.snapshot.v4";
 
     #[derive(Debug, Serialize, Deserialize)]
@@ -144,17 +144,9 @@ mod server {
         let file: RecipeFile =
             serde_json::from_str(json).map_err(|_| "This is not a valid Noms recipe JSON file.")?;
         if file.format != FORMAT
-            || !matches!(
-                (
-                    file.version,
-                    file.snapshot_schema.as_str(),
-                    file.image_mode.as_str()
-                ),
-                (RECIPE_VERSION, SCHEMA, "references")
-                    | (3, "noms.recipe.snapshot.v3", "references")
-                    | (2, "noms.recipe.snapshot.v2", "none")
-                    | (1, "noms.recipe.snapshot.v1", "references")
-            )
+            || file.version != RECIPE_VERSION
+            || file.snapshot_schema != SCHEMA
+            || file.image_mode != "references"
             || file.scope != "recipe"
             || !file.missing_fields.is_empty()
         {
@@ -176,33 +168,12 @@ mod server {
         if object.contains_key("visibility") {
             return Err("Portable snapshots cannot set visibility.".into());
         }
-        if file.version < RECIPE_VERSION {
-            // The existing file formats predate node IDs. Upgrade the working
-            // copy only, after digest verification and before the shape check.
-            fn identify(rows: &mut Value, children: &str) {
-                if let Some(rows) = rows.as_array_mut() {
-                    for row in rows.iter_mut().filter_map(Value::as_object_mut) {
-                        row.entry("id").or_insert_with(|| json!(Uuid::new_v4()));
-                        if let Some(children_rows) = row.get_mut(children) {
-                            identify(children_rows, children);
-                        }
-                    }
-                }
-            }
-            if let Some(rows) = object.get_mut("ingredients") {
-                identify(rows, "substitutes");
-            }
-            if let Some(rows) = object.get_mut("instructions") {
-                identify(rows, "sub_steps");
-            }
-        }
         object.insert("visibility".into(), json!("private"));
         let editor: RecipeEditorState =
-            serde_json::from_value(value.clone()).map_err(|_| "Invalid recipe fields.")?;
+            serde_json::from_value(value).map_err(|_| "Invalid recipe fields.")?;
         // A round-trip shape check rejects missing, unknown or defaulted fields
         // throughout nested steps and image edits instead of silently losing them.
-        value.as_object_mut().unwrap().remove("visibility");
-        if snapshot_value(&editor)? != value {
+        if snapshot_value(&editor)? != file.snapshot {
             return Err("The recipe contains missing or unsupported fields.".into());
         }
         crate::security::validate_recipe_editor(
@@ -218,27 +189,7 @@ mod server {
         {
             return Err("Recipe times and servings contain invalid values.".into());
         }
-        if file.version == 2 && has_images(&editor) {
-            return Err(
-                "This JSON format must not contain images. Add images manually after importing."
-                    .into(),
-            );
-        }
         Ok((file, editor))
-    }
-
-    fn has_images(editor: &RecipeEditorState) -> bool {
-        let mut steps: Vec<_> = editor.instructions.iter().collect();
-        if !editor.images.is_empty() {
-            return true;
-        }
-        while let Some(step) = steps.pop() {
-            if !step.photos.is_empty() {
-                return true;
-            }
-            steps.extend(step.sub_steps.iter());
-        }
-        false
     }
 
     pub fn source_recipe_id(file: &RecipeFile) -> Result<Uuid, String> {
@@ -391,34 +342,38 @@ mod server {
         }
 
         #[test]
-        fn legacy_references_are_preserved_and_image_free_v2_remains_supported() {
+        fn only_v4_recipe_snapshots_with_image_references_are_supported() {
             let mut file = file();
-            file.snapshot["ingredients"][0]
-                .as_object_mut()
-                .unwrap()
-                .remove("id");
-            file.snapshot["instructions"][0]
-                .as_object_mut()
-                .unwrap()
-                .remove("id");
-            resign(&mut file);
-            assert!(parse_recipe(&encode(&file)).is_err());
-            for version in [1, 3] {
+            assert_eq!(file.version, 4);
+            assert_eq!(file.snapshot_schema, "noms.recipe.snapshot.v4");
+            for version in 1..4 {
                 file.version = version;
                 file.snapshot_schema = format!("noms.recipe.snapshot.v{version}");
-                assert!(
-                    !parse_recipe(&encode(&file)).unwrap().1.instructions[0].sub_steps[0]
-                        .photos
-                        .is_empty()
-                );
+                file.image_mode = if version == 2 { "none" } else { "references" }.into();
+                assert!(parse_recipe(&encode(&file))
+                    .unwrap_err()
+                    .contains("not supported"));
             }
-            file.version = 2;
-            file.snapshot_schema = "noms.recipe.snapshot.v2".into();
-            file.image_mode = "none".into();
-            assert!(parse_recipe(&encode(&file)).is_err());
-            file.snapshot["instructions"][0]["sub_steps"][0]["photos"] = json!([]);
-            resign(&mut file);
-            assert!(parse_recipe(&encode(&file)).is_ok());
+        }
+
+        #[test]
+        fn missing_ids_are_rejected_even_with_a_matching_checksum() {
+            for path in [
+                "/ingredients/0",
+                "/instructions/0",
+                "/instructions/0/sub_steps/0",
+            ] {
+                let mut file = file();
+                let row = file
+                    .snapshot
+                    .pointer_mut(path)
+                    .unwrap()
+                    .as_object_mut()
+                    .unwrap();
+                row.remove("id").unwrap();
+                resign(&mut file);
+                assert!(parse_recipe(&encode(&file)).is_err(), "{path}");
+            }
         }
 
         #[test]
@@ -506,9 +461,9 @@ mod server {
                 assert!(parse_recipe(&encode(&file)).is_err(), "{key}");
             }
             let mut file = file();
-            let mut step = json!({"text":"Cook","photos":[],"sub_steps":[]});
+            let mut step = json!({"id":Uuid::new_v4(),"text":"Cook","photos":[],"sub_steps":[]});
             for _ in 0..10 {
-                step = json!({"text":"Cook","photos":[],"sub_steps":[step]});
+                step = json!({"id":Uuid::new_v4(),"text":"Cook","photos":[],"sub_steps":[step]});
             }
             file.snapshot["instructions"] = json!([step]);
             resign(&mut file);

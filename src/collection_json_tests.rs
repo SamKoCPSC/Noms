@@ -130,6 +130,14 @@ fn collection_json_checksums_cover_metadata_membership_and_nested_recipe_content
 }
 
 #[test]
+fn collection_rejects_older_embedded_recipe_formats() {
+    let mut value = serde_json::to_value(snapshot()).unwrap();
+    value["recipes"][0]["version"] = json!(3);
+    value["recipes"][0]["snapshot_schema"] = json!("noms.recipe.snapshot.v3");
+    assert!(parse(&encode(value)).unwrap_err().contains("not supported"));
+}
+
+#[test]
 fn import_name_choices_leave_source_digests_and_membership_intact() {
     let text = export(snapshot()).unwrap();
     let mut parsed = parse(&text).unwrap();

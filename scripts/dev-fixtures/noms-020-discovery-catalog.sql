@@ -62,8 +62,8 @@ BEGIN
             VALUES (fixture_recipe_id, cook_id, fixture_title,
                 'Synthetic public recipe for local discovery acceptance. No real community content.',
                 'Test fixture only.', ordinal, 10, 2,
-                '[{"amount":"2","unit":"cups","name":"water"}]'::jsonb,
-                '[{"text":"Synthetic test method; not a real recipe.","sub_steps":[]}]'::jsonb,
+                '[{"id":"00000000-0000-4000-8000-000000000001","amount":"2","unit":"cups","name":"water"}]'::jsonb,
+                '[{"id":"00000000-0000-4000-8000-000000000101","text":"Synthetic test method; not a real recipe.","sub_steps":[]}]'::jsonb,
                 'public', '2026-09-30 00:00:00+00'::timestamptz + ordinal * interval '1 minute',
                 '2026-09-30 00:00:00+00'::timestamptz + ordinal * interval '1 minute');
         END IF;

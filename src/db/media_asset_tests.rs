@@ -615,6 +615,7 @@ async fn managed_read_surfaces_resolve_urls_from_the_asset_registry() {
         "edits": []
     }]);
     let stale_instructions = serde_json::json!([{
+        "id": Uuid::new_v4(),
         "text": "Cook",
         "sub_steps": [],
         "photos": [{

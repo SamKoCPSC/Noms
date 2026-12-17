@@ -1533,10 +1533,10 @@ mod search_integration_tests {
                 prep_time: Some(10),
                 cook_time: Some(20),
                 servings: Some(2),
-                ingredients: serde_json::json!([{"amount":"1","unit":"tsp","name":"cardamom"}]),
+                ingredients: serde_json::json!([{"id":Uuid::new_v4(),"amount":"1","unit":"tsp","name":"cardamom"}]),
                 instructions: serde_json::json!([{
-                    "text":"Toast gently",
-                    "sub_steps":[{"text":"Fold in parmesan","sub_steps":[],"photos":[]}],
+                    "id":Uuid::new_v4(), "text":"Toast gently",
+                    "sub_steps":[{"id":Uuid::new_v4(),"text":"Fold in parmesan","sub_steps":[],"photos":[]}],
                     "photos":[{"url":"secret-photo-metadata","edits":[]}]
                 }]),
                 created_at: now - Duration::days(2),
@@ -1579,7 +1579,7 @@ mod search_integration_tests {
                 prep_time: Some(20),
                 cook_time: Some(20),
                 servings: Some(4),
-                ingredients: serde_json::json!([{"amount":"1","unit":"cup","name":"quasar"}]),
+                ingredients: serde_json::json!([{"id":Uuid::new_v4(),"amount":"1","unit":"cup","name":"quasar"}]),
                 instructions: serde_json::json!([]),
                 created_at: now,
                 updated_at: now,

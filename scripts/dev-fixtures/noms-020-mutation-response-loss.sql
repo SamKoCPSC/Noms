@@ -26,8 +26,8 @@ BEGIN
     VALUES (fixture_recipe, fixture_owner, fixture_title,
         'Synthetic local accepted-response-loss acceptance. Not a real recipe.',
         'Private synthetic fixture; do not publish publicly.',
-        '[{"amount":"2","unit":"cups","name":"water"}]'::jsonb,
-        '[{"text":"Synthetic second-version method.","sub_steps":[]}]'::jsonb,
+        '[{"id":"00000000-0000-4000-8000-000000000001","amount":"2","unit":"cups","name":"water"}]'::jsonb,
+        '[{"id":"00000000-0000-4000-8000-000000000101","text":"Synthetic second-version method.","sub_steps":[]}]'::jsonb,
         'private');
     SELECT jsonb_build_object('title', title, 'description', description,
         'commentary', commentary, 'prep_time_minutes', prep_time_minutes,
@@ -40,7 +40,7 @@ BEGIN
         VALUES (md5(fixture_namespace || ' version ' || ordinal)::uuid,
             fixture_recipe, ordinal,
             CASE WHEN ordinal = 1 THEN jsonb_set(fixture_snapshot, '{instructions}',
-                '[{"text":"Synthetic first-version method.","sub_steps":[]}]'::jsonb)
+                '[{"id":"00000000-0000-4000-8000-000000000101","text":"Synthetic first-version method.","sub_steps":[]}]'::jsonb)
                 ELSE fixture_snapshot END,
             'Synthetic local response-loss version ' || ordinal);
     END LOOP;

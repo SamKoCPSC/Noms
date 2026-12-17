@@ -46,9 +46,12 @@ An example step consumes the result of an earlier step and an ingredient.
   combines incompatible lists, the author must choose compatible versions.
 - The API, draft payloads, immutable snapshots and existing JSONB columns
   carry these fields directly. No new tables or data backfill are planned.
-  Canonical recipe JSON v4 includes IDs and omits empty input lists.
-  Collections embed the same recipe files. Blank ingredient placeholders
-  remain excluded even though they have an ID.
+  Only newly created rows receive IDs. Missing IDs on ingredients, substitutes,
+  steps or nested steps cause deserialization to fail. Empty input lists can
+  be omitted. Blank ingredient placeholders remain excluded.
+- Recipe imports and exports use [canonical JSON v4](../spikes/NOMS-016-json-portability-v4.md).
+  The collection envelope stays at v1 and requires v4 for every embedded recipe.
+  Recipe version history remains available for snapshots using these fields.
 
 ## Rendering prototype
 
