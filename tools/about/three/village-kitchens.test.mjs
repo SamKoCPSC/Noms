@@ -68,7 +68,7 @@ test('F tosses only the ham onto the pasta and leaves the bicycle outside', t =>
   const target = [15.883, 2.355, -84.54];
   aim(target, [15.1, 3, -84.54]);
   assert.equal(controls.focus.action, 'add ham to the pasta');
-  const { pieces, meshes, origin } = controls.focus;
+  const { pivot: pieces, meshes, origin } = controls.focus;
   const positions = pieces.children[0].geometry.attributes.position;
   const originalY = positions.getY(0);
   assert.equal(meshes.length, 2, 'board and pieces share the highlight');

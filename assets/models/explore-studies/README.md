@@ -100,7 +100,9 @@ blender -b --factory-startup --python-exit-code 1 -P source/install.py -- ./outp
 
 The full master may exceed the repository file size limit with Blender's default compression. Recompress the reviewed file losslessly with Zstandard before adding it to Git. For example, `zstd -dc ./output/review.blend | zstd -13 -T3 -o ./output/packed.blend`.
 
-After review, replace `../terraced-village/daylight/models/terraced-village-daylight.blend` with the reviewed copy and follow the [world build instructions](../terraced-village/daylight/README.md). The exporter uses the `batch` and `walkable` properties to group props and keep solid surfaces in collision. The opening world includes shells, signs, paths and the parked bicycle. Furniture and interactive props stream in separate GLBs after the first draw. Keep the batch names in sync with `explore-interiors.mjs` and `village-kitchens.js`.
+After review, replace `../terraced-village/daylight/models/terraced-village-daylight.blend` with the reviewed copy and follow the [world build instructions](../terraced-village/daylight/README.md). The exporter uses the `batch` and `walkable` properties to group props and keep solid surfaces in collision. The opening world includes shells, signs, paths and the parked bicycle. Furniture and interactive props stream in separate GLBs after the first draw. Keep the batch names in sync with `explore-interiors.mjs` and the matching kitchen module.
+
+In `tools/about/three/`, `village-kitchens.js` handles targeting, audio playback and cleanup. Each room defines its own prompts, props and animations in `village-ham-cheese.js`, `village-french-alliums.js` or `village-ninos.js`. The waiter model and performance live in `village-waiter.js`.
 
 ### Explore dialogue
 
@@ -116,4 +118,4 @@ The dialogue is trimmed, lightly filtered and denoised, faded at both ends, and 
 
 The Ham & Cheese edit cuts the presenter’s lead-in, shortens the gap between the two excerpts, and reduces a repeated sound effect in the second recording. A SepFormer speech enhancement pass attenuates the background laughter and coughs while preserving the timing of both lines. The ham lands after 850 ms and stays on the plate until playback ends.
 
-The onion clip contains 15 “ONYO” cues, including four extra repeats. Keep the word times in `village-kitchens.js` in sync with that edit. The restaurant clip uses the vocal stem separated from the stereo recording with UVR-MDX-NET Voc FT. The 3.351-second edit preserves the timing of the original line and both smoke effects. The mouth movement in `village-waiter.js` follows the edited audio.
+The onion clip contains 15 “ONYO” cues, including four extra repeats. Keep the word times in `village-french-alliums.js` in sync with that edit. The restaurant clip uses the vocal stem separated from the stereo recording with UVR-MDX-NET Voc FT. The 3.351-second edit preserves the timing of the original line and both smoke effects. The mouth movement in `village-waiter.js` follows the edited audio.
