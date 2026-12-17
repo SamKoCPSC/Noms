@@ -16,7 +16,10 @@ export function createWaiter(bounds, room, camera) {
   // Offset from the combined bounds to the centre of the plunger.
   bounds.getCenter(stage.position);
   stage.position.add(new THREE.Vector3(-.051, .064, -.099));
-  stage.scale.setScalar(.87);
+  // In portrait the caption sits above the bell. Leave room for it when
+  // summoned up close, then keep the puppet at that size as the visitor moves.
+  const distance = camera.position.distanceTo(stage.position);
+  stage.scale.setScalar(camera.aspect < 1 ? Math.min(.87, .36 * distance) : .87);
   stage.rotation.y = Math.atan2(camera.position.x - stage.position.x, camera.position.z - stage.position.z);
   room.add(stage);
 

@@ -178,6 +178,25 @@ test('the bell summons a waiter in a puff of smoke and the photos independently 
   assert.ok(!frame());
 });
 
+test('the waiter stays below the caption when summoned up close in portrait', t => {
+  const { camera, room, aim, recordings, tap } = setup(t, 'ninos');
+  camera.aspect = 390 / 740;
+  camera.updateProjectionMatrix();
+  aim([.4, 1, 0], [.4, 1.53, 1.25]);
+  tap();
+  const audio = recordings[0];
+  audio.duration = 3.351;
+  audio.currentTime = 2.14;
+  audio.onplaying();
+  const figure = room.children.at(-1).children[0];
+  const bounds = new THREE.Box3().setFromObject(figure, true);
+  const top = bounds.getCenter(new THREE.Vector3());
+  top.y = bounds.max.y;
+  const topPx = (1 - top.project(camera).y) * 740 / 2;
+  assert.ok(topPx > 178 && topPx < 300, 'the waiter fits between the caption and bell');
+  audio.onended();
+});
+
 test('the waiter turns on the punchline and seeking restores the earlier pose', t => {
   const { frame, aim, recordings, tap, room } = setup(t, 'ninos');
   aim([.4, 1, 0], [0, 1.62, 1.36]);
