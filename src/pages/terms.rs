@@ -13,7 +13,7 @@ struct Topic {
 struct Chapter {
     id: &'static str,
     title: &'static str,
-    intro: Option<&'static str>,
+    intro: &'static [&'static str],
     topics: &'static [Topic],
 }
 
@@ -22,7 +22,7 @@ const CHAPTERS: &[Chapter] = &[
     Chapter {
         id: "terms",
         title: "Terms of Service",
-        intro: None,
+        intro: &[],
         topics: &[
             Topic {
                 id: "account",
@@ -87,7 +87,10 @@ const CHAPTERS: &[Chapter] = &[
     Chapter {
         id: "guidelines",
         title: "Usage Guidelines",
-        intro: Some("At Noms, we aim to provide a community experience where everyone feels welcome to participate. While in general we aim to give everyone the opportunity to express themselves as freely as possible, some exceptions are best left to other platforms so that Noms can focus on its goal of making cooking easier. We ask that everyone use common sense when interacting with other community members and keep conversations constructive."),
+        intro: &[
+            "At Noms, we aim to provide a community experience where everyone feels welcome to participate. We encourage everyone to express themselves as freely as possible, while recognizing that some discussions are better suited to other platforms. This allows Noms to stay focused on its goal of making cooking easier.",
+            "We ask that everyone use common sense when interacting with other community members and keep conversations constructive.",
+        ],
         topics: &[
             Topic {
                 id: "feedback",
@@ -171,8 +174,8 @@ pub fn Terms() -> Element {
                     for chapter in CHAPTERS {
                         section { aria_labelledby: chapter.id,
                             h2 { id: chapter.id, tabindex: "-1", "{chapter.title}" }
-                            if let Some(intro) = chapter.intro {
-                                p { "{intro}" }
+                            for paragraph in chapter.intro {
+                                p { "{paragraph}" }
                             }
                             for topic in chapter.topics {
                                 h3 { id: topic.id, tabindex: "-1", "{topic.title}" }
