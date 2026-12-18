@@ -146,6 +146,14 @@ kneads and rolls dough, tosses it, occasionally catches it on his hat, sneezes
 into the flour, pipes icing, sneaks a cookie, watches the dough rise and naps
 against the bench. Tap him for a wave that shakes flour off his paw.
 
+### Falling bread at Rise & Noms
+
+Look for a maple table with teal legs beside the path outside Rise & Noms.
+In Explore, tap the upright slice or aim at it and press F. The slice wobbles
+and lands with a bass-heavy thud after 4.3 seconds. Once it settles, press F
+again without moving your aim, tap the prompt, or tap the fallen slice to
+put it back up. Reduced motion skips the wobble and fall.
+
 ### Terrimisu at the garden cookout
 
 In Explore, approach the garden from camp and look to the left of the steps.
