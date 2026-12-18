@@ -49,7 +49,7 @@ async fn recipe(pool: &PgPool, owner: Uuid, title: &str, visibility: &str, names
     let id = Uuid::new_v4();
     let ingredients: Vec<_> = names
         .iter()
-        .map(|name| serde_json::json!({"name":name,"amount":"999999","unit":"cup"}))
+        .map(|name| serde_json::json!({"id":Uuid::new_v4(),"name":name,"amount":"999999","unit":"cup"}))
         .collect();
     sqlx::query("INSERT INTO recipes(id,user_id,title,visibility,ingredients,description,equipment) VALUES($1,$2,$3,$4,$5,$6,'[{\"name\":\"Oven\"}]')")
         .bind(id).bind(owner).bind(format!("{title} {id}")).bind(visibility).bind(serde_json::json!(ingredients))
@@ -345,14 +345,14 @@ async fn pantry_recipes_enforce_owner_revision_cursor_and_current_visibility() {
         .unwrap()
         .recipes
         .is_empty());
-    sqlx::query("UPDATE recipes SET visibility='public',ingredients='[{\"name\":\"Milk\",\"amount\":\"1\",\"unit\":\"\"}]' WHERE id=$1")
+    sqlx::query("UPDATE recipes SET visibility='public',ingredients='[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"Milk\",\"amount\":\"1\",\"unit\":\"\"}]' WHERE id=$1")
         .bind(id).execute(&pool).await.unwrap();
     assert!(find(&pool, owner, p.id, p.revision, None, false)
         .await
         .unwrap()
         .recipes
         .is_empty());
-    sqlx::query("UPDATE recipes SET ingredients='[{\"name\":\"Rice\",\"amount\":\"1\",\"unit\":\"\"}]' WHERE id=$1")
+    sqlx::query("UPDATE recipes SET ingredients='[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"Rice\",\"amount\":\"1\",\"unit\":\"\"}]' WHERE id=$1")
         .bind(id).execute(&pool).await.unwrap();
     pantry::change(
         &pool,
@@ -421,9 +421,9 @@ async fn near_matches_rank_distinct_required_names_and_check_each_authored_swap(
     )
     .await;
     let rows = serde_json::json!([
-        {"name":"Milk","amount":"1","unit":"cup","substitutes":[{"name":"Rice","amount":"20","unit":"g"}]},
-        {"name":"MILK","amount":"2","unit":"cups"},
-        {"name":"Mint","amount":"","unit":"","optional":true}
+        {"id":Uuid::new_v4(),"name":"Milk","amount":"1","unit":"cup","substitutes":[{"id":Uuid::new_v4(),"name":"Rice","amount":"20","unit":"g"}]},
+        {"id":Uuid::new_v4(),"name":"MILK","amount":"2","unit":"cups"},
+        {"id":Uuid::new_v4(),"name":"Mint","amount":"","unit":"","optional":true}
     ]);
     sqlx::query("UPDATE recipes SET ingredients=$1 WHERE id=$2")
         .bind(rows)

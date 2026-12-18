@@ -412,6 +412,10 @@ pub fn validate_recipe_editor(
         );
     }
 
+    if !crate::recipe_flow::valid_inputs(&editor.ingredients, &editor.instructions) {
+        return Err(SecurityLimitError::InvalidRecipePayload);
+    }
+
     if !matches!(
         editor.visibility.as_str(),
         "private" | "unlisted" | "public"
@@ -952,8 +956,12 @@ mod tests {
             .push(RecipeIngredient::default());
         assert!(validate_recipe_editor(&editor, RecipeValidationMode::Draft).is_err());
         editor = valid.clone();
-        editor.ingredients[0].substitutes =
-            vec![valid.ingredients[0].substitutes[0].clone(); MAX_INGREDIENT_SUBSTITUTES];
+        editor.ingredients[0].substitutes = (0..MAX_INGREDIENT_SUBSTITUTES)
+            .map(|_| RecipeIngredient {
+                id: Default::default(),
+                ..valid.ingredients[0].substitutes[0].clone()
+            })
+            .collect();
         assert!(validate_recipe_editor(&editor, RecipeValidationMode::Publish).is_ok());
         editor.ingredients[0]
             .substitutes
@@ -977,6 +985,7 @@ mod tests {
                 text: "Simmer".to_string(),
                 sub_steps: Vec::new(),
                 photos: Vec::new(),
+                ..Default::default()
             }],
             equipment: vec![RecipeEquipment {
                 name: "pot".to_string(),
@@ -1002,12 +1011,14 @@ mod tests {
             text: "leaf".to_string(),
             sub_steps: Vec::new(),
             photos: Vec::new(),
+            ..Default::default()
         };
         for _ in 1..depth {
             current = RecipeStep {
                 text: "branch".to_string(),
                 sub_steps: vec![current],
                 photos: Vec::new(),
+                ..Default::default()
             };
         }
         vec![current]
@@ -1099,6 +1110,7 @@ mod tests {
                 text: "stir".to_string(),
                 sub_steps: Vec::new(),
                 photos: Vec::new(),
+                ..Default::default()
             })
             .collect();
         assert!(validate_recipe_editor(&editor, RecipeValidationMode::Draft).is_err());

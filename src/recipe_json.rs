@@ -14,7 +14,8 @@ mod server {
     use uuid::Uuid;
 
     const FORMAT: &str = "noms.recipe.json";
-    const SCHEMA: &str = "noms.recipe.snapshot.v3";
+    const RECIPE_VERSION: u32 = 4;
+    const SCHEMA: &str = "noms.recipe.snapshot.v4";
 
     #[derive(Debug, Serialize, Deserialize)]
     #[serde(deny_unknown_fields)]
@@ -111,7 +112,7 @@ mod server {
         tags.dedup();
         let file = RecipeFile {
             format: FORMAT.into(),
-            version: 3,
+            version: RECIPE_VERSION,
             snapshot_schema: SCHEMA.into(),
             generator: Generator {
                 name: "Noms".into(),
@@ -143,16 +144,9 @@ mod server {
         let file: RecipeFile =
             serde_json::from_str(json).map_err(|_| "This is not a valid Noms recipe JSON file.")?;
         if file.format != FORMAT
-            || !matches!(
-                (
-                    file.version,
-                    file.snapshot_schema.as_str(),
-                    file.image_mode.as_str()
-                ),
-                (3, SCHEMA, "references")
-                    | (2, "noms.recipe.snapshot.v2", "none")
-                    | (1, "noms.recipe.snapshot.v1", "references")
-            )
+            || file.version != RECIPE_VERSION
+            || file.snapshot_schema != SCHEMA
+            || file.image_mode != "references"
             || file.scope != "recipe"
             || !file.missing_fields.is_empty()
         {
@@ -195,27 +189,7 @@ mod server {
         {
             return Err("Recipe times and servings contain invalid values.".into());
         }
-        if file.version == 2 && has_images(&editor) {
-            return Err(
-                "This JSON format must not contain images. Add images manually after importing."
-                    .into(),
-            );
-        }
         Ok((file, editor))
-    }
-
-    fn has_images(editor: &RecipeEditorState) -> bool {
-        let mut steps: Vec<_> = editor.instructions.iter().collect();
-        if !editor.images.is_empty() {
-            return true;
-        }
-        while let Some(step) = steps.pop() {
-            if !step.photos.is_empty() {
-                return true;
-            }
-            steps.extend(step.sub_steps.iter());
-        }
-        false
     }
 
     pub fn source_recipe_id(file: &RecipeFile) -> Result<Uuid, String> {
@@ -260,7 +234,9 @@ mod server {
                             None,
                             RecipeImageEdit::default_rect_16x9(),
                         )],
+                        ..Default::default()
                     }],
+                    ..Default::default()
                 }],
                 equipment: vec![RecipeEquipment { name: "Pot".into() }],
                 images: vec![],
@@ -312,7 +288,11 @@ mod server {
 
         #[test]
         fn json_round_trip_preserves_text_images_nested_photos_and_edits() {
-            let original = recipe();
+            use crate::types::StepInput;
+            let mut original = recipe();
+            let first = &mut original.instructions[0];
+            first.inputs = vec![StepInput::Ingredient(original.ingredients[0].id)];
+            first.sub_steps[0].inputs = vec![StepInput::Step(first.id)];
             let output = export_recipe(&original, vec!["soup".into(), "beans".into()]).unwrap();
             let (file, editor) = parse_recipe(&output).unwrap();
             assert_eq!(editor.title, original.title);
@@ -362,24 +342,38 @@ mod server {
         }
 
         #[test]
-        fn legacy_references_are_preserved_and_image_free_v2_remains_supported() {
+        fn only_v4_recipe_snapshots_with_image_references_are_supported() {
             let mut file = file();
-            for version in [1, 3] {
+            assert_eq!(file.version, 4);
+            assert_eq!(file.snapshot_schema, "noms.recipe.snapshot.v4");
+            for version in 1..4 {
                 file.version = version;
                 file.snapshot_schema = format!("noms.recipe.snapshot.v{version}");
-                assert!(
-                    !parse_recipe(&encode(&file)).unwrap().1.instructions[0].sub_steps[0]
-                        .photos
-                        .is_empty()
-                );
+                file.image_mode = if version == 2 { "none" } else { "references" }.into();
+                assert!(parse_recipe(&encode(&file))
+                    .unwrap_err()
+                    .contains("not supported"));
             }
-            file.version = 2;
-            file.snapshot_schema = "noms.recipe.snapshot.v2".into();
-            file.image_mode = "none".into();
-            assert!(parse_recipe(&encode(&file)).is_err());
-            file.snapshot["instructions"][0]["sub_steps"][0]["photos"] = json!([]);
-            resign(&mut file);
-            assert!(parse_recipe(&encode(&file)).is_ok());
+        }
+
+        #[test]
+        fn missing_ids_are_rejected_even_with_a_matching_checksum() {
+            for path in [
+                "/ingredients/0",
+                "/instructions/0",
+                "/instructions/0/sub_steps/0",
+            ] {
+                let mut file = file();
+                let row = file
+                    .snapshot
+                    .pointer_mut(path)
+                    .unwrap()
+                    .as_object_mut()
+                    .unwrap();
+                row.remove("id").unwrap();
+                resign(&mut file);
+                assert!(parse_recipe(&encode(&file)).is_err(), "{path}");
+            }
         }
 
         #[test]
@@ -446,6 +440,15 @@ mod server {
         }
 
         #[test]
+        fn signed_files_cannot_reference_unrelated_inputs() {
+            let mut file = file();
+            file.snapshot["instructions"][0]["inputs"] =
+                json!([{"type":"ingredient","id":Uuid::new_v4()}]);
+            resign(&mut file);
+            assert!(parse_recipe(&encode(&file)).is_err());
+        }
+
+        #[test]
         fn json_rejects_invalid_scalar_bounds_and_deep_structures() {
             for (key, value) in [
                 ("servings", json!(0)),
@@ -458,9 +461,9 @@ mod server {
                 assert!(parse_recipe(&encode(&file)).is_err(), "{key}");
             }
             let mut file = file();
-            let mut step = json!({"text":"Cook","photos":[],"sub_steps":[]});
+            let mut step = json!({"id":Uuid::new_v4(),"text":"Cook","photos":[],"sub_steps":[]});
             for _ in 0..10 {
-                step = json!({"text":"Cook","photos":[],"sub_steps":[step]});
+                step = json!({"id":Uuid::new_v4(),"text":"Cook","photos":[],"sub_steps":[step]});
             }
             file.snapshot["instructions"] = json!([step]);
             resign(&mut file);

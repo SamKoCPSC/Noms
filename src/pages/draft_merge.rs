@@ -171,7 +171,8 @@ impl MergePlan {
                 MergeChoice::Saved => {}
             }
         }
-        Some(merged)
+        crate::recipe_flow::valid_inputs(&merged.ingredients, &merged.instructions)
+            .then_some(merged)
     }
 }
 
@@ -179,6 +180,26 @@ impl MergePlan {
 mod tests {
     use super::*;
     use crate::types::{RecipeEquipment, RecipeImage, RecipeIngredient, RecipeStep};
+
+    #[test]
+    fn mixed_lists_must_keep_referenced_ingredients() {
+        let base = RecipeEditorState {
+            ingredients: vec![RecipeIngredient::default()],
+            instructions: vec![RecipeStep::default()],
+            ..Default::default()
+        };
+        let mut yours = base.clone();
+        yours.instructions[0]
+            .inputs
+            .push(crate::types::StepInput::Ingredient(base.ingredients[0].id));
+        let mut saved = base.clone();
+        saved.ingredients.clear();
+        let plan = MergePlan::new(&base, yours.clone(), saved);
+        let mut choices = plan.suggested_choices();
+        assert!(plan.resolve(&choices).is_none());
+        choices[RecipeField::Ingredients as usize] = Some(MergeChoice::Yours);
+        assert_eq!(plan.resolve(&choices), Some(yours));
+    }
 
     #[test]
     fn independent_changes_combine_and_agreed_changes_need_no_choice() {
@@ -234,6 +255,7 @@ mod tests {
             text: "Mix".into(),
             sub_steps: vec![],
             photos: vec![],
+            ..Default::default()
         });
         base.equipment.push(RecipeEquipment {
             name: "Bowl".into(),
@@ -293,6 +315,7 @@ mod tests {
                 text: "Mix".into(),
                 sub_steps: vec![],
                 photos: vec![],
+                ..Default::default()
             }],
             equipment: vec![RecipeEquipment {
                 name: "Bowl".into(),

@@ -194,7 +194,7 @@ async def main(args):
         title = "Kitchen autocomplete source " + suffix
         subprocess.run(["docker", "exec", "-i", f"{args.instance}-postgres-1", "sh", "-c",
                         'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -At'],
-                       input=f"INSERT INTO recipes(id,user_id,title,servings,ingredients,visibility) VALUES('{recipe_id}','{owner}','{title}',2,'[{{\"name\":\"Authored custom rice\",\"amount\":\"2\",\"unit\":\"cup\"}}]'::jsonb,'private');",
+                       input=f"INSERT INTO recipes(id,user_id,title,servings,ingredients,visibility) VALUES('{recipe_id}','{owner}','{title}',2,'[{{\"id\":\"{uuid.uuid4()}\",\"name\":\"Authored custom rice\",\"amount\":\"2\",\"unit\":\"cup\"}}]'::jsonb,'private');",
                        text=True, capture_output=True, check=True)
         await page.goto(base + "/kitchen/grocery-lists/new", wait_until="networkidle")
         await page.get_by_label("List name", exact=True).fill("Recipe groceries " + suffix)

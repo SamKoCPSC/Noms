@@ -114,7 +114,7 @@ INSERT INTO pantry_equipment(profile_id,name,position,available) VALUES('{home_i
         for title, actor, visibility, names in definitions:
             recipe_id = str(uuid.uuid4())
             ids[title] = recipe_id
-            ingredients = json.dumps([{"name": name, "amount": "1000", "unit": "cup"} for name in names])
+            ingredients = json.dumps([{"id": str(uuid.uuid4()), "name": name, "amount": "1000", "unit": "cup"} for name in names])
             sql(args.instance, f"INSERT INTO recipes(id,user_id,title,visibility,ingredients,prep_time_minutes,cook_time_minutes,equipment) VALUES('{recipe_id}','{actor}',{literal(title)},{literal(visibility)},{literal(ingredients)}::jsonb,10,15,'[{{\"name\":\"Oven\"}}]');")
         sql(args.instance, f"""
 INSERT INTO collection_recipes(collection_id,recipe_id) VALUES
@@ -122,7 +122,7 @@ INSERT INTO collection_recipes(collection_id,recipe_id) VALUES
 ('{child}','{ids['Saved unlisted']}'),('{root}','{ids['Duplicate favourite']}'),
 ('{child}','{ids['Duplicate favourite']}'),('{root}','{ids['Hidden private']}'),
 ('{outsider_collection}','{ids['Other collection']}');
-INSERT INTO recipe_drafts(user_id,snapshot) VALUES('{owner}','{{"title":"Unpublished draft","ingredients":[{{"name":"Rice","amount":"1","unit":"cup"}}]}}');
+INSERT INTO recipe_drafts(user_id,snapshot) VALUES('{owner}','{{"title":"Unpublished draft","ingredients":[{{"id":"{uuid.uuid4()}","name":"Rice","amount":"1","unit":"cup"}}]}}');
 """)
         await page.goto(home, wait_until="networkidle")
         await expect(section.locator(".recipe-card")).to_have_count(5)
@@ -206,9 +206,9 @@ INSERT INTO recipe_drafts(user_id,snapshot) VALUES('{owner}','{{"title":"Unpubli
         passed("failed reads hide results and recover; changed source visibility is honored on fresh reads")
 
         for i in range(17):
-            sql(args.instance, f"INSERT INTO recipes(user_id,title,ingredients) VALUES('{owner}','Ready page {i:02}','[{{\"name\":\"Rice\",\"amount\":\"1\",\"unit\":\"\"}}]');")
+            sql(args.instance, f"INSERT INTO recipes(user_id,title,ingredients) VALUES('{owner}','Ready page {i:02}','[{{\"id\":\"{uuid.uuid4()}\",\"name\":\"Rice\",\"amount\":\"1\",\"unit\":\"\"}}]');")
         # Exercise a meaningful library scan without returning large recipe bodies.
-        sql(args.instance, f"INSERT INTO recipes(user_id,title,ingredients) SELECT '{owner}'::uuid,'Unmatched fixture '||n,'[{{\"name\":\"Milk\",\"amount\":\"1\",\"unit\":\"\"}}]'::jsonb FROM generate_series(1,300) n;")
+        sql(args.instance, f"INSERT INTO recipes(user_id,title,ingredients) SELECT '{owner}'::uuid,'Unmatched fixture '||n,'[{{\"id\":\"{uuid.uuid4()}\",\"name\":\"Milk\",\"amount\":\"1\",\"unit\":\"\"}}]'::jsonb FROM generate_series(1,300) n;")
         await page.reload(wait_until="networkidle")
         await expect(section.locator(".recipe-card")).to_have_count(12)
         first = await section.locator("h3").all_text_contents()
@@ -246,7 +246,7 @@ INSERT INTO recipe_drafts(user_id,snapshot) VALUES('{owner}','{{"title":"Unpubli
         await expect(anon_page.locator(".pantry-cookable")).to_have_count(0)
         passed("cross-owner API access, spoofed account binding, invalid cursor/revision and anonymous access are rejected")
         optional_id = str(uuid.uuid4())
-        ingredients = json.dumps([{"name": "Rice", "amount": "1", "unit": "g"}, {"name": "Parsley", "amount": "1", "unit": "g", "optional": True}])
+        ingredients = json.dumps([{"id": str(uuid.uuid4()), "name": "Rice", "amount": "1", "unit": "g"}, {"id": str(uuid.uuid4()), "name": "Parsley", "amount": "1", "unit": "g", "optional": True}])
         sql(args.instance, f"INSERT INTO recipes(id,user_id,title,ingredients) VALUES('{optional_id}','{owner}','Optional garnish supper',{literal(ingredients)}::jsonb);")
         await page.goto(home, wait_until="networkidle")
         match = section.locator('.pantry-cookable-match').filter(has_text='Optional garnish supper')

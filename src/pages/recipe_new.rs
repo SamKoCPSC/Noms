@@ -139,6 +139,7 @@ pub fn RecipeNew() -> Element {
     // Dynamic lists — typed directly
     let mut ingredients = use_signal(Vec::<RecipeIngredient>::new);
     let mut steps = use_signal(Vec::<StepForm>::new);
+    let step_numbers = super::recipe_editor_form::use_step_numbers(steps);
     let mut equipment = use_signal(Vec::<RecipeEquipment>::new);
 
     // Tags (comma-separated)
@@ -968,11 +969,7 @@ pub fn RecipeNew() -> Element {
         if step_photo_controls_locked() {
             return;
         }
-        steps.write().push(StepForm {
-            text: String::new(),
-            depth: 0,
-            photos: Vec::new(),
-        });
+        steps.write().push(StepForm::default());
     };
 
     // ── Equipment helpers ───────────────────────────────────────────────
@@ -1222,7 +1219,7 @@ pub fn RecipeNew() -> Element {
 
                         for idx in 0..ingredients.read().len() {
                             super::recipe_ingredient_editor::RecipeIngredientEditor {
-                                key: "{idx}", ingredients, index: idx,
+                                key: "{idx}", ingredients, steps, index: idx,
                             }
                         }
 
@@ -1234,7 +1231,7 @@ pub fn RecipeNew() -> Element {
                     section { class: "recipe-editor__panel recipe-editor__method neumo-raised", aria_labelledby: "recipe-method",
                         onfocusin: move |_| active_editor_section.set("method"),
                         onclick: move |_| active_editor_section.set("method"),
-                        h2 { id: "recipe-method", tabindex: "-1", "Method" }
+                        super::recipe_inputs::MethodHeading {}
                         StepPhotoUploadFeedback { uploading: step_photo_upload_count() > 0, errors: step_photo_upload_errors() }
                     // ── Steps ───────────────────────────────────────────
                     div {
@@ -1242,7 +1239,7 @@ pub fn RecipeNew() -> Element {
                         flex_direction: "column",
                         gap: "var(--space-sm)",
 
-                        for (idx, _step) in steps().iter().enumerate() {
+                        for (idx, number) in step_numbers.read().iter().enumerate() {
                             div {
                                 key: "{idx}",
                                 class: "recipe-editor__step-row",
@@ -1269,7 +1266,7 @@ pub fn RecipeNew() -> Element {
                                     draggable: !step_photo_controls_locked(),
                                     ondragstart: move |_| { if !step_photo_controls_locked() { dragging_step.set(Some(idx)); } },
                                     ondragend: move |_| dragging_step.set(None),
-                                    "{idx + 1}"
+                                    "{number}"
                                 }
                                 div {
                                     display: "flex",
@@ -1280,7 +1277,7 @@ pub fn RecipeNew() -> Element {
                                     textarea {
                                         class: "neumo-inset input",
                                         placeholder: "Describe this step...",
-                            aria_label: "Method step {idx + 1}",
+                                        aria_label: "Method step {number}",
                                         rows: "2",
                                         width: "100%",
                                         padding: "var(--space-sm) var(--space-md)",
@@ -1293,6 +1290,7 @@ pub fn RecipeNew() -> Element {
                                             steps.write()[idx].text = evt.value();
                                         },
                                     }
+                                    super::recipe_inputs::InputPicker { steps, ingredients, step_numbers, index: idx }
                                     if !steps()[idx].photos.is_empty() {
                                         div {
                                             display: "flex",
@@ -1397,7 +1395,7 @@ pub fn RecipeNew() -> Element {
                                 }
                                 }
                                 super::recipe_editor_form::StepActions {
-                                    steps, idx, locked: step_photo_controls_locked(),
+                                    steps, idx, number: number.clone(), locked: step_photo_controls_locked(),
                                     onphoto: move |_| {
                                         if !step_photo_controls_locked() { trigger_file_input(&format!("#step-photo-{idx}")); }
                                     },

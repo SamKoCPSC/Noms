@@ -70,8 +70,8 @@ async def main(args):
             ("unknown", "E2E original portions", owner, "private", "5", "g", "NULL"),
         ]:
             ingredients = json.dumps([
-                {"name": "Rice" if key != "unknown" else "Salt", "amount": amount, "unit": unit},
-                {"name": "Garnish (optional)", "amount": "to taste", "unit": ""},
+                {"id": str(uuid.uuid4()), "name": "Rice" if key != "unknown" else "Salt", "amount": amount, "unit": unit},
+                {"id": str(uuid.uuid4()), "name": "Garnish (optional)", "amount": "to taste", "unit": ""},
             ])
             statements.append(f"INSERT INTO recipes(id,user_id,title,servings,ingredients,visibility) VALUES('{ids[key]}','{actor}',{literal(title+" "+suffix)},{servings},{literal(ingredients)}::jsonb,'{visibility}');")
         sql(args.instance, "\n".join(statements))

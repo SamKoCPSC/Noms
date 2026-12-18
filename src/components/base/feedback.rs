@@ -56,6 +56,17 @@ pub fn TooltipAction(
     onclick: EventHandler<MouseEvent>,
 ) -> Element {
     let id = use_hook(|| format!("feedback-{}", uuid::Uuid::new_v4()));
+    rsx! {
+        TooltipSurface { id: id.clone(), description,
+            button { r#type: "button", class: "btn btn-secondary touch-target", disabled,
+                aria_describedby: "{id}-tip", onclick, "{label}" }
+        }
+    }
+}
+
+/// Anchor a noninteractive tooltip to the child button.
+#[component]
+pub(super) fn TooltipSurface(id: String, description: String, children: Element) -> Element {
     let tooltip_id = format!("{id}-tip");
     #[cfg(target_arch = "wasm32")]
     {
@@ -71,8 +82,7 @@ pub fn TooltipAction(
                 #[cfg(not(target_arch = "wasm32"))]
                 let _ = &mount_id;
             },
-            button { r#type: "button", class: "btn btn-secondary touch-target", disabled,
-                aria_describedby: tooltip_id.clone(), onclick, "{label}" }
+            {children}
             span { id: tooltip_id, class: "feedback-surface feedback-tooltip", role: "tooltip", hidden: true, "{description}" }
         }
     }

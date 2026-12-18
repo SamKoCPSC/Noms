@@ -536,8 +536,8 @@ mod tests {
         let moderator = insert_test_user(&pool).await.id;
         let mut payload: db::diff::RecipeDraftPayload = serde_json::from_value(serde_json::json!({
             "title":"Soup", "initial_visibility":"public",
-            "ingredients":[{"name":"beans","amount":"1","unit":"cup"}],
-            "instructions":[{"text":"Simmer."}], "equipment":[], "images":[], "tags":[]
+            "ingredients":[{"id":Uuid::new_v4(),"name":"beans","amount":"1","unit":"cup"}],
+            "instructions":[{"id":Uuid::new_v4(),"text":"Simmer."}], "equipment":[], "images":[], "tags":[]
         }))
         .unwrap();
         let shared = db::create_published_recipe(&pool, user, &payload, None)

@@ -1,6 +1,6 @@
 # NOMS-016: Collection JSON round trips
 
-Collection owners can choose **Export JSON** on a collection page. The file contains that collection and its descendants, their sibling order and ordered recipe memberships, and one canonical v3 snapshot for each distinct saved recipe. Empty collections and recipes shared by multiple collections are preserved. Draft content and historical versions are excluded.
+Collection owners can choose **Export JSON** on a collection page. The file contains that collection and its descendants, their sibling order and ordered recipe memberships, and one canonical v4 snapshot for each distinct saved recipe. Empty collections and recipes shared by multiple collections are preserved. Draft content and historical versions are excluded.
 
 **Import collection JSON** on the collection list first checks the file and shows its name and collection/recipe counts. A separate **Import private collection** action creates a new private collection tree and new private saved recipes owned by the signed-in account. Single-recipe JSON import continues to create a private draft. Collection import uses saved recipes because collection membership currently refers to saved recipes; no draft-membership schema is added.
 
@@ -14,7 +14,7 @@ The snapshot contains:
 
 - `root_collection`: the root's `urn:noms:collection:<uuid>` identity.
 - `collections`: a parent-before-child array. Every entry has `portable_id`, nullable `parent_collection`, `name`, nullable `description`, nullable `image`, and an ordered `recipes` array of portable recipe identities. Relative sibling order follows this array. The exported root has no parent even when it was exported from a nested collection.
-- `recipes`: unique canonical `noms.recipe.json` v3 envelopes, including their existing snapshot digests and image references/edits. Every membership has a matching snapshot and every snapshot must be used.
+- `recipes`: unique canonical [recipe JSON v4](NOMS-016-json-portability-v4.md) envelopes, including their existing snapshot digests and image references/edits. Every membership has a matching snapshot and every snapshot must be used.
 
 Unknown/missing snapshot fields, unsupported versions, checksums that do not match, duplicate identities, duplicate memberships, disconnected/cyclic trees, invalid names, excessive depth and dangling/unused recipe snapshots are rejected. Recipe snapshots also pass the existing canonical format checks and saved-recipe publication validation. All imported access policies are private; the file cannot set visibility or ownership.
 

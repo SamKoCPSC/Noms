@@ -301,12 +301,13 @@ mod tests {
         .collect();
         editor.instructions = vec![
             RecipeStep { text: "Roast the vegetables".into(), photos: vec![], sub_steps: vec![
-                RecipeStep { text: "Heat the oven to 220°C / 425°F. Arrange the tomatoes, onion and garlic on a baking tray.".into(), photos: vec![], sub_steps: vec![] },
-                RecipeStep { text: "Drizzle with olive oil, season, and roast for 25 minutes until the edges are golden.".into(), photos: vec![], sub_steps: vec![] },
-            ]},
-            RecipeStep { text: "Build the soup. Tip the roasted vegetables into a large pot. Add the white beans, stock and smoked paprika. Simmer gently for 10 minutes.".into(), photos: vec![], sub_steps: vec![] },
-            RecipeStep { text: "Blend to your liking, leaving a few beans whole for texture. Stir in the lemon juice and taste for seasoning.".into(), photos: vec![], sub_steps: vec![] },
-            RecipeStep { text: "Ladle into warm bowls, scatter over the basil and finish with a drizzle of olive oil. Serve with crusty bread.".into(), photos: vec![], sub_steps: vec![] },
+                RecipeStep { text: "Heat the oven to 220°C / 425°F. Arrange the tomatoes, onion and garlic on a baking tray.".into(), photos: vec![], sub_steps: vec![], ..Default::default() },
+                RecipeStep { text: "Drizzle with olive oil, season, and roast for 25 minutes until the edges are golden.".into(), photos: vec![], sub_steps: vec![], ..Default::default() },
+            ],
+            ..Default::default()},
+            RecipeStep { text: "Build the soup. Tip the roasted vegetables into a large pot. Add the white beans, stock and smoked paprika. Simmer gently for 10 minutes.".into(), photos: vec![], sub_steps: vec![], ..Default::default() },
+            RecipeStep { text: "Blend to your liking, leaving a few beans whole for texture. Stir in the lemon juice and taste for seasoning.".into(), photos: vec![], sub_steps: vec![], ..Default::default() },
+            RecipeStep { text: "Ladle into warm bowls, scatter over the basil and finish with a drizzle of olive oil. Serve with crusty bread.".into(), photos: vec![], sub_steps: vec![], ..Default::default() },
         ];
         editor.equipment = vec![
             RecipeEquipment {

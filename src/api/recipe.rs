@@ -1999,7 +1999,9 @@ mod media_ownership_tests {
                 text: "child".to_string(),
                 photos: vec![victim_avatar],
                 sub_steps: Vec::new(),
+                ..Default::default()
             }],
+            ..Default::default()
         }];
 
         assert!(validate_recipe_media_references(&storage, &[victim_recipe], &[]).is_err());
@@ -2089,7 +2091,9 @@ mod media_ownership_tests {
                     None,
                 )],
                 sub_steps: Vec::new(),
+                ..Default::default()
             }],
+            ..Default::default()
         }];
 
         let result = update_recipe_for_user(

@@ -51,7 +51,7 @@ Search uses separate BM25 indexes and query paths for each entity type. NOMS-010
 - [ ] Migration creates a BM25 index on `recipes` with `id` as `key_field`.
 - [ ] The index covers `title`, `description`, `ingredients`, and `instructions`.
 - [ ] `title` and `description` each have a word-tokenized alias for phrase matching and a `pdb.ngram(2, 15)` alias for partial matching.
-- [ ] Immutable index expressions recursively extract ingredient string values and only instruction `text` values, including nested sub-steps, into word-tokenized aliases without indexing JSON keys or photo metadata as content.
+- [ ] Immutable index expressions extract only `name`, `amount`, `unit`, `text_before` and `text_after` from primary ingredients and substitutes, and only `text` from steps and sub-steps. IDs, JSON keys and photo metadata stay out of the index.
 - [ ] The index uses the documented `pdb.boost` cast syntax for relevance queries.
 - [ ] A supporting tag index exists for facet queries.
 - [ ] Creating the index indexes existing development rows automatically; no application backfill is required.
@@ -172,7 +172,12 @@ ON recipes USING bm25 (
     (title::pdb.ngram(2, 15, 'alias=recipe_title_partial')),
     (description::pdb.simple('alias=recipe_description_words')),
     (description::pdb.ngram(2, 15, 'alias=recipe_description_partial')),
-    (jsonb_path_query_array(ingredients, 'strict $.** ? (@.type() == "string")')::pdb.simple('alias=recipe_ingredients_words')),
+    -- Search only authored ingredient fields. Keep in sync with INGREDIENTS_WORDS.
+    (jsonb_path_query_array(
+        ingredients || jsonb_path_query_array(ingredients, '$[*].substitutes[*]'),
+        'strict $[*].keyvalue() ? (@.key == "name" || @.key == "amount" || @.key == "unit" ||
+                                   @.key == "text_before" || @.key == "text_after").value'
+    )::pdb.simple('alias=recipe_ingredients_words')),
     (jsonb_path_query_array(instructions, 'strict $.**.text')::pdb.simple('alias=recipe_instructions_words'))
 )
 WITH (key_field = 'id');
@@ -320,7 +325,7 @@ AND(
 )
 ```
 
-The backend owns this boolean shape and binds every value. Ngram aliases handle partial title/description matching; word-tokenized aliases, including recursively extracted ingredient and instruction string values, handle term matching. Exact phrases are requested only through a typed advanced field criterion and use its phrase-capable word alias. Caller input is never treated as raw ParadeDB query syntax.
+The backend owns this boolean shape and binds every value. Ngram aliases handle partial title/description matching; word-tokenized aliases, including authored ingredient fields and nested instruction text, handle term matching. Exact phrases are requested only through a typed advanced field criterion and use its phrase-capable word alias. Caller input is never treated as raw ParadeDB query syntax.
 
 The fixed request fields define structured behavior: `tags_all` uses AND, `advanced.tags_any` uses OR, and `advanced.tags_excluded` uses NOT EXISTS. Populated positive advanced fields and simple text combine with AND. Visibility, time, servings, and date ranges are parameterized hard predicates.
 

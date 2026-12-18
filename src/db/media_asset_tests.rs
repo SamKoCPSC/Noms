@@ -58,6 +58,7 @@ fn snapshot(title: &str, images: Vec<RecipeImage>, steps: Vec<RecipeStep>) -> di
             text: "Cook".to_string(),
             sub_steps: Vec::new(),
             photos: Vec::new(),
+            ..Default::default()
         }]
     } else {
         steps
@@ -303,8 +304,10 @@ async fn recipe_top_level_and_nested_media_have_explicit_holder_references() {
                         text: "Serve".to_string(),
                         sub_steps: Vec::new(),
                         photos: vec![managed_image(&nested)],
+                        ..Default::default()
                     }],
                     photos: Vec::new(),
+                    ..Default::default()
                 }],
             ),
         },
@@ -368,7 +371,9 @@ async fn reported_recipe_media_survives_recipe_deletion() {
                         text: "Serve".to_string(),
                         photos: vec![managed_image(&step_photo)],
                         sub_steps: Vec::new(),
+                        ..Default::default()
                     }],
+                    ..Default::default()
                 }],
             ),
         },
@@ -568,6 +573,7 @@ async fn managed_read_surfaces_resolve_urls_from_the_asset_registry() {
                     text: "Cook".to_string(),
                     sub_steps: Vec::new(),
                     photos: vec![managed_image(&nested_asset)],
+                    ..Default::default()
                 }],
             ),
         },
@@ -609,6 +615,7 @@ async fn managed_read_surfaces_resolve_urls_from_the_asset_registry() {
         "edits": []
     }]);
     let stale_instructions = serde_json::json!([{
+        "id": Uuid::new_v4(),
         "text": "Cook",
         "sub_steps": [],
         "photos": [{
