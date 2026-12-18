@@ -22,3 +22,16 @@ Review `just seed-vocabulary --dry-run` before applying changes. The
 `artwork_rows_changed` count includes icon rows and assignments. The seed
 fingerprint includes the normalized SVGs and mappings. An artwork-only edit
 can therefore trigger a new seed even when ingredient definitions are unchanged.
+
+## First illustration pilot
+
+The [contact sheet](../../../roadmap/assets/NOMS-034/pilot.png) shows the first
+25 ingredients and 15 tools at 100 px, then at 24 and 32 px on light and dark
+surfaces. The 40 distinct SVGs total 19,970 bytes, or 11,483 bytes when gzipped
+individually at level 9. The largest is 828 bytes. These measurements exclude
+the manifest and API response overhead.
+
+Try `garbanzo bean` for chickpea and `skillet` for frying pan. Searching for
+`spatula` also exercises mixed coverage. The four named spatulas and turner
+have illustrations, while cake lifter matches through its alias and keeps
+its text label alone.
