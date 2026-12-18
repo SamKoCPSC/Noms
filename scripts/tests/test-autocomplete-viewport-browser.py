@@ -81,6 +81,67 @@ async def delayed_ingredient_icon(page, field, width, wrap=False):
         await page.unroute(pattern, delayed)
 
 
+async def delayed_icon_scroll(page, field):
+    """Late artwork must not move a different option under a stationary pointer."""
+    from playwright.async_api import expect
+
+    pattern = '**/api/vocabulary/icons/ingredient/*'
+    tomato = '1c29f668-5bfa-4600-8e17-0133f91b68de'
+    svg = (Path(__file__).resolve().parents[2] / 'data/vocabulary/icons/tomato.svg').read_text()
+    release = asyncio.Event()
+
+    async def delayed(route):
+        if tomato not in route.request.url:
+            return await route.continue_()
+        await release.wait()
+        await route.fulfill(json=[dict(entry_id=tomato, icon_id='tomato', digest='b' * 64, svg=svg)])
+
+    await page.route(pattern, delayed)
+    try:
+        # Keep the labels on one line so a change in row height cannot move the target.
+        await field.evaluate("el => Object.assign(el.style, {position:'fixed', top:'200px', left:'20px', width:'450px'})")
+        await field.fill('tomato')
+        menu = page.get_by_role('listbox', name='Ingredient suggestions')
+        await expect(menu).to_be_visible()
+        await field.press('ArrowUp')
+        ident = await menu.get_attribute('id')
+        await page.wait_for_function('id => document.getElementById(id).scrollTop > 0', arg=ident)
+        await menu.hover()
+        await page.mouse.wheel(0, -500)
+        await page.wait_for_function('id => document.getElementById(id).scrollTop === 0', arg=ident)
+        target = await menu.get_by_role('option').nth(1).bounding_box()
+        x, y = target['x'] + 50, target['y'] + target['height'] / 2
+        await page.mouse.move(x, y)
+
+        async def snapshot():
+            return await menu.evaluate("""(el, [x, y]) => ({
+                scroll: el.scrollTop, height: el.clientHeight, content: el.scrollHeight,
+                option: document.elementFromPoint(x, y).closest('[role=option]').id
+            })""", [x, y])
+
+        before = await snapshot()
+        assert before['scroll'] == 0 and before['option']
+        release.set()
+        await expect(menu.locator('img')).to_be_visible()
+        await page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+        after = await snapshot()
+        assert after == before, (before, after)
+
+        # A fresh keyboard action must still reveal the next highlighted option.
+        previous = await field.get_attribute('aria-activedescendant')
+        await field.press('ArrowUp')
+        await expect(field).not_to_have_attribute('aria-activedescendant', previous)
+        await page.wait_for_function("""id => {
+            const el = document.getElementById(id);
+            const row = el.querySelector('[aria-selected=true]').getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return el.scrollTop > 0 && row.top >= box.top && row.bottom <= box.bottom;
+        }""", arg=ident)
+    finally:
+        release.set()
+        await page.unroute(pattern, delayed)
+
+
 async def main(args):
     from playwright.async_api import async_playwright, expect
 
@@ -182,6 +243,11 @@ async def main(args):
             }))
             await page.locator('input[type=submit]').click()
             await page.wait_for_url(base + '/**')
+            await page.set_viewport_size(dict(width=1440, height=900))
+            await page.goto(base + '/recipes/new', wait_until='networkidle')
+            await page.get_by_role('button', name='+ Add Ingredient', exact=True).click()
+            await delayed_icon_scroll(page, page.get_by_role('combobox', name='Ingredient 1 name', exact=True))
+            passed('delayed artwork preserves manual scroll and pointer target, then keyboard navigation resumes')
             for width, wrap in [(768, False), (820, False), (820, True)]:
                 # Fresh app cache for each delayed response.
                 await page.goto(base + '/recipes/new', wait_until='networkidle')

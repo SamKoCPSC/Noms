@@ -14,7 +14,8 @@ pub(super) struct Popup {
     // Dropping listeners removes every registration on close or navigation.
     _listeners: Vec<dom::Listener>,
     panel: HtmlElement,
-    active: Rc<Cell<Option<usize>>>,
+    active: Option<usize>,
+    pending_reveal: Rc<Cell<Option<usize>>>,
     update: Rc<dom::AnimationFrame>,
     query: String,
 }
@@ -56,14 +57,14 @@ impl Popup {
         dom::css(&panel, "min-width", "0");
         dom::css(&panel, "visibility", "hidden");
         dom::show_popover(&panel);
-        let active = Rc::new(Cell::new(active));
+        let pending_reveal = Rc::new(Cell::new(active));
         let reveal_input = Rc::new(Cell::new(true));
         let update = Rc::new(dom::AnimationFrame::new({
-            let (panel, anchor, surface, active, reveal) = (
+            let (panel, anchor, surface, pending_reveal, reveal) = (
                 panel.clone(),
                 anchor.clone(),
                 surface,
-                active.clone(),
+                pending_reveal.clone(),
                 reveal_input.clone(),
             );
             move || {
@@ -72,7 +73,7 @@ impl Popup {
                     &anchor,
                     &surface,
                     limits,
-                    active.get(),
+                    pending_reveal.take(),
                     reveal.replace(false),
                 )
             }
@@ -108,17 +109,24 @@ impl Popup {
             _listeners: listeners,
             panel,
             active,
+            pending_reveal,
             update,
             query: query.into(),
         })
     }
 
     pub fn update(&mut self, query: &str, active: Option<usize>) {
-        if query != self.query {
+        let query_changed = query != self.query;
+        if query_changed {
             self.panel.set_scroll_top(0);
             self.query = query.into();
         }
-        self.active.set(active);
+        // An artwork-only update needs fresh geometry, but must neither replay
+        // a previous highlight nor cancel a keyboard reveal queued this frame.
+        if query_changed || active != self.active {
+            self.active = active;
+            self.pending_reveal.set(active);
+        }
         self.update.request();
     }
 }
