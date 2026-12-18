@@ -203,7 +203,12 @@ ON recipes USING bm25 (
     (title::pdb.ngram(2, 15, 'alias=recipe_title_partial')),
     (description::pdb.simple('alias=recipe_description_words')),
     (description::pdb.ngram(2, 15, 'alias=recipe_description_partial')),
-    (jsonb_path_query_array(ingredients, 'strict $.** ? (@.type() == "string")')::pdb.simple('alias=recipe_ingredients_words')),
+    -- Search only authored ingredient fields. Keep in sync with INGREDIENTS_WORDS.
+    (jsonb_path_query_array(
+        ingredients || jsonb_path_query_array(ingredients, '$[*].substitutes[*]'),
+        'strict $[*].keyvalue() ? (@.key == "name" || @.key == "amount" || @.key == "unit" ||
+                                   @.key == "text_before" || @.key == "text_after").value'
+    )::pdb.simple('alias=recipe_ingredients_words')),
     (jsonb_path_query_array(instructions, 'strict $.**.text')::pdb.simple('alias=recipe_instructions_words'))
 )
 WITH (key_field = 'id');
@@ -234,7 +239,7 @@ ON collections USING bm25 (
 WITH (key_field = 'id');
 ```
 
-The word aliases retain positions for `ExactPhrase`; ngram aliases provide partial title/name matching and are never used for phrase evaluation. Ingredient extraction recursively indexes string values. Instruction extraction indexes only nested `text` values, not keys, numeric metadata, or photo metadata.
+The word aliases retain positions for `ExactPhrase`; ngram aliases provide partial title/name matching and are never used for phrase evaluation. Ingredient searches cover the name, amount, unit and text before and after the name for each primary ingredient and substitute. IDs and other metadata are excluded. Instruction extraction indexes only nested `text` values, not keys, numeric metadata, or photo metadata.
 
 The exact index syntax and prepared bound boost/phrase forms have already been runtime-probed against pinned ParadeDB 0.23.4. Implementation must turn those probes into repeatable smoke tests rather than reopening the index design.
 

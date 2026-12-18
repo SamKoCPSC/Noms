@@ -45,6 +45,8 @@ use crate::types::{
 
 mod recipe_names;
 mod recipe_search;
+#[cfg(test)]
+pub(crate) use recipe_search::INGREDIENTS_WORDS;
 pub use recipe_search::{search_recipes, suggest_recipe_titles};
 pub(crate) mod admin_directory_search;
 mod user_search;

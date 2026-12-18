@@ -2962,7 +2962,7 @@ pub async fn compare_recipe_versions(
     let to = get_recipe_version(pool, recipe_id, to_version_number)
         .await?
         .decoded_snapshot()?;
-    compute_diff(&from, &to)
+    super::diff::comparison_diff(&from, &to)
 }
 
 /// Compare immutable snapshots without assuming they belong to the same recipe.
@@ -2977,7 +2977,7 @@ pub async fn compare_recipe_version_snapshots(
     let to_snapshot = get_recipe_version(pool, to.recipe_id, to.version_number)
         .await?
         .decoded_snapshot()?;
-    compute_diff(&from_snapshot, &to_snapshot)
+    super::diff::comparison_diff(&from_snapshot, &to_snapshot)
 }
 
 fn resource_limit_as_i64(limit: usize) -> i64 {

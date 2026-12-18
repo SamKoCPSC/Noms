@@ -51,7 +51,11 @@ An example step consumes the result of an earlier step and an ingredient.
   be omitted. Blank ingredient placeholders remain excluded.
 - Recipe imports and exports use [canonical JSON v4](../spikes/NOMS-016-json-portability-v4.md).
   The collection envelope stays at v1 and requires v4 for every embedded recipe.
-  Recipe version history remains available for snapshots using these fields.
+  Version comparisons identify changed links by ID and display the corresponding
+  ingredient or numbered step from each snapshot. An ingredient quantity change
+  alone leaves its links unchanged.
+- Recipe search indexes authored ingredient and substitute fields. UUIDs in
+  ingredient and step references must never match search terms.
 
 ## Rendering prototype
 

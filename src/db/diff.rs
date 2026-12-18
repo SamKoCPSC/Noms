@@ -131,6 +131,68 @@ pub fn compute_diff(
     Ok(changes)
 }
 
+/// Compare link identities before formatting them, so editing an ingredient's
+/// quantity does not also report every use of that ingredient as a new input.
+pub(super) fn comparison_diff(
+    old: &RecipeSnapshot,
+    new: &RecipeSnapshot,
+) -> Result<Vec<SnapshotChange>, DbError> {
+    let mut changes = compute_diff(old, new)?;
+    let mut label_bytes = 0;
+    let old_steps = crate::recipe_flow::numbered_steps(&old.instructions);
+    let new_steps = crate::recipe_flow::numbered_steps(&new.instructions);
+    for change in &mut changes {
+        if !change.path.starts_with("/instructions/") {
+            continue;
+        }
+        if let Some(value) = &mut change.old_value {
+            resolve_inputs(value, &old.ingredients, &old_steps, &mut label_bytes)?;
+        }
+        if let Some(value) = &mut change.value {
+            resolve_inputs(value, &new.ingredients, &new_steps, &mut label_bytes)?;
+        }
+    }
+    Ok(changes)
+}
+
+/// A change may contain a single reference, a list, or a whole added/removed
+/// step with its own inputs and nested steps.
+fn resolve_inputs(
+    value: &mut serde_json::Value,
+    ingredients: &[RecipeIngredient],
+    steps: &[crate::recipe_flow::NumberedStep<'_>],
+    label_bytes: &mut usize,
+) -> Result<(), DbError> {
+    // Repeated links can expand into many copies of a long instruction. Once
+    // labels alone exceed the API's encoded size limit it will omit the set.
+    if *label_bytes > crate::security::MAX_VERSION_COMPARISON_OUTPUT_BYTES {
+        return Ok(());
+    }
+    match value {
+        serde_json::Value::Array(items) => {
+            for item in items {
+                resolve_inputs(item, ingredients, steps, label_bytes)?;
+            }
+        }
+        serde_json::Value::Object(row) if row.contains_key("type") && row.contains_key("id") => {
+            let input = serde_json::from_value(value.take()).map_err(DbError::SerdeJson)?;
+            let label = crate::recipe_flow::input_label(input, ingredients, steps, &[]);
+            *label_bytes += label.len();
+            *value = label.into();
+        }
+        serde_json::Value::Object(row) if row.contains_key("sub_steps") => {
+            row.remove("id");
+            for key in ["inputs", "sub_steps"] {
+                if let Some(child) = row.get_mut(key) {
+                    resolve_inputs(child, ingredients, steps, label_bytes)?;
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 fn diff_values(
     path: &str,
     old_value: &serde_json::Value,
@@ -138,12 +200,27 @@ fn diff_values(
     changes: &mut Vec<SnapshotChange>,
 ) {
     match (old_value, new_value) {
-        (serde_json::Value::Object(old), serde_json::Value::Object(new)) => {
+        // An input is one typed reference, even when both its kind and ID change.
+        (serde_json::Value::Object(old), serde_json::Value::Object(new))
+            if !path.contains("/inputs/") =>
+        {
             let mut keys = old.keys().chain(new.keys()).collect::<Vec<_>>();
             keys.sort();
             keys.dedup();
             for key in keys {
                 let child_path = format!("{path}/{}", escape_json_pointer_token(key));
+                // Empty inputs are omitted on disk. Compare the first and last
+                // links individually just like edits to an existing list.
+                if key == "inputs" {
+                    let empty = serde_json::Value::Array(Vec::new());
+                    diff_values(
+                        &child_path,
+                        old.get(key).unwrap_or(&empty),
+                        new.get(key).unwrap_or(&empty),
+                        changes,
+                    );
+                    continue;
+                }
                 match (old.get(key), new.get(key)) {
                     (Some(old), Some(new)) => diff_values(&child_path, old, new, changes),
                     (Some(old), None) => changes.push(SnapshotChange {
@@ -329,6 +406,78 @@ mod tests {
 
         let escaped = escape_json_pointer_token("Dinner / special~edition");
         assert_eq!(escaped, "Dinner ~1 special~0edition");
+    }
+
+    #[test]
+    fn comparison_resolves_input_targets_in_their_own_snapshots() {
+        use crate::types::StepInput::{Ingredient, Step};
+        let mut old = recipe_to_snapshot(&complete_recipe(), vec![]);
+        old.ingredients = vec![
+            RecipeIngredient {
+                amount: "1".into(),
+                unit: "cup".into(),
+                name: "Milk".into(),
+                ..Default::default()
+            },
+            RecipeIngredient {
+                amount: "2".into(),
+                unit: "cups".into(),
+                name: "Water".into(),
+                ..Default::default()
+            },
+        ];
+        old.instructions[0].inputs = vec![Ingredient(old.ingredients[0].id)];
+        let mut new = old.clone();
+        new.instructions[0].inputs = vec![Ingredient(new.ingredients[1].id)];
+        let changes = comparison_diff(&old, &new).unwrap();
+        assert_eq!(changes.len(), 1);
+        assert_eq!(changes[0].path, "/instructions/0/inputs/0");
+        assert_eq!(changes[0].old_value, Some(serde_json::json!("1 cup Milk")));
+        assert_eq!(changes[0].value, Some(serde_json::json!("2 cups Water")));
+
+        // A different kind of input is still one change, with each label
+        // using the names and nested step numbers from that side.
+        let mut old = new;
+        old.instructions.push(RecipeStep {
+            text: "Serve".into(),
+            inputs: vec![Ingredient(old.ingredients[1].id)],
+            ..Default::default()
+        });
+        let mut new = old.clone();
+        new.ingredients[1].name = "Stock".into();
+        new.instructions[0].sub_steps[0].text = "Whisk".into();
+        new.instructions[1].inputs = vec![Step(new.instructions[0].sub_steps[0].id)];
+        let changes = comparison_diff(&old, &new).unwrap();
+        let inputs: Vec<_> = changes
+            .iter()
+            .filter(|change| change.path.contains("/inputs"))
+            .collect();
+        assert_eq!(inputs.len(), 1);
+        assert_eq!(inputs[0].old_value, Some(serde_json::json!("2 cups Water")));
+        assert_eq!(inputs[0].value, Some(serde_json::json!("Step 1-a · Whisk")));
+    }
+
+    #[test]
+    fn comparison_labels_first_and_last_links_and_new_substeps() {
+        use crate::types::StepInput::Ingredient;
+        let old = recipe_to_snapshot(&complete_recipe(), vec![]);
+        let mut new = old.clone();
+        new.instructions[0].sub_steps[0].inputs = vec![Ingredient(old.ingredients[0].id)];
+        let added = comparison_diff(&old, &new).unwrap();
+        assert_eq!(added[0].path, "/instructions/0/sub_steps/0/inputs/0");
+        assert_eq!(added[0].value, Some(serde_json::json!("2 cups beans")));
+        let removed = comparison_diff(&new, &old).unwrap();
+        assert_eq!(removed[0].old_value, added[0].value);
+        let mut empty = old;
+        empty.instructions.clear();
+        let changes = comparison_diff(&empty, &new).unwrap();
+        let display = serde_json::to_string(&changes).unwrap();
+        assert!(!display.contains(&new.ingredients[0].id.0.to_string()));
+        assert!(!display.contains(&new.instructions[0].id.0.to_string()));
+        assert_eq!(
+            changes[0].value.as_ref().unwrap()["sub_steps"][0]["inputs"][0],
+            "2 cups beans"
+        );
     }
 
     #[test]
