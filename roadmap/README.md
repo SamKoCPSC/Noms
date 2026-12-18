@@ -51,11 +51,11 @@ The [November delivery review](reviews/2026-11-18-delivery-reconciliation.md) li
 | [NOMS-031](issues/NOMS-031-community-interaction.md) | Recipe discussions and moderation | 🟡 In Progress | Nested replies, likes, reports, moderator tools and account restrictions. Unified moderation history and user reporting. Posts deferred. |
 | [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | ⚪ Backlog | Account creation, unfamiliar sign-ins, community activity, opt-in newsletters and delivery preferences. |
 | [NOMS-033](issues/NOMS-033-gcp-vm-deployment.md) | GCP VM deployment and Railway migration | 🟡 In Progress | Canonical staging cutover complete. Railway staging remains available for rollback during observation. Production remains open. |
-| [NOMS-034](issues/NOMS-034-vocabulary-illustrations.md) | SVG illustrations for ingredients and equipment | ⚪ Backlog | Compare five styles, then add illustrated autocomplete and track coverage across ingredients, tools and supplies. |
+| [NOMS-034](issues/NOMS-034-vocabulary-illustrations.md) | SVG illustrations for ingredients and equipment | 🟡 In Progress | Cozy Sticker selected. Next up are illustrated autocomplete and a 40-item pilot. |
 
 ## Open work
 
-NOMS-019, NOMS-029, NOMS-030, NOMS-032 and NOMS-034 are in Backlog. Give future work a new
+NOMS-019, NOMS-029, NOMS-030 and NOMS-032 are in Backlog. Give future work a new
 NOMS ID and link back to related delivery records as needed. NOMS-033 tracks the [checks before retiring Railway staging](issues/NOMS-033-gcp-vm-deployment.md#before-retiring-railway-staging).
 
 ## Conventions

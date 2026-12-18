@@ -1,6 +1,6 @@
 # NOMS-034: SVG illustrations for ingredients and equipment
 
-**Status:** ⚪ Backlog
+**Status:** 🟡 In Progress
 
 Help cooks distinguish similar ingredients, tools and supplies at a glance.
 Start with autocomplete and reuse the same artwork wherever a cook encounters
@@ -26,29 +26,31 @@ with “tomato (sun-dried)”. Keep distinct varieties and preparations recogniz
 Count covered entries separately from unique designs. Exclude retired entries
 and free text. Recalculate coverage when the catalogs change.
 
+## Approved direction — Cozy Sticker
+
+Use the [ten Cozy Sticker SVGs](../assets/NOMS-034/sticker) as visual references.
+The warm outline keeps pale ingredients like garlic and fried eggs legible
+against cream backgrounds at 24 px. A simple silhouette should distinguish
+similar items even when small details disappear.
+
+| Property | Standard |
+| --- | --- |
+| Canvas | Transparent SVG with `viewBox="0 0 100 100"`. Keep the full stroke inside the canvas. |
+| Outline | Warm brown `#51332A`, 3.5 units, round caps and joins. |
+| Color | Warm, moderately saturated natural colors. Use small cream highlights where they clarify shape. |
+| Display | Minimum 24 px. Check at 24 and 32 px on light and dark surfaces. |
+| Size | Aim for under 2 KB per optimized SVG before compression. Review larger files individually. |
+
 ## Milestones
 
-- [ ] **Choose an art direction.** Draw the same ten subjects in minimal flat,
-  soft shaded, cozy sticker, isometric miniature and storybook SVG styles.
-  Use tomato, garlic, carrot, broccoli, fried egg, salmon fillet, butter,
-  olive oil, croissant and cinnamon sticks. Compare all 50 at full size and
-  at 24 and 32 px in light and dark autocomplete menus. Record raw and
-  compressed sizes and select a style before building the library.
-- [ ] **Connect artwork to the vocabulary.** Keep editable SVGs in Git.
-  Validate and optimize them during seeding, rejecting scripts and external
-  references. Store approved SVGs in PostgreSQL in a shared
-  `vocabulary_icons` table. Link by ingredient UUID and give equipment and
-  supplies stable identifiers that survive label changes.
-- [ ] **Show icons in autocomplete.** Keep SVG payloads out of the initial
-  search index. Fetch missing artwork for visible suggestions in one batch,
-  cache it by icon ID and revision, and render it as a decorative image.
-  Keep local equipment search usable while artwork loads.
-- [ ] **Produce and review batches.** Use reusable SVG components and contact
-  sheets. Track missing, drafted and approved artwork by catalog ID. Flag new
-  entries and possible duplicates. Start with equipment and supplies, then
-  prioritize frequently used ingredients and work through the full catalog.
-- [ ] **Reuse approved artwork** in recipe editing and detail views, pantry,
-  grocery lists, cooking mode and ingredient discovery.
+- [x] Compare five styles across ten ingredients and select Cozy Sticker.
+- [ ] Seed approved artwork and add illustrated autocomplete.
+- [ ] Add review and coverage tools to the admin dashboard.
+- [ ] Validate a pilot of 25 ingredients and 15 equipment items.
+- [ ] Expand coverage across the catalog and reuse artwork throughout Noms.
+
+See the [implementation plan](../implementation-plans/NOMS-034-vocabulary-illustrations.md)
+for sequencing, ownership of artwork and checks for each phase.
 
 ## Design study
 
@@ -62,13 +64,12 @@ both themes. The lists show all ten samples together for comparison.
 | --- | ---: | ---: |
 | Minimal flat | 426 | 263 |
 | Soft shaded | 1,139 | 439 |
-| Cozy sticker | 558 | 304 |
+| **Cozy Sticker** | 558 | 304 |
 | Isometric | 508 | 276 |
 | Storybook | 838 | 360 |
 
 Each mean covers ten standalone SVGs, rounded to the nearest byte. Gzip
-measurements use level 9 per file and exclude HTTP headers. The art direction
-is pending selection.
+measurements use level 9 per file and exclude HTTP headers.
 
 ## Acceptance
 
