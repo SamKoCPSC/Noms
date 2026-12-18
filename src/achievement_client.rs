@@ -1,7 +1,7 @@
 //! Browser adapter. Only discovery IDs cross the client/server boundary.
 //! Signed-in retries stay bound to the account that made the discovery.
 use crate::{
-    achievement_journal::{Storage, SyncTrigger},
+    achievement_journal::{account, use_account_sync, Storage, SyncTrigger},
     auth::context::AuthContext,
 };
 use chrono::Utc;
@@ -35,11 +35,6 @@ impl Drop for Listener {
                 .remove_event_listener_with_callback(name, self.callback.as_ref().unchecked_ref());
         }
     }
-}
-
-fn account(auth: Signal<AuthContext>) -> Option<Uuid> {
-    let current = auth.read();
-    current.current_user_id.filter(|_| current.is_authenticated)
 }
 
 pub fn use_achievements(auth: Signal<AuthContext>) {
@@ -77,17 +72,8 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
             }
         }
     });
-    use_effect({
-        let storage = storage.clone();
-        move || {
-            if let Some(owner) = account(auth) {
-                progress.set(Progress::default());
-                storage.borrow_mut().claim(owner);
-                queue.send((owner, SyncTrigger::SignIn));
-            } else {
-                progress.set(storage.borrow().guest());
-            }
-        }
+    use_account_sync(auth, progress, storage.clone(), move |owner| {
+        queue.send((owner, SyncTrigger::SignIn));
     });
     use_hook(move || {
         let window = web_sys::window()?;

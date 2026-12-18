@@ -1,6 +1,8 @@
+use crate::auth::context::AuthContext;
 use chrono::{DateTime, Utc};
+use dioxus::prelude::*;
 use noms::achievements::{discovery_keys, Progress};
-use std::collections::BTreeMap;
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 use uuid::Uuid;
 
 #[derive(Clone, Copy)]
@@ -97,10 +99,91 @@ impl Storage {
     }
 }
 
+pub(crate) fn account(auth: Signal<AuthContext>) -> Option<Uuid> {
+    let current = auth.read();
+    current.current_user_id.filter(|_| current.is_authenticated)
+}
+
+pub(crate) fn use_account_sync(
+    auth: Signal<AuthContext>,
+    mut progress: Signal<Progress>,
+    storage: Rc<RefCell<Storage>>,
+    mut request_sync: impl FnMut(Uuid) + 'static,
+) {
+    // Profile and avatar edits also write to auth. Only an identity change
+    // should replace the current journal and start a sign-in sync.
+    let signed_in_owner = use_memo(move || account(auth));
+    use_effect(move || {
+        if let Some(owner) = signed_in_owner() {
+            progress.set(Progress::default());
+            storage.borrow_mut().claim(owner);
+            request_sync(owner);
+        } else {
+            progress.set(storage.borrow().guest());
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use noms::achievements::{ENTER_VILLAGE, GREETINGS};
+
+    #[test]
+    fn profile_edits_preserve_progress_but_switching_accounts_resets_and_syncs() {
+        use crate::auth::context::UserProfile;
+
+        let mut dom = VirtualDom::new(|| {
+            let auth = use_signal(AuthContext::default);
+            let progress = use_signal(Progress::default);
+            let mut requests = use_signal(Vec::<Uuid>::new);
+            provide_context((auth, progress, requests));
+            let storage = use_hook(|| Rc::new(RefCell::new(Storage::default())));
+            use_account_sync(auth, progress, storage, move |owner| {
+                requests.write().push(owner)
+            });
+            rsx! {}
+        });
+        dom.rebuild_in_place();
+        dom.process_events();
+        let (mut auth, mut progress, requests) = dom.in_scope(
+            ScopeId::APP,
+            consume_context::<(Signal<AuthContext>, Signal<Progress>, Signal<Vec<Uuid>>)>,
+        );
+        let first = Uuid::new_v4();
+        let second = Uuid::new_v4();
+        let signed_in = |id| AuthContext {
+            current_user_id: Some(id),
+            is_authenticated: true,
+            current_user: Some(UserProfile {
+                id,
+                username: "chef".into(),
+                display_name: "Chef".into(),
+                email: "chef@example.test".into(),
+                avatar_url: None,
+                bio: None,
+            }),
+            ..Default::default()
+        };
+        dom.in_runtime(|| auth.set(signed_in(first)));
+        dom.process_events();
+        assert_eq!(&*requests.peek(), &[first]);
+
+        let mut saved = Progress::default();
+        saved.discover(ENTER_VILLAGE, Utc::now());
+        dom.in_runtime(|| {
+            progress.set(saved.clone());
+            auth.write().current_user.as_mut().unwrap().display_name = "Updated name".into();
+        });
+        dom.process_events();
+        assert_eq!(&*progress.peek(), &saved);
+        assert_eq!(&*requests.peek(), &[first]);
+
+        dom.in_runtime(|| auth.set(signed_in(second)));
+        dom.process_events();
+        assert_eq!(*progress.peek(), Progress::default());
+        assert_eq!(&*requests.peek(), &[first, second]);
+    }
 
     #[cfg(feature = "server")]
     #[tokio::test]
