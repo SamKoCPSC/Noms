@@ -26,3 +26,4 @@
     .ingredient-autocomplete__list button { min-height: 32px; }
     .recipe-title-autocomplete [role=option] { min-height: 32px; }
 }
+.ingredient-autocomplete__list .vocabulary-icon { flex: 0 0 24px; width: 24px; height: 24px; margin-right: 8px; pointer-events: none; }

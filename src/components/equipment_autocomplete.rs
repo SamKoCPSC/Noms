@@ -20,8 +20,13 @@ pub fn EquipmentAutocomplete(
             open.set(false);
         }
     }));
-    let suggestions = noms::equipment::suggestions(&value);
+    let suggestions = noms::equipment::suggestions_with_ids(&value);
     let expanded = !disabled && open() && !suggestions.is_empty();
+    let icons = super::vocabulary_icons::use_icons(
+        "equipment",
+        expanded,
+        suggestions.iter().map(|row| row.0),
+    );
     let list_id = format!("{id}-suggestions");
     let active_id = active()
         .filter(|i| expanded && *i < suggestions.len())
@@ -65,7 +70,7 @@ pub fn EquipmentAutocomplete(
                             active.set(Some(active().map_or(count - 1, |i| (i + count - 1) % count)));
                         }
                         Key::Enter if expanded => {
-                            if let Some(row) = active().and_then(|i| keyboard_rows.get(i)) {
+                            if let Some((_, row)) = active().and_then(|i| keyboard_rows.get(i)) {
                                 event.prevent_default();
                                 oninput.call((*row).into());
                                 open.set(false);
@@ -88,7 +93,7 @@ pub fn EquipmentAutocomplete(
                     id: list_id.clone(),
                     accessible_name: "Equipment suggestions",
                     query: value.clone(), active: active(),
-                    for (position, label) in suggestions.into_iter().enumerate() {
+                    for (position, (entry_id, label)) in suggestions.into_iter().enumerate() {
                         li { role: "presentation",
                             button {
                                 id: "{list_id}-{position}",
@@ -104,6 +109,9 @@ pub fn EquipmentAutocomplete(
                                     open.set(false);
                                     active.set(None);
                                 },
+                                if let Some(src) = icons.get(&entry_id) {
+                                    img { class: "vocabulary-icon", src: src.clone(), alt: "", width: 24, height: 24 }
+                                }
                                 strong { "{label}" }
                             }
                         }
