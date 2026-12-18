@@ -52,6 +52,19 @@ def array(items, prop, size, dtype=np.float32):
     return result
 
 
+def triangle_corners(obj, mesh):
+    matrix = np.asarray(obj.matrix_world)
+    triangles = mesh.loop_triangles
+    corners = array(triangles, "loops", 3, np.int32).ravel()
+    slots = array(triangles, "material_index", 1, np.int32).repeat(3)
+    positions = array(mesh.vertices, "co", 3)
+    ids = array(mesh.loops, "vertex_index", 1, np.int32).ravel()[corners]
+    xyz = positions[ids] @ matrix[:3, :3].T + matrix[:3, 3]
+    normal = array(mesh.corner_normals, "vector", 3)[corners] @ np.linalg.inv(matrix[:3, :3])
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-8)
+    return xyz, normal, slots, corners
+
+
 def collect(shop):
     batches = defaultdict(list)
     prints = {}
@@ -74,15 +87,7 @@ def collect(shop):
             try:
                 if not len(mesh.polygons):
                     continue
-                matrix = np.asarray(obj.matrix_world)
-                triangles = mesh.loop_triangles
-                corners = array(triangles, "loops", 3, np.int32).ravel()
-                slots = array(triangles, "material_index", 1, np.int32).repeat(3)
-                positions = array(mesh.vertices, "co", 3)
-                ids = array(mesh.loops, "vertex_index", 1, np.int32).ravel()[corners]
-                xyz = positions[ids] @ matrix[:3, :3].T + matrix[:3, 3]
-                normal = array(mesh.corner_normals, "vector", 3)[corners] @ np.linalg.inv(matrix[:3, :3])
-                normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-8)
+                xyz, normal, slots, corners = triangle_corners(obj, mesh)
                 for index in np.unique(slots):
                     mat = mesh.materials[index]
                     mask = slots == index
@@ -156,8 +161,8 @@ def shade(batches):
         data[:, 3:6] *= np.array(weights)[inverse.ravel(), None]
 
 
-def material(finish, prints):
-    mat = bpy.data.materials.new(PREFIX + finish)
+def material(finish, prints, prefix=PREFIX):
+    mat = bpy.data.materials.new(prefix + finish)
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
     if finish == "Glass":
@@ -191,6 +196,28 @@ def batch_name(key, batches):
     return name
 
 
+def batch_object(name, data, finish, mat, solid):
+    mesh = bpy.data.meshes.new(name)
+    count = len(data)
+    mesh.vertices.add(count)
+    mesh.vertices.foreach_set("co", data[:, :3].astype("f").ravel())
+    mesh.loops.add(count)
+    mesh.loops.foreach_set("vertex_index", np.arange(count, dtype="i"))
+    mesh.polygons.add(count // 3)
+    mesh.polygons.foreach_set("loop_start", np.arange(0, count, 3, dtype="i"))
+    mesh.materials.append(mat)
+    if finish == "Paint":
+        col = mesh.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+        rgba = np.column_stack((np.clip(data[:, 3:6], 0, 1), np.ones(count)))
+        col.data.foreach_set("color", rgba.astype("f").ravel())
+    if data.shape[1] == 8:
+        mesh.uv_layers.new().data.foreach_set("uv", data[:, 6:].astype("f").ravel())
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    obj["walkable"] = solid
+    return obj
+
+
 def bake_exchange(shop):
     batches, prints = collect(shop)
     print(
@@ -201,25 +228,8 @@ def bake_exchange(shop):
     for key, data in batches.items():
         room, finish, solid = key
         name = batch_name(key, batches)
-        mesh = bpy.data.meshes.new(name)
-        count = len(data)
-        mesh.vertices.add(count)
-        mesh.vertices.foreach_set("co", data[:, :3].astype("f").ravel())
-        mesh.loops.add(count)
-        mesh.loops.foreach_set("vertex_index", np.arange(count, dtype="i"))
-        mesh.polygons.add(count // 3)
-        mesh.polygons.foreach_set("loop_start", np.arange(0, count, 3, dtype="i"))
-        mesh.materials.append(materials[finish])
-        if finish == "Paint":
-            col = mesh.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
-            rgba = np.column_stack((np.clip(data[:, 3:6], 0, 1), np.ones(count)))
-            col.data.foreach_set("color", rgba.astype("f").ravel())
-        if finish in prints:
-            mesh.uv_layers.new().data.foreach_set("uv", data[:, 6:].astype("f").ravel())
-        mesh.update()
-        obj = bpy.data.objects.new(name, mesh)
+        obj = batch_object(name, data, finish, materials[finish], solid)
         bpy.context.scene.collection.objects.link(obj)
-        obj["walkable"] = solid
         if not solid and room in {"Interior lettering", "Island", "Pantry", "Stockroom", "Studio"}:
             obj["stockPotDetail"] = True
         yield obj

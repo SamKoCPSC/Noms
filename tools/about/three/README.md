@@ -70,7 +70,7 @@ The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
 
 The loading curtain waits for the detailed outdoor world, the detailed Test
-Kitchen, and previews of all eleven other stops. Together they total 31.1 MB of
+Kitchen, and previews of all eleven other stops. Together they total 32.4 MB of
 model files before HTTP compression. Up to three models load concurrently. A
 direct chapter link loads its destination in detail and skips that room's preview.
 If a preview cannot load, the curtain waits for its detailed model. If both fail,
@@ -86,8 +86,9 @@ batches. During travel, preview upgrades get occasional GPU time, and a
 destination with no visible model takes priority. Reading mode pauses
 preparation. Leaving the tour cancels outstanding work and releases both tiers.
 
-The Unmelted Cottage, Chilli Jam Kitchen, [Stock Pot Exchange](../../../assets/models/stock-pot-exchange/README.md)
-and [The Sauce](../../../assets/models/lamb-sauce-restaurant/README.md) are part of the outdoor world. Each has a fine collision grid for steps, doorways
+The Unmelted Cottage, Chilli Jam Kitchen, [Stock Pot Exchange](../../../assets/models/stock-pot-exchange/README.md),
+[The Sauce](../../../assets/models/lamb-sauce-restaurant/README.md) and the
+[three Explore kitchens](../../../assets/models/explore-studies/README.md) are part of the outdoor world. Each has a fine collision grid for steps, doorways
 and narrow kitchen aisles. Eye height eases back to 1.65 m on approach.
 The 12 guided chapters share the same world. Walls, entrances, exterior signs
 and collision are ready at startup. The [app packer](../village/explore-interiors.mjs)
@@ -186,8 +187,8 @@ live in `garden-props.js`, `cattatouille-garden.js`, `bakery-props.js`,
 
 ### Village assets
 
-The 13 detailed tour GLBs in `assets/about/village/` total 50.1 MB. The four
-interiors add 4.6 MB in the background, even on guided-only visits. All models
+The 13 detailed tour GLBs in `assets/about/village/` total 50.8 MB. The seven
+interiors add 5.6 MB in the background, even on guided-only visits. All models
 retain full-resolution baked textures, ground tile boundaries and physical
 glass materials. The editable
 models and full-detail daylight bakes live in `assets/models/`. Those bakes

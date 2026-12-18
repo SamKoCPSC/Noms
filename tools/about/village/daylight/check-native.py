@@ -5,6 +5,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import *
+from kitchens import HOUSES, bake_kitchen
 from stock_pot import EXCHANGE, PREFIX, collect, batch_name
 from glass import glass_revision, bounds, label
 from bedroom_watches import DESIGNS
@@ -26,10 +27,21 @@ assert all(o.type not in {'CAMERA', 'LIGHT'} for o in exchange.all_objects)
 originals = {o for group in exchange.children for o in group.all_objects}
 assert any(o.type == 'FONT' and o.data.body == 'Bouillon Boulevard' for o in originals)
 assert all('walkable' in o for o in originals if o.type != 'EMPTY')
+kitchens = [(painted.children[title], prefix) for title, prefix in HOUSES.values()]
+for room, prefix in kitchens:
+    assert not room.library
+    originals.update(room.all_objects)
+    for obj in room.all_objects:
+        assert not obj.library and obj.type in {'EMPTY', 'MESH', 'CURVE', 'FONT'}
+        if obj.type != 'EMPTY':
+            assert obj['batch'] and 'walkable' in obj
 # The walk and footings are authored directly, like the rest of the painted landscape.
 authored = {o.name:o for o in painted.all_objects if o.type=='MESH' and o not in originals}
 scenery = [n for n in gltf['nodes'] if 'walkable' in n.get('extras', {}) and 'mesh' in n]
 assert len(scenery) == len({n['name'] for n in scenery})
+prefixes = tuple(prefix + ' · ' for _, prefix in kitchens)
+baked_kitchens = {n['name']: n for n in scenery if n['name'].startswith(prefixes)}
+scenery = [n for n in scenery if n['name'] not in baked_kitchens]
 baked_shop = {n['name']:n for n in scenery if n['name'].startswith(PREFIX) and n['name'] not in authored}
 scenery = [n for n in scenery if n['name'] not in baked_shop]
 assert authored and set(authored) == {n['name'] for n in scenery}
@@ -664,5 +676,13 @@ for key, data in batches.items():
     assert len(data) == sum(gltf['accessors'][p['indices']]['count'] for p in primitives), node['name']
 report['stock_pot_exchange_objects'] = len(exchange.all_objects)
 report['stock_pot_exchange_batches'] = len(batches)
+for room, prefix in kitchens:
+    for obj in bake_kitchen(room, prefix):
+        node = baked_kitchens.pop(obj.name)
+        assert node['extras']['walkable'] == obj['walkable'], obj.name
+        primitives = gltf['meshes'][node['mesh']]['primitives']
+        assert len(obj.data.loops) == sum(gltf['accessors'][p['indices']]['count'] for p in primitives), obj.name
+assert not baked_kitchens, list(baked_kitchens)
+report['explore_kitchen_objects'] = {room.name: len(room.all_objects) for room, _ in kitchens}
 (DAY/'source/native-verification.json').write_text(json.dumps(report, indent=2)+'\n')
 print('DAYLIGHT_NATIVE_CHECK_PASS', json.dumps(report), flush=True)
