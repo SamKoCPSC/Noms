@@ -405,6 +405,34 @@ fn recipe_snapshot_decoded_heap_bytes(snapshot: &RecipeSnapshot) -> Result<usize
     Ok(total)
 }
 
+// Keep history summaries consistent with comparison_diff without allocating
+// a JSON diff for every version in a graph. References still compare by target.
+fn same_ingredients(
+    a: &[crate::types::RecipeIngredient],
+    b: &[crate::types::RecipeIngredient],
+) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(a, b)| {
+            a.name == b.name
+                && a.amount == b.amount
+                && a.unit == b.unit
+                && a.optional == b.optional
+                && a.text_before == b.text_before
+                && a.text_after == b.text_after
+                && same_ingredients(&a.substitutes, &b.substitutes)
+        })
+}
+
+fn same_steps(a: &[crate::types::RecipeStep], b: &[crate::types::RecipeStep]) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(a, b)| {
+            a.text == b.text
+                && a.inputs == b.inputs
+                && a.photos == b.photos
+                && same_steps(&a.sub_steps, &b.sub_steps)
+        })
+}
+
 fn bounded_snapshot_change_summary(older: &RecipeSnapshot, newer: &RecipeSnapshot) -> String {
     let mut fields = Vec::with_capacity(11);
     if older.title != newer.title {
@@ -425,10 +453,10 @@ fn bounded_snapshot_change_summary(older: &RecipeSnapshot, newer: &RecipeSnapsho
     if older.servings != newer.servings {
         fields.push("servings");
     }
-    if older.ingredients != newer.ingredients {
+    if !same_ingredients(&older.ingredients, &newer.ingredients) {
         fields.push("ingredients");
     }
-    if older.instructions != newer.instructions {
+    if !same_steps(&older.instructions, &newer.instructions) {
         fields.push("instructions");
     }
     if older.equipment != newer.equipment {
@@ -5560,6 +5588,24 @@ mod tests {
 
         assert!(heap_bytes >= decoded.title.capacity());
         assert!(heap_bytes > json_bytes);
+    }
+
+    #[test]
+    fn history_summary_ignores_recreated_rows_but_keeps_links_and_visible_edits() {
+        let older = snapshot("Soup", "public").content;
+        let mut newer = snapshot("Soup", "public").content;
+        assert_eq!(
+            bounded_snapshot_change_summary(&older, &newer),
+            "No content changes"
+        );
+        newer.ingredients[0].amount = "2".into();
+        newer.instructions[0]
+            .inputs
+            .push(crate::types::StepInput::Ingredient(newer.ingredients[0].id));
+        assert_eq!(
+            bounded_snapshot_change_summary(&older, &newer),
+            "Updated ingredients and instructions"
+        );
     }
 
     #[test]

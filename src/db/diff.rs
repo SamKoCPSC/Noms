@@ -131,6 +131,16 @@ pub fn compute_diff(
     Ok(changes)
 }
 
+impl SnapshotChange {
+    // Input targets are compared as whole references. Only the standalone
+    // identities of the rows themselves are implementation details.
+    fn is_internal_row_id(&self) -> bool {
+        (self.path.starts_with("/ingredients/")
+            && (self.path.ends_with("/id") || self.path.ends_with("/vocabulary_id")))
+            || (self.path.starts_with("/instructions/") && self.path.ends_with("/id"))
+    }
+}
+
 /// Compare link identities before formatting them, so editing an ingredient's
 /// quantity does not also report every use of that ingredient as a new input.
 pub(super) fn comparison_diff(
@@ -138,26 +148,27 @@ pub(super) fn comparison_diff(
     new: &RecipeSnapshot,
 ) -> Result<Vec<SnapshotChange>, DbError> {
     let mut changes = compute_diff(old, new)?;
+    changes.retain(|change| !change.is_internal_row_id());
     let mut label_bytes = 0;
     let old_steps = crate::recipe_flow::numbered_steps(&old.instructions);
     let new_steps = crate::recipe_flow::numbered_steps(&new.instructions);
     for change in &mut changes {
-        if !change.path.starts_with("/instructions/") {
+        if !change.path.starts_with("/instructions/") && !change.path.starts_with("/ingredients/") {
             continue;
         }
         if let Some(value) = &mut change.old_value {
-            resolve_inputs(value, &old.ingredients, &old_steps, &mut label_bytes)?;
+            format_comparison_value(value, &old.ingredients, &old_steps, &mut label_bytes)?;
         }
         if let Some(value) = &mut change.value {
-            resolve_inputs(value, &new.ingredients, &new_steps, &mut label_bytes)?;
+            format_comparison_value(value, &new.ingredients, &new_steps, &mut label_bytes)?;
         }
     }
     Ok(changes)
 }
 
-/// A change may contain a single reference, a list, or a whole added/removed
-/// step with its own inputs and nested steps.
-fn resolve_inputs(
+/// Added and removed rows carry their children inline, including entire
+/// lists of substitutes or nested steps. Resolve links before hiding row IDs.
+fn format_comparison_value(
     value: &mut serde_json::Value,
     ingredients: &[RecipeIngredient],
     steps: &[crate::recipe_flow::NumberedStep<'_>],
@@ -171,7 +182,7 @@ fn resolve_inputs(
     match value {
         serde_json::Value::Array(items) => {
             for item in items {
-                resolve_inputs(item, ingredients, steps, label_bytes)?;
+                format_comparison_value(item, ingredients, steps, label_bytes)?;
             }
         }
         serde_json::Value::Object(row) if row.contains_key("type") && row.contains_key("id") => {
@@ -180,11 +191,14 @@ fn resolve_inputs(
             *label_bytes += label.len();
             *value = label.into();
         }
-        serde_json::Value::Object(row) if row.contains_key("sub_steps") => {
+        serde_json::Value::Object(row)
+            if row.contains_key("sub_steps") || row.contains_key("amount") =>
+        {
             row.remove("id");
-            for key in ["inputs", "sub_steps"] {
+            row.remove("vocabulary_id");
+            for key in ["inputs", "sub_steps", "substitutes"] {
                 if let Some(child) = row.get_mut(key) {
-                    resolve_inputs(child, ingredients, steps, label_bytes)?;
+                    format_comparison_value(child, ingredients, steps, label_bytes)?;
                 }
             }
         }
@@ -281,18 +295,16 @@ pub fn escape_json_pointer_token(token: &str) -> String {
 }
 
 pub fn change_summary(diff: &[SnapshotChange]) -> String {
-    if diff.is_empty() {
-        return "No content changes".to_string();
-    }
     let mut fields = diff
         .iter()
+        .filter(|change| !change.is_internal_row_id())
         .filter_map(|change| change.path.split('/').nth(1))
         .map(|field| field.replace("~1", "/").replace("~0", "~"))
         .collect::<Vec<_>>();
     fields.sort();
     fields.dedup();
     match fields.as_slice() {
-        [] => "Updated recipe".to_string(),
+        [] => "No content changes".to_string(),
         [field] => format!("Updated {field}"),
         [first, second] => format!("Updated {first} and {second}"),
         _ => {
@@ -406,6 +418,78 @@ mod tests {
 
         let escaped = escape_json_pointer_token("Dinner / special~edition");
         assert_eq!(escaped, "Dinner ~1 special~0edition");
+    }
+
+    #[test]
+    fn comparison_hides_recreated_row_ids_but_raw_diff_preserves_them() {
+        let mut old = recipe_to_snapshot(&complete_recipe(), vec![]);
+        let mut new = old.clone();
+        new.ingredients[0].id = Default::default();
+        let raw = compute_diff(&old, &new).unwrap();
+        assert_eq!(raw.len(), 1);
+        assert_eq!(raw[0].path, "/ingredients/0/id");
+        assert_eq!(
+            raw[0].old_value,
+            Some(serde_json::json!(old.ingredients[0].id))
+        );
+        assert_eq!(raw[0].value, Some(serde_json::json!(new.ingredients[0].id)));
+        assert!(comparison_diff(&old, &new).unwrap().is_empty());
+        assert_eq!(change_summary(&raw), "No content changes");
+
+        old.ingredients[0].substitutes.push(RecipeIngredient {
+            name: "peas".into(),
+            ..Default::default()
+        });
+        new = old.clone();
+        new.ingredients[0].substitutes[0].id = Default::default();
+        new.instructions[0].sub_steps[0].id = Default::default();
+        assert!(comparison_diff(&old, &new).unwrap().is_empty());
+    }
+
+    #[test]
+    fn swapping_steps_shows_text_changes_without_id_changes() {
+        let mut old = recipe_to_snapshot(&complete_recipe(), vec![]);
+        old.instructions = ["Chop", "Fry"]
+            .map(|text| RecipeStep {
+                text: text.into(),
+                ..Default::default()
+            })
+            .to_vec();
+        let mut new = old.clone();
+        new.instructions.swap(0, 1);
+        let changes = comparison_diff(&old, &new).unwrap();
+        assert_eq!(changes.len(), 2);
+        assert_eq!(changes[0].path, "/instructions/0/text");
+        assert_eq!(changes[1].path, "/instructions/1/text");
+        assert_eq!(changes[0].old_value.as_ref().unwrap(), "Chop");
+        assert_eq!(changes[0].value.as_ref().unwrap(), "Fry");
+        assert_eq!(changes[1].value.as_ref().unwrap(), "Chop");
+    }
+
+    #[test]
+    fn comparison_strips_ids_from_added_and_removed_ingredients_and_substitutes() {
+        let plain = recipe_to_snapshot(&complete_recipe(), vec![]);
+        let mut with_substitute = plain.clone();
+        with_substitute.ingredients[0]
+            .substitutes
+            .push(RecipeIngredient {
+                name: "peas".into(),
+                vocabulary_id: Some(Uuid::new_v4()),
+                ..Default::default()
+            });
+        let mut empty = plain.clone();
+        empty.ingredients.clear();
+        let substitutes = serde_json::json!([{"name":"peas","amount":"","unit":""}]);
+        let ingredient = serde_json::json!({
+            "name":"beans", "amount":"2", "unit":"cups", "substitutes":substitutes
+        });
+        for (before, expected) in [(&empty, ingredient), (&plain, substitutes)] {
+            let added = comparison_diff(before, &with_substitute).unwrap();
+            let removed = comparison_diff(&with_substitute, before).unwrap();
+            assert_eq!(added.len(), 1);
+            assert_eq!(added[0].value, removed[0].old_value);
+            assert_eq!(added[0].value.as_ref(), Some(&expected));
+        }
     }
 
     #[test]
