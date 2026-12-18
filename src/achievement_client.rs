@@ -1,6 +1,9 @@
 //! Browser adapter. Only discovery IDs cross the client/server boundary.
 //! Signed-in retries stay bound to the account that made the discovery.
-use crate::{achievement_journal::Storage, auth::context::AuthContext};
+use crate::{
+    achievement_journal::{Storage, SyncTrigger},
+    auth::context::AuthContext,
+};
 use chrono::Utc;
 use dioxus::prelude::*;
 use futures_util::StreamExt;
@@ -45,16 +48,15 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
     let storage = use_hook(|| Rc::new(RefCell::new(Storage::default())));
     let queue = use_coroutine({
         let storage = storage.clone();
-        move |mut requests: UnboundedReceiver<(Uuid, bool)>| {
+        move |mut requests: UnboundedReceiver<(Uuid, SyncTrigger)>| {
             let storage = storage.clone();
             async move {
-                while let Some((owner, refresh)) = requests.next().await {
+                while let Some((owner, trigger)) = requests.next().await {
                     if account(auth) != Some(owner) {
                         continue;
                     }
                     let pending = storage.borrow().pending(owner);
-                    let initial = (refresh && pending.is_empty()).then_some(&[][..]);
-                    for batch in initial.into_iter().chain(pending.chunks(64)) {
+                    for batch in trigger.batches(&pending) {
                         let Ok(update) = crate::api::achievements::sync_achievements(
                             Some(owner),
                             batch.to_vec(),
@@ -81,7 +83,7 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
             if let Some(owner) = account(auth) {
                 progress.set(Progress::default());
                 storage.borrow_mut().claim(owner);
-                queue.send((owner, true));
+                queue.send((owner, SyncTrigger::SignIn));
             } else {
                 progress.set(storage.borrow().guest());
             }
@@ -93,7 +95,7 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
             let owner = account(auth);
             if event.type_() == "online" {
                 if let Some(owner) = owner {
-                    queue.send((owner, false));
+                    queue.send((owner, SyncTrigger::Reconnect));
                 }
                 return;
             }
@@ -114,7 +116,7 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
             let now = Utc::now();
             storage.borrow_mut().save(owner, &key, now);
             if let Some(owner) = owner {
-                queue.send((owner, false));
+                queue.send((owner, SyncTrigger::Discovery));
             } else {
                 progress.write().discover(&key, now);
             }

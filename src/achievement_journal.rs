@@ -3,6 +3,22 @@ use noms::achievements::{discovery_keys, Progress};
 use std::collections::BTreeMap;
 use uuid::Uuid;
 
+#[derive(Clone, Copy)]
+pub(crate) enum SyncTrigger {
+    SignIn,
+    Reconnect,
+    Discovery,
+}
+
+impl SyncTrigger {
+    pub(crate) fn batches(self, pending: &[String]) -> impl Iterator<Item = &[String]> {
+        // An empty batch fetches prior unlocks even when there is nothing to upload.
+        let refresh = matches!(self, Self::SignIn | Self::Reconnect);
+        let initial = (refresh && pending.is_empty()).then_some(&[][..]);
+        initial.into_iter().chain(pending.chunks(64))
+    }
+}
+
 // A key per discovery avoids overwriting other tabs' discoveries. Keep a
 // session copy when storage is disabled or full.
 #[derive(Default)]
@@ -85,6 +101,41 @@ impl Storage {
 mod tests {
     use super::*;
     use noms::achievements::{ENTER_VILLAGE, GREETINGS};
+
+    #[cfg(feature = "server")]
+    #[tokio::test]
+    async fn reconnect_restores_unlocks_after_failed_initial_sync_without_discoveries() {
+        use crate::{db::achievements::sync, test_utils::*};
+
+        let (_database, pool) = setup_test_db().await;
+        let owner = insert_test_user(&pool).await.id;
+        let saved = sync(&pool, owner, &[ENTER_VILLAGE.into()]).await.unwrap();
+        let pending = Storage::default().pending(owner);
+        assert!(pending.is_empty());
+
+        // Simulate an unavailable server on the first request, then reconnect
+        // with the same empty journal and the account's previous unlock.
+        let unavailable = sqlx::PgPool::connect_lazy("postgres://localhost/unused").unwrap();
+        unavailable.close().await;
+        let initial = SyncTrigger::SignIn.batches(&pending).next().unwrap();
+        assert!(sync(&unavailable, owner, initial).await.is_err());
+
+        let mut retry = SyncTrigger::Reconnect.batches(&pending);
+        let batch = retry.next().expect("reconnect must fetch account progress");
+        let restored = sync(&pool, owner, batch).await.unwrap();
+        assert_eq!(restored.progress, saved.progress);
+        assert!(restored.newly_unlocked.is_empty());
+        assert!(retry.next().is_none());
+    }
+
+    #[test]
+    fn discovery_and_reconnect_use_pending_batches_without_an_extra_request() {
+        assert_eq!(SyncTrigger::Discovery.batches(&[]).count(), 0);
+        let pending = [ENTER_VILLAGE.to_string()];
+        for trigger in [SyncTrigger::Discovery, SyncTrigger::Reconnect] {
+            assert!(trigger.batches(&pending).eq([pending.as_slice()]));
+        }
+    }
 
     #[test]
     fn guest_progress_is_reconstructed_and_retries_belong_to_one_account() {
