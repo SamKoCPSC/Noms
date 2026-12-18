@@ -30,6 +30,57 @@ VIEWPORT = """(() => {
 })();"""
 
 
+async def delayed_ingredient_icon(page, field, width, wrap=False):
+    """Hold artwork until the menu is measured above a narrow tablet field."""
+    from playwright.async_api import expect
+
+    pattern = '**/api/vocabulary/icons/ingredient/*'
+    release = asyncio.Event()
+    requested = asyncio.Event()
+    cinnamon = 'a808458f-3c7f-416a-a447-99064d6fc7dd'
+    svg = (Path(__file__).resolve().parents[2] / 'data/vocabulary/icons/cinnamon-sticks.svg').read_text()
+
+    async def delayed(route):
+        if cinnamon not in route.request.url:
+            return await route.continue_()
+        requested.set()
+        await release.wait()
+        await route.fulfill(json=[dict(entry_id=cinnamon, icon_id='cinnamon-sticks',
+                                       digest='a' * 64, svg=svg)])
+
+    await page.route(pattern, delayed)
+    try:
+        await page.set_viewport_size(dict(width=width, height=900))
+        if wrap:
+            # Simulate a longer label that gains a line only when artwork arrives.
+            await page.add_style_tag(content='.vocabulary-icon + strong { max-width: 6ch; }')
+        await field.fill('cinnamon stick')
+        await asyncio.wait_for(requested.wait(), timeout=15)
+        await field.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+        await field.evaluate('el => window.keyboardViewport(el.getBoundingClientRect().bottom + 20)')
+        menu = page.locator('[role=listbox][data-placement=above]')
+        option = menu.get_by_role('option', name='cinnamon stick', exact=True)
+        await expect(option).to_be_visible()
+        before = await menu.bounding_box()
+        assert await option.locator('img').count() == 0
+        release.set()
+        await expect(option.locator('img')).to_be_visible()
+        await page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+        after = await menu.bounding_box()
+        anchor = await field.bounding_box()
+        assert after['y'] + after['height'] <= anchor['y'], (after, anchor)
+        assert 0 <= after['x'] and after['x'] + after['width'] <= width
+        label = await option.locator('strong').bounding_box()
+        assert label['width'] > 0
+        if wrap:
+            assert after['height'] > before['height']
+        else:
+            assert label['height'] <= 21, label
+    finally:
+        release.set()
+        await page.unroute(pattern, delayed)
+
+
 async def main(args):
     from playwright.async_api import async_playwright, expect
 
@@ -131,6 +182,15 @@ async def main(args):
             }))
             await page.locator('input[type=submit]').click()
             await page.wait_for_url(base + '/**')
+            for width, wrap in [(768, False), (820, False), (820, True)]:
+                # Fresh app cache for each delayed response.
+                await page.goto(base + '/recipes/new', wait_until='networkidle')
+                await page.get_by_role('button', name='+ Add Ingredient', exact=True).click()
+                field = page.get_by_role('combobox', name='Ingredient 1 name', exact=True)
+                await delayed_ingredient_icon(page, field, width, wrap)
+                await field.fill('')
+                passed(f'tablet {width}px delayed artwork, wrap={wrap}')
+            await page.set_viewport_size(dict(width=390, height=844))
             await page.goto(base + '/recipes/new', wait_until='networkidle')
             await page.locator('.recipe-editor__contents a[href="#recipe-ingredients"]').click()
             await expect(page.locator('#recipe-ingredients')).to_be_focused()

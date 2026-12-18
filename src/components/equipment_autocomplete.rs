@@ -93,6 +93,7 @@ pub fn EquipmentAutocomplete(
                     id: list_id.clone(),
                     accessible_name: "Equipment suggestions",
                     query: value.clone(), active: active(),
+                    icon_slots: suggestions.iter().map(|row| icons.contains_key(&row.0)).collect::<Vec<_>>(),
                     for (position, (entry_id, label)) in suggestions.into_iter().enumerate() {
                         li { role: "presentation",
                             button {

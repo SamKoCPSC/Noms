@@ -141,6 +141,7 @@ pub fn IngredientAutocomplete(
                 crate::components::base::autocomplete_popup::AutocompleteList {
                     id: list_id.clone(), accessible_name: "Ingredient suggestions",
                     query: value.clone(), active: active(),
+                    icon_slots: suggestions.iter().map(|row| icons.contains_key(&row.id)).collect::<Vec<_>>(),
                     for (position, row) in suggestions.iter().enumerate() {
                         li { role: "presentation",
                             button {

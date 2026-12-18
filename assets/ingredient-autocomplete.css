@@ -8,6 +8,7 @@
 .ingredient-autocomplete__list strong { min-width: 0; overflow-wrap: anywhere; }
 .ingredient-autocomplete.recipe-title-autocomplete > input { width: 100%; }
 .recipe-title-autocomplete [role=option] { justify-content: flex-start; min-width: 0; min-height: 28px; padding: 2px 8px; text-align: left; }
+.recipe-ingredient-name .ingredient-autocomplete__list { min-width: 13rem; }
 .unit-autocomplete { flex: 0 1 auto; }
 .unit-autocomplete .ingredient-autocomplete__list { min-width: 13rem; max-height: 10rem; padding: 2px; }
 .unit-autocomplete--end .ingredient-autocomplete__list { left: auto; right: 0; }

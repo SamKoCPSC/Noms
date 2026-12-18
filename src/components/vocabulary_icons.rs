@@ -20,6 +20,7 @@ mod browser {
     use super::*;
     use dioxus::prelude::*;
     use noms::vocabulary::SuggestionIcon;
+    use std::collections::HashSet;
 
     // Keep the cache bounded even when browsing the entire vocabulary.
     const MAX_ENTRIES: usize = 256;
@@ -33,6 +34,7 @@ mod browser {
 
     #[derive(Default)]
     struct Cache {
+        pending: HashSet<(&'static str, Uuid)>,
         entries: HashMap<(&'static str, Uuid), Entry>,
         images: HashMap<Revision, String>,
     }
@@ -74,7 +76,7 @@ mod browser {
                     self.entries.remove(&oldest);
                 }
             }
-            let used: std::collections::HashSet<_> = self
+            let used: HashSet<_> = self
                 .entries
                 .values()
                 .filter_map(|e| e.revision.as_ref())
@@ -84,6 +86,20 @@ mod browser {
     }
 
     static CACHE: GlobalSignal<Cache> = Signal::global(Cache::default);
+
+    async fn fetch(catalog: &str, ids: &[Uuid]) -> Option<Vec<SuggestionIcon>> {
+        let keys = ids
+            .iter()
+            .map(Uuid::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        let url = format!("/api/vocabulary/icons/{catalog}/{keys}");
+        let response = gloo_net::http::Request::get(&url).send().await.ok()?;
+        if response.status() != 200 {
+            return None;
+        }
+        response.json().await.ok()
+    }
 
     pub(in crate::components) fn use_icons(
         catalog: &'static str,
@@ -101,31 +117,33 @@ mod browser {
             let missing: Vec<_> = ids
                 .into_iter()
                 .filter(|id| {
-                    cache
-                        .peek()
-                        .entries
-                        .get(&(catalog, *id))
-                        .is_none_or(|e| now - e.checked >= REFRESH_MS)
+                    let current = cache.peek();
+                    !current.pending.contains(&(catalog, *id))
+                        && current
+                            .entries
+                            .get(&(catalog, *id))
+                            .is_none_or(|e| now - e.checked >= REFRESH_MS)
                 })
                 .collect();
             if missing.is_empty() {
                 return;
             }
-            let keys = missing
-                .iter()
-                .map(Uuid::to_string)
-                .collect::<Vec<_>>()
-                .join(",");
-            let url = format!("/api/vocabulary/icons/{catalog}/{keys}");
-            let Ok(response) = gloo_net::http::Request::get(&url).send().await else {
-                return;
-            };
-            if response.status() != 200 {
-                return;
-            }
-            if let Ok(rows) = response.json::<Vec<SuggestionIcon>>().await {
-                cache.write().store(catalog, &missing, rows, now);
-            }
+            // Only the debounce belongs to the field. Once requested, finish
+            // the shared batch even if the query changes or the field unmounts.
+            cache
+                .write()
+                .pending
+                .extend(missing.iter().map(|id| (catalog, *id)));
+            dioxus::core::spawn_forever(async move {
+                let rows = fetch(catalog, &missing).await;
+                let mut current = cache.write();
+                for id in &missing {
+                    current.pending.remove(&(catalog, *id));
+                }
+                if let Some(rows) = rows {
+                    current.store(catalog, &missing, rows, js_sys::Date::now());
+                }
+            });
         }));
         if visible.is_empty() {
             return HashMap::new();
