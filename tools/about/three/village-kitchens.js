@@ -40,6 +40,7 @@ export function createKitchenInteraction(id, [world, room], camera, controls, si
   const { prefix, props } = kitchen;
   const { tour } = controls;
   const status = tour.querySelector('#explore-reaction-status');
+  kitchen.install?.(room);
   const solids = meshesOf(room);
   world.traverse(object => {
     if (object.userData.name?.startsWith(prefix)) solids.push(...meshesOf(object));

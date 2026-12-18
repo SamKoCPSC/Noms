@@ -6,6 +6,8 @@ import { createKitchenInteraction } from './village-kitchens.js';
 
 const urls = {
   grandmotherWheelsUrl: '/about/grandmother-wheels.mp3',
+  knittedSleeveUrl: '/about/knitted-sleeve.mp3',
+  sausageInAHoleUrl: '/about/sausage-in-a-hole.mp3',
   onyoUrl: '/about/onyo.mp3',
   myNameIsNinoUrl: '/about/my-name-is-nino.mp3',
 };
@@ -72,6 +74,7 @@ test('F tosses only the ham onto the pasta and leaves the bicycle outside', t =>
   const positions = pieces.children[0].geometry.attributes.position;
   const originalY = positions.getY(0);
   assert.equal(meshes.length, 2, 'board and pieces share the highlight');
+  const counter = [...room.children];
   const original = world.children.map(m => m.matrixWorld.clone());
   doc.dispatchEvent(Object.assign(new Event('keydown'), { key: 'F' }));
   const audio = recordings[0];
@@ -91,14 +94,101 @@ test('F tosses only the ham onto the pasta and leaves the bicycle outside', t =>
   audio.onplaying();
   tap();
   assert.equal(recordings.length, 1);
-  assert.equal(room.children.length, 2, 'no extra props appear on the counter');
+  assert.deepEqual(room.children, counter, 'no extra props appear on the counter');
   assert.deepEqual(world.children.map(m => m.matrixWorld), original);
   audio.onended();
-  assert.equal(room.children.length, 2);
+  assert.deepEqual(room.children, counter);
   assert.deepEqual(pieces.position, origin);
   assert.equal(positions.getY(0), originalY);
   assert.equal(pieces.scale.x, 1);
   assert.ok(!frame() && !audio.src);
+});
+
+test('the tricolour sleeve and sausage react independently and reset on exit', t => {
+  const { room, controls, doc, aim, tap, frame, advance, interaction, recordings, status } = setup(t, 'ham-cheese');
+  const sleeve = room.getObjectByName('Knit');
+  const sausage = room.getObjectByName('Sausage');
+  sleeve.updateMatrix();
+  const original = sleeve.matrix.clone();
+  const rest = sausage.position.y;
+  aim([16.415, 2.39, -83.74], [15.19, 3.056, -83.49]);
+  assert.equal(controls.focus.name, 'Sleeve');
+  tap();
+  const knit = recordings[0];
+  assert.equal(knit.src, urls.knittedSleeveUrl);
+  assert.ok(!frame() && !status.textContent, 'wait for playback');
+  knit.duration = 3;
+  knit.currentTime = 0;
+  knit.onplaying();
+  assert.match(status.textContent, /2011/);
+  knit.currentTime = 1.6;
+  frame()();
+  assert.ok(sleeve.position.y > .2);
+  assert.equal(sausage.position.y, rest);
+  interaction.update(null);
+  assert.ok(knit.paused && !knit.src);
+  assert.deepEqual(sleeve.matrix, original);
+  assert.ok(!frame() && !status.textContent);
+
+  aim([15.882, 2.47, -84.151], [14.98, 3.056, -84.04]);
+  assert.equal(controls.focus.name, 'Hole');
+  assert.equal(controls.focus.meshes.length, 2);
+  doc.dispatchEvent(Object.assign(new Event('keydown'), { key: 'f' }));
+  const link = recordings[1];
+  assert.equal(link.src, urls.sausageInAHoleUrl);
+  link.duration = 7.15;
+  link.currentTime = 0;
+  link.onplaying();
+  assert.match(status.textContent, /Sausage/);
+  advance(3000);
+  frame()();
+  assert.equal(sausage.position.y, rest, 'buffering does not advance the flip');
+  link.currentTime = 1.1;
+  frame()();
+  assert.equal(sausage.position.y, rest, 'waits through the toad-in-a-hole line');
+  link.currentTime = 2.06;
+  frame()();
+  assert.ok(sausage.position.y > rest + .35);
+  assert.ok(Math.abs(sausage.rotation.x - Math.PI) < .001);
+  link.currentTime = 2.44;
+  frame()();
+  assert.ok(Math.abs(sausage.position.y - rest) < 1e-6, 'lands on “hole”');
+  for (const cue of [2.59, 4.07, 5.17, 6.58]) {
+    link.currentTime = cue;
+    frame()();
+    assert.ok(sausage.position.y > rest, `bounce at ${cue}s`);
+    link.currentTime += .3;
+    frame()();
+    assert.equal(sausage.position.y, rest);
+  }
+  link.currentTime = 2.06;
+  frame()();
+  assert.ok(sausage.position.y > rest + .35, 'seeking back restores the flip');
+  interaction.update(null);
+  assert.equal(sausage.position.y, rest);
+  assert.equal(sausage.rotation.x, 0);
+  assert.ok(!frame() && !status.textContent && link.paused && !link.src);
+});
+
+test('the studio props hold still with reduced motion and reset when the audio ends', t => {
+  const { room, controls, aim, tap, frame, status, recordings } = setup(t, 'ham-cheese', true);
+  for (const [name, point, eye] of [
+    ['Knit', [16.415, 2.39, -83.74], [15.19, 3.056, -83.49]],
+    ['Sausage', [15.882, 2.47, -84.151], [14.98, 3.056, -84.04]],
+  ]) {
+    aim(point, eye);
+    const prop = room.getObjectByName(name);
+    const rest = prop.position.y;
+    const target = controls.focus;
+    tap();
+    const audio = recordings.at(-1);
+    audio.onplaying();
+    assert.ok(prop.position.y > rest && status.textContent && !frame());
+    audio.onended();
+    assert.equal(prop.position.y, rest);
+    assert.equal(status.textContent, '');
+    assert.equal(controls.focus, target);
+  }
 });
 
 test('each ONYO adds one onion and the pile clears after playback or on exit', t => {
@@ -108,20 +198,27 @@ test('each ONYO adds one onion and the pile clears after playback or on exit', t
   tap();
   const audio = recordings[0];
   assert.equal(audio.src, urls.onyoUrl);
-  audio.duration = 11.284;
+  audio.duration = 28.328375;
   audio.currentTime = 0;
   audio.onplaying();
   assert.match(status.textContent, /ONYO/);
   const pile = room.children.at(-1);
   const visible = () => pile.children.filter(copy => copy.visible).length;
   assert.equal(visible(), 0);
-  const beats = [.7, 1.7, 2.4, 3.5, 4.7, 5.4, 6.3, 7, 7.7, 8.3, 8.7, 9.2, 9.6, 10, 10.3];
+  const beats = [
+    1.35, 1.9, 3.7, 4.15, 4.85, 6.1, 7.2, 7.85, 9.5, 10.35, 11.05, 13, 15.1,
+    16.1, 16.8, 17.9, 19.1, 19.8, 20.6, 21.35, 22.1, 22.7, 23.15, 23.9, 24.3, 24.85,
+  ];
+  assert.equal(pile.children.length, beats.length);
   beats.forEach((seconds, i) => {
     audio.currentTime = seconds;
     frame()();
     assert.equal(visible(), i + 1);
   });
-  audio.currentTime = 1;
+  audio.currentTime = 27;
+  frame()();
+  assert.equal(visible(), beats.length, 'the full pile stays through the audio tail');
+  audio.currentTime = 1.5;
   frame()();
   assert.equal(visible(), 1, 'seeking resets the pile to the current word');
   audio.onended();
@@ -235,7 +332,7 @@ test('only visible, nearby props are eligible and playback errors allow retry', 
   assert.ok(controls.focus);
   tap();
   recordings[1].onplaying();
-  assert.equal(room.children.at(-1).children.filter(copy => copy.visible).length, 15);
+  assert.equal(room.children.at(-1).children.filter(copy => copy.visible).length, 26);
   assert.ok(!frame());
   events.abort();
   assert.ok(!controls.focus && recordings[1].paused);
@@ -246,6 +343,8 @@ test('visitors can aim at each shipped kitchen prop without a wall or counter in
   const world = await loadScene('world');
   const views = [
     ['ham-cheese', 'Ham', [14.68, 3.056, -84.545], [15.883, 2.351, -84.545]],
+    ['ham-cheese', 'Sleeve', [15.19, 3.056, -83.49], [16.415, 2.39, -83.74]],
+    ['ham-cheese', 'Hole', [14.98, 3.056, -84.04], [15.882, 2.47, -84.151]],
     ['french-alliums', 'Onion', [44.64, 2.275, -4.326], [43.558, 1.684, -4.086]],
     ['ninos', 'Bell', [40.38, 1.213, 55.84], [40.778, .681, 57.199]],
     ['ninos', 'Photos', [40.82, 1.213, 55.68], [41.409, .798, 57.306]],

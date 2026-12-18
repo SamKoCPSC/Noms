@@ -14,11 +14,15 @@ export const frenchAlliums = {
 
 const smooth = THREE.MathUtils.smootherstep;
 
-// Word onsets in onyo.mp3, including the accelerating repeats before
-// "right here". Use the media clock so buffering never advances the pile.
+// Word onsets in Onion.mp3. Use the media clock so buffering and seeking
+// keep the pile in step with the recording.
 const onyoCues = [
-  .66, 1.67, 2.39, 3.45, 4.65, 5.36, 6.2, 6.94, 7.65,
-  8.22, 8.68, 9.11, 9.52, 9.91, 10.28,
+  1.29, 1.84, 3.61, 4.07, 4.78, 6.05, 7.12,
+  7.78, 9.42, 10.27, 10.99, 12.95, 15.01,
+  16.02, 16.74, 17.8, 19, 19.71,
+  20.55, 21.29, 22, 22.65,
+  23.07, 23.81, 24.21,
+  24.75,
 ];
 
 function onion({ pivot, origin }, room) {
@@ -26,15 +30,18 @@ function onion({ pivot, origin }, room) {
   pile.position.copy(origin);
   pile.rotation.y = THREE.MathUtils.degToRad(104); // align with the cutting board
   room.add(pile);
-  // Five rows of borrowed meshes, leaving the real onion untouched.
-  for (let row = 0; row < 5; row++) {
-    for (let i = 0; i < 5 - row; i++) {
+  // Fit all 26 miniature onions on the board. The last one sits directly
+  // on the centre bulb, a little higher than the staggered rows below it.
+  const rows = [7, 6, 5, 4, 3, 1];
+  rows.forEach((count, row) => {
+    for (let i = 0; i < count; i++) {
       const copy = pivot.clone();
-      copy.position.set((i - (4 - row) / 2) * .109, row * .088, .152);
+      const x = (i - (count - 1) / 2) * .089;
+      copy.position.set(x, row * .074 + (count === 1 ? .016 : 0), .152);
       copy.rotation.y = pile.children.length * 2.4;
       pile.add(copy);
     }
-  }
+  });
   return {
     draw(t, seconds) {
       pile.children.forEach((copy, i) => {
@@ -43,7 +50,7 @@ function onion({ pivot, origin }, room) {
         if (!copy.visible) return;
         const pop = smooth(age, 0, .135);
         const settle = smooth(age, .135, .29);
-        copy.scale.setScalar(.52 * (1.18 * pop - .18 * settle));
+        copy.scale.setScalar(.43 * (1.18 * pop - .18 * settle));
         copy.rotation.z = (i % 2 ? 1 : -1) * .4 * (1 - settle);
       });
       pile.scale.setScalar(1 - smooth(t, .978, 1));

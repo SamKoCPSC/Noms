@@ -4,7 +4,7 @@ The village master includes all three buildings as editable collections. Dimensi
 
 | Scene | Size | Entry centre | Interaction |
 | --- | --- | --- | --- |
-| [Ham & Cheese](source/gino.py) | 8.8 × 7 | (−0.58, −3.50) | Toss the diced ham from the board onto the macaroni cheese. |
+| [Ham & Cheese](source/gino.py) | 8.8 × 7 | (−0.58, −3.50) | Toss the diced ham onto the macaroni cheese, inspect the knitted sleeve or pop the sausage out of its hole. |
 | [French Alliums](source/onyo.py) | 6.6 × 6.4 | (0, −3.20) | Select the golden onion on the board to hear “ONYO!” A pyramid builds one onion per word and vanishes at the end of the clip. |
 | [Nino’s Ristorante & Cleaning](source/nino.py) | 8.6 × 7.8 | (0, −3.90) | Inspect the cleaning photos on the host stand and ring the bell to summon a cartoon waiter in a puff of smoke for “My name’s Nino!” |
 
@@ -104,18 +104,28 @@ After review, replace `../terraced-village/daylight/models/terraced-village-dayl
 
 In `tools/about/three/`, `village-kitchens.js` handles targeting, audio playback and cleanup. Each room defines its own prompts, props and animations in `village-ham-cheese.js`, `village-french-alliums.js` or `village-ninos.js`. The waiter model and performance live in `village-waiter.js`.
 
+### Studio props
+
+When the Ham & Cheese interior loads, `village-studio-props.js` adds the Italian tricolour sleeve and the sausage in a wooden block to the island. Both are built in Three.js using the counter height and orientation from the master. Their meshes, knit texture and contact shadows belong to the streamed room. The animations in `village-ham-cheese.js` follow the playback clock of each prop’s dialogue. The sleeve bows at the end of the knitting story. The sausage flips as Gino names the dish.
+
 ### Explore dialogue
 
-All three clips are short edits of existing recordings. Their sources are listed for attribution. No redistribution rights have been verified. The public reposts are not a license to redistribute the recordings.
+The table lists the sources of the recordings for attribution. Redistribution rights have not been verified.
 
 | File | Recording | Source |
 | --- | --- | --- |
 | `grandmother-wheels.mp3` | Gino D’Acampo, *This Morning* on ITV, the bicycle line and the follow-up about the recipe | [Sound Instants](https://soundinstants.com/sound/if-my-grandma-had-wheels) and [@90mp4 on TikTok](https://www.tiktok.com/@90mp4/video/7182373934908574977) |
-| `onyo.mp3` | Chef Jean-Pierre, [Dicing an Onion](https://chefjeanpierre.com/kitchen-tips-tricks-and-techniques/dicing-an-onion/), fan compilation with an accelerating repeat | [Oynioyn on Coub](https://coub.com/view/119wgg) |
+| `knitted-sleeve.mp3` | Gino D’Acampo, [Gino cooks naked on ITV](https://www.itv.com/thismorning/articles/gino-dcampo-cooks-naked-phillip-schofield-holly-willoughby-nta-this-morning), explaining who knitted the sleeve | [@iconictvmoments1 on TikTok](https://www.tiktok.com/@iconictvmoments1/video/7309526287658274080), 52.68–55.40 s |
+| `sausage-in-a-hole.mp3` | Gino D’Acampo naming the dish and describing the sausage on *This Morning* | Supplied recording of *Holly Loses It at Gino’s Sausage in the Hole*, 15.174–17.874 s and edited excerpts from 24.600–30.770 s |
+| `onyo.mp3` | Chef Jean-Pierre, [Dicing an Onion](https://chefjeanpierre.com/kitchen-tips-tricks-and-techniques/dicing-an-onion/) compilation | Supplied `Onion.mp3`, credited to fhilip pörnelius in the file metadata |
 | `my-name-is-nino.mp3` | Michael imitating his brother at the family table in *Kitchen Nightmares*, Nino’s Italian Restaurant | [Sound Instants](https://soundinstants.com/sound/hello-my-names-nino) |
 
-The dialogue is trimmed, lightly filtered and denoised, faded at both ends, and normalized to approximately −18 LUFS. Each file is mono, 32 kHz, 80 kb/s MP3.
+All five clips are mono, 32 kHz, 80 kb/s MP3s normalized to approximately −18 LUFS. The sleeve and sausage edits use SepFormer DNS4 speech enhancement and short fades to reduce laughter and studio noise. The sleeve clip runs for 3 seconds.
 
-The Ham & Cheese edit cuts the presenter’s lead-in, shortens the gap between the two excerpts, and reduces a repeated sound effect in the second recording. A SepFormer speech enhancement pass attenuates the background laughter and coughs while preserving the timing of both lines. The ham lands after 850 ms and stays on the plate until playback ends.
+The 7.15-second sausage edit omits the presenter’s question and trims the hesitations in Gino’s follow-up. The opening starts at 0.12 seconds. The follow-up starts at 3.06 seconds and uses 24.600–25.325, 25.456–26.079, 27.020–27.478, 27.973–28.650 and 29.370–30.770 seconds of the recording. Keep the flip and the three hops in `village-ham-cheese.js` aligned with “sausage”, “thicker”, “tastier” and “fennel”.
 
-The onion clip contains 15 “ONYO” cues, including four extra repeats. Keep the word times in `village-french-alliums.js` in sync with that edit. The restaurant clip uses the vocal stem separated from the stereo recording with UVR-MDX-NET Voc FT. The 3.351-second edit preserves the timing of the original line and both smoke effects. The mouth movement in `village-waiter.js` follows the edited audio.
+The grandmother edit cuts the presenter’s lead-in, shortens the gap between the two excerpts, and reduces a repeated sound effect in the second recording. A SepFormer speech enhancement pass attenuates the background laughter and coughs while preserving the timing of both lines. The ham lands after 850 ms and stays on the plate until playback ends.
+
+The onion clip retains the full recording without its embedded artwork. Keep the 26 word cues and the pyramid row counts in `village-french-alliums.js` in sync with the audio.
+
+The restaurant clip uses the vocal stem separated from the stereo recording with UVR-MDX-NET Voc FT. The 3.351-second edit preserves the timing of the original line and both smoke effects. The mouth movement in `village-waiter.js` follows the edited audio.

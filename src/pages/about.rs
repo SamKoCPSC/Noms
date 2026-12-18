@@ -396,6 +396,8 @@ const CHILLI_JAM_REACTIONS: Asset = asset!("/assets/about/chilli-jam", AssetOpti
 const LAMB_SAUCE: Asset = asset!("/assets/about/lamb-sauce.mp3");
 const CAT_PET: Asset = asset!("/assets/about/oiia-pet.mp3");
 const GRANDMOTHER_WHEELS: Asset = asset!("/assets/about/grandmother-wheels.mp3");
+const KNITTED_SLEEVE: Asset = asset!("/assets/about/knitted-sleeve.mp3");
+const SAUSAGE_IN_A_HOLE: Asset = asset!("/assets/about/sausage-in-a-hole.mp3");
 const ONYO: Asset = asset!("/assets/about/onyo.mp3");
 const MY_NAME_IS_NINO: Asset = asset!("/assets/about/my-name-is-nino.mp3");
 const CAT_SONG: Asset = asset!("/assets/about/oiia-spinning-cat.mp3");
@@ -527,6 +529,8 @@ pub fn About() -> Element {
        "data-village-previews-url":VILLAGE_PREVIEWS,
        "data-lamb-sauce-url":LAMB_SAUCE,
        "data-grandmother-wheels-url":GRANDMOTHER_WHEELS,
+       "data-knitted-sleeve-url":KNITTED_SLEEVE,
+       "data-sausage-in-a-hole-url":SAUSAGE_IN_A_HOLE,
        "data-onyo-url":ONYO,
        "data-my-name-is-nino-url":MY_NAME_IS_NINO,
        "data-chilli-jam-reactions":CHILLI_JAM_REACTIONS,
