@@ -209,15 +209,12 @@ fn position(
     if !panel.is_connected() {
         return;
     }
-    // A keyboard action always wins. On resize, preserve a highlight only
-    // if it was in view before changing the panel's dimensions. Manual
-    // scrolling and artwork-only layout passes must not pull it back.
+    // The editor can scroll the field and flip the popup after a resize.
+    // Preserve a visible highlight across every layout, independently of
+    // whether the field itself needs revealing. Respect manual scrolling.
     let option_to_reveal = active
         .and_then(|index| dom::element(&format!("{}-{index}", panel.id())))
         .or_else(|| {
-            if !reveal_input {
-                return None;
-            }
             let option = dom::element(&anchor.get_attribute("aria-activedescendant")?)?;
             let row = rect(&option);
             let list = rect(panel);
@@ -262,6 +259,10 @@ fn position(
     if let Some(option) = option_to_reveal {
         let list = rect(panel);
         let selected = rect(&option);
+        // Only keyboard navigation needs the extra inset for a visible row.
+        if active.is_none() && selected.top >= list.top && selected.bottom <= list.bottom {
+            return;
+        }
         let delta = if selected.top < list.top + 2. {
             selected.top - list.top - 2.
         } else if selected.bottom > list.bottom - 2. {

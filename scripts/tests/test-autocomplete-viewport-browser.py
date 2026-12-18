@@ -173,6 +173,40 @@ async def delayed_icon_scroll(page, field):
         await page.unroute(pattern, delayed)
 
 
+async def mobile_highlight_after_scroll(page, field, keyboard):
+    """The editor can scroll the focused field after the initial resize layout."""
+    from playwright.async_api import expect
+
+    await field.fill('tomato')
+    menu = page.get_by_role('listbox', name='Ingredient suggestions')
+    await expect(menu).to_be_visible()
+    await field.press('ArrowUp')
+    ident = await menu.get_attribute('id')
+    await page.wait_for_function('id => document.getElementById(id).scrollTop > 0', arg=ident)
+    active = await field.get_attribute('aria-activedescendant')
+    before = await menu.bounding_box()
+    if keyboard:
+        await page.evaluate('keyboardViewport(286)')
+    else:
+        await page.set_viewport_size(dict(width=390, height=286))
+
+    # Wait for the editor to move the normal-flow field and the popup to
+    # finish its second layout. The first (above-field) placement can fit.
+    await page.wait_for_function("""([id, height]) => {
+        const list = document.getElementById(id);
+        return list.dataset.placement === 'below' && list.getBoundingClientRect().height < height;
+    }""", arg=[ident, before['height']])
+    await page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+    await expect(field).to_have_attribute('aria-activedescendant', active)
+    bounds = await menu.evaluate("""(list, id) => {
+        const row = document.getElementById(id).getBoundingClientRect();
+        const box = list.getBoundingClientRect();
+        return [box.top, row.top, row.bottom, box.bottom];
+    }""", active)
+    top, row_top, row_bottom, bottom = bounds
+    assert 0 <= top <= row_top < row_bottom <= bottom <= 286, (keyboard, bounds)
+
+
 async def main(args):
     from playwright.async_api import async_playwright, expect
 
@@ -287,6 +321,14 @@ async def main(args):
                 await delayed_ingredient_icon(page, field, width, wrap)
                 await field.fill('')
                 passed(f'tablet {width}px delayed artwork, wrap={wrap}')
+            for keyboard in (False, True):
+                await page.set_viewport_size(dict(width=390, height=844))
+                await page.goto(base + '/recipes/new', wait_until='networkidle')
+                await page.locator('.recipe-editor__contents a[href="#recipe-ingredients"]').click()
+                await page.get_by_role('button', name='+ Add Ingredient', exact=True).click()
+                field = page.get_by_role('combobox', name='Ingredient 1 name', exact=True)
+                await mobile_highlight_after_scroll(page, field, keyboard)
+                passed(f'mobile highlight survives editor scrolling, simulated keyboard={keyboard}')
             await page.set_viewport_size(dict(width=390, height=844))
             await page.goto(base + '/recipes/new', wait_until='networkidle')
             await page.locator('.recipe-editor__contents a[href="#recipe-ingredients"]').click()
