@@ -209,6 +209,20 @@ fn position(
     if !panel.is_connected() {
         return;
     }
+    // A keyboard action always wins. On resize, preserve a highlight only
+    // if it was in view before changing the panel's dimensions. Manual
+    // scrolling and artwork-only layout passes must not pull it back.
+    let option_to_reveal = active
+        .and_then(|index| dom::element(&format!("{}-{index}", panel.id())))
+        .or_else(|| {
+            if !reveal_input {
+                return None;
+            }
+            let option = dom::element(&anchor.get_attribute("aria-activedescendant")?)?;
+            let row = rect(&option);
+            let list = rect(panel);
+            (row.top >= list.top && row.bottom <= list.bottom).then_some(option)
+        });
     let view = viewport();
     if reveal_input {
         reveal(anchor, view);
@@ -245,8 +259,7 @@ fn position(
         },
     );
     // Scroll only the list, never the page or modal containing the input.
-    if let Some(option) = active.and_then(|index| dom::element(&format!("{}-{index}", panel.id())))
-    {
+    if let Some(option) = option_to_reveal {
         let list = rect(panel);
         let selected = rect(&option);
         let delta = if selected.top < list.top + 2. {

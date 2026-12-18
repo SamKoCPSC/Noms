@@ -99,16 +99,47 @@ async def delayed_icon_scroll(page, field):
     await page.route(pattern, delayed)
     try:
         # Keep the labels on one line so a change in row height cannot move the target.
-        await field.evaluate("el => Object.assign(el.style, {position:'fixed', top:'200px', left:'20px', width:'450px'})")
+        await field.evaluate("el => Object.assign(el.style, {position:'fixed', top:'100px', left:'20px', width:'450px'})")
         await field.fill('tomato')
         menu = page.get_by_role('listbox', name='Ingredient suggestions')
         await expect(menu).to_be_visible()
         await field.press('ArrowUp')
         ident = await menu.get_attribute('id')
         await page.wait_for_function('id => document.getElementById(id).scrollTop > 0', arg=ident)
+        # Highlight before resizing. Neither a smaller window nor an opening
+        # keyboard should hide the option that Enter would select.
+        active = await field.get_attribute('aria-activedescendant')
+        original = await menu.evaluate('el => el.clientHeight')
+        viewport = page.viewport_size
+        short = round(await field.evaluate('el => el.getBoundingClientRect().bottom')) + 149
+
+        async def resize(height, keyboard):
+            if keyboard:
+                await page.evaluate('height => keyboardViewport(height)', height)
+            else:
+                await page.set_viewport_size(dict(width=viewport['width'], height=height))
+            await page.wait_for_function("""([id, full, shrunk]) => {
+                const height = document.getElementById(id).clientHeight;
+                return shrunk ? height < full : height === full;
+            }""", arg=[ident, original, height == short])
+
+        for keyboard in (False, True):
+            await resize(short, keyboard)
+            await expect(field).to_have_attribute('aria-activedescendant', active)
+            assert await menu.evaluate("""(el, id) => {
+                const row = document.getElementById(id).getBoundingClientRect();
+                const box = el.getBoundingClientRect();
+                return row.top >= box.top && row.bottom <= box.bottom;
+            }""", active), f'highlight clipped after resize (keyboard={keyboard})'
+            await resize(viewport['height'], keyboard)
+
         await menu.hover()
         await page.mouse.wheel(0, -500)
         await page.wait_for_function('id => document.getElementById(id).scrollTop === 0', arg=ident)
+        # An intentionally scrolled-away highlight must stay offscreen.
+        await resize(short, True)
+        assert await menu.evaluate('el => el.scrollTop') == 0
+        await resize(viewport['height'], True)
         target = await menu.get_by_role('option').nth(1).bounding_box()
         x, y = target['x'] + 50, target['y'] + target['height'] / 2
         await page.mouse.move(x, y)
@@ -247,7 +278,7 @@ async def main(args):
             await page.goto(base + '/recipes/new', wait_until='networkidle')
             await page.get_by_role('button', name='+ Add Ingredient', exact=True).click()
             await delayed_icon_scroll(page, page.get_by_role('combobox', name='Ingredient 1 name', exact=True))
-            passed('delayed artwork preserves manual scroll and pointer target, then keyboard navigation resumes')
+            passed('resize keeps visible highlights in view, manual scrolling survives resize and delayed artwork')
             for width, wrap in [(768, False), (820, False), (820, True)]:
                 # Fresh app cache for each delayed response.
                 await page.goto(base + '/recipes/new', wait_until='networkidle')
