@@ -45,6 +45,7 @@ COPY --from=build-check /usr/src/app/target/dx/noms/release/web/ /usr/local/app
 COPY --from=build-check /usr/src/app/migrations/ /usr/local/app/migrations/
 COPY --from=build-check /usr/src/app/target/release/seed-vocabulary /usr/local/app/seed-vocabulary
 COPY --from=build-check /usr/src/app/data/vocabulary/ingredients.json /usr/local/app/data/vocabulary/ingredients.json
+COPY --from=build-check /usr/src/app/data/vocabulary/icons/ /usr/local/app/data/vocabulary/icons/
 COPY --from=build-check /usr/src/app/data/vocabulary/sources.json /usr/local/app/data/vocabulary/sources.json
 COPY entrypoint.sh /usr/local/app/entrypoint.sh
 RUN chmod 0555 /usr/local/app /usr/local/app/entrypoint.sh \

@@ -1,0 +1,58 @@
+[
+  {
+    "icon": "broccoli",
+    "ingredients": [
+      "fbe77ffc-c0e2-464c-a502-68c13560e45f"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "butter",
+    "ingredients": [
+      "97439790-aa24-4d73-82b2-84ba6083eea7"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "carrot",
+    "ingredients": [
+      "a390d5b7-8cad-48bd-9799-fa39ae7f78a5"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "cinnamon-sticks",
+    "ingredients": [
+      "a808458f-3c7f-416a-a447-99064d6fc7dd"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "garlic",
+    "ingredients": [
+      "9e257b68-7c43-41b4-a331-c42f559beda1"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "olive-oil",
+    "ingredients": [
+      "47359146-a677-400e-b6b5-c106520355e7"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "salmon-fillet",
+    "ingredients": [
+      "8bb4557e-96f6-40f5-895f-f3bb3f274f46"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "tomato",
+    "ingredients": [
+      "1c29f668-5bfa-4600-8e17-0133f91b68de"
+    ],
+    "equipment": []
+  }
+]

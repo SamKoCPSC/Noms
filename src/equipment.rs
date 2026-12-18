@@ -15,12 +15,14 @@ struct Catalog {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Entry {
+    id: uuid::Uuid,
     label: String,
     aliases: Vec<String>,
     scope: String,
 }
 
 struct PreparedEntry {
+    id: uuid::Uuid,
     label: String,
     key: String,
     names: Vec<String>,
@@ -55,6 +57,7 @@ fn catalog() -> &'static [PreparedEntry] {
                         .map(|(term, _)| normalize(term)),
                 );
                 PreparedEntry {
+                    id: entry.id,
                     label: entry.label,
                     key,
                     names,
@@ -62,6 +65,11 @@ fn catalog() -> &'static [PreparedEntry] {
             })
             .collect()
     })
+}
+
+/// Persistent catalog identities, independent of display labels and aliases.
+pub fn ids() -> impl Iterator<Item = uuid::Uuid> {
+    catalog().iter().map(|entry| entry.id)
 }
 
 /// Up to eight preferred labels, matching labels, aliases and broad search terms.
@@ -133,6 +141,9 @@ mod tests {
                 .count(),
             16
         );
+        let ids: HashSet<_> = ids().collect();
+        assert_eq!(ids.len(), data.entries.len());
+        assert!(!ids.contains(&uuid::Uuid::nil()));
         let mut names = HashSet::new();
         let labels: HashSet<_> = data.entries.iter().map(|e| e.label.as_str()).collect();
         for entry in &data.entries {

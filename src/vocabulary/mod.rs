@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 
+#[cfg(feature = "server")]
+pub mod icons;
 pub mod index;
 #[cfg(feature = "server")]
 pub mod index_store;
