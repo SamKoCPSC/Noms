@@ -511,6 +511,14 @@ pub async fn apply_test_schema(pool: &PgPool) {
 
     let schema = include_str!("../migrations/schema.sql");
     let start = schema
+        .find("CREATE TABLE IF NOT EXISTS achievement_events")
+        .unwrap();
+    let end = schema.find("-- Display names").unwrap();
+    sqlx::raw_sql(&schema[start..end])
+        .execute(pool)
+        .await
+        .expect("failed to create achievement tables");
+    let start = schema
         .find("-- NOMS-017: maintained")
         .expect("vocabulary schema marker");
     sqlx::raw_sql(&schema[start..])

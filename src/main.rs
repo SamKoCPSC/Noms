@@ -5,6 +5,10 @@ use manganis::CssAssetOptions;
 
 use noms::vocabulary;
 
+#[cfg(target_arch = "wasm32")]
+mod achievement_client;
+#[cfg(any(test, target_arch = "wasm32"))]
+mod achievement_journal;
 mod api;
 mod auth;
 mod collection_json;
@@ -685,6 +689,8 @@ fn App() -> Element {
     let initial_auth_context = use_server_cached(build_context_from_fullstack);
     let auth_context = use_signal(move || initial_auth_context);
     provide_context(auth_context);
+    #[cfg(target_arch = "wasm32")]
+    achievement_client::use_achievements(auth_context);
 
     rsx! {
         // Document head

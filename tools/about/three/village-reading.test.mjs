@@ -137,6 +137,8 @@ test('the desk blocks walking, leaves the entrance open and supports the F key f
   camera.updateMatrixWorld();
   const model=await load('owlfredo');
   const {controls,events:lifetime,action,doc}=tapFixture(t);
+  const discoveries=[];
+  controls.tour.dispatchEvent=event=>discoveries.push([event.type,event.detail]);
   let next,now=0;
   const clock={start:fn=>{next=fn;},stop:()=>{next=null;}};
   const activity=createReading(model,camera,controls,lifetime.signal,clock,village);
@@ -154,8 +156,10 @@ test('the desk blocks walking, leaves the entrance open and supports the F key f
   const key=Object.assign(new Event('keydown',{cancelable:true}),{key:'f'});
   doc.dispatchEvent(key);
   assert.ok(key.defaultPrevented);
+  assert.deepEqual(discoveries,[]);
   for (let i=0;i<30;i++) next(now+=50);
   assert.ok(model.rotation.y>.75);
+  assert.deepEqual(discoveries,[['noms:discovery','village.wave.owlfredo']]);
   lifetime.abort();
   assert.equal(next,null);
   assert.equal(activity.group.visible,false);

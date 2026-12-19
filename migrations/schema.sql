@@ -21,6 +21,22 @@ CREATE TABLE IF NOT EXISTS users (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Achievement events have a stable subject (discovery key or domain UUID).
+-- Subject IDs survive deletion of the original item, but never the account.
+CREATE TABLE IF NOT EXISTS achievement_events (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind VARCHAR(64) NOT NULL CHECK (kind <> ''),
+    subject VARCHAR(100) NOT NULL CHECK (subject <> ''),
+    PRIMARY KEY (user_id, kind, subject)
+);
+
+CREATE TABLE IF NOT EXISTS achievement_unlocks (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    achievement_key VARCHAR(100) NOT NULL CHECK (achievement_key <> ''),
+    unlocked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, achievement_key)
+);
+
 -- Display names are public identities: ignore case and surrounding spaces.
 CREATE UNIQUE INDEX IF NOT EXISTS users_display_name_unique
 ON users (lower(btrim(display_name)));

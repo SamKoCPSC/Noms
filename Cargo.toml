@@ -47,7 +47,7 @@ roxmltree = { version = "0.21", optional = true }
 svgtypes = { version = "0.16", optional = true }
 subtle = { version = "2", optional = true }
 flate2 = { version = "1", optional = true }
-futures-util = { version = "0.3", optional = true }
+futures-util = "0.3"
 wasm-bindgen = "0.2"
 futures-channel = "0.3"
 
@@ -62,7 +62,7 @@ web-sys = { version = "0.3.98", features = [
     "HtmlCanvasElement", "CanvasRenderingContext2d", "HtmlImageElement", "HtmlInputElement", "HtmlTextAreaElement", "HtmlSelectElement", "ImageData",
     "Blob", "BlobPropertyBag", "File", "FileReader", "Url", "HtmlAnchorElement", "Response", "RequestCredentials",
     "DataTransfer", "DataTransferItem",
-    "DragEvent", "PointerEvent", "KeyboardEvent", "Event", "EventTarget", "HtmlElement", "HtmlDialogElement",
+    "DragEvent", "PointerEvent", "KeyboardEvent", "Event", "CustomEvent", "EventTarget", "HtmlElement", "HtmlDialogElement",
     "CssStyleDeclaration", "DomRect", "DomRectList", "NodeList", "FocusOptions",
     "MediaQueryList", "WebGlRenderingContext", "WebGlProgram", "WebGlShader", "WebGlBuffer", "WebGlUniformLocation", "WebGlTexture", "WebGlFramebuffer", "WebGlRenderbuffer", "WebGlContextEvent", "ScrollToOptions",
     "VisualViewport", "ResizeObserver", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollBehavior",
@@ -98,7 +98,6 @@ server  = [
     "dashmap",
     "ipnet",
     "dep:flate2",
-    "dep:futures-util",
     "dep:subtle",
     "serde_jcs",
     "dep:zip",

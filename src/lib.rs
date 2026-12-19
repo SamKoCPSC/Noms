@@ -1,4 +1,5 @@
-//! Shared vocabulary contracts, precise unit suggestions and seed tooling.
+//! Shared achievement, vocabulary and unit contracts, plus seed tooling.
+pub mod achievements;
 pub mod equipment;
 pub mod units;
 pub mod vocabulary;
