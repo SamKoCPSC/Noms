@@ -155,18 +155,34 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn recipe_progress_counts_distinct_creations_and_survives_deletion() {
+    async fn existing_recipe_unlocks_rookie_cook_on_first_sync() {
         let (_database, pool) = setup_test_db().await;
         let owner = insert_test_user(&pool).await.id;
         let metric = Metric::RecipesCreated;
         let existing = insert_test_recipe(&pool, owner, "private").await;
         let initial = sync(&pool, owner, &[]).await.unwrap();
         assert_eq!(initial.progress.counts[metric.key()], 1);
+        assert_eq!(initial.newly_unlocked, ["first_recipe"]);
         let mut tx = pool.begin().await.unwrap();
         lock_resource_owner(&mut tx, owner).await.unwrap();
         let replay = record(&mut tx, owner, metric, existing.id).await.unwrap();
         assert_eq!(replay.progress, initial.progress);
+        assert!(replay.newly_unlocked.is_empty());
         tx.commit().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn first_publication_unlocks_rookie_cook_and_later_recipes_keep_counting() {
+        let (_database, pool) = setup_test_db().await;
+        let owner = insert_test_user(&pool).await.id;
+        let metric = Metric::RecipesCreated;
+        let mut tx = pool.begin().await.unwrap();
+        lock_resource_owner(&mut tx, owner).await.unwrap();
+        let trial = record(&mut tx, owner, metric, Uuid::new_v4())
+            .await
+            .unwrap();
+        assert_eq!(trial.newly_unlocked, ["first_recipe"]);
+        tx.rollback().await.unwrap();
 
         let draft = db::create_new_recipe_draft(
             &pool,
@@ -180,11 +196,19 @@ mod tests {
         .unwrap();
         assert_eq!(
             sync(&pool, owner, &[]).await.unwrap().progress,
-            initial.progress
+            Progress::default()
         );
         let recipe = db::publish_recipe_draft(&pool, draft.id, owner, None)
             .await
             .unwrap();
+        let first = sync(&pool, owner, &[]).await.unwrap();
+        assert!(
+            first.newly_unlocked.is_empty(),
+            "publication should already have awarded the unlock"
+        );
+        assert_eq!(first.progress.counts[metric.key()], 1);
+        let unlocked_at = first.progress.unlocked_at["first_recipe"];
+
         let edit = create_test_edit_draft(&pool, owner, recipe.id).await;
         db::update_recipe_draft(
             &pool,
@@ -201,32 +225,18 @@ mod tests {
         db::publish_recipe_draft(&pool, edit.id, owner, None)
             .await
             .unwrap();
-        for i in 3..=9 {
-            create_test_published_recipe(&pool, owner, &format!("Recipe {i}")).await;
-        }
-        let nine = sync(&pool, owner, &[]).await.unwrap();
-        assert_eq!(nine.progress.counts[metric.key()], 9);
-        assert!(nine.progress.unlocked_at.is_empty());
-        let mut tx = pool.begin().await.unwrap();
-        lock_resource_owner(&mut tx, owner).await.unwrap();
-        let trial = record(&mut tx, owner, metric, Uuid::new_v4())
-            .await
-            .unwrap();
-        assert_eq!(trial.newly_unlocked, ["cookbook_author"]);
-        tx.rollback().await.unwrap();
         assert_eq!(
             sync(&pool, owner, &[]).await.unwrap().progress,
-            nine.progress
+            first.progress
         );
-
-        let tenth = create_test_published_recipe(&pool, owner, "Recipe ten").await;
-        let ten = sync(&pool, owner, &[]).await.unwrap();
-        assert_eq!(ten.progress.counts[metric.key()], 10);
-        assert!(ten.progress.unlocked_at.contains_key("cookbook_author"));
-        db::delete_recipe(&pool, tenth.id, owner).await.unwrap();
+        let second = create_test_published_recipe(&pool, owner, "Another recipe").await;
+        let two = sync(&pool, owner, &[]).await.unwrap();
+        assert_eq!(two.progress.counts[metric.key()], 2);
+        assert_eq!(two.progress.unlocked_at["first_recipe"], unlocked_at);
+        db::delete_recipe(&pool, second.id, owner).await.unwrap();
         assert_eq!(
             sync(&pool, owner, &[]).await.unwrap().progress,
-            ten.progress
+            two.progress
         );
     }
 }

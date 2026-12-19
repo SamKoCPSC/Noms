@@ -9,7 +9,7 @@ keep their original timestamps. The rules are independent of the Explore scene.
 | --- | --- | --- |
 | Welcome to the Village | Enter Explore | The tour's transition into walking mode |
 | Meet the Crew | Greet all five distinct mascots | The start of each visitor-facing wave |
-| Cookbook Author | Create ten distinct recipes | The server transaction that creates a recipe |
+| Rookie Cook | Create your first recipe | The server transaction that creates a recipe |
 
 ## Recording progress
 
@@ -27,6 +27,10 @@ distinct subject UUID inside the domain transaction after locking the owner
 row. The combination of account, metric and subject is unique. Choose a
 subject that represents the action being counted, such as a recipe ID for
 creations or a version ID for revisions.
+
+For each later recipe milestone, give the definition its own key and reuse
+`Metric::RecipesCreated` with a higher threshold. The counter continues to
+grow after Rookie Cook unlocks, so previous recipes count toward every tier.
 
 ## Persistence and synchronization
 

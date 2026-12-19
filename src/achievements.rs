@@ -53,9 +53,9 @@ pub const CATALOG: &[Definition] = &[
         requirement: Requirement::Collection(GREETINGS),
     },
     Definition {
-        key: "cookbook_author",
-        title: "Cookbook Author",
-        requirement: Requirement::Count(Metric::RecipesCreated, 10),
+        key: "first_recipe",
+        title: "Rookie Cook",
+        requirement: Requirement::Count(Metric::RecipesCreated, 1),
     },
 ];
 
@@ -167,11 +167,32 @@ mod tests {
         assert!(p.discover(GREETINGS[0], t).is_empty());
         assert_eq!(p.units(&CATALOG[1]), (4, 5));
         assert_eq!(p.discover(GREETINGS[4], t), ["meet_the_crew"]);
-        p.counts.insert(Metric::RecipesCreated.key().into(), 11);
-        assert_eq!(p.evaluate(t), ["cookbook_author"]);
-        p.counts.clear();
-        assert!(p.evaluate(t + chrono::Duration::days(1)).is_empty());
-        assert_eq!(p.unlocked_at["cookbook_author"], t);
-        assert_eq!(p.units(&CATALOG[2]), (10, 10));
+    }
+
+    #[test]
+    fn first_recipe_unlocks_once_and_keeps_counting_for_later_milestones() {
+        let mut progress = Progress::default();
+        let milestone = CATALOG
+            .iter()
+            .find(|def| def.key == "first_recipe")
+            .unwrap();
+        let now = Utc::now();
+        assert_eq!(progress.units(milestone), (0, 1));
+        assert!(progress.evaluate(now).is_empty());
+
+        let metric = Metric::RecipesCreated;
+        progress.counts.insert(metric.key().into(), 1);
+        assert_eq!(progress.evaluate(now), [milestone.key]);
+        progress.counts.insert(metric.key().into(), 2);
+        assert!(!progress
+            .evaluate(now + chrono::Duration::days(1))
+            .iter()
+            .any(|key| key == milestone.key));
+        assert_eq!(progress.units(milestone), (1, 1));
+        assert_eq!(progress.counts[metric.key()], 2);
+
+        progress.counts.clear();
+        assert_eq!(progress.unlocked_at[milestone.key], now);
+        assert_eq!(progress.units(milestone), (1, 1));
     }
 }
