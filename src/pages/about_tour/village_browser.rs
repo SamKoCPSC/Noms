@@ -508,6 +508,7 @@ fn maybe_load(state: &StateRef) {
                 "ham-cheese": url("data-village-ham-cheese-url"),
                 "french-alliums": url("data-village-french-alliums-url"),
                 "ninos": url("data-village-ninos-url"),
+                "apricot-villa": url("data-village-apricot-villa-url"),
             },
             "previews": previews,
             "tabby": url("data-village-tabby-url"),

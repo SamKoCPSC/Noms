@@ -19,7 +19,7 @@ for (const name of ['world', 'exteriors', 'garden', 'farmers-market', 'riverside
   // Omit the installed sites when staging a replacement at the same coordinates.
   if (name === 'world') {
     for (const node of doc.getRoot().listNodes()) {
-      if (/^(Ham & Cheese|French Alliums|Nino’s) · /.test(node.getName())) node.dispose();
+      if (/^(Ham & Cheese|French Alliums|Nino’s|Apricot Villa) · /.test(node.getName())) node.dispose();
     }
   }
   for (const ext of doc.getRoot().listExtensionsUsed()) {

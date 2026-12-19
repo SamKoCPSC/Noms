@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { hamCheese } from './village-ham-cheese.js';
 import { frenchAlliums } from './village-french-alliums.js';
 import { ninos } from './village-ninos.js';
+import { apricotVilla } from './village-apricot-villa.js';
 
 const kitchens = {
   'ham-cheese': hamCheese,
   'french-alliums': frenchAlliums,
   ninos,
+  'apricot-villa': apricotVilla,
 };
 
 const reach = 3.5;
