@@ -61,14 +61,29 @@ pub fn AdminArtwork() -> Element {
 
 #[component]
 fn Library(actor: Uuid) -> Element {
-    let mut filter = use_signal(Filter::default);
+    let filter = use_signal(Filter::default);
+    let result = use_resource(move || {
+        let requested = filter();
+        let f = requested.clone();
+        async move {
+            let response = artwork::gallery(actor, f.term, f.category, f.status, f.page).await;
+            (requested, response)
+        }
+    });
+    rsx! { LibraryView { filter, result } }
+}
+
+type GalleryResource = Resource<(Filter, Result<Gallery, ServerFnError>)>;
+
+#[component]
+fn LibraryView(mut filter: Signal<Filter>, mut result: GalleryResource) -> Element {
     let mut text = use_signal(String::new);
     let mut selected = use_signal(|| None::<Artwork>);
-    let mut result = use_resource(move || {
-        let f = filter();
-        async move { artwork::gallery(actor, f.term, f.category, f.status, f.page).await }
-    });
     let f = filter();
+    // A resource retains its last response while the next request is pending.
+    // Only show cards and pagination for the exact filter and page they describe.
+    let response = result.read();
+    let current = response.as_ref().filter(|(requested, _)| requested == &f);
     rsx! {
         div {class:"art-library",
             header {
@@ -93,11 +108,11 @@ fn Library(actor: Uuid) -> Element {
                 }
                 button {class:"btn btn-primary",r#type:"submit","Search"}
             }
-            match &*result.read() {
+            match current {
                 None=>rsx!{p {role:"status","Loading artwork…"}},
-                Some(Err(_))=>rsx!{p {role:"alert","Couldn’t load artwork. Check your admin access and try again."}
+                Some((_, Err(_)))=>rsx!{p {role:"alert","Couldn’t load artwork. Check your admin access and try again."}
                     button {class:"btn",onclick:move|_|result.restart(),"Retry"}},
-                Some(Ok(g))=>{
+                Some((_, Ok(g)))=>{
                     let total=count(g,&f.status);
                     let start=f.page as usize*PAGE_SIZE;
                     let end=start+g.items.len();
@@ -233,4 +248,78 @@ fn svg_url(svg: &str) -> String {
         "data:image/svg+xml,{}",
         percent_encoding::utf8_percent_encode(svg, percent_encoding::NON_ALPHANUMERIC)
     )
+}
+
+#[cfg(all(test, feature = "server"))]
+mod tests {
+    use super::*;
+    use std::{cell::Cell, rc::Rc};
+
+    fn gallery(total: usize) -> Gallery {
+        Gallery {
+            total,
+            published: 0,
+            missing: total,
+            items: (0..total.min(PAGE_SIZE))
+                .map(|i| Artwork {
+                    category: "related_supply".into(),
+                    id: Uuid::from_u128(i as u128),
+                    label: format!("Supply {i}"),
+                    status: "missing".into(),
+                    icon_id: None,
+                    published: None,
+                    shared: vec![],
+                    duplicates: vec![],
+                    similar: vec![],
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn pending_filter_or_page_hides_previous_cards_and_pagination() {
+        type Controls = Rc<Cell<Option<(Signal<Filter>, GalleryResource)>>>;
+        let controls = Controls::default();
+        let mut dom = VirtualDom::new_with_props(
+            |controls: Controls| {
+                let filter = use_signal(Filter::default);
+                let result = use_resource(std::future::pending);
+                controls.set(Some((filter, result)));
+                rsx! { LibraryView { filter, result } }
+            },
+            controls.clone(),
+        );
+        dom.rebuild_in_place();
+        let (mut filter, mut result) = controls.get().unwrap();
+        dom.in_runtime(|| result.set(Some((Filter::default(), Ok(gallery(PAGE_SIZE + 1))))));
+        dom.render_immediate(&mut dioxus_core::NoOpMutations);
+        assert!(dioxus_ssr::render(&dom).contains("Next →"));
+
+        let supplies = Filter {
+            category: "related_supply".into(),
+            ..Filter::default()
+        };
+        // Hold the original response in place until the new request completes.
+        for pending in [
+            Filter {
+                page: 1,
+                ..Filter::default()
+            },
+            supplies.clone(),
+        ] {
+            dom.in_runtime(|| filter.set(pending));
+            dom.render_immediate(&mut dioxus_core::NoOpMutations);
+            let html = dioxus_ssr::render(&dom);
+            assert!(html.contains("Loading artwork"));
+            assert!(!html.contains("art-card"));
+            assert!(!html.contains("art-paging"));
+        }
+
+        dom.in_runtime(|| result.set(Some((supplies, Ok(gallery(16))))));
+        dom.render_immediate(&mut dioxus_core::NoOpMutations);
+        let html = dioxus_ssr::render(&dom);
+        assert_eq!(html.matches("art-card").count(), 16);
+        assert!(html.contains("1–16 of 16"));
+        assert!(!html.contains("Next →"));
+    }
 }
