@@ -15,6 +15,7 @@ struct Chapter {
     title: &'static str,
     intro: &'static [&'static str],
     topics: &'static [Topic],
+    closing: Option<&'static str>,
 }
 
 // The contents and the article share one set of titles and fragment IDs.
@@ -83,6 +84,7 @@ const CHAPTERS: &[Chapter] = &[
                 ],
             },
         ],
+        closing: None,
     },
     Chapter {
         id: "guidelines",
@@ -101,6 +103,20 @@ const CHAPTERS: &[Chapter] = &[
                 ],
             },
             Topic {
+                id: "relevance",
+                title: "Keep discussions relevant",
+                paragraphs: &[
+                    "Noms is a community centered around cooking, food, and sharing knowledge. Conversations can naturally wander, but avoid deliberately derailing discussions or using Noms as a platform for unrelated debates, campaigning, or personal disputes.",
+                ],
+            },
+            Topic {
+                id: "appropriate-content",
+                title: "Keep content appropriate",
+                paragraphs: &[
+                    "Help make Noms a comfortable place for a broad audience. Don’t share sexually explicit content, graphic violence, or material intended to shock or disturb others. Use appropriate judgment when sharing images related to food preparation.",
+                ],
+            },
+            Topic {
                 id: "credit",
                 title: "Give credit",
                 paragraphs: &[
@@ -112,6 +128,13 @@ const CHAPTERS: &[Chapter] = &[
                 title: "Share advice responsibly",
                 paragraphs: &[
                     "Call out hazards and distinguish personal experience from tested guidance. Don’t conceal allergens, encourage unsafe food handling, or claim a recipe cures an illness. If an instruction looks dangerous, identify the step and explain the risk.",
+                ],
+            },
+            Topic {
+                id: "ai-content",
+                title: "Be transparent about AI-generated content",
+                paragraphs: &[
+                    "If you use AI to create recipes, images, or cooking advice, take responsibility for what you share. Verify the information for accuracy and safety, and avoid presenting generated content as personally tested or experienced when it hasn’t been.",
                 ],
             },
             Topic {
@@ -129,6 +152,13 @@ const CHAPTERS: &[Chapter] = &[
                 ],
             },
             Topic {
+                id: "platform-integrity",
+                title: "Respect the integrity of the platform",
+                paragraphs: &[
+                    "Don’t interfere with other members’ experience, exploit features, evade moderation decisions, or create multiple accounts to circumvent restrictions. Report technical issues responsibly.",
+                ],
+            },
+            Topic {
                 id: "reporting",
                 title: "Report a concern",
                 paragraphs: &[
@@ -137,6 +167,7 @@ const CHAPTERS: &[Chapter] = &[
                 ],
             },
         ],
+        closing: Some("These guidelines are intended to help everyone understand the kind of community we aim to build. They cannot anticipate every situation. We may take action against behavior that undermines the safety, integrity, or purpose of Noms, even when it is not explicitly addressed above."),
     },
 ];
 
@@ -182,6 +213,9 @@ pub fn Terms() -> Element {
                                 for paragraph in topic.paragraphs {
                                     p { "{paragraph}" }
                                 }
+                            }
+                            if let Some(closing) = chapter.closing {
+                                p { class: "terms-closing", "{closing}" }
                             }
                             a { href: "#terms-top", "Back to top ↑" }
                         }
