@@ -155,14 +155,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn existing_recipe_unlocks_rookie_cook_on_first_sync() {
+    async fn existing_recipes_unlock_both_milestones_on_first_sync() {
         let (_database, pool) = setup_test_db().await;
         let owner = insert_test_user(&pool).await.id;
         let metric = Metric::RecipesCreated;
         let existing = insert_test_recipe(&pool, owner, "private").await;
+        insert_test_recipe(&pool, owner, "private").await;
+        insert_test_recipe(&pool, owner, "private").await;
         let initial = sync(&pool, owner, &[]).await.unwrap();
-        assert_eq!(initial.progress.counts[metric.key()], 1);
-        assert_eq!(initial.newly_unlocked, ["first_recipe"]);
+        assert_eq!(initial.progress.counts[metric.key()], 3);
+        assert_eq!(initial.newly_unlocked, ["first_recipe", "three_recipes"]);
         let mut tx = pool.begin().await.unwrap();
         lock_resource_owner(&mut tx, owner).await.unwrap();
         let replay = record(&mut tx, owner, metric, existing.id).await.unwrap();
@@ -172,7 +174,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn first_publication_unlocks_rookie_cook_and_later_recipes_keep_counting() {
+    async fn published_recipes_unlock_milestones_at_one_and_three() {
         let (_database, pool) = setup_test_db().await;
         let owner = insert_test_user(&pool).await.id;
         let metric = Metric::RecipesCreated;
@@ -233,10 +235,17 @@ mod tests {
         let two = sync(&pool, owner, &[]).await.unwrap();
         assert_eq!(two.progress.counts[metric.key()], 2);
         assert_eq!(two.progress.unlocked_at["first_recipe"], unlocked_at);
+        assert!(!two.progress.unlocked_at.contains_key("three_recipes"));
         db::delete_recipe(&pool, second.id, owner).await.unwrap();
         assert_eq!(
             sync(&pool, owner, &[]).await.unwrap().progress,
             two.progress
         );
+        create_test_published_recipe(&pool, owner, "Third recipe").await;
+        let three = sync(&pool, owner, &[]).await.unwrap();
+        assert!(three.newly_unlocked.is_empty());
+        assert_eq!(three.progress.counts[metric.key()], 3);
+        assert_eq!(three.progress.unlocked_at["first_recipe"], unlocked_at);
+        assert!(three.progress.unlocked_at.contains_key("three_recipes"));
     }
 }

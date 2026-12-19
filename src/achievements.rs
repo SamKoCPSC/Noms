@@ -54,8 +54,13 @@ pub const CATALOG: &[Definition] = &[
     },
     Definition {
         key: "first_recipe",
-        title: "Rookie Cook",
+        title: "Licensed to Boil",
         requirement: Requirement::Count(Metric::RecipesCreated, 1),
+    },
+    Definition {
+        key: "three_recipes",
+        title: "Instant Ramen, From Scratch",
+        requirement: Requirement::Count(Metric::RecipesCreated, 3),
     },
 ];
 
@@ -170,29 +175,37 @@ mod tests {
     }
 
     #[test]
-    fn first_recipe_unlocks_once_and_keeps_counting_for_later_milestones() {
+    fn recipe_milestones_share_a_counter_and_unlock_once_in_order() {
         let mut progress = Progress::default();
-        let milestone = CATALOG
+        let first = CATALOG
             .iter()
             .find(|def| def.key == "first_recipe")
             .unwrap();
+        let third = CATALOG
+            .iter()
+            .find(|def| def.key == "three_recipes")
+            .unwrap();
         let now = Utc::now();
-        assert_eq!(progress.units(milestone), (0, 1));
+        assert_eq!(progress.units(first), (0, 1));
         assert!(progress.evaluate(now).is_empty());
 
         let metric = Metric::RecipesCreated;
         progress.counts.insert(metric.key().into(), 1);
-        assert_eq!(progress.evaluate(now), [milestone.key]);
+        assert_eq!(progress.evaluate(now), [first.key]);
         progress.counts.insert(metric.key().into(), 2);
-        assert!(!progress
-            .evaluate(now + chrono::Duration::days(1))
-            .iter()
-            .any(|key| key == milestone.key));
-        assert_eq!(progress.units(milestone), (1, 1));
-        assert_eq!(progress.counts[metric.key()], 2);
+        assert!(progress.evaluate(now).is_empty());
+        assert_eq!(progress.units(first), (1, 1));
+        assert_eq!(progress.units(third), (2, 3));
+
+        let later = now + chrono::Duration::days(1);
+        progress.counts.insert(metric.key().into(), 3);
+        assert_eq!(progress.evaluate(later), [third.key]);
+        assert!(progress.evaluate(later).is_empty());
 
         progress.counts.clear();
-        assert_eq!(progress.unlocked_at[milestone.key], now);
-        assert_eq!(progress.units(milestone), (1, 1));
+        assert_eq!(progress.unlocked_at[first.key], now);
+        assert_eq!(progress.unlocked_at[third.key], later);
+        assert_eq!(progress.units(first), (1, 1));
+        assert_eq!(progress.units(third), (3, 3));
     }
 }

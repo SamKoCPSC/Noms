@@ -45,7 +45,13 @@ mod tests {
     fn achievement_sync_accepts_only_known_discoveries() {
         assert!(validate(&[]).is_ok());
         assert!(validate(&[ENTER_VILLAGE.into(), GREETINGS[0].into()]).is_ok());
-        for forged in ["recipes_created", "first_recipe", "village.wave.fake", ""] {
+        for forged in [
+            "recipes_created",
+            "first_recipe",
+            "three_recipes",
+            "village.wave.fake",
+            "",
+        ] {
             assert!(validate(&[ENTER_VILLAGE.into(), forged.into()]).is_err());
         }
         assert!(validate(&vec![ENTER_VILLAGE.into(); 65]).is_err());

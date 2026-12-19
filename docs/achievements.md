@@ -9,7 +9,8 @@ keep their original timestamps. The rules are independent of the Explore scene.
 | --- | --- | --- |
 | Welcome to the Village | Enter Explore | The tour's transition into walking mode |
 | Meet the Crew | Greet all five distinct mascots | The start of each visitor-facing wave |
-| Rookie Cook | Create your first recipe | The server transaction that creates a recipe |
+| Licensed to Boil | Create your first recipe | The server transaction that creates a recipe |
+| Instant Ramen, From Scratch | Create three distinct recipes | The server transaction that creates a recipe |
 
 ## Recording progress
 
@@ -30,7 +31,7 @@ creations or a version ID for revisions.
 
 For each later recipe milestone, give the definition its own key and reuse
 `Metric::RecipesCreated` with a higher threshold. The counter continues to
-grow after Rookie Cook unlocks, so previous recipes count toward every tier.
+grow after each unlock, so previous recipes count toward every tier.
 
 ## Persistence and synchronization
 
