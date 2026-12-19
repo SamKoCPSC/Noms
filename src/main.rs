@@ -46,13 +46,14 @@ mod worker;
 use auth::context::build_context_from_fullstack;
 use components::{AppLayout, ErrorFallback, KitchenLayout};
 use pages::{
-    About, AdminCommentThread, AdminComments, AdminHistory, AdminHome, AdminRecipes, AdminUser,
-    AdminUserThread, AdminUsers, CollectionDetail, CollectionEdit, CollectionList, CollectionNew,
-    CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromPantry, GroceryListNew,
-    GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue, NotFound, Pantry,
-    PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew,
-    RecipeReportCase, RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search,
-    SettingsAccounts, SettingsProfile, UserProfile, UserReportCase, UserReportQueue,
+    About, AdminArtwork, AdminCommentThread, AdminComments, AdminHistory, AdminHome, AdminRecipes,
+    AdminUser, AdminUserThread, AdminUsers, CollectionDetail, CollectionEdit, CollectionList,
+    CollectionNew, CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromPantry,
+    GroceryListNew, GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue,
+    NotFound, Pantry, PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit,
+    RecipeImport, RecipeNew, RecipeReportCase, RecipeReportQueue, RecipeVersionDetail,
+    RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile, UserProfile, UserReportCase,
+    UserReportQueue,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -73,6 +74,8 @@ enum GeneratedRoute {
         Login {},
         #[route("/admin")]
         AdminHome {},
+        #[route("/admin/artwork")]
+        AdminArtwork {},
         #[route("/admin/history?:..query")]
         AdminHistory { query: crate::search_url::SearchRouteQuery },
         #[route("/admin/comments?:..query")]
@@ -443,6 +446,7 @@ mod server_tests {
         let app = production_dioxus_router(pool).await;
         for path in [
             "/admin",
+            "/admin/artwork",
             "/admin/history?moderator=baker",
             "/admin/users?q=baker",
             "/admin/recipes?q=loaf",

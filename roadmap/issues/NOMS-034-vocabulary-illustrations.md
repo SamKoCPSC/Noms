@@ -44,8 +44,8 @@ similar items even when small details disappear.
 ## Milestones
 
 - [x] Compare five styles across ten ingredients and select Cozy Sticker.
-- [ ] Seed approved artwork and add illustrated autocomplete.
-- [ ] Add review and coverage tools to the admin dashboard.
+- [x] Seed approved artwork and add illustrated autocomplete.
+- [x] Add a read-only [artwork library](../../docs/admin-artwork.md) with previews and coverage counts to the admin dashboard.
 - [ ] Validate a pilot of 25 ingredients and 15 equipment items.
 - [ ] Expand coverage across the catalog and reuse artwork throughout Noms.
 
