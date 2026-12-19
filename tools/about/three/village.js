@@ -20,6 +20,7 @@ import { cookout, createGrilling, withGrillCollision } from './terrimisu-grill.j
 import { bakery, createBaking, withBakeryCollision } from './pandacotta-baking.js';
 import { garden, createGardening, withGardenCollision } from './cattatouille-garden.js';
 import { bank, createFishing } from './penguini-fishing.js';
+import { vigil, createMemorial, withMemorialCollision } from './village-memorial.js';
 import { breadTable, withBreadTableCollision } from './bread-table.js';
 import { createFallingBread } from './village-bread.js';
 import { createVillageCat } from './village-cat.js';
@@ -249,6 +250,7 @@ export function createVillage(canvas,catalog) {
    return update;
  }
  const mascots = [nearbyMascot('penguini',bank,createFishing),
+                  nearbyMascot('memorial',vigil,createMemorial),
                   nearbyMascot('cattatouille',garden,createGardening),
                   nearbyMascot('pandacotta',bakery,createBaking),
                   nearbyMascot('terrimisu',cookout,createGrilling),
@@ -304,6 +306,7 @@ export function createVillage(canvas,catalog) {
    scene.add(exteriors.root);
    solids=exteriors;
    let walkingMap=withBreadTableCollision(solids);
+   if (catalog.memorial) walkingMap=withMemorialCollision(walkingMap);
    if (catalog.cattatouille) walkingMap=withGardenCollision(walkingMap);
    if (catalog.pandacotta) walkingMap=withBakeryCollision(walkingMap);
    if (catalog.owlfredo) walkingMap=withDeskCollision(walkingMap);
