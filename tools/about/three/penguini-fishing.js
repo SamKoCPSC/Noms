@@ -212,7 +212,7 @@ function makeWater(group) {
 
 // Rotate in torso space, then restore each bone's authored bind orientation.
 // The shoulder follows at half amplitude to keep the welded sleeve smooth.
-export function flipper(model, side) {
+function flipper(model, side) {
   const wing = model.getObjectByName('Flipper'+side);
   const shoulder = model.getObjectByName('Shoulder'+side);
   const rest = wing.quaternion.clone(), neutral = new THREE.Quaternion();

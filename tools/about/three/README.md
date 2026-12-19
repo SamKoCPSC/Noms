@@ -154,6 +154,22 @@ Walking more than ten metres away, hiding the tab or leaving Explore ends
 the tribute early. Reduced motion keeps the fade and a small nod, without the
 snowfall or candle flicker.
 
+Edit the memorial in `assets/models/waddle-on/waddle-on.blend` (Blender 4.3).
+The master includes both posed Penguini figures, the miniature island,
+flowers, candles, plinth and plaque. The sign and shadow images are packed.
+The camera and lights in the studio collection are for Blender previews.
+
+Keep the `Plaque` and `Island` groups for highlighting, the `Head_L` and
+`Head_R` pivots with their `Eye_LL`, `Eye_LR`, `Eye_RL` and `Eye_RR` children
+for bowing, and each `Flame_` marker parented to its candle. The flippers
+are posed meshes. Three.js animates the pivots, candlelight and snow.
+
+From the repo root, run `node tools/about/village/build-memorial.mjs` to
+export and compress `assets/about/village/memorial.glb`. Set `BLENDER` if
+the Blender executable is outside PATH. Blender 4.3 may warn about multiple
+texture inputs on ContactShadow. The color and alpha share one packed image.
+Run `node --test tools/about/three/village-memorial.test.mjs` after exporting.
+
 ### Pandacotta at the bakery
 
 In Explore, follow the storefront to the left of the bakery steps. Pandacotta

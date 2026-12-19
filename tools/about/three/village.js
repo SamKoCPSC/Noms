@@ -250,7 +250,7 @@ export function createVillage(canvas,catalog) {
    return update;
  }
  const mascots = [nearbyMascot('penguini',bank,createFishing),
-                  nearbyMascot('penguini',vigil,createMemorial),
+                  nearbyMascot('memorial',vigil,createMemorial),
                   nearbyMascot('cattatouille',garden,createGardening),
                   nearbyMascot('pandacotta',bakery,createBaking),
                   nearbyMascot('terrimisu',cookout,createGrilling),
@@ -306,7 +306,7 @@ export function createVillage(canvas,catalog) {
    scene.add(exteriors.root);
    solids=exteriors;
    let walkingMap=withBreadTableCollision(solids);
-   if (catalog.penguini) walkingMap=withMemorialCollision(walkingMap);
+   if (catalog.memorial) walkingMap=withMemorialCollision(walkingMap);
    if (catalog.cattatouille) walkingMap=withGardenCollision(walkingMap);
    if (catalog.pandacotta) walkingMap=withBakeryCollision(walkingMap);
    if (catalog.owlfredo) walkingMap=withDeskCollision(walkingMap);

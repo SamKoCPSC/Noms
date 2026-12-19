@@ -422,6 +422,7 @@ const _: &[u8] = include_bytes!("../../assets/about/village/ninos.glb");
 const _: &str = include_str!("../../assets/about/village/collision.json");
 const _: &[u8] = include_bytes!("../../assets/about/village/tabby.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/penguini.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/memorial.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/cattatouille.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/pandacotta.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/terrimisu.glb");
@@ -441,6 +442,7 @@ const _: &[u8] = include_bytes!("../../assets/about/village/garden.glb");
 
 const VILLAGE_PREVIEWS: Asset = asset!("/assets/about/village/preview", AssetOptions::folder());
 const VILLAGE_PENGUINI: Asset = asset!("/assets/about/village/penguini.glb");
+const VILLAGE_MEMORIAL: Asset = asset!("/assets/about/village/memorial.glb");
 const VILLAGE_CATTATOUILLE: Asset = asset!("/assets/about/village/cattatouille.glb");
 const VILLAGE_PANDACOTTA: Asset = asset!("/assets/about/village/pandacotta.glb");
 const VILLAGE_TERRIMISU: Asset = asset!("/assets/about/village/terrimisu.glb");
@@ -549,6 +551,7 @@ pub fn About() -> Element {
        "data-village-pandacotta-url":VILLAGE_PANDACOTTA,
        "data-village-terrimisu-url":VILLAGE_TERRIMISU,
        "data-village-owlfredo-url":VILLAGE_OWLFREDO,
+       "data-village-memorial-url":VILLAGE_MEMORIAL,
        "data-cat-pet-url":CAT_PET,
        "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-penguini-url":VILLAGE_PENGUINI,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-exteriors-url":VILLAGE_EXTERIORS,"data-village-bridge-url":VILLAGE_BRIDGE,
     "data-village-kitchen-url":VILLAGE_KITCHEN,

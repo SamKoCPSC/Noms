@@ -46,19 +46,17 @@ function music(t,tour) {
 
 async function setup(t) {
   const fixture = tapFixture(t,{});
-  const {controls,camera,events,doc} = fixture;
+  const {controls,camera,events} = fixture;
   const soundtrack = music(t,controls.tour);
-  const rig = await loadScene('penguini');
-  const labels = [];
-  doc.createElement = ()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(text){labels.push(text);}})});
+  const model = await loadScene('memorial');
   let frame;
   const clock = {start(fn){frame=fn;},stop(){frame=null;}};
-  const memorial = createMemorial(rig,camera,controls,events.signal,clock,collision);
+  const memorial = createMemorial(model,camera,controls,events.signal,clock,collision);
   const {group} = memorial;
   camera.position.copy(group.localToWorld(new THREE.Vector3(0,2,2.9)));
   camera.lookAt(group.localToWorld(new THREE.Vector3(0,.84,.1)));
   camera.updateMatrixWorld();
-  const heads = group.getObjectsByProperty('name','Head_•_rotate_here');
+  const heads = ['L','R'].map(id=>group.getObjectByName('Head_'+id));
   const dusk = group.getObjectsByProperty('isMesh',true)
     .find(p=>p.material.uniforms?.power && !p.material.depthTest);
   function tick(ms) {
@@ -67,8 +65,25 @@ async function setup(t) {
     controls.refresh();
   }
   const snow = group.getObjectByName('Memorial snowfall');
-  return {...fixture,...soundtrack,memorial,clock,heads,dusk,snow,labels,tick};
+  return {...fixture,...soundtrack,memorial,clock,heads,dusk,snow,tick};
 }
+
+test('the shipped memorial includes both signs and places each light above its candle',async t=>{
+  const {memorial:{group}} = await setup(t);
+  assert.ok(group.getObjectByName('Plaque').getObjectByName('Inscription').isMesh);
+  assert.ok(group.getObjectByName('Island').getObjectByName('PizzaSign').isMesh);
+  const halo = group.getObjectByProperty('isInstancedMesh',true);
+  assert.equal(halo.count,8);
+  for (let i=0;i<halo.count;i++) {
+    const point = group.getObjectByName('Flame_'+(i+1));
+    const candle = new THREE.Box3().setFromObject(point.parent);
+    const flame = new THREE.Matrix4();
+    halo.getMatrixAt(i,flame);
+    const world = halo.localToWorld(new THREE.Vector3().setFromMatrixPosition(flame));
+    assert.ok(world.distanceTo(point.getWorldPosition(new THREE.Vector3()))<.001);
+    assert.ok(world.y>candle.max.y && world.y<candle.max.y+.1);
+  }
+});
 
 test('walk from the campsite to the plaque and stop at the plinth',async t=>{
   const {camera,controls,memorial} = await setup(t);
@@ -93,9 +108,9 @@ test('walk from the campsite to the plaque and stop at the plinth',async t=>{
 });
 
 test('F plays Echoes of Home, dims the world, bows both heads and restores everything at nine seconds',async t=>{
-  const {camera,memorial,controls,doc,audio,cues,status,clock,heads,dusk,snow,labels,tick,tap} = await setup(t);
-  assert.ok(labels.includes('CLUB PENGUIN') && labels.includes('Waddle on.'));
-  assert.ok(labels.includes('P I Z Z A'));
+  const {camera,memorial,controls,doc,audio,cues,status,clock,heads,dusk,snow,tick,tap} = await setup(t);
+  const eyes = heads.flatMap(head=>head.children.filter(child=>child.name.startsWith('Eye_')));
+  assert.equal(eyes.length,4);
   assert.equal(snow.visible,false);
   const original = camera.matrixWorld.clone();
   memorial.update([]);
@@ -123,6 +138,7 @@ test('F plays Echoes of Home, dims the world, bows both heads and restores every
   assert.ok(heads.every(h=>h.rotation.x<.2));
   tick(2050);
   assert.ok(heads.every(h=>h.rotation.x>.7));
+  assert.ok(eyes.every(eye=>eye.scale.y<.1));
   assert.equal(dusk.material.uniforms.power.value,1);
   tick(4950);
   assert.equal(dusk.material.uniforms.power.value,.5);
@@ -136,6 +152,7 @@ test('F plays Echoes of Home, dims the world, bows both heads and restores every
   assert.ok(!clock.ambientPaused && !dusk.visible);
   assert.ok(!snow.visible);
   assert.ok(heads.every(h=>h.rotation.x<.2));
+  assert.ok(eyes.every(eye=>eye.scale.y===1));
   assert.ok(original.equals(camera.matrixWorld));
   assert.equal(controls.focus.action,'pay respects');
 });

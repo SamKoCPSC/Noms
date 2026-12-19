@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import {makeMemorial} from './memorial-props.js';
 import {withMascotFootprint} from './village-mascot.js';
 
 // In the grove west of the riverside campsite, facing the gap beside the pink tree.
@@ -153,16 +152,43 @@ function snowfall(group) {
   };
 }
 
-export function createMemorial(model,camera,controls,signal,clock,collision) {
-  const group = new THREE.Group();
+// Keep the rest pose and candle placement authored in waddle-on.blend.
+function bindTribute(group) {
+  const heads = ['L','R'].map(side=>{
+    const head = group.getObjectByName('Head_'+side);
+    const eyes = ['L','R'].map(id=>{
+      const eye = head.getObjectByName('Eye_'+side+id);
+      return {eye,open:eye.scale.y};
+    });
+    return {head,rest:head.rotation.x,eyes};
+  });
+  const flames = [];
+  group.traverse(part=>{
+    if (part.isMesh) part.material.toneMapped = false;
+    if (part.name.startsWith('Flame_')) {
+      flames.push(group.worldToLocal(part.getWorldPosition(new THREE.Vector3())));
+    }
+  });
+  const meshes = ['Plaque','Island'].flatMap(name=>
+    group.getObjectByName(name).getObjectsByProperty('isMesh',true));
+  function bow(amount) {
+    for (const {head,rest,eyes} of heads) {
+      head.rotation.x = rest+.62*amount;
+      for (const {eye,open} of eyes) eye.scale.y = open*(1-.94*amount);
+    }
+  }
+  return {flames,meshes,bow};
+}
+
+export function createMemorial(group,camera,controls,signal,clock,collision) {
   group.name = 'Waddle on';
   group.position.copy(vigil);
   group.rotation.y = yaw;
   group.visible = false;
-  const {bow,flames,plate,island} = makeMemorial(group,model);
+  const {bow,flames,meshes} = bindTribute(group);
   const snow = snowfall(group);
   const lighting = candlelight(group,flames);
-  const focus = {action:'pay respects',meshes:[plate,...plate.children,island]};
+  const focus = {action:'pay respects',meshes};
   const target = new THREE.Sphere(group.localToWorld(new THREE.Vector3(0,.85,.19)),.74);
   const sample = new THREE.Vector3();
   const {smoothstep} = THREE.MathUtils;
