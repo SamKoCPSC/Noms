@@ -54,12 +54,12 @@ pub const CATALOG: &[Definition] = &[
     },
     Definition {
         key: "first_recipe",
-        title: "Licensed to Boil",
+        title: "Licensed to Boil Water",
         requirement: Requirement::Count(Metric::RecipesCreated, 1),
     },
     Definition {
         key: "three_recipes",
-        title: "Instant Ramen, From Scratch",
+        title: "Certified Instant Ramen Chef",
         requirement: Requirement::Count(Metric::RecipesCreated, 3),
     },
 ];

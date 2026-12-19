@@ -9,8 +9,8 @@ keep their original timestamps. The rules are independent of the Explore scene.
 | --- | --- | --- |
 | Welcome to the Village | Enter Explore | The tour's transition into walking mode |
 | Meet the Crew | Greet all five distinct mascots | The start of each visitor-facing wave |
-| Licensed to Boil | Create your first recipe | The server transaction that creates a recipe |
-| Instant Ramen, From Scratch | Create three distinct recipes | The server transaction that creates a recipe |
+| Licensed to Boil Water | Create your first recipe | The server transaction that creates a recipe |
+| Certified Instant Ramen Chef | Create three distinct recipes | The server transaction that creates a recipe |
 
 ## Recording progress
 
