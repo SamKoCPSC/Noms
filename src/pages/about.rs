@@ -472,6 +472,7 @@ const TOUR_MUSIC_PLAYER: Asset = asset!(
     "/assets/about-tour-music.js",
     JsAssetOptions::new().with_minify(false)
 );
+const MEMORIAL_MUSIC: Asset = asset!("/assets/about/music/echoes-of-home-memorial.mp3");
 const TOUR_TRACKS: [(&str, &str, Asset); 3] = [
     (
         "Amberlight",
@@ -495,6 +496,7 @@ fn TourMusic() -> Element {
     rsx! {
         document::Script { r#type: "module", src: TOUR_MUSIC_PLAYER }
         noms-tour-soundtrack {
+            "data-memorial-music": MEMORIAL_MUSIC,
             audio { preload: "none" }
             button { class: "village-view-toggle tour-music-play", r#type: "button", "Play music" }
             button { class: "village-view-toggle tour-music-credits", r#type: "button",

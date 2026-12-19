@@ -139,6 +139,21 @@ steps. Cattatouille waters the bed, pulls a carrot, chases a butterfly,
 sniffs a tomato, wrestles with a turnip, shakes off dirt, stretches, jumps
 at a worm and naps. Tap her for a wave with perked ears and a tail wiggle.
 
+### Waddle on in the campsite grove
+
+From the riverside campsite steps, head west across the grass for about
+20 metres. Look just beyond the pink tree, between the tree and the
+nearby house. Tap the snowy island or aim at it and press F
+to pay respects. Nearby mascots pause as snow falls over the Club Penguin
+tribute and the two Penguini mourners bow. With music enabled, a nine-second
+excerpt of Scott Buckley’s “Echoes of Home” fades out as daylight returns.
+The playlist then resumes where it paused. The music button controls both
+the tribute and the playlist.
+
+Walking more than ten metres away, hiding the tab or leaving Explore ends
+the tribute early. Reduced motion keeps the fade and a small nod, without the
+snowfall or candle flicker.
+
 ### Pandacotta at the bakery
 
 In Explore, follow the storefront to the left of the bakery steps. Pandacotta
