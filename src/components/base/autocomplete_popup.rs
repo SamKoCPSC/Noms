@@ -14,6 +14,8 @@ pub(crate) fn AutocompleteList(
     accessible_name: String,
     query: String,
     active: Option<usize>,
+    // A newly illustrated row may wrap even when the query is unchanged.
+    #[props(default)] icon_slots: Vec<bool>,
     children: Element,
 ) -> Element {
     #[cfg(target_arch = "wasm32")]
@@ -26,17 +28,20 @@ pub(crate) fn AutocompleteList(
         });
         let runtime = runtime.clone();
         let panel = id.clone();
-        use_effect(use_reactive((&query, &active), move |(query, active)| {
-            let mut current = runtime.borrow_mut();
-            if let Some(popup) = current.as_mut() {
-                popup.update(&query, active);
-            } else if let Some(popup) = browser::Popup::mount(&panel, &query, active) {
-                *current = Some(popup);
-            }
-        }));
+        use_effect(use_reactive(
+            (&query, &active, &icon_slots),
+            move |(query, active, _)| {
+                let mut current = runtime.borrow_mut();
+                if let Some(popup) = current.as_mut() {
+                    popup.update(&query, active);
+                } else if let Some(popup) = browser::Popup::mount(&panel, &query, active) {
+                    *current = Some(popup);
+                }
+            },
+        ));
     }
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = (&query, active);
+    let _ = (&query, active, icon_slots);
     rsx! {
         ul {
             id,

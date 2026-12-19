@@ -43,6 +43,8 @@ unicode-normalization = "0.1"
 dashmap = { version = "6", optional = true }
 ipnet = { version = "2", optional = true }
 sha2 = "0.10"
+roxmltree = { version = "0.21", optional = true }
+svgtypes = { version = "0.16", optional = true }
 subtle = { version = "2", optional = true }
 flate2 = { version = "1", optional = true }
 futures-util = { version = "0.3", optional = true }
@@ -77,6 +79,8 @@ web     = ["dioxus/web"]
 desktop = ["dioxus/desktop"]
 mobile  = ["dioxus/mobile"]
 server  = [
+    "dep:roxmltree",
+    "dep:svgtypes",
     "dioxus/server",
     "sqlx",
     "dep:sqlx-postgres",
@@ -106,6 +110,7 @@ server  = [
 sqlx-postgres = { version = "0.8", features = ["chrono", "uuid", "json"], optional = true }
 
 [dev-dependencies]
+tempfile = "3"
 pgtemp = "0.7"
 wiremock = "0.6"
 tower = { version = "0.5", features = ["util"] }

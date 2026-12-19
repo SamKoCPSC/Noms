@@ -14,7 +14,8 @@ pub(super) struct Popup {
     // Dropping listeners removes every registration on close or navigation.
     _listeners: Vec<dom::Listener>,
     panel: HtmlElement,
-    active: Rc<Cell<Option<usize>>>,
+    active: Option<usize>,
+    pending_reveal: Rc<Cell<Option<usize>>>,
     update: Rc<dom::AnimationFrame>,
     query: String,
 }
@@ -56,14 +57,14 @@ impl Popup {
         dom::css(&panel, "min-width", "0");
         dom::css(&panel, "visibility", "hidden");
         dom::show_popover(&panel);
-        let active = Rc::new(Cell::new(active));
+        let pending_reveal = Rc::new(Cell::new(active));
         let reveal_input = Rc::new(Cell::new(true));
         let update = Rc::new(dom::AnimationFrame::new({
-            let (panel, anchor, surface, active, reveal) = (
+            let (panel, anchor, surface, pending_reveal, reveal) = (
                 panel.clone(),
                 anchor.clone(),
                 surface,
-                active.clone(),
+                pending_reveal.clone(),
                 reveal_input.clone(),
             );
             move || {
@@ -72,7 +73,7 @@ impl Popup {
                     &anchor,
                     &surface,
                     limits,
-                    active.get(),
+                    pending_reveal.take(),
                     reveal.replace(false),
                 )
             }
@@ -108,17 +109,24 @@ impl Popup {
             _listeners: listeners,
             panel,
             active,
+            pending_reveal,
             update,
             query: query.into(),
         })
     }
 
     pub fn update(&mut self, query: &str, active: Option<usize>) {
-        if query != self.query {
+        let query_changed = query != self.query;
+        if query_changed {
             self.panel.set_scroll_top(0);
             self.query = query.into();
         }
-        self.active.set(active);
+        // An artwork-only update needs fresh geometry, but must neither replay
+        // a previous highlight nor cancel a keyboard reveal queued this frame.
+        if query_changed || active != self.active {
+            self.active = active;
+            self.pending_reveal.set(active);
+        }
         self.update.request();
     }
 }
@@ -201,6 +209,17 @@ fn position(
     if !panel.is_connected() {
         return;
     }
+    // The editor can scroll the field and flip the popup after a resize.
+    // Preserve a visible highlight across every layout, independently of
+    // whether the field itself needs revealing. Respect manual scrolling.
+    let option_to_reveal = active
+        .and_then(|index| dom::element(&format!("{}-{index}", panel.id())))
+        .or_else(|| {
+            let option = dom::element(&anchor.get_attribute("aria-activedescendant")?)?;
+            let row = rect(&option);
+            let list = rect(panel);
+            (row.top >= list.top && row.bottom <= list.bottom).then_some(option)
+        });
     let view = viewport();
     if reveal_input {
         reveal(anchor, view);
@@ -237,10 +256,13 @@ fn position(
         },
     );
     // Scroll only the list, never the page or modal containing the input.
-    if let Some(option) = active.and_then(|index| dom::element(&format!("{}-{index}", panel.id())))
-    {
+    if let Some(option) = option_to_reveal {
         let list = rect(panel);
         let selected = rect(&option);
+        // Only keyboard navigation needs the extra inset for a visible row.
+        if active.is_none() && selected.top >= list.top && selected.bottom <= list.bottom {
+            return;
+        }
         let delta = if selected.top < list.top + 2. {
             selected.top - list.top - 2.
         } else if selected.bottom > list.bottom - 2. {

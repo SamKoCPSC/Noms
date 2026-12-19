@@ -15,12 +15,14 @@ struct Catalog {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Entry {
+    id: uuid::Uuid,
     label: String,
     aliases: Vec<String>,
     scope: String,
 }
 
 struct PreparedEntry {
+    id: uuid::Uuid,
     label: String,
     key: String,
     names: Vec<String>,
@@ -55,6 +57,7 @@ fn catalog() -> &'static [PreparedEntry] {
                         .map(|(term, _)| normalize(term)),
                 );
                 PreparedEntry {
+                    id: entry.id,
                     label: entry.label,
                     key,
                     names,
@@ -64,9 +67,22 @@ fn catalog() -> &'static [PreparedEntry] {
     })
 }
 
+/// Persistent catalog identities, independent of display labels and aliases.
+pub fn ids() -> impl Iterator<Item = uuid::Uuid> {
+    catalog().iter().map(|entry| entry.id)
+}
+
 /// Up to eight preferred labels, matching labels, aliases and broad search terms.
 /// Supplies such as parchment paper are useful recipe requirements too.
 pub fn suggestions(query: &str) -> Vec<&'static str> {
+    suggestions_with_ids(query)
+        .into_iter()
+        .map(|(_, label)| label)
+        .collect()
+}
+
+/// Preserve identity through alias and ambiguous-term matching.
+pub fn suggestions_with_ids(query: &str) -> Vec<(uuid::Uuid, &'static str)> {
     if query.chars().count() > MAX_TEXT {
         return Vec::new();
     }
@@ -104,7 +120,7 @@ pub fn suggestions(query: &str) -> Vec<&'static str> {
     matches
         .into_iter()
         .take(SUGGESTION_LIMIT as usize)
-        .map(|(_, entry)| entry.label.as_str())
+        .map(|(_, entry)| (entry.id, entry.label.as_str()))
         .collect()
 }
 
@@ -133,6 +149,9 @@ mod tests {
                 .count(),
             16
         );
+        let ids: HashSet<_> = ids().collect();
+        assert_eq!(ids.len(), data.entries.len());
+        assert!(!ids.contains(&uuid::Uuid::nil()));
         let mut names = HashSet::new();
         let labels: HashSet<_> = data.entries.iter().map(|e| e.label.as_str()).collect();
         for entry in &data.entries {
@@ -159,6 +178,10 @@ mod tests {
 
     #[test]
     fn search_uses_aliases_normalization_and_word_prefixes() {
+        assert_eq!(
+            suggestions_with_ids("skillet")[0],
+            suggestions_with_ids("frying pan")[0]
+        );
         assert_eq!(suggestions("pizza steel")[0], "baking steel");
         assert_eq!(suggestions("pastry sheeter")[0], "dough sheeter");
         assert_eq!(suggestions("baking paper")[0], "parchment paper");

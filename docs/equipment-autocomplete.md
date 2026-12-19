@@ -29,12 +29,17 @@ target several entries. These search terms are not aliases for one subtype and
 do not assert substitution or compatibility. Sugarcraft gun and lollipop mold
 remain unresolved and are not assigned to another tool.
 
-The roughly 32 KB of compact JSON is embedded in the app and normalized once
-per app runtime. Keystrokes perform no API or database requests. There is no
-equipment database seed or separately persisted equipment cache. Normal app
-asset versioning delivers updated vocabulary on a fresh page load after a
-deployment; an already open page continues using its loaded app version until
-reloaded. Ingredient vocabulary downloads and their cache remain independent.
+The app embeds the catalog (51,752 bytes of compact JSON including stable
+UUIDs) and normalizes it once per runtime. Matching and selection run locally,
+even offline. A fresh page load picks up catalog changes after deployment.
+Ingredient vocabulary downloads and their cache remain independent.
+
+PostgreSQL stores the optional SVG artwork and its equipment assignments.
+After a 120 ms pause, the app can request artwork for up to eight visible IDs
+from `/api/vocabulary/icons/equipment/{ids}`. Overlapping searches share pending
+requests. Successful results, including missing artwork, are cached in memory
+for 60 seconds. Failed requests can be retried on the next search. Labels and
+selection remain available while artwork loads or if a request fails.
 
 ## Dropdown layout
 
@@ -69,7 +74,10 @@ The browser check requires the local mock-auth development stack, Chromium and
 Python Playwright. It creates private test data, checks creation/draft/existing
 recipe flows, mouse/keyboard/touch selection, distinct broad-term suggestions,
 free-text preservation, row removal, saved values and local/offline matching.
-The viewport test simulates keyboard shrinkage and panning through browser
+It tracks optional artwork separately and tests blocked requests, retries and
+cache reuse across overlapping searches.
+The viewport test delays artwork at 768 and 820 px and checks that labels
+remain readable and wrapped menus clear the input. It simulates keyboard shrinkage and panning through browser
 VisualViewport measurements/events, and checks real rendered bounds, spacing,
 focus, touch selection, scroll behavior, native dialogs and the layout-viewport
 fallback. Headless Chromium does not display a physical OS keyboard.
