@@ -125,9 +125,9 @@ fn use_pagination(
         };
         if page.is_err()
             || !doc.has_focus().unwrap_or(false)
-            || !doc
+            || doc
                 .active_element()
-                .is_some_and(|el| el.tag_name() == "BODY")
+                .is_none_or(|el| el.tag_name() != "BODY")
         {
             return;
         }
