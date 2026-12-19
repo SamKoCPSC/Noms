@@ -75,10 +75,91 @@ fn Library(actor: Uuid) -> Element {
 
 type GalleryResource = Resource<(Filter, Result<Gallery, ServerFnError>)>;
 
+const PREVIOUS: &str = "art-page-previous";
+const NEXT: &str = "art-page-next";
+
+fn use_pagination(
+    mut filter: Signal<Filter>,
+    result: GalleryResource,
+) -> Callback<(&'static str, u32)> {
+    #[cfg(target_arch = "wasm32")]
+    let mut pending = use_signal(|| None::<(Filter, &'static str)>);
+
+    // If focus moves away and then returns to the body during loading, the
+    // original button no longer owns focus either.
+    #[cfg(target_arch = "wasm32")]
+    let _focus_listener = use_hook(move || {
+        let doc = web_sys::window()?.document()?;
+        Some(std::rc::Rc::new(crate::components::base::DomListener::new(
+            doc.as_ref(),
+            "focusin",
+            true,
+            move |_| {
+                if pending.peek().is_some() {
+                    pending.set(None);
+                }
+            },
+        )))
+    });
+
+    // The loading state unmounts both buttons. Wait for the matching page to
+    // commit, then consume the request even if focus moved or the load failed.
+    #[cfg(target_arch = "wasm32")]
+    use_effect(move || {
+        use wasm_bindgen::JsCast;
+
+        let Some((target, id)) = pending() else {
+            return;
+        };
+        if filter() != target {
+            pending.set(None);
+            return;
+        }
+        let response = result.read();
+        let Some((_, page)) = response.as_ref().filter(|(key, _)| key == &target) else {
+            return;
+        };
+        pending.set(None);
+        let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
+            return;
+        };
+        if page.is_err()
+            || !doc.has_focus().unwrap_or(false)
+            || !doc
+                .active_element()
+                .is_some_and(|el| el.tag_name() == "BODY")
+        {
+            return;
+        }
+        if let Some(button) = doc
+            .get_element_by_id(id)
+            .filter(|el| el.matches(":enabled").unwrap_or(false))
+            .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
+        {
+            let _ = button.focus();
+        }
+    });
+
+    use_callback(move |(id, page): (&'static str, u32)| {
+        filter.write().page = page;
+        #[cfg(target_arch = "wasm32")]
+        {
+            let focused = web_sys::window()
+                .and_then(|w| w.document())
+                .and_then(|doc| doc.active_element())
+                .is_some_and(|el| el.id() == id);
+            pending.set(focused.then(|| (filter(), id)));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        let _ = (id, result);
+    })
+}
+
 #[component]
 fn LibraryView(mut filter: Signal<Filter>, mut result: GalleryResource) -> Element {
     let mut text = use_signal(String::new);
     let mut selected = use_signal(|| None::<Artwork>);
+    let go_to_page = use_pagination(filter, result);
     let f = filter();
     // A resource retains its last response while the next request is pending.
     // Only show cards and pagination for the exact filter and page they describe.
@@ -139,8 +220,16 @@ fn LibraryView(mut filter: Signal<Filter>, mut result: GalleryResource) -> Eleme
                                 button {class:"art-link",onclick:move |_|{text.set(String::new());filter.set(Filter::default());},"Reset filters"}
                             }
                             if total>PAGE_SIZE || f.page>0 {
-                                button {disabled:f.page==0,onclick:move |_|filter.write().page-=1,"← Previous"}
-                                button {disabled:end>=total,onclick:move |_|filter.write().page+=1,"Next →"}
+                                button {
+                                    id: PREVIOUS, disabled: f.page == 0,
+                                    onclick: move |_| go_to_page.call((PREVIOUS, f.page.saturating_sub(1))),
+                                    "← Previous"
+                                }
+                                button {
+                                    id: NEXT, disabled: end >= total,
+                                    onclick: move |_| go_to_page.call((NEXT, f.page + 1)),
+                                    "Next →"
+                                }
                             }
                         }
                         if g.items.is_empty(){
