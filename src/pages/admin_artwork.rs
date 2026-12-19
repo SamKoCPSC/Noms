@@ -1,10 +1,9 @@
-//! Artwork review is separate from publication. Each card represents one
+//! Read-only catalog of published artwork. Each card represents one
 //! catalog subject, including subjects for which no illustration exists yet.
 use super::admin::AdminShell;
-use crate::api::artwork::{self, Artwork, Change, Gallery, PAGE_SIZE};
+use crate::api::artwork::{self, Artwork, Gallery, PAGE_SIZE};
 use crate::auth::context::use_auth;
 use crate::components::base::SharedModal;
-use dioxus::html::FileData;
 use dioxus::prelude::*;
 use uuid::Uuid;
 
@@ -13,13 +12,10 @@ const CATEGORIES: [(&str, &str); 3] = [
     ("equipment", "Equipment"),
     ("related_supply", "Supply"),
 ];
-const FILTERS: [(&str, &str); 6] = [
+const FILTERS: [(&str, &str); 3] = [
     ("", "All"),
-    ("pending", "Needs review"),
-    ("approved", "Approved"),
     ("published", "Published"),
     ("missing", "Missing"),
-    ("rejected", "Rejected"),
 ];
 
 fn caption<'a>(values: &[(&str, &'a str)], key: &str) -> &'a str {
@@ -39,10 +35,7 @@ fn number(n: usize) -> String {
 fn count(g: &Gallery, status: &str) -> usize {
     match status {
         "published" => g.published,
-        "pending" => g.pending,
         "missing" => g.missing,
-        "approved" => g.approved,
-        "rejected" => g.rejected,
         _ => g.total,
     }
 }
@@ -70,7 +63,6 @@ pub fn AdminArtwork() -> Element {
 fn Library(actor: Uuid) -> Element {
     let mut filter = use_signal(Filter::default);
     let mut text = use_signal(String::new);
-    let mut notice = use_signal(String::new);
     let mut selected = use_signal(|| None::<Artwork>);
     let mut result = use_resource(move || {
         let f = filter();
@@ -81,7 +73,7 @@ fn Library(actor: Uuid) -> Element {
         div {class:"art-library",
             header {
                 h1 {"Artwork library"}
-                p {"Browse illustrations, review changes and export approved artwork."}
+                p {"Browse published illustrations and find entries that still need artwork."}
             }
             form {class:"art-search",onsubmit:move|e|{
                 e.prevent_default();
@@ -101,7 +93,6 @@ fn Library(actor: Uuid) -> Element {
                 }
                 button {class:"btn btn-primary",r#type:"submit","Search"}
             }
-            if !notice().is_empty(){p {class:"art-notice",role:"status","{notice}"}}
             match &*result.read() {
                 None=>rsx!{p {role:"status","Loading artwork…"}},
                 Some(Err(_))=>rsx!{p {role:"alert","Couldn’t load artwork. Check your admin access and try again."}
@@ -113,10 +104,10 @@ fn Library(actor: Uuid) -> Element {
                     rsx!{
                         div {class:"art-summary",
                             div {class:"art-coverage",
-                                strong {"{number(g.covered)} of {number(g.total)} illustrated"}
-                                progress {value:"{g.covered}",max:"{g.total.max(1)}",aria_label:"Published coverage"}
+                                strong {"{number(g.published)} of {number(g.total)} illustrated"}
+                                progress {value:"{g.published}",max:"{g.total.max(1)}",aria_label:"Published coverage"}
                             }
-                            div {class:"art-tabs",role:"group",aria_label:"Review status",
+                            div {class:"art-tabs",role:"group",aria_label:"Artwork status",
                                 for (status,label) in FILTERS {
                                     button {aria_pressed:f.status==status,onclick:move |_|{
                                         let mut next=filter.write();next.status=status.into();next.page=0;
@@ -138,13 +129,13 @@ fn Library(actor: Uuid) -> Element {
                             }
                         }
                         if g.items.is_empty(){
-                            div {class:"art-empty",h2 {"No artwork here yet"} p {"Try a different name, category or review status."}}
+                            div {class:"art-empty",h2 {"No artwork here yet"} p {"Try a different name, category or artwork status."}}
                         } else {
                             div {class:"art-grid",
                                 for item in &g.items {
                                     button {class:"art-card", key:"{item.category}-{item.id}",
-                                        onclick:{let item=item.clone();move |_|{notice.set(String::new());selected.set(Some(item.clone()));}},
-                                        ArtworkImage {svg:item.proposal.as_ref().filter(|_|item.status!="rejected").or(item.published.as_ref()).cloned()}
+                                        onclick:{let item=item.clone();move |_|{selected.set(Some(item.clone()));}},
+                                        ArtworkImage {svg:item.published.clone()}
                                         span {class:"art-name","{item.label}"}
                                         span {class:"art-kind","{caption(&CATEGORIES,&item.category)}"}
                                         span {class:"art-state","data-state":item.status.clone(),"{caption(&FILTERS,&item.status)}"}
@@ -156,9 +147,8 @@ fn Library(actor: Uuid) -> Element {
                 }
             }
             if let Some(item)=selected(){
-                Inspector {actor,item,on_close:move |message:Option<String>|{
+                Inspector {item,on_close:move |_|{
                     selected.set(None);
-                    if let Some(message)=message {notice.set(message);result.restart();}
                 }}
             }
         }
@@ -170,7 +160,7 @@ fn ArtworkImage(svg: Option<String>) -> Element {
     rsx! {
         span {class:"art-canvas",aria_hidden:"true",
             if let Some(svg)=svg {
-                img {alt:"",src:format!("data:image/svg+xml,{}",percent_encoding::utf8_percent_encode(&svg,percent_encoding::NON_ALPHANUMERIC))}
+                img {alt:"",src:svg_url(&svg)}
             }else{
                 svg {view_box:"0 0 48 48", fill:"none",stroke:"currentColor",stroke_width:"2",stroke_linejoin:"round",
                     rect {x:"5",y:"7",width:"38",height:"34",rx:"6"}
@@ -183,107 +173,64 @@ fn ArtworkImage(svg: Option<String>) -> Element {
 }
 
 #[component]
-fn Inspector(actor: Uuid, item: Artwork, on_close: EventHandler<Option<String>>) -> Element {
-    let mut busy = use_signal(|| false);
-    let mut error = use_signal(String::new);
-    let mut file = use_signal(|| None::<FileData>);
-    let mut save = move |change: Change| {
-        busy.set(true);
-        error.set(String::new());
-        spawn(async move {
-            let message = match &change {
-                Change::Submit { .. } => {
-                    "Submitted for review. Find this version under Needs review."
-                }
-                Change::Decide { approve: true, .. } => {
-                    "Approved for export. Published artwork is unchanged."
-                }
-                Change::Decide { .. } => "Proposal rejected. Published artwork is unchanged.",
-            };
-            match artwork::review(actor, change).await {
-                Ok(()) => on_close.call(Some(message.into())),
-                Err(e) => error.set(format!("Couldn’t save the change. {e}")),
-            }
-            busy.set(false);
-        });
-    };
-    let category = item.category.clone();
-    let base = item.base_digest.clone();
-    let revision = item.revision;
-    let id = item.id;
+fn Inspector(item: Artwork, on_close: EventHandler<()>) -> Element {
+    let label = caption(&CATEGORIES, &item.category);
+    let status = caption(&FILTERS, &item.status);
     rsx! {
-        SharedModal {aria_labelledby:"art-title",focus_selector:"#art-close",pending:busy(),
-            on_dismiss:move |_|on_close.call(None),
-            div {class:"modal-card art-inspector", onclick:move |e|e.stop_propagation(),
-                div {class:"art-heading",
-                    div {small {"{caption(&CATEGORIES,&item.category)} · {caption(&FILTERS,&item.status)}"}
-                        h2 {id:"art-title","{item.label}"}
+        SharedModal {
+            aria_labelledby: "art-title",
+            focus_selector: "#art-close",
+            on_dismiss: on_close,
+            div {
+                class: "modal-card art-inspector",
+                onclick: move |e| e.stop_propagation(),
+                div { class: "art-heading",
+                    div {
+                        small { "{label} · {status}" }
+                        h2 { id: "art-title", "{item.label}" }
                     }
-                    button {id:"art-close",disabled:busy(),aria_label:"Close artwork",onclick:move |_|on_close.call(None),"×"}
-                }
-                div {class:"art-compare",
-                    div {strong {"Published"}
-                        if item.published.is_some(){ ArtworkImage {svg:item.published.clone()} }
-                        else {span {class:"art-canvas","No artwork"}}
-                    }
-                    div {strong {"Proposed"}
-                        if item.proposal.is_some(){ ArtworkImage {svg:item.proposal.clone()} }
-                        else {span {class:"art-canvas","No proposal"}}
+                    button { id: "art-close", aria_label: "Close artwork",
+                        onclick: move |_| on_close.call(()), "×"
                     }
                 }
-                if !item.shared.is_empty() {p {"Also used by {item.shared.join(\", \")}. A replacement applies only to this entry."}}
-                if !item.duplicates.is_empty() {p {class:"art-notice","Identical artwork found for {item.duplicates.join(\", \")}."}}
-                if !item.similar.is_empty() {p {small {"Related names · {item.similar.join(\", \")}"}}}
-                if let (Some(revision),Some(digest))=(item.revision,item.digest.clone()){
-                    if item.status=="pending" {
-                        div {class:"art-actions",
-                            for (approve,label) in [(false,"Reject"),(true,"Approve")] {
-                                button {class:if approve {"btn btn-primary"}else{"btn btn-secondary"},disabled:busy(),
-                                    onclick:{let digest=digest.clone();move |_|save(Change::Decide{revision,digest:digest.clone(),approve})},
-                                    "{label}"}
+                if let (Some(icon), Some(svg)) = (&item.icon_id, &item.published) {
+                    ArtworkImage { svg: Some(svg.clone()) }
+                    div { class: "art-sizes",
+                        for size in [24, 32, 100] {
+                            figure {
+                                img { src: svg_url(svg), width: size, height: size, alt: "" }
+                                figcaption { "{size} px" }
                             }
                         }
                     }
-                    if item.status=="approved"{
-                        button {class:"btn btn-primary",disabled:busy(),onclick:move |_|{
-                            let digest=digest.clone();
-                            busy.set(true);
-                            spawn(async move{
-                                let ok=match artwork::export(actor,revision,digest).await{
-                                    Ok(json)=>crate::utils::download::download_file(json,format!("artwork-{id}.json"),"application/json",None).await.is_ok(),
-                                    Err(_)=>false,
-                                };
-                                if !ok {error.set("Export unavailable. Refresh and check this approval.".into())}
-                                busy.set(false);
-                            });
-                        },"Export SVG & mapping"}
+                    div { class: "art-source",
+                        small { "Repository file" }
+                        code { "data/vocabulary/icons/{icon}.svg" }
                     }
+                } else {
+                    p { "No published illustration for this entry." }
                 }
-                div {class:"art-upload",
-                    label {r#for:"art-file",strong {if item.proposal.is_some() {"Replace proposal"}else{"Submit artwork"}}}
-                    small {"SVG · 100 × 100 viewBox · 16 KiB maximum. Every change needs approval."}
-                    input {id:"art-file",r#type:"file",accept:".svg,image/svg+xml",disabled:busy(),onchange:move|event|{
-                        error.set(String::new()); file.set(None);
-                        if let Some(candidate)=event.files().into_iter().next(){
-                            if (1..=16384).contains(&candidate.size()){file.set(Some(candidate));}
-                            else {error.set("Choose a nonempty SVG up to 16 KiB.".into());}
-                        }
-                    }}
-                    button {class:"btn btn-secondary",disabled:busy()||file().is_none(),onclick:move |_|{
-                        let Some(file)=file() else{return};
-                        let (category,base)=(category.clone(),base.clone());
-                        busy.set(true);
-                        spawn(async move{
-                            match file.read_string().await {
-                                Ok(svg)=>save(Change::Submit{category,id,base,revision,svg}),
-                                Err(_)=>{error.set("Unable to read the selected file.".into());busy.set(false);}
-                            }
-                        });
-                    },"Submit for review"}
+                div { class: "art-source",
+                    small { "Catalog ID" }
+                    code { "{item.id}" }
                 }
-                if !error().is_empty() {p {role:"alert","{error}"}}
-                small {"Approved artwork goes live after it’s added to the repository and seeded."}
+                if !item.shared.is_empty() {
+                    p { "Uses the same file as {item.shared.join(\", \")}." }
+                }
+                if !item.duplicates.is_empty() {
+                    p { "Identical artwork in other files for {item.duplicates.join(\", \")}." }
+                }
+                if !item.similar.is_empty() {
+                    small { "Related names · {item.similar.join(\", \")}" }
+                }
             }
         }
     }
+}
+
+fn svg_url(svg: &str) -> String {
+    format!(
+        "data:image/svg+xml,{}",
+        percent_encoding::utf8_percent_encode(svg, percent_encoding::NON_ALPHANUMERIC)
+    )
 }

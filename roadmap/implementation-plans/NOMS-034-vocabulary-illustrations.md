@@ -27,19 +27,16 @@ Each production illustration still needs a catalog match and review.
   existing search order, typing speed and keyboard selection when images fail.
   Test out-of-order responses by typing again before the first batch returns.
 
-## 2. Review artwork and track coverage
+## 2. Inspect artwork and track coverage
 
-Give authorized administrators a searchable grid with category and status
-filters, side-by-side previews, and counts for missing, pending and approved
-artwork. Show the currently published version alongside a proposed replacement.
-Flag identical digests and similar names for review. Show all affected entries
-before replacing shared artwork.
+Keep the [admin artwork library](../../docs/admin-artwork.md) read-only.
+Show published and missing counts by category and search term. Let admins
+inspect the seeded SVG at different sizes, see which entries share a file,
+and identify duplicate files and similar names. Verify ordinary members
+cannot access the gallery.
 
-Keep Git as the source of published artwork. Stage replacements for review,
-record approval against the exact digest, then export approved SVGs and mappings
-for the next seed. Editing a pending SVG requires fresh approval. Verify that
-a rejected replacement leaves the current icon visible and that ordinary
-members cannot submit or approve artwork through admin endpoints.
+Keep artwork changes and approvals in Git. Deployment seeds the reviewed
+files and mappings. The dashboard needs no proposal storage or write access.
 
 ## 3. Validate the 40-item pilot
 

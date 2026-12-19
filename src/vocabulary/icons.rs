@@ -139,8 +139,7 @@ impl Artwork {
 
 // Rebuild only the static subset used by Cozy Sticker. Never copy raw XML,
 // namespaces, styles, external references or executable content into the result.
-/// Validate and normalize a candidate with the same rules as the deployment seed.
-pub fn optimize(input: &str) -> Result<String, Error> {
+fn optimize(input: &str) -> Result<String, Error> {
     if input.len() > MAX_BYTES {
         return Err("SVG too large".into());
     }

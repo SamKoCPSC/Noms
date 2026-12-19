@@ -746,25 +746,6 @@ CREATE INDEX IF NOT EXISTS idx_vocabulary_active_label
     ON vocabulary_entries (dimension, locale, normalized_label text_pattern_ops)
     WHERE status = 'active';
 
--- Admin artwork proposals are independent of the read-only published catalog.
--- A new revision replaces the current proposal and invalidates its decision.
-CREATE TABLE IF NOT EXISTS artwork_reviews (
-    category TEXT NOT NULL CHECK (length(category) BETWEEN 1 AND 64),
-    subject_id UUID NOT NULL,
-    revision UUID NOT NULL UNIQUE,
-    base_digest TEXT NOT NULL CHECK (base_digest = '' OR base_digest ~ '^[0-9a-f]{64}$'),
-    svg TEXT NOT NULL CHECK (octet_length(svg) BETWEEN 1 AND 16384),
-    digest TEXT NOT NULL CHECK (digest = encode(sha256(convert_to(svg, 'UTF8')), 'hex')),
-    status TEXT NOT NULL CHECK (status IN ('pending','approved','rejected')),
-    submitted_by UUID NOT NULL,
-    submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    reviewed_by UUID,
-    reviewed_at TIMESTAMPTZ,
-    PRIMARY KEY (category, subject_id),
-    CHECK ((status = 'pending' AND reviewed_by IS NULL AND reviewed_at IS NULL)
-        OR (status <> 'pending' AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL))
-);
-
 -- NOMS-034. Artwork is optional and independent of the autocomplete index.
 CREATE TABLE IF NOT EXISTS vocabulary_icons (
     id TEXT PRIMARY KEY CHECK (id ~ '^[a-z0-9-]{1,80}$'),
