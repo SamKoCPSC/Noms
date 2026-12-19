@@ -19,6 +19,82 @@ def sql(instance, statement):
         input=statement, capture_output=True, text=True, check=True).stdout.strip()
 
 
+async def check_divided_ingredients(page, base, suffix):
+    """Create a two-step split and confirm each editor and reader shares the same amounts."""
+    from playwright.async_api import expect
+
+    def button(name):
+        return page.get_by_role('button', name=name, exact=True)
+
+    def field(name):
+        return page.get_by_label(name, exact=True)
+
+    await page.goto(base + '/recipes/new', wait_until='networkidle')
+    await field('Recipe name').fill('Caramel filling ' + suffix)
+    await field('Servings').fill('4')
+    await button('+ Add Ingredient').click()
+    await field('Ingredient 1 name').fill('Sugar')
+    await field('Ingredient 1 name').press('Escape')
+    await field('Ingredient 1 amount').fill('300')
+    await field('Ingredient 1 unit').fill('g')
+    await field('Ingredient 1 unit').press('Enter')
+    await button('Confirm Ingredient 1').click()
+    for number, text in enumerate(['Make caramel.', 'Beat the filling until smooth.'], 1):
+        await button('+ Add Step').click()
+        await field(f'Method step {number}').fill(text)
+        await button(f'Inputs for step {number}').click()
+        picker = page.locator('.flow-picker')
+        await picker.get_by_role('checkbox', name=re.compile('Sugar')).check()
+        portion = picker.locator('.portion-field input')
+        if number == 1:
+            await button('Divide Sugar').click()
+            await portion.fill('100')
+            await expect(picker).to_contain_text('200 g left')
+        else:
+            await expect(portion).to_have_value('200')
+            await expect(picker).to_contain_text('Fully allocated')
+            await portion.fill('230')
+            await expect(picker).to_contain_text('30 g over the total')
+        await button(f'Inputs for step {number}').click()
+
+    await expect(button('Saved')).to_be_visible()
+    await page.reload(wait_until='networkidle')
+    ingredient = page.locator('.recipe-ingredient-editor').first
+    await expect(ingredient).to_contain_text('30 g over the total')
+    await button('Review & publish').click()
+    await page.get_by_role('dialog').get_by_role('button', name='Publish recipe', exact=True).click()
+    await expect(page.get_by_role('alert').filter(has_text='Check the portions for Sugar')).to_be_visible()
+    await button('Edit split for Sugar').click()
+    parts = ingredient.locator('.portion-field input')
+    await expect(parts.nth(1)).to_have_value('230')
+    await button('Use remaining for Sugar in step 2').click()
+    await parts.first.fill('80')
+    await expect(parts.nth(1)).to_have_value('220')
+    await expect(page.locator('.flow-chip').last).to_contain_text('220 g')
+    await button('Split evenly').click()
+    for part in await parts.all():
+        await expect(part).to_have_value('150')
+    await parts.first.fill('100')
+    await button('Use remaining for Sugar in step 2').click()
+    await expect(button('Saved')).to_be_visible()
+    await button('Review & publish').click()
+    await page.get_by_role('dialog').get_by_role('button', name='Publish recipe', exact=True).click()
+    await page.wait_for_url(re.compile(r'.*/recipes/[0-9a-f-]{36}$'))
+    await page.locator('.method-flow summary').click()
+    await page.locator('.flow-step').filter(has_text='Step 2').click()
+    await expect(page.locator('.flow-focus')).to_contain_text('200 g Sugar')
+    await button('Increase servings').click()
+    await expect(page.locator('.flow-focus')).to_contain_text('250 g Sugar')
+    await expect(page.locator('.flow-food[data-related=true]')).to_have_count(1)
+    await expect(page.locator('.step-portions')).to_have_text(['125 g Sugar', '250 g Sugar'])
+    await page.set_viewport_size({'width': 390, 'height': 844})
+    await button('Start cooking').click()
+    await expect(page.locator('.mobile-cooking .flow-sources')).to_contain_text('125 g Sugar')
+    await button('Next step').click()
+    await expect(page.locator('.mobile-cooking .flow-sources')).to_contain_text('250 g Sugar')
+    await button('Close').click()
+
+
 async def main(args):
     from playwright.async_api import async_playwright, expect
     expect.set_options(timeout=30000)
@@ -413,6 +489,8 @@ async def main(args):
         await page.locator('.method-flow summary').click()
         await expect(page.locator('.flow-focus')).to_contain_text('2 g Acme ' + primary_name)
         checks.append('historical scaling and reset update both diagram and selection without changing saved amounts')
+        await check_divided_ingredients(page, base, suffix)
+        checks.append('divided amounts survive drafts, block excess at publish, and scale in flow and cooking mode')
         await browser.close()
     assert not errors,errors
     result={'checks':checks,'javascript_errors':errors}

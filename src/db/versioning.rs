@@ -280,6 +280,11 @@ fn recipe_steps_decoded_heap_bytes(
 ) -> Result<(), DbError> {
     for step in steps {
         checked_decoded_heap_add(total, step.text.capacity(), label)?;
+        for input in &step.inputs {
+            if let Some(crate::types::Allocation::Amount { value }) = input.allocation() {
+                checked_decoded_heap_add(total, value.capacity(), label)?;
+            }
+        }
         checked_decoded_heap_add(
             total,
             step.inputs
@@ -5609,7 +5614,7 @@ mod tests {
         newer.ingredients[0].amount = "2".into();
         newer.instructions[0]
             .inputs
-            .push(crate::types::StepInput::Ingredient(newer.ingredients[0].id));
+            .push(crate::types::StepInput::ingredient(newer.ingredients[0].id));
         assert_eq!(
             bounded_snapshot_change_summary(&older, &newer),
             "Updated ingredients and instructions"
@@ -6219,8 +6224,12 @@ mod tests {
         let user = owner(&pool, "vocabulary-history").await;
         let mut original = snapshot("Vocabulary recipe", "public");
         let ingredient = original.content.ingredients[0].id;
-        original.content.instructions[0].inputs =
-            vec![crate::types::StepInput::Ingredient(ingredient)];
+        original.content.instructions[0].inputs = vec![crate::types::StepInput::Ingredient {
+            id: ingredient,
+            allocation: Some(crate::types::Allocation::Amount {
+                value: "1/2".into(),
+            }),
+        }];
         let id = Uuid::new_v4();
         original.content.ingredients[0].name = "chickpea".into();
         original.content.ingredients[0].vocabulary_id = Some(id);

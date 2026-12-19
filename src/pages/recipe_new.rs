@@ -696,6 +696,11 @@ pub fn RecipeNew() -> Element {
         // ── Convert flat steps to tree ──────────────────────────────────
         let instructions = build_step_tree(&sts);
 
+        if let Some(message) = crate::portions::publish_error(&ings, &instructions) {
+            error.set(Some(message));
+            return;
+        }
+
         // ── Early guard: images still processing ────────────────────────
         // Belt-and-suspenders — `ImageUpload::upload_all()` also checks
         // this and aborts. This gives immediate feedback.
@@ -1219,7 +1224,7 @@ pub fn RecipeNew() -> Element {
 
                         for idx in 0..ingredients.read().len() {
                             super::recipe_ingredient_editor::RecipeIngredientEditor {
-                                key: "{idx}", ingredients, steps, index: idx,
+                                key: "{idx}", ingredients, steps, step_numbers,index: idx,
                             }
                         }
 

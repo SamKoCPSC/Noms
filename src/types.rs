@@ -196,17 +196,53 @@ impl Default for RecipeNodeId {
     }
 }
 
-/// A method step consumes an ingredient or the implicit result of an earlier step.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(
-    tag = "type",
-    content = "id",
-    rename_all = "snake_case",
-    deny_unknown_fields
-)]
+/// Unallocated ingredient links retain the ordinary whole-ingredient behaviour.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum StepInput {
-    Ingredient(RecipeNodeId),
-    Step(RecipeNodeId),
+    Ingredient {
+        id: RecipeNodeId,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        allocation: Option<Allocation>,
+    },
+    Step {
+        id: RecipeNodeId,
+    },
+}
+
+/// Keep the authored text (including fractions and incomplete drafts). A remaining
+/// portion is resolved from the other links each time the recipe is read.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Allocation {
+    Amount { value: String },
+    Remaining,
+}
+
+impl StepInput {
+    pub fn ingredient(id: RecipeNodeId) -> Self {
+        Self::Ingredient {
+            id,
+            allocation: None,
+        }
+    }
+
+    pub fn step(id: RecipeNodeId) -> Self {
+        Self::Step { id }
+    }
+
+    pub fn id(&self) -> RecipeNodeId {
+        match self {
+            Self::Ingredient { id, .. } | Self::Step { id } => *id,
+        }
+    }
+
+    pub fn allocation(&self) -> Option<&Allocation> {
+        match self {
+            Self::Ingredient { allocation, .. } => allocation.as_ref(),
+            Self::Step { .. } => None,
+        }
+    }
 }
 
 /// A single ingredient in a recipe.
