@@ -34,6 +34,36 @@ impl Split {
         split
     }
 
+    /// Balance the displayed remainder against the same rounded quantities the
+    /// cook sees. Never feed this adjustment back into validation or storage.
+    pub fn for_display<'a>(
+        row: &RecipeIngredient,
+        links: impl Iterator<Item = &'a StepInput> + Clone,
+        multiplier: f64,
+    ) -> Self {
+        let mut split = Self::calculate(row, links.clone());
+        if multiplier > 0.0 && multiplier != 1.0 && split.remaining.is_some() {
+            let displayed = |value| positive(&format_amount(value * multiplier));
+            let mut left = displayed(split.total);
+            for input in links {
+                if let Some(Allocation::Amount { value }) = input.allocation() {
+                    left = left.and_then(|total| {
+                        let fixed = displayed(positive(value)?.value())?;
+                        let (over, delta) = total.difference(fixed)?;
+                        (!over && delta.positive()).then_some(delta)
+                    });
+                }
+            }
+            // A very small remainder can be consumed by rounding the other
+            // portions. In that case retain its own positive scaled amount.
+            split.remaining = left.and_then(|q| q.portion(1)).or_else(|| {
+                let exact = positive(split.remaining.as_deref()?)?;
+                Some(format_amount(exact.value() * multiplier))
+            });
+        }
+        split
+    }
+
     fn sum<'a>(
         &mut self,
         row: &RecipeIngredient,
@@ -44,16 +74,22 @@ impl Split {
         self.total = total.value();
         let mut sum: Option<Quantity> = None;
         let mut remaining = false;
+        let mut issue = None;
         let limit = "These portions are too precise. Simplify the amounts.";
         for input in links {
             match input.allocation() {
-                None => return Err("Choose a portion for every linked step.".into()),
+                None => {
+                    issue.get_or_insert("Choose a portion for every linked step.");
+                }
                 Some(Allocation::Remaining) if remaining => {
-                    return Err("Only one step can use the remaining amount.".into())
+                    issue.get_or_insert("Only one step can use the remaining amount.");
                 }
                 Some(Allocation::Remaining) => remaining = true,
                 Some(Allocation::Amount { value }) => {
-                    let q = positive(value).ok_or("Enter a positive amount for each step.")?;
+                    let Some(q) = positive(value) else {
+                        issue.get_or_insert("Enter a positive amount for each step.");
+                        continue;
+                    };
                     let next = match sum {
                         None => q,
                         Some(prev) => q.add(prev).ok_or(limit)?,
@@ -62,6 +98,9 @@ impl Split {
                     sum = Some(next);
                 }
             }
+        }
+        if let Some(reason) = issue {
+            return Err(reason.into());
         }
         let (over, left) = match sum {
             Some(sum) => total.difference(sum).ok_or(limit)?,
@@ -101,6 +140,7 @@ impl Split {
 pub(crate) fn splits<'a>(
     ingredients: &[RecipeIngredient],
     inputs: impl Iterator<Item = &'a StepInput>,
+    multiplier: f64,
 ) -> HashMap<RecipeNodeId, Split> {
     let mut grouped = HashMap::<_, Vec<_>>::new();
     for input in inputs {
@@ -112,10 +152,12 @@ pub(crate) fn splits<'a>(
         .iter()
         .filter_map(|row| {
             let group = grouped.get(&row.id)?;
-            group
-                .iter()
-                .any(|i| i.allocation().is_some())
-                .then(|| (row.id, Split::calculate(row, group.iter().copied())))
+            group.iter().any(|i| i.allocation().is_some()).then(|| {
+                (
+                    row.id,
+                    Split::for_display(row, group.iter().copied(), multiplier),
+                )
+            })
         })
         .collect()
 }
@@ -125,7 +167,11 @@ pub(crate) fn publish_error(
     steps: &[RecipeStep],
 ) -> Option<String> {
     let ordered = crate::recipe_flow::numbered_steps(steps);
-    let totals = splits(ingredients, ordered.iter().flat_map(|s| &s.step.inputs));
+    let totals = splits(
+        ingredients,
+        ordered.iter().flat_map(|s| &s.step.inputs),
+        1.0,
+    );
     ingredients.iter().find_map(|row| {
         let reason = totals.get(&row.id)?.issue.as_ref()?;
         Some(format!("Check the portions for {}. {reason}", row.name))
@@ -137,17 +183,17 @@ pub(crate) fn portion_text(
     split: Option<&Split>,
     multiplier: f64,
 ) -> Option<String> {
-    let text = match input.allocation()? {
-        Allocation::Amount { value } => Some(value.as_str()),
-        Allocation::Remaining => split.and_then(|s| s.remaining.as_deref()),
+    let amount = match input.allocation()? {
+        Allocation::Amount { value } => positive(value).map(|q| {
+            if multiplier > 0.0 && multiplier != 1.0 {
+                format_amount(q.value() * multiplier)
+            } else {
+                value.clone()
+            }
+        }),
+        Allocation::Remaining => split.and_then(|s| s.remaining.clone()),
     };
-    Some(match text.and_then(|t| positive(t).map(|q| (t, q))) {
-        Some((_, q)) if multiplier > 0.0 && multiplier != 1.0 => {
-            format_amount(q.value() * multiplier)
-        }
-        Some((t, _)) => t.to_string(),
-        None => "—".into(),
-    })
+    Some(amount.unwrap_or_else(|| "—".into()))
 }
 
 pub(crate) type Labels = HashMap<RecipeNodeId, String>;
@@ -160,7 +206,11 @@ pub(crate) fn labels(
     multiplier: f64,
 ) -> Labels {
     let ordered = crate::recipe_flow::numbered_steps(steps);
-    let totals = splits(ingredients, ordered.iter().flat_map(|s| &s.step.inputs));
+    let totals = splits(
+        ingredients,
+        ordered.iter().flat_map(|s| &s.step.inputs),
+        multiplier,
+    );
     let mut labels = Labels::new();
     for item in ordered {
         let parts: Vec<_> = item
@@ -253,6 +303,54 @@ mod tests {
         };
         assert!(Split::calculate(&food, step.inputs.iter()).issue.is_some());
         assert!(!crate::recipe_flow::valid_inputs(&[food], &[step]));
+    }
+
+    #[test]
+    fn incomplete_splits_count_every_valid_fixed_portion() {
+        for amounts in [["", "100", "100"], ["100", "?", "100"], ["100", "100", ""]] {
+            let result = split(&row("300"), &amounts);
+            assert_eq!(result.allocated, 200.0);
+            assert!(result.issue.is_some());
+        }
+        let invalid = split(&row("300"), &["rest", "", "100"]);
+        assert_eq!(invalid.allocated, 100.0);
+        assert!(invalid.remaining.is_none());
+        assert!(invalid.issue.is_some());
+    }
+
+    #[test]
+    fn displayed_remainder_balances_rounded_portions_even_when_it_comes_first() {
+        let ingredients = [row("1")];
+        let steps = ["rest", "1/3", "1/3"].map(|value| RecipeStep {
+            inputs: vec![portion(&ingredients[0], value)],
+            ..Default::default()
+        });
+        let ordered = crate::recipe_flow::numbered_steps(&steps);
+        let written = labels(&ingredients, &steps, 1.25);
+        for (step, expected) in steps
+            .iter()
+            .zip(["0.41 g Sugar", "0.42 g Sugar", "0.42 g Sugar"])
+        {
+            assert_eq!(written[&step.id], expected);
+            assert_eq!(
+                crate::recipe_flow::input_label(&step.inputs[0], &ingredients, &ordered, 1.25),
+                expected
+            );
+        }
+        assert_eq!(
+            labels(&ingredients, &steps, 1.0)[&steps[0].id],
+            "1/3 g Sugar"
+        );
+        let tiny = [
+            portion(&ingredients[0], "0.999"),
+            portion(&ingredients[0], "rest"),
+        ];
+        assert_eq!(
+            Split::for_display(&ingredients[0], tiny.iter(), 2.0)
+                .remaining
+                .as_deref(),
+            Some("0.002")
+        );
     }
 
     #[test]

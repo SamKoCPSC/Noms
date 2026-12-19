@@ -187,7 +187,7 @@ fn format_comparison_value(
         }
         serde_json::Value::Object(row) if row.contains_key("type") && row.contains_key("id") => {
             let input = serde_json::from_value(value.take()).map_err(DbError::SerdeJson)?;
-            let label = crate::recipe_flow::input_label(&input, ingredients, steps, 1.0);
+            let label = crate::recipe_flow::comparison_input_label(&input, ingredients, steps);
             *label_bytes += label.len();
             *value = label.into();
         }
@@ -490,6 +490,32 @@ mod tests {
             assert_eq!(added[0].value, removed[0].old_value);
             assert_eq!(added[0].value.as_ref(), Some(&expected));
         }
+    }
+
+    #[test]
+    fn comparison_distinguishes_fixed_and_remaining_with_identical_amounts() {
+        use crate::types::{Allocation, StepInput};
+        let mut old = recipe_to_snapshot(&complete_recipe(), vec![]);
+        let id = old.ingredients[0].id;
+        old.instructions[0].inputs = vec![StepInput::Ingredient {
+            id,
+            allocation: Some(Allocation::Amount { value: "2".into() }),
+        }];
+        let mut new = old.clone();
+        new.instructions[0].inputs[0] = StepInput::Ingredient {
+            id,
+            allocation: Some(Allocation::Remaining),
+        };
+        let changes = comparison_diff(&old, &new).unwrap();
+        assert_eq!(changes.len(), 1);
+        assert_eq!(
+            changes[0].old_value,
+            Some(serde_json::json!("2 cups beans (fixed)"))
+        );
+        assert_eq!(
+            changes[0].value,
+            Some(serde_json::json!("2 cups beans (remaining)"))
+        );
     }
 
     #[test]

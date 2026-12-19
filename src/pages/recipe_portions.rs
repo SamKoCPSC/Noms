@@ -209,37 +209,47 @@ pub(super) fn Portions(
                 if expanded(){
                     div {class:"portion-breakdown",
                         h4 {"Where is {row.name} used?"}
-                        for (index,link) in &entries {
-                            {
-                                let index=*index;
-                                let text=&rows[index].text;
-                                rsx!{
-                                    div { class:"portion-line",
-                                        label { class:"portion-step",
-                                            input {r#type:"checkbox", checked:true,aria_label:"Link {row.name} to step {numbers[index]}",
-                                                onchange:move |_|steps.write()[index].inputs.retain(|link|link.id()!=id)}
-                                            strong {"Step {numbers[index]}"} span {"{text}"}
+                        for (index,link) in entries.iter().copied() {
+                            div { key:"{rows[index].id.0}", class:"portion-line",
+                                label { class:"portion-step",
+                                    input {
+                                        r#type:"checkbox", checked:true,
+                                        aria_label:"Link {row.name} to step {numbers[index]}",
+                                        onchange:move |event| {
+                                            if !event.checked() {
+                                                steps.write()[index].inputs.retain(|link|link.id()!=id);
+                                            }
                                         }
-                                        {field(index,link)}
                                     }
+                                    strong {"Step {numbers[index]}"} span {"{rows[index].text}"}
                                 }
+                                {field(index,link)}
                             }
                         }
                         if entries.len()<rows.len() {
                             details { class:"portion-other",
                                 summary {class:"portion-toggle","Link another step"}
-                                for (index,step) in rows.iter().enumerate() {
-                                    if !step.text.trim().is_empty() && !step.inputs.iter().any(|input|input.id()==id) {
-                                        {
-                                            let input=new_link(&rows,&row);
-                                            rsx!{
-                                                label { class:"portion-step",
-                                                    input {r#type:"checkbox",checked:false, aria_label:"Link {row.name} to step {numbers[index]}",
-                                                        onchange:move |_|steps.write()[index].inputs.push(input.clone())}
-                                                    strong {"Step {numbers[index]}"} span {"{step.text}"}
+                                for (index,step) in rows.iter().enumerate().filter(|(_,step)| {
+                                    !step.text.trim().is_empty() && !step.inputs.iter().any(|input|input.id()==id)
+                                }) {
+                                    label { key:"{step.id.0}", class:"portion-step",
+                                        input {
+                                            r#type:"checkbox", checked:false,
+                                            aria_label:"Link {row.name} to step {numbers[index]}",
+                                            onchange:{
+                                                let input=new_link(&rows,&row);
+                                                move |event: FormEvent| {
+                                                    if event.checked() {
+                                                        let mut rows=steps.write();
+                                                        let inputs=&mut rows[index].inputs;
+                                                        if !inputs.iter().any(|link|link.id()==id) {
+                                                            inputs.push(input.clone());
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
+                                        strong {"Step {numbers[index]}"} span {"{step.text}"}
                                     }
                                 }
                             }

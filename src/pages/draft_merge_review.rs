@@ -334,7 +334,7 @@ fn StepList(steps: Vec<RecipeStep>, ingredients: Vec<RecipeIngredient>) -> Eleme
                             strong { "Inputs" }
                             ul {
                                 for input in &item.step.inputs {
-                                    li { {crate::recipe_flow::input_label(input, &ingredients, &ordered, 1.0)} }
+                                    li { {crate::recipe_flow::comparison_input_label(input, &ingredients, &ordered)} }
                                 }
                             }
                         }

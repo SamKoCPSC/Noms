@@ -99,6 +99,20 @@ pub(crate) fn build_step_label(path: &[usize]) -> String {
     parts.join("-")
 }
 
+/// Equal quantities can behave differently when a later edit changes the total.
+pub(crate) fn comparison_input_label(
+    input: &StepInput,
+    ingredients: &[RecipeIngredient],
+    steps: &[NumberedStep<'_>],
+) -> String {
+    let label = input_label(input, ingredients, steps, 1.0);
+    match input.allocation() {
+        Some(crate::types::Allocation::Amount { .. }) => format!("{label} (fixed)"),
+        Some(crate::types::Allocation::Remaining) => format!("{label} (remaining)"),
+        None => label,
+    }
+}
+
 pub(crate) fn input_label(
     input: &StepInput,
     ingredients: &[RecipeIngredient],
@@ -112,12 +126,13 @@ pub(crate) fn input_label(
             .map(|row| {
                 let split =
                     matches!(allocation, Some(crate::types::Allocation::Remaining)).then(|| {
-                        crate::portions::Split::calculate(
+                        crate::portions::Split::for_display(
                             row,
                             steps
                                 .iter()
                                 .flat_map(|s| &s.step.inputs)
                                 .filter(|link| link.id() == *id),
+                            multiplier,
                         )
                     });
                 let amount = crate::portions::portion_text(input, split.as_ref(), multiplier)

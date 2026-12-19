@@ -20,7 +20,7 @@ def sql(instance, statement):
 
 
 async def check_divided_ingredients(page, base, suffix):
-    """Create a two-step split and confirm each editor and reader shares the same amounts."""
+    """Exercise split editing, persistence, validation, and scaled amounts in both readers."""
     from playwright.async_api import expect
 
     def button(name):
@@ -74,7 +74,39 @@ async def check_divided_ingredients(page, base, suffix):
     await button('Split evenly').click()
     for part in await parts.all():
         await expect(part).to_have_value('150')
+
+    # With three equal portions, removing the first must not move its
+    # unchecked DOM state to the next linked step.
+    await button('+ Add Step').click()
+    await field('Method step 3').fill('Chill until set.')
+    await ingredient.locator('.portion-other summary').click()
+    await field('Link Sugar to step 3').check()
+    await button('Split evenly').click()
+    await expect(parts).to_have_count(3)
+    await parts.first.fill('')
+    await expect(ingredient).to_contain_text('200 / 300 g allocated')
+    await expect(ingredient).to_contain_text('Enter a positive amount')
     await parts.first.fill('100')
+    await field('Link Sugar to step 1').uncheck()
+    await expect(parts).to_have_count(2)
+    await expect(ingredient).to_contain_text('100 g left')
+    for number in (2, 3):
+        await expect(field(f'Link Sugar to step {number}')).to_be_checked()
+        await expect(field(f'Sugar in step {number} amount in g')).to_have_value('100')
+    await ingredient.locator('.portion-other summary').click()
+    await field('Link Sugar to step 1').check()
+    await expect(ingredient).to_contain_text('Fully allocated')
+    await expect(button('Saved')).to_be_visible()
+    await page.reload(wait_until='networkidle')
+    await button('Edit split for Sugar').click()
+    await expect(parts).to_have_count(3)
+    for number in (1, 2, 3):
+        await expect(field(f'Link Sugar to step {number}')).to_be_checked()
+        await expect(field(f'Sugar in step {number} amount in g')).to_have_value('100')
+
+    # Freeze the relinked remainder before assigning it to step 2 instead.
+    await button('Use remaining for Sugar in step 1').click()
+    await field('Link Sugar to step 3').uncheck()
     await button('Use remaining for Sugar in step 2').click()
     await expect(button('Saved')).to_be_visible()
     await button('Review & publish').click()
