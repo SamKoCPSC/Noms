@@ -203,7 +203,56 @@ async def main(args):
         checks.append('Done/Edit confirmation, compact responsive summaries, keyboard focus, validation, and row removal')
         print('PASS:',checks[-1],flush=True)
         await page.get_by_role('button', name='+ Add Step', exact=True).click()
-        await page.get_by_label('Method step 1', exact=True).fill('Warm the beans and serve.')
+        await page.get_by_label('Method step 1', exact=True).fill('Warm the beans.')
+        guide_name = 'How recipe inputs work'
+        guide = page.get_by_role('dialog', name=guide_name, exact=True)
+        heading_help = page.get_by_role('button', name=guide_name, exact=True)
+        await heading_help.press('Enter')
+        await expect(guide.locator('h2')).to_be_focused()
+        await expect(guide.locator('.flow-focus')).to_contain_text('Step 2 of 3')
+        await guide.locator('.flow-step').last.press('Enter')
+        await expect(guide.locator('.flow-focus')).to_contain_text('Step 2 · Blend in sour cream')
+        await expect(guide.locator('.flow-focus')).to_contain_text('Eggs')
+        await page.keyboard.press('Escape')
+        await expect(heading_help).to_be_focused()
+        await expect(page.locator('.flow-chip')).to_have_count(0)
+        picker = page.get_by_role('button', name='Inputs for step 1', exact=True)
+        await picker.click()
+        await page.get_by_label('Search inputs for step 1', exact=True).fill(primary_name)
+        row_help = page.get_by_role('button', name='Help with inputs for step 1', exact=True)
+        editor_size = page.viewport_size
+        await page.set_viewport_size({'width': 390, 'height': 844})
+        await row_help.click()
+        await expect(guide.locator('.flow-focus')).to_contain_text('Step 2 of 3')
+        dismiss = guide.get_by_role('button', name='Got it', exact=True)
+        await expect(dismiss).to_be_in_viewport(ratio=1)
+        await dismiss.click()
+        await expect(row_help).to_be_focused()
+        await page.set_viewport_size(editor_size)
+        await expect(page.get_by_label('Search inputs for step 1', exact=True)).to_have_value(primary_name)
+        checks.append('method and row help, interactive example, keyboard focus and preserved search')
+        await page.locator('.flow-picker label').filter(has_text=primary_name).locator('input').check()
+        await picker.click()
+        await expect(page.locator('.flow-chip')).to_contain_text(primary_name)
+
+        await page.get_by_role('button', name='+ Add Step', exact=True).click()
+        await page.get_by_label('Method step 2', exact=True).fill('Stir gently.')
+        second_picker = page.get_by_role('button', name='Inputs for step 2', exact=True)
+        await second_picker.click()
+        await page.locator('.flow-picker label').filter(has_text='Warm the beans.').locator('input').check()
+        await second_picker.click()
+
+        await page.get_by_role('button', name='Step 2 actions', exact=True).click()
+        await page.get_by_role('menuitem', name='Indent step', exact=True).click()
+        await expect(page.get_by_label('Method step 1-a', exact=True)).to_have_value('Stir gently.')
+        await page.get_by_role('button', name='+ Add Step', exact=True).click()
+        await page.get_by_label('Method step 2', exact=True).fill('Serve warm.')
+        await second_picker.click()
+        child = page.locator('.flow-picker label').filter(has_text='Stir gently.')
+        await expect(child).to_contain_text('Step 1-a')
+        await child.locator('input').check()
+        await second_picker.click()
+
         async def enter_then_add(number):
             await page.get_by_label(f'Ingredient {number} amount', exact=True).press('Enter')
             next_name = page.get_by_label(f'Ingredient {number + 1} name', exact=True)
@@ -293,6 +342,14 @@ async def main(args):
         assert versions[0]['ingredients'][0]['optional'] is True
         assert versions[0]['ingredients'][0]['substitutes'][0]['amount']=='400'
         assert versions[-1]['ingredients']==stored
+        for version in [versions[0], versions[-1]]:
+            assert version['ingredients'][0]['id'] == stored[0]['id']
+            assert version['instructions'][0]['id'] == versions[0]['instructions'][0]['id']
+            assert version['instructions'][0]['inputs'] == [{'type': 'ingredient', 'id': stored[0]['id']}]
+            nested = version['instructions'][0]['sub_steps'][0]
+            assert nested['inputs'] == [{'type': 'step', 'id': version['instructions'][0]['id']}]
+            assert version['instructions'][1]['inputs'] == [{'type': 'step', 'id': nested['id']}]
+        checks.append('step inputs preserve ingredient and step identities across draft reload and both publications')
         checks.append('edit publication, free-text identity clearing, and immutable history preserve independent values')
         await page.set_viewport_size({'width':390,'height':1000})
         await expect(checklist).to_be_visible()
@@ -301,6 +358,15 @@ async def main(args):
         await page.get_by_role('button',name='Increase servings',exact=True).click()
         await expect(checklist).to_contain_text('Or 750 g cooked Grandma’s bean mix and cooled (optional)')
         checks.append('mobile recipe view and independent substitute quantity scaling')
+
+        await page.locator('.method-flow summary').click()
+        await expect(page.locator('.flow-food')).to_contain_text('3 g Acme ' + primary_name)
+        await expect(page.locator('.flow-step').filter(has_text='Stir gently.')).to_contain_text('Step 1-a')
+        final_step = page.locator('.flow-step').filter(has_text='Serve warm.')
+        await expect(final_step).to_contain_text('Step 2')
+        await final_step.press('Enter')
+        await expect(page.locator('.flow-focus')).to_contain_text('Step 1-a · Stir gently.')
+        await page.locator('.method-flow summary').click()
 
         async def check_yield(multiplier, count, summary, substitute):
             await expect(page.locator('.recipe-scaler__badge')).to_have_text('×' + multiplier)
@@ -312,6 +378,10 @@ async def main(args):
             await expect(dialog.locator('summary')).to_have_text('Ingredients · ' + summary)
             await dialog.locator('summary').click()
             await expect(dialog).to_contain_text(substitute)
+            await dialog.get_by_role('button', name='Next step', exact=True).click()
+            await expect(dialog.locator('.flow-sources')).to_contain_text('Step 1 · Warm the beans.')
+            await dialog.get_by_role('button', name='Next step', exact=True).click()
+            await expect(dialog.locator('.flow-sources')).to_contain_text('Step 1-a · Stir gently.')
             await dialog.get_by_role('button', name='Close', exact=True).click()
 
         await page.get_by_role('button', name='Scale Recipe').click()
@@ -323,6 +393,26 @@ async def main(args):
         await page.get_by_role('button', name='Increase servings', exact=True).click()
         await check_yield('0.5', '1', '1 serving', 'Or 250 g cooked')
         checks.append('fractional batches and singular servings agree across the header, checklist and cooking mode')
+        checks.append('nested step labels match across editing, visual flow and cooking references')
+
+        await page.set_viewport_size({'width': 1440, 'height': 1000})
+        await page.goto(base+f'/recipes/{recipe_id}/versions/1', wait_until='networkidle')
+        await page.locator('.method-flow summary').click()
+        await page.get_by_role('button', name='Scale Recipe').click()
+        saved_list = page.locator('.recipe-detail__ingredients-section')
+        await page.get_by_role('button', name='2x', exact=True).click()
+        await expect(saved_list).to_contain_text('2 g Acme ' + primary_name)
+        await expect(page.locator('.recipe-scaler__body')).to_contain_text('4 g Acme ' + primary_name)
+        for selector in ['.flow-food', '.flow-focus']:
+            await expect(page.locator(selector)).to_contain_text('4 g Acme ' + primary_name)
+        await page.get_by_role('button', name='Reset to original').click()
+        for selector in ['.flow-food', '.flow-focus']:
+            await expect(page.locator(selector)).to_contain_text('2 g Acme ' + primary_name)
+        await page.get_by_role('button', name='2x', exact=True).click()
+        await page.goto(base+f'/recipes/{recipe_id}/versions/2', wait_until='networkidle')
+        await page.locator('.method-flow summary').click()
+        await expect(page.locator('.flow-focus')).to_contain_text('2 g Acme ' + primary_name)
+        checks.append('historical scaling and reset update both diagram and selection without changing saved amounts')
         await browser.close()
     assert not errors,errors
     result={'checks':checks,'javascript_errors':errors}

@@ -1,5 +1,7 @@
 # NOMS-016 — recipe JSON with reusable image references
 
+This document describes the earlier v3 format. Noms now accepts only [recipe JSON v4](NOMS-016-json-portability-v4.md).
+
 The current single-recipe export keeps recipe image and nested step-photo URLs, placement, and edit metadata. The optional saved-image ZIP remains a backup for manual replacement when links cannot be restored.
 
 ## Workflow

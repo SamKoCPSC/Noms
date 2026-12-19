@@ -1,6 +1,6 @@
 # NOMS-016 — image-free JSON and optional image files
 
-Historical contract. New exports use the [v3 reference-preserving contract](NOMS-016-json-portability-v3.md); v2 files remain importable.
+This document describes the earlier v2 format. Noms now accepts only [recipe JSON v4](NOMS-016-json-portability-v4.md).
 
 The user accepted the clipboard-import milestone, approved JSON portability, and then requested that image URLs be excluded from recipe JSON. Images are downloaded separately when explicitly selected and added manually after re-import.
 

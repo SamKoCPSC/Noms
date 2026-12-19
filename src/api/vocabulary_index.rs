@@ -170,3 +170,56 @@ pub(crate) async fn catalog(
         Err(e) => e,
     }
 }
+
+/// Only fetch artwork for one visible list. Queries contain catalog IDs, never
+/// recipe text. An unknown or unmapped entry simply has no image in the result.
+pub(crate) async fn icons(
+    Path((catalog, ids)): Path<(String, String)>,
+    Extension(pool): Extension<sqlx::PgPool>,
+    viewer: Option<Extension<AuthUser>>,
+) -> Response {
+    if let Err((status, message)) = authorize(viewer) {
+        return error(status, message);
+    }
+    let query = match catalog.as_str() {
+        "ingredient" => {
+            "SELECT m.entry_id, i.id AS icon_id, i.digest, i.svg
+            FROM vocabulary_ingredient_icons m
+            JOIN vocabulary_icons i ON i.id = m.icon_id
+            JOIN vocabulary_entries e ON e.id = m.entry_id
+            WHERE m.entry_id = ANY($1) AND e.status = 'active'"
+        }
+        "equipment" => {
+            "SELECT m.equipment_id AS entry_id, i.id AS icon_id, i.digest, i.svg
+            FROM vocabulary_equipment_icons m
+            JOIN vocabulary_icons i ON i.id = m.icon_id
+            WHERE m.equipment_id = ANY($1)"
+        }
+        _ => return error(StatusCode::BAD_REQUEST, "Invalid vocabulary catalog."),
+    };
+    let mut entries = Vec::new();
+    for raw in ids.split(',') {
+        let Ok(id) = uuid::Uuid::parse_str(raw) else {
+            return error(StatusCode::BAD_REQUEST, "Invalid vocabulary ID.");
+        };
+        if entries.len() >= noms::vocabulary::SUGGESTION_LIMIT as usize || entries.contains(&id) {
+            return error(StatusCode::BAD_REQUEST, "Invalid vocabulary batch.");
+        }
+        entries.push(id);
+    }
+    match bounded(async {
+        Ok(sqlx::query_as::<_, noms::vocabulary::SuggestionIcon>(query)
+            .bind(entries)
+            .fetch_all(&pool)
+            .await?)
+    })
+    .await
+    {
+        Ok(rows) => (
+            [(header::CACHE_CONTROL, "private, no-store")],
+            axum::Json(rows),
+        )
+            .into_response(),
+        Err(response) => response,
+    }
+}

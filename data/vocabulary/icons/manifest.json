@@ -1,0 +1,282 @@
+[
+  {
+    "icon": "apple",
+    "ingredients": [
+      "67df4207-9347-48b4-b7cb-ed57e8352611"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "avocado",
+    "ingredients": [
+      "4245b0d3-8572-4592-b9b8-5b6b67d6bac0"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "banana",
+    "ingredients": [
+      "dd3b9000-f7dd-40d4-9c57-a63426e820e7"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "broccoli",
+    "ingredients": [
+      "fbe77ffc-c0e2-464c-a502-68c13560e45f"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "butter",
+    "ingredients": [
+      "97439790-aa24-4d73-82b2-84ba6083eea7"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "carrot",
+    "ingredients": [
+      "a390d5b7-8cad-48bd-9799-fa39ae7f78a5"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "chefs-knife",
+    "ingredients": [],
+    "equipment": [
+      "fbe2f2ce-0144-48ca-9377-77275ff79862"
+    ]
+  },
+  {
+    "icon": "chickpea",
+    "ingredients": [
+      "686f2847-4f4b-4e0b-ae8f-c493e2e94bcb"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "chili-pepper",
+    "ingredients": [
+      "b940ee2d-3277-4160-9f09-346458e3e104"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "cinnamon-sticks",
+    "ingredients": [
+      "a808458f-3c7f-416a-a447-99064d6fc7dd"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "cucumber",
+    "ingredients": [
+      "55f39fbd-5345-4357-9850-f854cd8651c0"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "cutting-board",
+    "ingredients": [],
+    "equipment": [
+      "8e3f6a44-4a58-4e7c-8b42-33bbcdd9dbf2"
+    ]
+  },
+  {
+    "icon": "egg",
+    "ingredients": [
+      "20033852-0503-4f94-8d7d-cb1fb5212439"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "fish-spatula",
+    "ingredients": [],
+    "equipment": [
+      "7b50cbb7-198f-4dea-970f-087814367c15"
+    ]
+  },
+  {
+    "icon": "flexible-spatula",
+    "ingredients": [],
+    "equipment": [
+      "7eef3cda-19d8-44b4-9d90-c53b64a42614"
+    ]
+  },
+  {
+    "icon": "frying-pan",
+    "ingredients": [],
+    "equipment": [
+      "3a136f1b-a22f-4ecd-b585-0935e24c38e5"
+    ]
+  },
+  {
+    "icon": "garlic",
+    "ingredients": [
+      "9e257b68-7c43-41b4-a331-c42f559beda1"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "ginger",
+    "ingredients": [
+      "78b61b0c-00ca-4c9b-8036-c590fa586674"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "ladle",
+    "ingredients": [],
+    "equipment": [
+      "ce9a9f10-563b-4b05-8e0c-05f7cd42c214"
+    ]
+  },
+  {
+    "icon": "lemon",
+    "ingredients": [
+      "58cb4927-bcf3-4d5e-a4b1-9957a3fa1826"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "lime",
+    "ingredients": [
+      "feb3ab15-e44f-4b45-a424-5fc45c855c21"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "measuring-cup",
+    "ingredients": [],
+    "equipment": [
+      "34bdd531-0da5-4de9-a122-460f5dc1e662"
+    ]
+  },
+  {
+    "icon": "mixing-bowl",
+    "ingredients": [],
+    "equipment": [
+      "1a167b65-eb02-41cf-9660-2dfb7dbd928d"
+    ]
+  },
+  {
+    "icon": "mushroom",
+    "ingredients": [
+      "26a5294f-792f-484d-8e34-729e7e644b00"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "offset-spatula",
+    "ingredients": [],
+    "equipment": [
+      "b0a7bf7e-5e6c-4aa5-81c7-a168d4eea3f3"
+    ]
+  },
+  {
+    "icon": "olive-oil",
+    "ingredients": [
+      "47359146-a677-400e-b6b5-c106520355e7"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "onion",
+    "ingredients": [
+      "d2faea85-6a10-46c7-9a77-4cf126c5e43d"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "potato",
+    "ingredients": [
+      "1316dff5-779c-41f3-91d6-0be238567514"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "red-onion",
+    "ingredients": [
+      "c5a30ddf-b3c6-4082-9c04-7bb0bf12757c"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "rolling-pin",
+    "ingredients": [],
+    "equipment": [
+      "1b956668-526d-4d63-8cf9-4abbdd8280c6"
+    ]
+  },
+  {
+    "icon": "salmon-fillet",
+    "ingredients": [
+      "8bb4557e-96f6-40f5-895f-f3bb3f274f46"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "salt",
+    "ingredients": [
+      "090e6228-0da4-4920-b48d-3a2fb09c4a92"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "saucepan",
+    "ingredients": [],
+    "equipment": [
+      "5a8d692c-776c-4dd4-9aaa-185805115e8d"
+    ]
+  },
+  {
+    "icon": "soy-sauce",
+    "ingredients": [
+      "42f9281f-bd16-4212-998f-0370128f6e07"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "strawberry",
+    "ingredients": [
+      "69823c95-2a73-4155-a0e2-369905947428"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "tomato",
+    "ingredients": [
+      "1c29f668-5bfa-4600-8e17-0133f91b68de"
+    ],
+    "equipment": []
+  },
+  {
+    "icon": "turner",
+    "ingredients": [],
+    "equipment": [
+      "7294feb2-a2a9-42e8-a17e-410e44030377"
+    ]
+  },
+  {
+    "icon": "whisk",
+    "ingredients": [],
+    "equipment": [
+      "1b6c3ad1-9ae8-46b9-8dea-8f08d6816ac4"
+    ]
+  },
+  {
+    "icon": "wok-spatula",
+    "ingredients": [],
+    "equipment": [
+      "ada9254c-b7e7-4a15-a721-07482f69f7a1"
+    ]
+  },
+  {
+    "icon": "wooden-spoon",
+    "ingredients": [],
+    "equipment": [
+      "caf307d0-7378-43ce-89b4-a2fcede724c5"
+    ]
+  }
+]

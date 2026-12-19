@@ -3,6 +3,7 @@
   "dimension": "equipment",
   "entries": [
     {
+      "id": "fbe2f2ce-0144-48ca-9377-77275ff79862",
       "label": "chef's knife",
       "aliases": [
         "chef knife"
@@ -10,26 +11,31 @@
       "scope": "equipment"
     },
     {
+      "id": "81ebe0fb-4496-44a6-a30f-abc8386c5317",
       "label": "paring knife",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "087b1acc-3846-4365-bfc4-7c9784840984",
       "label": "utility knife",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "64fec6d3-8450-4043-9a15-53b3cbd69017",
       "label": "bread knife",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "56825c58-b3f9-45b2-83a0-7c0d25b76a84",
       "label": "boning knife",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5531ad0d-067b-43c0-92c7-43aff252359c",
       "label": "fillet knife",
       "aliases": [
         "filet knife"
@@ -37,16 +43,19 @@
       "scope": "equipment"
     },
     {
+      "id": "9e956eea-7255-4b18-be44-9fd9aaa69956",
       "label": "carving knife",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "23565348-cc30-4aa2-a561-10c74c69df74",
       "label": "meat cleaver",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "1f1c7ecf-7323-444f-9242-f4e5cef46d50",
       "label": "Chinese vegetable cleaver",
       "aliases": [
         "cai dao"
@@ -54,6 +63,7 @@
       "scope": "equipment"
     },
     {
+      "id": "9e40c16f-22e9-46f9-8a99-79893adb39b3",
       "label": "santoku knife",
       "aliases": [
         "santoku"
@@ -61,6 +71,7 @@
       "scope": "equipment"
     },
     {
+      "id": "f27efe90-5401-43de-b60c-aa7f387b3591",
       "label": "nakiri knife",
       "aliases": [
         "nakiri"
@@ -68,16 +79,19 @@
       "scope": "equipment"
     },
     {
+      "id": "f601cd31-de33-4f98-ae05-8946e3ef60be",
       "label": "mezzaluna",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "1d64486f-093f-4e9e-aaaf-56ee8d328fa5",
       "label": "oyster knife",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "1106b517-e4cf-427e-b5b1-aae820201c6e",
       "label": "kitchen shears",
       "aliases": [
         "kitchen scissors"
@@ -85,11 +99,13 @@
       "scope": "equipment"
     },
     {
+      "id": "694aa68d-b9d5-4bc5-bd48-a66015d6866a",
       "label": "poultry shears",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "8e3f6a44-4a58-4e7c-8b42-33bbcdd9dbf2",
       "label": "cutting board",
       "aliases": [
         "chopping board"
@@ -97,6 +113,7 @@
       "scope": "equipment"
     },
     {
+      "id": "98787187-ab8f-474d-bb9c-c4e00a2d5c35",
       "label": "mandoline",
       "aliases": [
         "mandolin slicer"
@@ -104,6 +121,7 @@
       "scope": "equipment"
     },
     {
+      "id": "d0a45afc-fdc3-4191-962b-5b396ece4c01",
       "label": "vegetable peeler",
       "aliases": [
         "peeler",
@@ -112,26 +130,31 @@
       "scope": "equipment"
     },
     {
+      "id": "d149a7f3-3624-49df-9459-103f3f14cdcf",
       "label": "julienne peeler",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "e1dd23e8-5555-4a66-a2ac-590390a81f79",
       "label": "fish scaler",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "b00c2bfe-9f38-4c60-b272-4b6b4c3b31d0",
       "label": "herb scissors",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "822ff2f6-6d92-418d-9e58-e526e7791724",
       "label": "knife sharpener",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "2ad474b6-bfd7-4dfe-98c6-9643a9aefa2b",
       "label": "honing rod",
       "aliases": [
         "honing steel"
@@ -139,6 +162,7 @@
       "scope": "equipment"
     },
     {
+      "id": "d16c8aa5-49cf-4afc-a662-96ed5b7b533a",
       "label": "whetstone",
       "aliases": [
         "sharpening stone"
@@ -146,6 +170,7 @@
       "scope": "equipment"
     },
     {
+      "id": "66aa2b3d-4acc-4146-afc6-4feb50b597a2",
       "label": "deba knife",
       "aliases": [
         "deba bocho",
@@ -154,6 +179,7 @@
       "scope": "equipment"
     },
     {
+      "id": "0aa828c3-cb7b-44c5-8f4a-732dfa6d1222",
       "label": "yanagiba knife",
       "aliases": [
         "yanagiba",
@@ -162,6 +188,7 @@
       "scope": "equipment"
     },
     {
+      "id": "fce3109c-0f41-442e-ac33-170315e8b951",
       "label": "usuba knife",
       "aliases": [
         "usuba"
@@ -169,6 +196,7 @@
       "scope": "equipment"
     },
     {
+      "id": "bca329b1-5972-486c-958a-33c1066e0787",
       "label": "gyuto knife",
       "aliases": [
         "gyuto",
@@ -177,6 +205,7 @@
       "scope": "equipment"
     },
     {
+      "id": "3c54d4dc-b8f8-4cce-ae53-5bd733738bcb",
       "label": "cheese slicer",
       "aliases": [
         "cheese plane"
@@ -184,6 +213,7 @@
       "scope": "equipment"
     },
     {
+      "id": "32872c08-df86-4b3f-8130-3103f7f5a5a8",
       "label": "cheese wire",
       "aliases": [
         "cheese cutting wire"
@@ -191,11 +221,13 @@
       "scope": "equipment"
     },
     {
+      "id": "7921fbb7-c4fe-4fed-b818-74e849e3324f",
       "label": "cheese knife",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "588c3adf-8bc8-442f-81ea-a15f810a90a3",
       "label": "crinkle cutter",
       "aliases": [
         "crinkle knife",
@@ -204,6 +236,7 @@
       "scope": "equipment"
     },
     {
+      "id": "e0abe9fa-7224-47f1-bfea-271d611ea5db",
       "label": "clam knife",
       "aliases": [
         "clam shucking knife"
@@ -211,6 +244,7 @@
       "scope": "equipment"
     },
     {
+      "id": "4bc53195-0c35-48fc-90ca-34bac451fb91",
       "label": "channel knife",
       "aliases": [
         "citrus channel knife"
@@ -218,36 +252,43 @@
       "scope": "equipment"
     },
     {
+      "id": "4ee95538-2b61-4e68-ad61-58089e27ee93",
       "label": "cooking spoon",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "a5cbe113-bcda-4b31-a033-c50f04eba38c",
       "label": "carving fork",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "caf307d0-7378-43ce-89b4-a2fcede724c5",
       "label": "wooden spoon",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "0635887a-020a-4d40-89d7-7b8cccd9cb09",
       "label": "slotted spoon",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ce9a9f10-563b-4b05-8e0c-05f7cd42c214",
       "label": "ladle",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "adf37886-3dc7-4231-9927-9b703ccda9d3",
       "label": "slotted ladle",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "7294feb2-a2a9-42e8-a17e-410e44030377",
       "label": "turner",
       "aliases": [
         "flipper"
@@ -255,6 +296,7 @@
       "scope": "equipment"
     },
     {
+      "id": "7b50cbb7-198f-4dea-970f-087814367c15",
       "label": "fish spatula",
       "aliases": [
         "fish slice"
@@ -262,11 +304,13 @@
       "scope": "equipment"
     },
     {
+      "id": "7eef3cda-19d8-44b4-9d90-c53b64a42614",
       "label": "flexible spatula",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "a20516d1-dd5b-47a1-99f2-c7eb3a4c359d",
       "label": "cooking tongs",
       "aliases": [
         "kitchen tongs"
@@ -274,11 +318,13 @@
       "scope": "equipment"
     },
     {
+      "id": "1b6c3ad1-9ae8-46b9-8dea-8f08d6816ac4",
       "label": "whisk",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "e1e4ee87-6282-41e1-9d87-d4fa160d1e52",
       "label": "flat whisk",
       "aliases": [
         "roux whisk"
@@ -286,6 +332,7 @@
       "scope": "equipment"
     },
     {
+      "id": "55645a9a-86cb-44fa-bb61-17343777ec06",
       "label": "rotary egg beater",
       "aliases": [
         "manual egg beater"
@@ -293,6 +340,7 @@
       "scope": "equipment"
     },
     {
+      "id": "903120b8-3e26-48e1-bbf4-60aefb4c77dc",
       "label": "spider strainer",
       "aliases": [
         "spider skimmer"
@@ -300,61 +348,73 @@
       "scope": "equipment"
     },
     {
+      "id": "ada85113-8703-44e8-9a7d-d60b0cd62172",
       "label": "mesh skimmer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "114373ee-5df7-47ab-b9dd-d72014c08d75",
       "label": "potato masher",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "057a036b-3755-4b72-ab87-3f20bcfc0159",
       "label": "potato ricer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "e8acb2b9-ee98-44a3-9e25-16555cf9a684",
       "label": "food mill",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "1e22a22d-3d9f-44d9-ab07-406a3db23eb4",
       "label": "mortar and pestle",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5e1fca97-a99f-496f-966b-6983b7b10b3b",
       "label": "box grater",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "d492ebed-d365-4205-800a-5525d0b51b11",
       "label": "rasp grater",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "9df9c21a-e271-447e-83ca-60716a7170a4",
       "label": "rotary cheese grater",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "7a2f234e-b452-47ef-9c18-da32fd17ed2c",
       "label": "nutmeg grater",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "bda65f75-a1af-4200-8059-faac495cfb07",
       "label": "zester",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "e02c6bbd-374c-4605-974e-cc342e427fcf",
       "label": "citrus reamer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "1a714cdc-f7ce-42a7-855a-af52cf87cb6d",
       "label": "citrus press",
       "aliases": [
         "lemon squeezer"
@@ -362,36 +422,43 @@
       "scope": "equipment"
     },
     {
+      "id": "3afc2385-0a7d-4ac0-a8a0-0668ed2baea3",
       "label": "apple corer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "728ee80d-07fd-4d79-8b6a-3b89b42a1340",
       "label": "pineapple corer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "af873e90-3181-46e9-b064-12edd42fe0b1",
       "label": "apple slicer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "95bb4344-6e12-40cc-9bd9-51ccc85cd59e",
       "label": "cherry pitter",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "0a1fef9f-cbd1-45bc-995c-b5b008424611",
       "label": "melon baller",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "f24bc5ee-922f-44a3-b1b6-b3ff96c691a4",
       "label": "ice cream scoop",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5bd4b81f-404c-45af-b0c2-7011fa2c5b4f",
       "label": "portion scoop",
       "aliases": [
         "cookie scoop",
@@ -400,6 +467,7 @@
       "scope": "equipment"
     },
     {
+      "id": "381a9d8b-6bf2-46d2-b5b9-66664ccddb57",
       "label": "spaghetti server",
       "aliases": [
         "spaghetti spoon",
@@ -409,26 +477,31 @@
       "scope": "equipment"
     },
     {
+      "id": "773b1ac9-35f8-4169-a25d-48a7688215ea",
       "label": "egg slicer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "538a4100-89e5-43eb-961d-df0eeca86cfc",
       "label": "egg separator",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "26ae4b63-7688-4f0f-85d3-949710f50589",
       "label": "garlic press",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "cf38a369-1b57-43f6-8142-8f5a139115aa",
       "label": "garlic peeler",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "16ff2243-0073-4c7f-b995-e53b33ee06aa",
       "label": "meat tenderizer",
       "aliases": [
         "meat mallet"
@@ -436,6 +509,7 @@
       "scope": "equipment"
     },
     {
+      "id": "ef587840-9835-4fd9-bc43-66b4a70da78c",
       "label": "vegetable spiralizer",
       "aliases": [
         "spiralizer"
@@ -443,16 +517,19 @@
       "scope": "equipment"
     },
     {
+      "id": "7bbedfef-985f-413c-a0eb-3ff2b83c0d24",
       "label": "nutcracker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ff761e4a-bda5-46f5-8cd8-6ec2886c1163",
       "label": "funnel",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "47503e00-36dc-4630-af97-b0f5e338d17b",
       "label": "can opener",
       "aliases": [
         "tin opener"
@@ -460,21 +537,25 @@
       "scope": "equipment"
     },
     {
+      "id": "c55db3bb-92d2-455f-8341-0876cb745e1e",
       "label": "bottle opener",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "878d6310-1f37-4bd5-9e33-3f2a0c184967",
       "label": "corkscrew",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "7fbd5636-7835-44c6-99fb-4407fa391ef0",
       "label": "jar opener",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "2e6413a3-a15f-4ffb-883d-db34cc996a5f",
       "label": "baster",
       "aliases": [
         "turkey baster"
@@ -482,6 +563,7 @@
       "scope": "equipment"
     },
     {
+      "id": "b8b2aeb3-90ba-420e-98fa-3bb84b43e0e0",
       "label": "marinade injector",
       "aliases": [
         "meat injector"
@@ -489,11 +571,13 @@
       "scope": "equipment"
     },
     {
+      "id": "dc656849-07c1-49ba-9b88-68ac69d8a1bf",
       "label": "oil sprayer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "9e6c5669-0ffe-402b-904e-f49388b8b3a5",
       "label": "fat separator",
       "aliases": [
         "gravy separator"
@@ -501,6 +585,7 @@
       "scope": "equipment"
     },
     {
+      "id": "a8ad775e-cadb-46cb-82eb-42a99e2623b8",
       "label": "pastry brush",
       "aliases": [
         "basting brush"
@@ -508,6 +593,7 @@
       "scope": "equipment"
     },
     {
+      "id": "2ce25d56-f3c8-4b8c-a5d7-b35652b03b89",
       "label": "bench scraper",
       "aliases": [
         "bench knife"
@@ -515,6 +601,7 @@
       "scope": "equipment"
     },
     {
+      "id": "eaee1dcd-9cb2-4f88-99ae-f34a53105810",
       "label": "bowl scraper",
       "aliases": [
         "flexible dough scraper"
@@ -522,6 +609,7 @@
       "scope": "equipment"
     },
     {
+      "id": "ada9254c-b7e7-4a15-a721-07482f69f7a1",
       "label": "wok spatula",
       "aliases": [
         "wok turner"
@@ -529,6 +617,7 @@
       "scope": "equipment"
     },
     {
+      "id": "8c222d00-76d4-4cc2-8b6f-d8b711fac7e2",
       "label": "sausage stuffer",
       "aliases": [
         "sausage filler"
@@ -536,6 +625,7 @@
       "scope": "equipment"
     },
     {
+      "id": "9299a2ed-118b-4971-ae76-731320b4d5d0",
       "label": "jerky gun",
       "aliases": [
         "jerky extruder"
@@ -543,6 +633,7 @@
       "scope": "equipment"
     },
     {
+      "id": "d730450d-41f9-498d-a2f9-226bf8b06bde",
       "label": "burger press",
       "aliases": [
         "hamburger press",
@@ -551,6 +642,7 @@
       "scope": "equipment"
     },
     {
+      "id": "cac6c30f-55bd-4669-b834-c17ce95e732b",
       "label": "ham press",
       "aliases": [
         "ham mold",
@@ -559,6 +651,7 @@
       "scope": "equipment"
     },
     {
+      "id": "74f0541f-c450-4c0e-86af-29a227df2df5",
       "label": "larding needle",
       "aliases": [
         "larding pin"
@@ -566,6 +659,7 @@
       "scope": "equipment"
     },
     {
+      "id": "41e00244-8468-4ebc-8c75-5fa034c5d5f6",
       "label": "fish-bone tweezers",
       "aliases": [
         "fish bone tweezers",
@@ -574,6 +668,7 @@
       "scope": "equipment"
     },
     {
+      "id": "26d56eb2-6d1d-4eec-b791-18f96dffd96e",
       "label": "seafood cracker",
       "aliases": [
         "shellfish cracker",
@@ -582,6 +677,7 @@
       "scope": "equipment"
     },
     {
+      "id": "915cd316-ec1e-41c1-a27f-8d43410edcc5",
       "label": "plating tweezers",
       "aliases": [
         "culinary tweezers",
@@ -590,6 +686,7 @@
       "scope": "equipment"
     },
     {
+      "id": "50fd77df-7c10-49ee-880d-a3c0177a33da",
       "label": "sauce squeeze bottle",
       "aliases": [
         "squeeze bottle",
@@ -598,6 +695,7 @@
       "scope": "equipment"
     },
     {
+      "id": "0836e683-27c6-40f0-bfc4-fd40d85d12d6",
       "label": "pepper mill",
       "aliases": [
         "pepper grinder"
@@ -605,6 +703,7 @@
       "scope": "equipment"
     },
     {
+      "id": "e54c3e79-ea77-426b-a665-7def1cb3699f",
       "label": "French fry cutter",
       "aliases": [
         "French fry press"
@@ -612,6 +711,7 @@
       "scope": "equipment"
     },
     {
+      "id": "dc566808-f54b-4ea4-9791-e4e791f30129",
       "label": "coconut scraper",
       "aliases": [
         "coconut grater"
@@ -619,6 +719,7 @@
       "scope": "equipment"
     },
     {
+      "id": "cbf88882-31c3-4a61-8037-a66de3b0d027",
       "label": "meat shredding claws",
       "aliases": [
         "meat claws",
@@ -627,21 +728,25 @@
       "scope": "equipment"
     },
     {
+      "id": "1a167b65-eb02-41cf-9660-2dfb7dbd928d",
       "label": "mixing bowl",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "62046324-f3fc-4edf-b8f8-7936da7fd2bf",
       "label": "heatproof bowl",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5efbc65a-df91-4887-850d-fb4a163bbc1b",
       "label": "colander",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "a64274dd-1f78-4d38-a623-ab51f2447029",
       "label": "fine-mesh sieve",
       "aliases": [
         "fine-mesh strainer"
@@ -649,6 +754,7 @@
       "scope": "equipment"
     },
     {
+      "id": "da740e83-9626-45cd-b85e-ca7466a44d2a",
       "label": "drum sieve",
       "aliases": [
         "tamis"
@@ -656,26 +762,31 @@
       "scope": "equipment"
     },
     {
+      "id": "7e186382-3c0c-49bb-996e-b0ea211471c8",
       "label": "chinois",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "c29ab02e-3bce-4136-ab0b-6020e023a9d6",
       "label": "flour sifter",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5e9c4b88-db49-4b41-b948-385ab67dd509",
       "label": "salad spinner",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "22608ea9-feba-4a07-86c7-2ec102ccc189",
       "label": "vegetable brush",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "72d72357-0064-4326-9d4a-4a8a79e2f892",
       "label": "nut milk bag",
       "aliases": [
         "nut-milk bag"
@@ -683,6 +794,7 @@
       "scope": "equipment"
     },
     {
+      "id": "01aa7b02-ae38-41ef-ae7a-bcd1cb6a245e",
       "label": "jelly straining stand",
       "aliases": [
         "jelly bag stand"
@@ -690,6 +802,7 @@
       "scope": "equipment"
     },
     {
+      "id": "0003f0f5-ed7d-49a3-a3da-98578f7f6185",
       "label": "kitchen scale",
       "aliases": [
         "kitchen scales"
@@ -697,11 +810,13 @@
       "scope": "equipment"
     },
     {
+      "id": "6262c073-5070-4832-a12f-687bae199966",
       "label": "precision scale",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "faa977a7-84ff-4be0-8774-6ece27194fad",
       "label": "measuring jug",
       "aliases": [
         "measuring pitcher"
@@ -709,6 +824,7 @@
       "scope": "equipment"
     },
     {
+      "id": "34bdd531-0da5-4de9-a122-460f5dc1e662",
       "label": "measuring cup",
       "aliases": [
         "measuring cups"
@@ -716,6 +832,7 @@
       "scope": "equipment"
     },
     {
+      "id": "6bfb3434-f945-4f90-b5d2-6b30d64560e4",
       "label": "measuring spoon",
       "aliases": [
         "measuring spoons"
@@ -723,6 +840,7 @@
       "scope": "equipment"
     },
     {
+      "id": "b0f23b5f-108f-4e3a-9963-dcfc21ad9ee2",
       "label": "instant-read thermometer",
       "aliases": [
         "instant read thermometer"
@@ -730,6 +848,7 @@
       "scope": "equipment"
     },
     {
+      "id": "b89d4347-e3ec-41e8-b387-ca00fc915a05",
       "label": "leave-in probe thermometer",
       "aliases": [
         "oven-safe probe thermometer"
@@ -737,11 +856,13 @@
       "scope": "equipment"
     },
     {
+      "id": "7d77bc64-7fe9-418e-adc1-51610f7985c1",
       "label": "oven thermometer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "398a53cc-c507-4903-aa5a-10c6efd042ac",
       "label": "refrigerator thermometer",
       "aliases": [
         "fridge thermometer"
@@ -749,6 +870,7 @@
       "scope": "equipment"
     },
     {
+      "id": "6204b2a0-8e97-4c4d-8200-3b11fae847b6",
       "label": "candy thermometer",
       "aliases": [
         "sugar thermometer"
@@ -756,11 +878,13 @@
       "scope": "equipment"
     },
     {
+      "id": "a6a0a249-d0a6-416a-baa6-338b7f2ff11b",
       "label": "infrared thermometer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "d61bc993-3b73-4055-9482-002f4567fb47",
       "label": "kitchen timer",
       "aliases": [
         "cooking timer"
@@ -768,11 +892,13 @@
       "scope": "equipment"
     },
     {
+      "id": "da7f5cf2-e1d7-4c25-be7b-56094e013828",
       "label": "pastry ruler",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "27c680c5-c930-4507-9d7b-2d981793454e",
       "label": "food pH meter",
       "aliases": [
         "food pH tester"
@@ -780,6 +906,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c79b1292-9a39-410b-92eb-914356def58f",
       "label": "Brix refractometer",
       "aliases": [
         "sugar refractometer"
@@ -787,11 +914,13 @@
       "scope": "equipment"
     },
     {
+      "id": "5a8d692c-776c-4dd4-9aaa-185805115e8d",
       "label": "saucepan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "95bab256-5a99-4865-8529-5f5655535423",
       "label": "stockpot",
       "aliases": [
         "stock pot"
@@ -799,6 +928,7 @@
       "scope": "equipment"
     },
     {
+      "id": "3a136f1b-a22f-4ecd-b585-0935e24c38e5",
       "label": "frying pan",
       "aliases": [
         "frypan",
@@ -807,6 +937,7 @@
       "scope": "equipment"
     },
     {
+      "id": "cfc4adcd-87df-426d-bfd3-248c677b8b82",
       "label": "nonstick frying pan",
       "aliases": [
         "non-stick frying pan"
@@ -814,6 +945,7 @@
       "scope": "equipment"
     },
     {
+      "id": "4979ee9c-bf1a-4e05-9a6c-15b470b72902",
       "label": "cast-iron skillet",
       "aliases": [
         "cast iron frying pan"
@@ -821,6 +953,7 @@
       "scope": "equipment"
     },
     {
+      "id": "d96aca07-c5b6-4f09-9c14-76cf73d983ed",
       "label": "sauté pan",
       "aliases": [
         "saute pan"
@@ -828,41 +961,49 @@
       "scope": "equipment"
     },
     {
+      "id": "6c5ae86e-2243-44d0-a70b-4f92f6d6da63",
       "label": "saucier",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "00c29835-c81f-4dcb-9b86-c0c642271a77",
       "label": "wok",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5d3f33dd-9d20-4d47-9da7-81a4c725043e",
       "label": "griddle",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "01db06ac-82d9-42ef-9602-62b93aa38bca",
       "label": "grill pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "90c486d9-0af4-49a1-ac76-8f6165180624",
       "label": "Dutch oven",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "bb49a1fb-8632-4015-a478-e6af7726cc52",
       "label": "braiser",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "7553f170-b6da-4695-974b-14191b793644",
       "label": "roasting pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "52132cb7-4312-4574-8b01-bc28435401be",
       "label": "roasting rack",
       "aliases": [
         "roasting pan rack"
@@ -870,6 +1011,7 @@
       "scope": "equipment"
     },
     {
+      "id": "0306aa7d-7ff3-427b-b65b-56d60ccaa0ac",
       "label": "baking dish",
       "aliases": [
         "casserole dish"
@@ -877,56 +1019,67 @@
       "scope": "equipment"
     },
     {
+      "id": "65373e69-d929-4dad-990d-b37fe4076f1d",
       "label": "stovetop pressure cooker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "0e2670a1-41e5-49e8-a5d6-556ab248e7d1",
       "label": "double boiler",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "8e23c2c0-d36b-4e48-bc58-94c959a2b34d",
       "label": "bain-marie",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "f2292632-d72b-4da9-a7d8-741587f42348",
       "label": "frying basket",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "840c4213-c8fc-4106-b233-efd915cc142a",
       "label": "egg poacher",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "dc65253a-fa81-4554-8461-adb822e81fa0",
       "label": "egg ring",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "c03cbdc9-c2f3-4c5c-88e7-e1cea85dde62",
       "label": "steaming rack",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "f1972947-3258-403a-b353-fa5b1725ad43",
       "label": "steamer basket",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "4879f031-2d52-432a-b44f-94a8fc1fbd50",
       "label": "bamboo steamer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ea2ddf2c-720e-419e-b4a6-639c30e829b2",
       "label": "fish kettle",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "d3665854-b56b-4ca9-9114-7151ec58d2f4",
       "label": "preserving pan",
       "aliases": [
         "jam pan"
@@ -934,11 +1087,13 @@
       "scope": "equipment"
     },
     {
+      "id": "af39127b-46d3-4319-bf0d-d741e8f565f8",
       "label": "fondue pot",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5cf3a4e4-7dae-42b1-b0f1-290993361ed6",
       "label": "crepe pan",
       "aliases": [
         "crêpe pan"
@@ -946,6 +1101,7 @@
       "scope": "equipment"
     },
     {
+      "id": "6789a52d-7ac9-45e1-9a7e-c7761f44a625",
       "label": "omelet pan",
       "aliases": [
         "omelette pan"
@@ -953,11 +1109,13 @@
       "scope": "equipment"
     },
     {
+      "id": "7dd925d0-0ded-4b45-a47e-463dd55ad701",
       "label": "paella pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "13db1b7e-90e3-44c0-993f-08eb53b6180e",
       "label": "tagine",
       "aliases": [
         "tajine"
@@ -965,6 +1123,7 @@
       "scope": "equipment"
     },
     {
+      "id": "691f6779-0e75-4632-9677-6e74d766694b",
       "label": "karahi",
       "aliases": [
         "kadai"
@@ -972,6 +1131,7 @@
       "scope": "equipment"
     },
     {
+      "id": "3d305e7f-db66-4809-9960-9aa0406d8caa",
       "label": "tawa",
       "aliases": [
         "tava"
@@ -979,21 +1139,25 @@
       "scope": "equipment"
     },
     {
+      "id": "73242f12-cdac-4be6-8bb2-af95aa8e1a4a",
       "label": "comal",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "12cb606d-c25b-43d4-980d-8ba2e8b75a25",
       "label": "donabe",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "23621789-fcea-49c5-adcf-50c637050c5a",
       "label": "dolsot",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "eae5f017-3aeb-4650-bae8-624a89b56719",
       "label": "tamagoyaki pan",
       "aliases": [
         "Japanese omelet pan"
@@ -1001,16 +1165,19 @@
       "scope": "equipment"
     },
     {
+      "id": "ff3947e0-4eb3-49f8-9666-5600887cc3ce",
       "label": "cataplana",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "aa018501-ce4d-496b-a6d5-8105f214a297",
       "label": "clay cooking pot",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "da50ca0a-4861-4c3b-92bb-5c6e643f2fe6",
       "label": "divided hot pot",
       "aliases": [
         "divided hotpot",
@@ -1019,6 +1186,7 @@
       "scope": "equipment"
     },
     {
+      "id": "63d38c3b-8e8d-487c-8ada-1f38a5aa6141",
       "label": "ttukbaegi",
       "aliases": [
         "ddukbaegi"
@@ -1026,6 +1194,7 @@
       "scope": "equipment"
     },
     {
+      "id": "6aa0c175-055a-4aef-ba52-637bf658a95d",
       "label": "handi",
       "aliases": [
         "handi pot"
@@ -1033,6 +1202,7 @@
       "scope": "equipment"
     },
     {
+      "id": "b19bc727-2cce-4676-bb97-443dfb864bbd",
       "label": "kazan",
       "aliases": [
         "kazan cauldron"
@@ -1040,6 +1210,7 @@
       "scope": "equipment"
     },
     {
+      "id": "014eb5c6-1044-4ea0-8a68-6734a5967e8a",
       "label": "steam juicer",
       "aliases": [
         "steam juice extractor"
@@ -1047,6 +1218,7 @@
       "scope": "equipment"
     },
     {
+      "id": "a9e721b2-c06b-49ad-a945-ac9d28601809",
       "label": "baking sheet",
       "aliases": [
         "baking tray",
@@ -1055,6 +1227,7 @@
       "scope": "equipment"
     },
     {
+      "id": "92438bef-8847-4407-ab3e-e197e5a5e189",
       "label": "cookie sheet",
       "aliases": [
         "rimless baking sheet"
@@ -1062,6 +1235,7 @@
       "scope": "equipment"
     },
     {
+      "id": "4c310b37-dc62-4b4a-be9a-3cd1b72a5512",
       "label": "cake pan",
       "aliases": [
         "cake tin"
@@ -1069,21 +1243,25 @@
       "scope": "equipment"
     },
     {
+      "id": "533ec319-cec1-44b7-b117-69ee24726407",
       "label": "round cake pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "51f58b81-2d11-4234-a38f-8f3629e3aa7e",
       "label": "square cake pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "58ba7923-884d-49fe-b697-0bb00528691d",
       "label": "rectangular cake pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "a0e11b6a-1ef4-46bc-96a2-1d939df0fb6e",
       "label": "loaf pan",
       "aliases": [
         "loaf tin",
@@ -1092,6 +1270,7 @@
       "scope": "equipment"
     },
     {
+      "id": "2e7bc644-57a2-4ec7-8cb8-d7a512efec1b",
       "label": "muffin pan",
       "aliases": [
         "muffin tin",
@@ -1100,16 +1279,19 @@
       "scope": "equipment"
     },
     {
+      "id": "fa12a359-5e98-4fb2-87dd-e4201a0c795a",
       "label": "mini muffin pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "4e7711e9-e55c-4d41-9dfd-5743162d28e1",
       "label": "springform pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "8fa066c5-2150-442d-8e9f-97548cbd86ea",
       "label": "Bundt pan",
       "aliases": [
         "Bundt cake pan"
@@ -1117,6 +1299,7 @@
       "scope": "equipment"
     },
     {
+      "id": "48d798c3-daf8-4691-ae8d-1b1d12a81331",
       "label": "tube pan",
       "aliases": [
         "angel food cake pan"
@@ -1124,6 +1307,7 @@
       "scope": "equipment"
     },
     {
+      "id": "8d9a83ba-3474-429a-bef3-c224ec12a26d",
       "label": "tart pan",
       "aliases": [
         "tart tin",
@@ -1132,6 +1316,7 @@
       "scope": "equipment"
     },
     {
+      "id": "428eaf01-dc65-408d-8c9d-1d8c97c1aeaa",
       "label": "pie dish",
       "aliases": [
         "pie plate",
@@ -1140,6 +1325,7 @@
       "scope": "equipment"
     },
     {
+      "id": "6a4c83d5-4421-4c1c-b5a6-aa70a029239c",
       "label": "soufflé dish",
       "aliases": [
         "souffle dish"
@@ -1147,26 +1333,31 @@
       "scope": "equipment"
     },
     {
+      "id": "c3d9bd95-e6a5-48a7-8be0-23445098f70e",
       "label": "ramekin",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "843cb2e4-1cfd-4220-afad-6e2230ce2681",
       "label": "pudding basin",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "3f51af7f-29c0-4d2a-8636-57e8421ec0be",
       "label": "pizza pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "22e63066-6372-447e-9fba-619e5213cefe",
       "label": "pizza screen",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "1eba76df-6e7f-4e48-bae7-42eef04a64fa",
       "label": "baking stone",
       "aliases": [
         "pizza stone"
@@ -1174,6 +1365,7 @@
       "scope": "equipment"
     },
     {
+      "id": "3fdaf50c-049a-42a1-8651-d804c3794795",
       "label": "baking steel",
       "aliases": [
         "pizza steel"
@@ -1181,6 +1373,7 @@
       "scope": "equipment"
     },
     {
+      "id": "ea4b1d08-0878-4e9b-98e1-ecb40c3d109e",
       "label": "cooling rack",
       "aliases": [
         "wire cooling rack"
@@ -1188,16 +1381,19 @@
       "scope": "equipment"
     },
     {
+      "id": "ada55f55-6e04-4903-bd3a-50ab07e62fd0",
       "label": "silicone baking mat",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "19b26397-2dda-45e8-becc-73e11e647338",
       "label": "bread cloche",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "6e79ea75-f8d8-4438-b31e-52d4cd028f33",
       "label": "proofing basket",
       "aliases": [
         "banneton",
@@ -1206,6 +1402,7 @@
       "scope": "equipment"
     },
     {
+      "id": "dce4057c-6fc7-4bde-81b1-c44437c2d554",
       "label": "baker's couche",
       "aliases": [
         "proofing cloth"
@@ -1213,6 +1410,7 @@
       "scope": "equipment"
     },
     {
+      "id": "b8e49855-1a03-41fb-8543-d749926ab488",
       "label": "bread lame",
       "aliases": [
         "lame"
@@ -1220,26 +1418,31 @@
       "scope": "equipment"
     },
     {
+      "id": "1b956668-526d-4d63-8cf9-4abbdd8280c6",
       "label": "rolling pin",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "d9a550f3-3d3a-4116-b206-007b2a7f55a7",
       "label": "pastry mat",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ca5d4521-69ab-4163-82d4-698c6e483c99",
       "label": "pastry board",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "a9c9c7f2-e08f-4452-9c03-814361f30755",
       "label": "pastry blender",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "57776896-3838-42d1-b1cc-624a941eb476",
       "label": "pastry docker",
       "aliases": [
         "dough docker"
@@ -1247,6 +1450,7 @@
       "scope": "equipment"
     },
     {
+      "id": "dc040c95-1789-4045-acd5-0cdbc02a9b59",
       "label": "dough whisk",
       "aliases": [
         "Danish dough whisk"
@@ -1254,6 +1458,7 @@
       "scope": "equipment"
     },
     {
+      "id": "e3b3f0a1-3850-42ff-bd56-4bfa852ddd84",
       "label": "chocolate mold",
       "aliases": [
         "chocolate mould"
@@ -1261,6 +1466,7 @@
       "scope": "equipment"
     },
     {
+      "id": "f4e956f9-9c4a-4a9d-a305-23e338580274",
       "label": "gelatin mold",
       "aliases": [
         "jelly mold",
@@ -1269,6 +1475,7 @@
       "scope": "equipment"
     },
     {
+      "id": "668dafa0-cc56-49e3-b536-3902405ae3cb",
       "label": "pastry wheel",
       "aliases": [
         "dough wheel"
@@ -1276,6 +1483,7 @@
       "scope": "equipment"
     },
     {
+      "id": "a4cea54c-9b1d-4a39-abc7-542bb8e51f1d",
       "label": "cookie cutter",
       "aliases": [
         "biscuit cutter"
@@ -1283,11 +1491,13 @@
       "scope": "equipment"
     },
     {
+      "id": "00d2664f-72cb-4791-be23-acc705d27207",
       "label": "cookie press",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "86196bff-67cd-4372-8d5a-cdba688b321e",
       "label": "piping bag",
       "aliases": [
         "pastry bag"
@@ -1295,6 +1505,7 @@
       "scope": "equipment"
     },
     {
+      "id": "dc872e4e-807d-493e-a785-9d68cc26a3ef",
       "label": "piping tip",
       "aliases": [
         "piping nozzle",
@@ -1303,6 +1514,7 @@
       "scope": "equipment"
     },
     {
+      "id": "b0a7bf7e-5e6c-4aa5-81c7-a168d4eea3f3",
       "label": "offset spatula",
       "aliases": [
         "offset palette knife"
@@ -1310,6 +1522,7 @@
       "scope": "equipment"
     },
     {
+      "id": "ae540d38-94b7-42bd-886d-b885391cbc9f",
       "label": "cake leveler",
       "aliases": [
         "cake leveller"
@@ -1317,11 +1530,13 @@
       "scope": "equipment"
     },
     {
+      "id": "aee40ed6-6fd3-4fa1-a8c0-5fb214100144",
       "label": "cake ring",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "7041bd7d-aa2c-49a1-a8cf-a237840708ce",
       "label": "cake decorating turntable",
       "aliases": [
         "cake turntable"
@@ -1329,16 +1544,19 @@
       "scope": "equipment"
     },
     {
+      "id": "d469f4b3-c58b-49a1-8e19-0e36fbf879b0",
       "label": "icing smoother",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "69dbdff7-20da-4e76-bbd7-91d1419e085c",
       "label": "cake board",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ce2992cf-1be9-4545-ad92-fede15fe76fe",
       "label": "pie weights",
       "aliases": [
         "baking beans"
@@ -1346,11 +1564,13 @@
       "scope": "equipment"
     },
     {
+      "id": "520f86b0-375e-4ff0-a840-4796a45236a6",
       "label": "pie bird",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "81ebf721-c3c0-4da2-bb17-06086cdb4047",
       "label": "proofing box",
       "aliases": [
         "dough proofer",
@@ -1359,6 +1579,7 @@
       "scope": "equipment"
     },
     {
+      "id": "fbbad159-20de-47fe-ad12-0fe39e0dad4e",
       "label": "Pullman loaf pan",
       "aliases": [
         "Pullman pan",
@@ -1367,6 +1588,7 @@
       "scope": "equipment"
     },
     {
+      "id": "6df85c36-0e2a-4ad5-85de-48e5c59104f4",
       "label": "madeleine pan",
       "aliases": [
         "madeleine mold",
@@ -1375,6 +1597,7 @@
       "scope": "equipment"
     },
     {
+      "id": "a8bcd64c-1dce-4f11-94ee-24b5d00b887b",
       "label": "financier mold",
       "aliases": [
         "financier mould",
@@ -1383,6 +1606,7 @@
       "scope": "equipment"
     },
     {
+      "id": "6446c641-a222-48db-9f53-c5be21a570bb",
       "label": "canelé mold",
       "aliases": [
         "canele mold",
@@ -1392,6 +1616,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c2f697f9-c1c0-4ef2-8178-b98a63ecbe05",
       "label": "brioche mold",
       "aliases": [
         "brioche mould",
@@ -1400,6 +1625,7 @@
       "scope": "equipment"
     },
     {
+      "id": "8f21f54b-a744-41c3-9e46-286fb727ae32",
       "label": "popover pan",
       "aliases": [
         "popover tin"
@@ -1407,6 +1633,7 @@
       "scope": "equipment"
     },
     {
+      "id": "5f5da51d-0108-421d-b36e-e6a0e6d79ff8",
       "label": "baguette pan",
       "aliases": [
         "baguette tray"
@@ -1414,6 +1641,7 @@
       "scope": "equipment"
     },
     {
+      "id": "912f8333-29a0-4ac0-8737-2bb1dff16ee9",
       "label": "cannoli tube",
       "aliases": [
         "cannoli mold",
@@ -1422,6 +1650,7 @@
       "scope": "equipment"
     },
     {
+      "id": "aeaba42c-50f7-45c4-bf78-6b007a491db6",
       "label": "cream horn mold",
       "aliases": [
         "cream horn mould",
@@ -1430,6 +1659,7 @@
       "scope": "equipment"
     },
     {
+      "id": "40405ae2-2456-4e95-9eab-6da78be85bd3",
       "label": "mooncake mold",
       "aliases": [
         "mooncake mould",
@@ -1438,6 +1668,7 @@
       "scope": "equipment"
     },
     {
+      "id": "78feb73d-21f6-4442-85f3-d46e47f26af9",
       "label": "maamoul mold",
       "aliases": [
         "maamoul mould",
@@ -1446,6 +1677,7 @@
       "scope": "equipment"
     },
     {
+      "id": "147fd832-57b6-4609-b5f1-255077c19839",
       "label": "cookie stamp",
       "aliases": [
         "biscuit stamp"
@@ -1453,6 +1685,7 @@
       "scope": "equipment"
     },
     {
+      "id": "10f08861-1160-45d3-8aae-47266d83f6fc",
       "label": "pizzelle iron",
       "aliases": [
         "pizzelle maker"
@@ -1460,6 +1693,7 @@
       "scope": "equipment"
     },
     {
+      "id": "d845ed92-89cf-4b45-b9bc-b7662379d47b",
       "label": "rosette iron",
       "aliases": [
         "rosette mold",
@@ -1468,6 +1702,7 @@
       "scope": "equipment"
     },
     {
+      "id": "a6fd5abd-8055-4ad9-8a29-5c92fc9ad177",
       "label": "chocolate dipping fork",
       "aliases": [
         "confectionery dipping fork"
@@ -1475,6 +1710,7 @@
       "scope": "equipment"
     },
     {
+      "id": "81be99e8-b082-476c-998c-d399027643f8",
       "label": "confectionery guitar cutter",
       "aliases": [
         "guitar cutter",
@@ -1483,6 +1719,7 @@
       "scope": "equipment"
     },
     {
+      "id": "4047e1f3-a2b4-4583-a32a-2b137786ff19",
       "label": "piston funnel",
       "aliases": [
         "confectionery funnel"
@@ -1490,6 +1727,7 @@
       "scope": "equipment"
     },
     {
+      "id": "65648d8b-941f-496e-a440-789f26c1929b",
       "label": "doughnut pan",
       "aliases": [
         "donut pan"
@@ -1497,6 +1735,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c56fde85-2fd3-4f1e-adb8-e85426054813",
       "label": "doughnut cutter",
       "aliases": [
         "donut cutter"
@@ -1504,11 +1743,13 @@
       "scope": "equipment"
     },
     {
+      "id": "344ff783-fa60-4a33-8ca1-5a0222d1f543",
       "label": "tart ring",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "fb18d1da-3956-4853-969c-82d110a366df",
       "label": "pie crust shield",
       "aliases": [
         "pie crust protector"
@@ -1516,6 +1757,7 @@
       "scope": "equipment"
     },
     {
+      "id": "35d442af-e8f5-4dbc-abce-0188cee3ccd8",
       "label": "pie crimper",
       "aliases": [
         "pie crust crimper"
@@ -1523,6 +1765,7 @@
       "scope": "equipment"
     },
     {
+      "id": "0e5dc7ec-13f7-4e0f-afca-ba10c7690f7e",
       "label": "cake lifter",
       "aliases": [
         "cake lifting spatula"
@@ -1530,6 +1773,7 @@
       "scope": "equipment"
     },
     {
+      "id": "e8661628-ef98-4c45-a4e2-b9251d0ebd42",
       "label": "flower nail",
       "aliases": [
         "icing flower nail"
@@ -1537,6 +1781,7 @@
       "scope": "equipment"
     },
     {
+      "id": "046c5239-5bca-4575-9282-d5b7ec102af6",
       "label": "ice pop mold",
       "aliases": [
         "ice pop mould",
@@ -1548,6 +1793,7 @@
       "scope": "equipment"
     },
     {
+      "id": "de64cbb8-1fa3-4e8a-86f4-12e99a35390a",
       "label": "ice cream cone roller",
       "aliases": [
         "waffle cone roller"
@@ -1555,6 +1801,7 @@
       "scope": "equipment"
     },
     {
+      "id": "0bdbf5b8-b95f-4880-b3fa-ed06344cb8dc",
       "label": "crepe spreader",
       "aliases": [
         "crêpe spreader"
@@ -1562,6 +1809,7 @@
       "scope": "equipment"
     },
     {
+      "id": "246ff7ce-995f-47d5-bd7b-c8f00cf3d405",
       "label": "blender",
       "aliases": [
         "countertop blender"
@@ -1569,6 +1817,7 @@
       "scope": "equipment"
     },
     {
+      "id": "d7fae949-40bd-4127-914a-f318bccc408f",
       "label": "immersion blender",
       "aliases": [
         "stick blender",
@@ -1577,21 +1826,25 @@
       "scope": "equipment"
     },
     {
+      "id": "36e75b53-398f-47a4-bb65-3549a39d8c07",
       "label": "food processor",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "93a327ba-2621-4daf-a4aa-37c90303ef3f",
       "label": "mini food chopper",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "f679d906-45ca-495a-840b-4b885a721f4a",
       "label": "stand mixer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "749a56df-0b99-4d2e-bf75-01cdcb68b006",
       "label": "hand mixer",
       "aliases": [
         "handheld mixer"
@@ -1599,26 +1852,31 @@
       "scope": "equipment"
     },
     {
+      "id": "5877096c-b784-4c6e-85a3-79220fa1873a",
       "label": "spice grinder",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "07c21aec-7f66-4e4a-a43f-222883c894ac",
       "label": "coffee grinder",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "e75360ca-e1e9-4684-87ff-c7e0efc0da5f",
       "label": "grain mill",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "6c44e61c-10e1-4849-8a2f-bfd734fc60b8",
       "label": "wet grinder",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "1713f09a-f6f6-4cc1-bd7e-0c01ad1e48c3",
       "label": "meat grinder",
       "aliases": [
         "mincer",
@@ -1627,11 +1885,13 @@
       "scope": "equipment"
     },
     {
+      "id": "401bc856-8b51-4ce2-bc3f-05b1a9ab5c26",
       "label": "meat slicer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "56619a21-b05e-4e81-9a30-5a01d71b18a9",
       "label": "juicer",
       "aliases": [
         "juice extractor"
@@ -1639,26 +1899,31 @@
       "scope": "equipment"
     },
     {
+      "id": "015b932b-6768-4442-964a-8773f1d66be8",
       "label": "electric kettle",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "18e34688-8e7a-4f30-bade-79b5a638928f",
       "label": "rice cooker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "b8317dcf-aac3-4959-a2e1-a4257f491260",
       "label": "electric egg cooker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "4890f215-a302-4e29-adf3-2b894098813d",
       "label": "slow cooker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "524e9f49-f348-4421-bd27-556eba257cc8",
       "label": "multicooker",
       "aliases": [
         "multi-cooker"
@@ -1666,26 +1931,31 @@
       "scope": "equipment"
     },
     {
+      "id": "9c2a9a4c-7232-4c37-8ddc-fd6a78d71c6a",
       "label": "electric pressure cooker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "83927025-c00c-44c6-8389-7f3ca4b461d7",
       "label": "air fryer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "dc8b1286-66c9-4116-a211-fce38debc390",
       "label": "deep fryer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "8637a612-1add-46b5-b15a-685249efa4e8",
       "label": "toaster",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ee5f4a4d-35a2-481a-a53d-0c23146ee2c2",
       "label": "waffle maker",
       "aliases": [
         "waffle iron"
@@ -1693,6 +1963,7 @@
       "scope": "equipment"
     },
     {
+      "id": "38cc0ec9-5ae8-48a1-8702-381685ac38b1",
       "label": "sandwich toaster",
       "aliases": [
         "toastie maker"
@@ -1700,6 +1971,7 @@
       "scope": "equipment"
     },
     {
+      "id": "9b77e064-cb99-45b6-9263-7562a3439a21",
       "label": "panini press",
       "aliases": [
         "sandwich press"
@@ -1707,6 +1979,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c4cb9add-6510-45b7-a810-cfa75d6e1ee8",
       "label": "crepe maker",
       "aliases": [
         "crêpe maker"
@@ -1714,16 +1987,19 @@
       "scope": "equipment"
     },
     {
+      "id": "d368f651-d68a-4c3d-a624-477c9394f243",
       "label": "popcorn maker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "07a254fa-cb0f-44c7-b5ca-f54ce2042149",
       "label": "ice cream maker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "37cf6ff8-5374-49d8-973f-fd5df8b829c8",
       "label": "food dehydrator",
       "aliases": [
         "dehydrator"
@@ -1731,6 +2007,7 @@
       "scope": "equipment"
     },
     {
+      "id": "65d073eb-bb96-4e3c-b178-b77d70fe0c02",
       "label": "yogurt maker",
       "aliases": [
         "yoghurt maker"
@@ -1738,11 +2015,13 @@
       "scope": "equipment"
     },
     {
+      "id": "bdcc19fa-c01d-41f1-9bff-548a59e7c0c1",
       "label": "soy milk maker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "a0d07d32-e078-46c6-81e6-1e245414ae7b",
       "label": "bread machine",
       "aliases": [
         "breadmaker"
@@ -1750,6 +2029,7 @@
       "scope": "equipment"
     },
     {
+      "id": "129352b9-1a0d-4946-a208-771276db2fe7",
       "label": "sous vide immersion circulator",
       "aliases": [
         "sous-vide circulator"
@@ -1757,36 +2037,43 @@
       "scope": "equipment"
     },
     {
+      "id": "f6a7f208-403c-454f-a3c2-28d56e130ec9",
       "label": "vacuum sealer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "d597b184-841a-452e-b9d2-29c2938c0ac6",
       "label": "electric food steamer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "44abfae4-cc54-4723-afe4-4ba3d03461ac",
       "label": "electric griddle",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "3da1f85f-19b6-469e-b866-861d303bc5ac",
       "label": "electric skillet",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "fa009b97-cf6f-43d4-adff-1b063aad12ad",
       "label": "electric grill",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "7e6d7f37-a245-44ef-ba65-b2cfc750baed",
       "label": "milk frother",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "01e44719-d62e-4de7-8abf-d09947a7237f",
       "label": "dough sheeter",
       "aliases": [
         "pastry sheeter"
@@ -1794,6 +2081,7 @@
       "scope": "equipment"
     },
     {
+      "id": "85b004bb-c71d-471d-b73e-d01fdb97a15f",
       "label": "chocolate tempering machine",
       "aliases": [
         "chocolate temperer"
@@ -1801,6 +2089,7 @@
       "scope": "equipment"
     },
     {
+      "id": "93a8970c-6a60-45c6-bf95-509881f44519",
       "label": "electric roti maker",
       "aliases": [
         "electric chapati maker"
@@ -1808,6 +2097,7 @@
       "scope": "equipment"
     },
     {
+      "id": "e13108c8-8926-4c81-87fb-1633dddd7256",
       "label": "chamber vacuum sealer",
       "aliases": [
         "chamber sealer"
@@ -1815,6 +2105,7 @@
       "scope": "equipment"
     },
     {
+      "id": "0dfb2cde-6545-44dc-ba9c-5d9e734d65cf",
       "label": "freeze dryer",
       "aliases": [
         "food freeze dryer"
@@ -1822,6 +2113,7 @@
       "scope": "equipment"
     },
     {
+      "id": "f40be950-ae94-48be-ae83-52d00c0dfe30",
       "label": "frozen dessert processor",
       "aliases": [
         "frozen-base dessert processor"
@@ -1829,6 +2121,7 @@
       "scope": "equipment"
     },
     {
+      "id": "f01faf5e-e737-4554-8513-6fa2dc55e9b2",
       "label": "raclette grill",
       "aliases": [
         "raclette maker"
@@ -1836,6 +2129,7 @@
       "scope": "equipment"
     },
     {
+      "id": "23dbb5d7-d10f-4300-8cf9-7efdeca04e54",
       "label": "mochi maker",
       "aliases": [
         "mochi machine"
@@ -1843,6 +2137,7 @@
       "scope": "equipment"
     },
     {
+      "id": "63dbe70e-628a-44e0-b087-4f88ac66e832",
       "label": "thermal cooker",
       "aliases": [
         "retained-heat cooker",
@@ -1851,6 +2146,7 @@
       "scope": "equipment"
     },
     {
+      "id": "80bbc553-76d8-4a15-a022-5de7bef92a91",
       "label": "cotton candy machine",
       "aliases": [
         "cotton candy maker",
@@ -1859,6 +2155,7 @@
       "scope": "equipment"
     },
     {
+      "id": "2fd63a35-c693-4962-95fe-2ad043419fa4",
       "label": "chocolate melanger",
       "aliases": [
         "chocolate mélangeur"
@@ -1866,11 +2163,13 @@
       "scope": "equipment"
     },
     {
+      "id": "b1113b1d-1082-410f-8d10-6a802faa5fe7",
       "label": "oven",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "9c74a60c-f9ae-4d15-9732-01305baa32e3",
       "label": "convection oven",
       "aliases": [
         "fan oven"
@@ -1878,6 +2177,7 @@
       "scope": "equipment"
     },
     {
+      "id": "b1f9c087-3054-4f18-b2f8-d1e5424c7377",
       "label": "microwave oven",
       "aliases": [
         "microwave"
@@ -1885,16 +2185,19 @@
       "scope": "equipment"
     },
     {
+      "id": "ab7ddc64-8e79-4b1a-9075-fccabe078b08",
       "label": "toaster oven",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ac8b78bd-8338-415d-9e8a-c76fa790ad4c",
       "label": "steam oven",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "4fe14951-8882-4d9d-b25d-85efdb543b0c",
       "label": "combi steam oven",
       "aliases": [
         "combination steam oven"
@@ -1902,6 +2205,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c9da89e6-2db7-4480-8fc4-2fd146739a70",
       "label": "cooktop",
       "aliases": [
         "hob"
@@ -1909,6 +2213,7 @@
       "scope": "equipment"
     },
     {
+      "id": "30b53bf8-8cdb-4425-af7f-34ddcecbcd52",
       "label": "induction cooktop",
       "aliases": [
         "induction hob"
@@ -1916,6 +2221,7 @@
       "scope": "equipment"
     },
     {
+      "id": "348bf098-f055-4315-b1ec-9ed3fb347c65",
       "label": "portable burner",
       "aliases": [
         "portable hot plate"
@@ -1923,16 +2229,19 @@
       "scope": "equipment"
     },
     {
+      "id": "c267ad47-5b3f-4f40-9460-42876e815893",
       "label": "pizza oven",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "0e65a620-3bc3-4bc4-ab5e-27596cbff0d1",
       "label": "broiler",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "88780527-3608-4e43-8e16-569ac787e048",
       "label": "barbecue grill",
       "aliases": [
         "BBQ grill"
@@ -1940,11 +2249,13 @@
       "scope": "equipment"
     },
     {
+      "id": "8d15a013-17c7-437c-bf58-384ff070a18e",
       "label": "smoker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "85003357-389c-471f-85ae-dcda885a131d",
       "label": "camping stove",
       "aliases": [
         "camp stove"
@@ -1952,11 +2263,13 @@
       "scope": "equipment"
     },
     {
+      "id": "074ef027-19ed-4a58-bf7b-db8c066531c0",
       "label": "tandoor",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "d0bdefd1-b756-4213-b84c-a1698f55d977",
       "label": "kitchen torch",
       "aliases": [
         "cooking torch",
@@ -1965,6 +2278,7 @@
       "scope": "equipment"
     },
     {
+      "id": "3edc8c17-52f5-46f6-9eea-d910fb20f904",
       "label": "refrigerator",
       "aliases": [
         "fridge"
@@ -1972,11 +2286,13 @@
       "scope": "equipment"
     },
     {
+      "id": "7ae1d4dc-41e3-49c0-9606-597274f8fac0",
       "label": "freezer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "f3924587-0f44-45d8-8a64-36eb30d370fb",
       "label": "sugar-work heat lamp",
       "aliases": [
         "sugar work heat lamp",
@@ -1985,6 +2301,7 @@
       "scope": "equipment"
     },
     {
+      "id": "06a8a05b-ef39-4d1e-98fb-18f5b48d52d7",
       "label": "pasta machine",
       "aliases": [
         "pasta maker"
@@ -1992,16 +2309,19 @@
       "scope": "equipment"
     },
     {
+      "id": "965b0118-08af-4105-9e4e-77623848282f",
       "label": "pasta drying rack",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5e96508e-8d4c-4e8c-b5d4-d7c61f12e776",
       "label": "ravioli stamp",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "332fc6f1-aa34-4ed1-a0b2-bd71858ca39d",
       "label": "ravioli mold",
       "aliases": [
         "ravioli mould"
@@ -2009,6 +2329,7 @@
       "scope": "equipment"
     },
     {
+      "id": "7aff054f-a3d9-45d5-9fd3-c33fec1ca575",
       "label": "pizza cutter",
       "aliases": [
         "pizza wheel"
@@ -2016,21 +2337,25 @@
       "scope": "equipment"
     },
     {
+      "id": "2bb9038a-9c96-41f7-9803-e432eba68acc",
       "label": "pizza peel",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "06491295-6637-428f-9fd8-d4e0841d5cf1",
       "label": "tortilla press",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "21a11e7d-6bc4-4241-8b9b-6c4e4a95bec8",
       "label": "dumpling press",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "97554fca-8333-4d8f-95e8-4ac80e7a457d",
       "label": "rice paddle",
       "aliases": [
         "shamoji"
@@ -2038,6 +2363,7 @@
       "scope": "equipment"
     },
     {
+      "id": "5151c600-c517-4882-ba4a-d5632eea9677",
       "label": "cooking chopsticks",
       "aliases": [
         "saibashi"
@@ -2045,6 +2371,7 @@
       "scope": "equipment"
     },
     {
+      "id": "7448f09d-faae-4d80-a5f6-2879d5529547",
       "label": "sushi rolling mat",
       "aliases": [
         "makisu",
@@ -2053,6 +2380,7 @@
       "scope": "equipment"
     },
     {
+      "id": "d84934be-2232-4d71-80a4-a9c810b26aba",
       "label": "sushi press",
       "aliases": [
         "oshizushi mold"
@@ -2060,6 +2388,7 @@
       "scope": "equipment"
     },
     {
+      "id": "82a3c97a-b047-43ee-9562-140d685a1ed6",
       "label": "sushi rice tub",
       "aliases": [
         "hangiri",
@@ -2068,6 +2397,7 @@
       "scope": "equipment"
     },
     {
+      "id": "04922d05-5169-4d5e-99d3-c7e979e8c5e7",
       "label": "onigiri mold",
       "aliases": [
         "onigiri mould"
@@ -2075,31 +2405,37 @@
       "scope": "equipment"
     },
     {
+      "id": "029961e0-cd0d-4b6e-9642-85f6cc697ada",
       "label": "idli stand",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5fa32f45-815b-433d-9185-0fa116fec120",
       "label": "idli steamer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "fdd23b90-38d1-4b18-92f1-c3a155351ab6",
       "label": "appam pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "a76f1cdb-3260-416f-8b70-3522d2b432e3",
       "label": "takoyaki pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "856de617-4f6c-4a8d-8f9c-fde592d53b14",
       "label": "poffertjes pan",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "8cf4ee96-223d-4422-ae5c-aae4ad7eed68",
       "label": "aebleskiver pan",
       "aliases": [
         "ebelskiver pan"
@@ -2107,6 +2443,7 @@
       "scope": "equipment"
     },
     {
+      "id": "9169c9c1-d99c-47a6-ac6b-4b4dbaf25cd8",
       "label": "couscous steamer",
       "aliases": [
         "couscoussier"
@@ -2114,21 +2451,25 @@
       "scope": "equipment"
     },
     {
+      "id": "f04d7eec-6ca2-4db6-8c5a-568db09b4b6d",
       "label": "suribachi",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "66e397bf-54a7-46e2-ac4b-7abc881a8fa8",
       "label": "molcajete",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "20ca6fa9-9105-4e06-bff7-5ae4e27ef39c",
       "label": "metate",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ce6e00e6-6075-4867-96b8-147e0f146906",
       "label": "pasta extruder",
       "aliases": [
         "pasta press"
@@ -2136,6 +2477,7 @@
       "scope": "equipment"
     },
     {
+      "id": "3d22afd4-e301-4d16-bcaa-ecd8009a5649",
       "label": "gnocchi board",
       "aliases": [
         "gnocchi paddle"
@@ -2143,6 +2485,7 @@
       "scope": "equipment"
     },
     {
+      "id": "98207d21-c788-4992-8c61-43b45b4982ce",
       "label": "spaetzle maker",
       "aliases": [
         "spätzle maker",
@@ -2151,6 +2494,7 @@
       "scope": "equipment"
     },
     {
+      "id": "7c7cb203-509b-44ee-bec6-2cb8e345f911",
       "label": "puttu steamer",
       "aliases": [
         "puttu maker"
@@ -2158,6 +2502,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c63d7c46-6808-4458-a074-64c88dd31aec",
       "label": "sev press",
       "aliases": [
         "sev maker",
@@ -2166,6 +2511,7 @@
       "scope": "equipment"
     },
     {
+      "id": "b8cff2c6-32ec-49bb-af9c-d2302b96b10b",
       "label": "string hopper press",
       "aliases": [
         "idiyappam press",
@@ -2174,6 +2520,7 @@
       "scope": "equipment"
     },
     {
+      "id": "48f1e690-3fc0-4c4a-a08e-2a2bd5589348",
       "label": "modak mold",
       "aliases": [
         "modak mould"
@@ -2181,6 +2528,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c4795f2e-26e2-47a4-8510-865cb4a3d8bf",
       "label": "paniyaram pan",
       "aliases": [
         "appe pan",
@@ -2189,6 +2537,7 @@
       "scope": "equipment"
     },
     {
+      "id": "4fc7c77e-cd19-4203-81ef-664e38e2f78e",
       "label": "oroshigane",
       "aliases": [
         "oroshiki"
@@ -2196,11 +2545,13 @@
       "scope": "equipment"
     },
     {
+      "id": "1f2988d9-7129-4275-ab2b-8d314a1153dd",
       "label": "asanka",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "2a4cb833-d563-486f-88b8-93a88ecacbb4",
       "label": "spaghetti chitarra",
       "aliases": [
         "pasta chitarra",
@@ -2209,6 +2560,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c63901b3-c89a-4933-ba4f-ab54c6e9a21a",
       "label": "churro press",
       "aliases": [
         "churro maker",
@@ -2217,6 +2569,7 @@
       "scope": "equipment"
     },
     {
+      "id": "64c801b9-6d6f-465a-ab73-fd4af2ae9419",
       "label": "drip coffee maker",
       "aliases": [
         "filter coffee maker"
@@ -2224,11 +2577,13 @@
       "scope": "equipment"
     },
     {
+      "id": "cb182e7d-a9f5-43c6-b267-d5820a57a3eb",
       "label": "espresso machine",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "d2f38d46-2a91-409b-a97c-2f0bc83c541f",
       "label": "French press",
       "aliases": [
         "cafetiere",
@@ -2237,6 +2592,7 @@
       "scope": "equipment"
     },
     {
+      "id": "43ff3e1d-6aaa-4448-a8f4-42e7a9c3c178",
       "label": "moka pot",
       "aliases": [
         "stovetop espresso pot",
@@ -2245,6 +2601,7 @@
       "scope": "equipment"
     },
     {
+      "id": "579482ed-0f5b-483b-9fab-d2bfb84170ce",
       "label": "pour-over coffee dripper",
       "aliases": [
         "pour over coffee dripper"
@@ -2252,21 +2609,25 @@
       "scope": "equipment"
     },
     {
+      "id": "4ebb7511-56bf-4e5d-973a-88e1dfe0431b",
       "label": "coffee percolator",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "12255689-85b4-419c-b4df-48b7c410fefe",
       "label": "gooseneck kettle",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "c7290c9f-b386-4be7-b71c-dc0678761228",
       "label": "teapot",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "6d4dbb30-5b63-423d-a0f9-893e842669ae",
       "label": "tea infuser",
       "aliases": [
         "tea ball"
@@ -2274,11 +2635,13 @@
       "scope": "equipment"
     },
     {
+      "id": "502d9f0a-92a7-4036-ab6b-66edac70c799",
       "label": "tea strainer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ec514b4d-3549-4cee-8702-99c520a21d0d",
       "label": "matcha whisk",
       "aliases": [
         "chasen"
@@ -2286,6 +2649,7 @@
       "scope": "equipment"
     },
     {
+      "id": "b84dd06c-96e8-4c4b-9c20-667abfc049b0",
       "label": "milk frothing pitcher",
       "aliases": [
         "milk steaming pitcher"
@@ -2293,61 +2657,73 @@
       "scope": "equipment"
     },
     {
+      "id": "b5991c41-6522-4e08-98ae-f2e63d31fd33",
       "label": "espresso tamper",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "2ad66ca9-77c3-41ac-985a-3a62dec0df88",
       "label": "espresso knock box",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "b6f021aa-9218-477f-8c63-7917eea07ac9",
       "label": "cocktail shaker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "9c475cc0-86cd-434c-98fd-73c7f8715a05",
       "label": "bar spoon",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "fb542018-a5c1-46e1-a9ef-550b3c1f61a5",
       "label": "jigger",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "9601e6b1-48a2-49e9-ac70-7555bc659c37",
       "label": "muddler",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "0c892f70-8f32-4eab-a589-708f34db183e",
       "label": "cocktail strainer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "6be7d896-f86c-4b0e-90f4-809e471f2683",
       "label": "ice crusher",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "11446ebd-1433-40d0-8fea-dd0003bb11b1",
       "label": "ice cube tray",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "90b7549c-e77e-4d28-bf5b-2c5a081705ca",
       "label": "ice scoop",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "6c3206ca-77f9-41a0-9fe4-32f74f0cacb3",
       "label": "ice pick",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "1de26297-b2f9-4014-9622-66583e19ee1b",
       "label": "cream whipper",
       "aliases": [
         "whipping siphon",
@@ -2356,6 +2732,7 @@
       "scope": "equipment"
     },
     {
+      "id": "10a64b2e-dc35-453c-ad7d-24ece6103f31",
       "label": "soda maker",
       "aliases": [
         "carbonator"
@@ -2363,6 +2740,7 @@
       "scope": "equipment"
     },
     {
+      "id": "3131dfd5-7568-4cce-b7af-91b5989dfc75",
       "label": "Turkish coffee pot",
       "aliases": [
         "cezve",
@@ -2371,6 +2749,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c59f645f-deed-48a0-a75b-f5af2eb643dc",
       "label": "Vietnamese coffee filter",
       "aliases": [
         "phin",
@@ -2379,6 +2758,7 @@
       "scope": "equipment"
     },
     {
+      "id": "166d4497-a247-41ad-888b-9ad968b05d81",
       "label": "stovetop kettle",
       "aliases": [
         "stovetop tea kettle",
@@ -2387,6 +2767,7 @@
       "scope": "equipment"
     },
     {
+      "id": "a1c4c3cf-c7d1-4057-a99d-0c7fe012658f",
       "label": "ice shaver",
       "aliases": [
         "ice shaving machine",
@@ -2395,6 +2776,7 @@
       "scope": "equipment"
     },
     {
+      "id": "a79ea36b-48c1-42b3-a3d6-e8a2f71389b4",
       "label": "soda siphon",
       "aliases": [
         "soda syphon",
@@ -2403,6 +2785,7 @@
       "scope": "equipment"
     },
     {
+      "id": "e4880a4b-cfdf-437e-ab8d-923b07a67c87",
       "label": "coffee siphon",
       "aliases": [
         "coffee syphon",
@@ -2412,6 +2795,7 @@
       "scope": "equipment"
     },
     {
+      "id": "609db7d8-35bf-4435-bd90-2bc38d7f06ea",
       "label": "cold brew coffee maker",
       "aliases": [
         "cold brew maker"
@@ -2419,11 +2803,13 @@
       "scope": "equipment"
     },
     {
+      "id": "3a670b0b-52e7-4afa-9005-c126c94ad192",
       "label": "food storage container",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "0c1cbdf0-496a-4d40-85b8-45b4ebdf3994",
       "label": "canning jar",
       "aliases": [
         "preserving jar",
@@ -2432,26 +2818,31 @@
       "scope": "equipment"
     },
     {
+      "id": "fba9ee26-a8c4-4945-88a9-98ba0cb26161",
       "label": "fermentation jar",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "53e8affc-1a95-4fa5-b652-65d56d653ed8",
       "label": "fermentation crock",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "5e66f11a-6875-4bc1-a798-75bb53f9f3bc",
       "label": "fermentation airlock",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "0f3a77ce-e26e-45b0-adc6-2c0011457374",
       "label": "fermentation weight",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "7d4367bd-f5bc-4108-a9a0-36db56e0dd05",
       "label": "water-bath canner",
       "aliases": [
         "water bath canner"
@@ -2459,16 +2850,19 @@
       "scope": "equipment"
     },
     {
+      "id": "7ba27719-ce3f-45c4-b03d-e0b5413e87d3",
       "label": "pressure canner",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "abc62525-f635-4769-b9ec-fad146d2c3b7",
       "label": "canning rack",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "8059dfd3-8307-437f-ac0e-5555fa56a9f4",
       "label": "jar lifter",
       "aliases": [
         "canning tongs"
@@ -2476,26 +2870,31 @@
       "scope": "equipment"
     },
     {
+      "id": "db7b34a9-aae1-486e-9c3a-770f1695fb54",
       "label": "canning funnel",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "efeb884c-0f9e-45bd-ac9a-23c5b3056efc",
       "label": "canning bubble remover",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "23da8e55-bcf2-4e6f-9570-060597ca7f3d",
       "label": "magnetic lid lifter",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "9556f71a-d5f4-4fbc-b997-6c34b7126de7",
       "label": "salad dressing shaker",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "f41df02d-f23d-4a0c-b284-115adf6f2769",
       "label": "butter mold",
       "aliases": [
         "butter mould"
@@ -2503,11 +2902,13 @@
       "scope": "equipment"
     },
     {
+      "id": "38192ea7-6dc4-43d5-be57-fda7506240be",
       "label": "cheese press",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "07a92841-e37c-4f6a-bd2e-ccc94a2b39b2",
       "label": "cheese mold",
       "aliases": [
         "cheese mould"
@@ -2515,6 +2916,7 @@
       "scope": "equipment"
     },
     {
+      "id": "f31512b1-1ad6-4b5c-aa88-195b822cfb7d",
       "label": "curd knife",
       "aliases": [
         "cheese curd knife"
@@ -2522,6 +2924,7 @@
       "scope": "equipment"
     },
     {
+      "id": "f27df5cc-f89e-44ed-80ae-820db2cf2ce7",
       "label": "butter churn",
       "aliases": [
         "butter maker"
@@ -2529,11 +2932,13 @@
       "scope": "equipment"
     },
     {
+      "id": "71995fec-39b2-44de-9e5e-07a18f86a0d7",
       "label": "tofu press",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "91af23c1-c738-4f76-b10e-c7e6317fa608",
       "label": "tofu mold",
       "aliases": [
         "tofu mould"
@@ -2541,6 +2946,7 @@
       "scope": "equipment"
     },
     {
+      "id": "cc2e4d08-861a-45ea-9fbb-1190d7c93d65",
       "label": "sprouting jar",
       "aliases": [
         "seed sprouting jar"
@@ -2548,6 +2954,7 @@
       "scope": "equipment"
     },
     {
+      "id": "9adf8e6e-a9a3-44c5-9d0a-9226be4c9e53",
       "label": "fermentation tamper",
       "aliases": [
         "vegetable tamper",
@@ -2556,6 +2963,7 @@
       "scope": "equipment"
     },
     {
+      "id": "83954ab6-3000-4c8b-a7aa-d1c71b5851a9",
       "label": "terrine mold",
       "aliases": [
         "terrine mould"
@@ -2563,6 +2971,7 @@
       "scope": "equipment"
     },
     {
+      "id": "bd0d9091-ee3d-4c0d-a0a2-79dfc7a10316",
       "label": "oven mitt",
       "aliases": [
         "oven glove"
@@ -2570,6 +2979,7 @@
       "scope": "equipment"
     },
     {
+      "id": "af7db16c-8dc3-4690-94a5-d5df62a72228",
       "label": "pot holder",
       "aliases": [
         "potholder"
@@ -2577,11 +2987,13 @@
       "scope": "equipment"
     },
     {
+      "id": "09a258ea-d342-4dda-b789-9d185cc0c5d0",
       "label": "trivet",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "0c69e86f-87e0-4618-848b-f20f40ca4558",
       "label": "splatter screen",
       "aliases": [
         "splatter guard"
@@ -2589,11 +3001,13 @@
       "scope": "equipment"
     },
     {
+      "id": "e33a9ed0-f354-4ddb-8019-34f97b88465f",
       "label": "pot lid",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "a75b962e-5204-4e11-8240-ef0eada74561",
       "label": "stovetop heat diffuser",
       "aliases": [
         "simmering plate"
@@ -2601,6 +3015,7 @@
       "scope": "equipment"
     },
     {
+      "id": "2992634a-7633-411a-a6d7-4bd5877e094b",
       "label": "kitchen towel",
       "aliases": [
         "tea towel"
@@ -2608,46 +3023,55 @@
       "scope": "equipment"
     },
     {
+      "id": "3ed76f6e-8fc8-4252-bf23-7d3eeb58bf26",
       "label": "apron",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "87264ce9-0035-4873-b5e2-5a53c585b457",
       "label": "cut-resistant glove",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "7fb5007c-6ba7-41ad-8d59-4d71581a6259",
       "label": "heat-resistant cooking glove",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "4fe4db51-e54c-468d-998d-e568b3f8afb6",
       "label": "spoon rest",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ae774d0c-5086-4089-b0d9-8c4782f1ee5b",
       "label": "skewer",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "dd80d22b-03e9-46ba-bb5c-1400bc1bf13a",
       "label": "grill basket",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "0291b38f-ee5b-47c3-9567-580357dd91d6",
       "label": "rotisserie spit",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "dbaf20ba-8207-470e-b267-56e4d46d541c",
       "label": "grill brush",
       "aliases": [],
       "scope": "equipment"
     },
     {
+      "id": "ea77109a-dd2a-4309-9000-853bd9c2f975",
       "label": "wok ring",
       "aliases": [
         "wok support ring"
@@ -2655,6 +3079,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c2c9cddc-2481-4216-bc0a-fd154d3826ac",
       "label": "charcoal chimney starter",
       "aliases": [
         "chimney starter",
@@ -2663,6 +3088,7 @@
       "scope": "equipment"
     },
     {
+      "id": "f6eaf4ec-9e6a-4359-acc4-4c0491594f65",
       "label": "cold-smoke generator",
       "aliases": [
         "cold smoke generator"
@@ -2670,6 +3096,7 @@
       "scope": "equipment"
     },
     {
+      "id": "41e66127-2b8d-4912-a735-0eb5b1023542",
       "label": "handheld smoking gun",
       "aliases": [
         "smoking gun",
@@ -2678,6 +3105,7 @@
       "scope": "equipment"
     },
     {
+      "id": "c46b6ecc-6545-4bb4-9dd2-636a42c4a693",
       "label": "parchment paper",
       "aliases": [
         "baking paper"
@@ -2685,6 +3113,7 @@
       "scope": "related_supply"
     },
     {
+      "id": "18e88b27-4a18-4100-9814-f2021db38cec",
       "label": "aluminium foil",
       "aliases": [
         "aluminum foil",
@@ -2693,6 +3122,7 @@
       "scope": "related_supply"
     },
     {
+      "id": "751f4cb7-8403-4ac7-8a63-74ab3cadc70f",
       "label": "plastic wrap",
       "aliases": [
         "cling film",
@@ -2701,11 +3131,13 @@
       "scope": "related_supply"
     },
     {
+      "id": "936d6c65-e4ac-491c-ae1e-c59b85a9264d",
       "label": "cheesecloth",
       "aliases": [],
       "scope": "related_supply"
     },
     {
+      "id": "a96ba848-fdfb-4f30-8b57-a3bba445390d",
       "label": "kitchen twine",
       "aliases": [
         "butcher's twine",
@@ -2714,11 +3146,13 @@
       "scope": "related_supply"
     },
     {
+      "id": "546fbdf4-81b9-4e84-a67a-8c3cea0ef9de",
       "label": "butcher paper",
       "aliases": [],
       "scope": "related_supply"
     },
     {
+      "id": "55ddb457-5761-4684-8416-778cf6b7cdc9",
       "label": "wax paper",
       "aliases": [
         "waxed paper"
@@ -2726,6 +3160,7 @@
       "scope": "related_supply"
     },
     {
+      "id": "4b1e9939-55e1-4956-b8e0-6fbf909c2fb4",
       "label": "cupcake liner",
       "aliases": [
         "muffin liner",
@@ -2734,21 +3169,25 @@
       "scope": "related_supply"
     },
     {
+      "id": "80953c73-5318-4e8c-8b04-71fc7d2aa788",
       "label": "coffee filter",
       "aliases": [],
       "scope": "related_supply"
     },
     {
+      "id": "c5784c93-15e3-4150-bba9-4673b3319128",
       "label": "vacuum sealer bag",
       "aliases": [],
       "scope": "related_supply"
     },
     {
+      "id": "0fc43786-51e9-4848-9ac4-78f3b648d97f",
       "label": "freezer bag",
       "aliases": [],
       "scope": "related_supply"
     },
     {
+      "id": "82510634-9616-4ea4-a180-7c99c0734c5c",
       "label": "roasting bag",
       "aliases": [
         "oven bag"
@@ -2756,21 +3195,25 @@
       "scope": "related_supply"
     },
     {
+      "id": "3288d763-4a27-4860-8b80-a24db947c89e",
       "label": "paper towel",
       "aliases": [],
       "scope": "related_supply"
     },
     {
+      "id": "1fc98056-674c-41bf-a377-9eac77d62305",
       "label": "toothpick",
       "aliases": [],
       "scope": "related_supply"
     },
     {
+      "id": "dab920b6-2230-4586-a592-8b33570baa32",
       "label": "smoking wood chips",
       "aliases": [],
       "scope": "related_supply"
     },
     {
+      "id": "ddaaf618-944d-401b-99e2-b0d1fefec65c",
       "label": "grilling plank",
       "aliases": [],
       "scope": "related_supply"

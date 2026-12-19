@@ -20,8 +20,12 @@ pub(super) const TITLE_PARTIAL: &str = "(r.title::pdb.ngram(2, 15, 'alias=recipe
 const DESCRIPTION_WORDS: &str = "(r.description::pdb.simple('alias=recipe_description_words'))";
 const DESCRIPTION_PARTIAL: &str =
     "(r.description::pdb.ngram(2, 15, 'alias=recipe_description_partial'))";
-const INGREDIENTS_WORDS: &str = "(jsonb_path_query_array(r.ingredients, \
-    'strict $.** ? (@.type() == \"string\")')::pdb.simple('alias=recipe_ingredients_words'))";
+// ParadeDB needs the same expression as idx_recipes_search in migrations/schema.sql.
+pub(crate) const INGREDIENTS_WORDS: &str = r#"(jsonb_path_query_array(
+    r.ingredients || jsonb_path_query_array(r.ingredients, '$[*].substitutes[*]'),
+    'strict $[*].keyvalue() ? (@.key == "name" || @.key == "amount" || @.key == "unit" ||
+                               @.key == "text_before" || @.key == "text_after").value'
+)::pdb.simple('alias=recipe_ingredients_words'))"#;
 const INSTRUCTIONS_WORDS: &str = "(jsonb_path_query_array(r.instructions, \
     'strict $.**.text')::pdb.simple('alias=recipe_instructions_words'))";
 

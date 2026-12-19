@@ -52,10 +52,10 @@ async def main(args):
         passed("No-pantry guidance and disabled missing-only save")
         pantry, recipe, second, other, foreign = [str(uuid.uuid4()) for _ in range(5)]
         ingredients = json.dumps([
-            {"name": "Rice", "amount": "100", "unit": "g"},
-            {"name": "Beans", "amount": "200", "unit": "g"},
-            {"name": "Parsley", "amount": "5", "unit": "g", "optional": True},
-            {"name": "Beans", "amount": "10", "unit": "g", "optional": True},
+            {"id": str(uuid.uuid4()), "name": "Rice", "amount": "100", "unit": "g"},
+            {"id": str(uuid.uuid4()), "name": "Beans", "amount": "200", "unit": "g"},
+            {"id": str(uuid.uuid4()), "name": "Parsley", "amount": "5", "unit": "g", "optional": True},
+            {"id": str(uuid.uuid4()), "name": "Beans", "amount": "10", "unit": "g", "optional": True},
         ])
         def sql(statement):
             try:
@@ -66,7 +66,7 @@ async def main(args):
         sql(f"""
 INSERT INTO kitchen_profiles(id,owner_id,name,request_id,request_hash) VALUES('{pantry}','{owner}','Home pantry','{uuid.uuid4()}','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
 INSERT INTO pantry_ingredients(profile_id,name,amount,unit,quantity_zero,available,position) VALUES('{pantry}','RICE','0','ml',TRUE,TRUE,0),('{pantry}','Beans','999','g',FALSE,FALSE,1);
-INSERT INTO recipes(id,user_id,title,servings,ingredients,visibility) VALUES('{recipe}','{owner}','Bean bowls',2,{literal(ingredients)}::jsonb,'private'),('{second}','{owner}','More beans',2,'[{{"name":"Beans","amount":"50","unit":"g"}}]'::jsonb,'private');
+INSERT INTO recipes(id,user_id,title,servings,ingredients,visibility) VALUES('{recipe}','{owner}','Bean bowls',2,{literal(ingredients)}::jsonb,'private'),('{second}','{owner}','More beans',2,'[{{"id":"{uuid.uuid4()}","name":"Beans","amount":"50","unit":"g"}}]'::jsonb,'private');
 INSERT INTO users(id,username,display_name,email) VALUES('{other}','other_{suffix}','Other {suffix}','other-{suffix}@example.test');
 INSERT INTO kitchen_profiles(id,owner_id,name,request_id,request_hash) VALUES('{foreign}','{other}','Private pantry','{uuid.uuid4()}','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
 """)

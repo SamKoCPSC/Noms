@@ -15,6 +15,7 @@ pub struct SeedReport {
     pub retired: usize,
     pub unchanged: usize,
     pub source_updates: usize,
+    pub artwork_rows_changed: u64,
     pub dry_run: bool,
     pub skipped: bool,
     pub warnings: Vec<String>,
@@ -26,7 +27,7 @@ pub async fn seed(
     sources: &SourceManifest,
     dry_run: bool,
 ) -> Result<SeedReport, Error> {
-    seed_with_mode(pool, file, sources, dry_run, false).await
+    seed_with_mode(pool, file, sources, dry_run, false, None).await
 }
 
 /// Deployment fast path: trust only the latest successfully committed fingerprint.
@@ -37,23 +38,25 @@ pub async fn seed_if_changed(
     sources: &SourceManifest,
     dry_run: bool,
 ) -> Result<SeedReport, Error> {
-    seed_with_mode(pool, file, sources, dry_run, true).await
+    seed_with_mode(pool, file, sources, dry_run, true, None).await
 }
 
-async fn seed_with_mode(
+pub async fn seed_with_mode(
     pool: &PgPool,
     file: &SeedFile,
     sources: &SourceManifest,
     dry_run: bool,
     if_changed: bool,
+    artwork: Option<&super::icons::Artwork>,
 ) -> Result<SeedReport, Error> {
     let warnings = validate(file, sources)?;
     // Hash parsed contracts, so JSON whitespace/key order does not trigger a load.
     // Keep the existing digest format compatible with historical seed receipts.
-    let digest = format!(
-        "{:x}",
-        Sha256::digest(serde_json::to_vec(&(file, sources))?)
-    );
+    let bytes = match artwork {
+        Some(icons) => serde_json::to_vec(&(file, sources, icons))?,
+        None => serde_json::to_vec(&(file, sources))?,
+    };
+    let digest = format!("{:x}", Sha256::digest(bytes));
     let mut report = SeedReport {
         dry_run,
         warnings,
@@ -152,11 +155,15 @@ async fn seed_with_mode(
                 .execute(&mut *tx).await?;
         }
     }
+    if let Some(icons) = artwork {
+        report.artwork_rows_changed = icons.sync(&mut tx).await?;
+    }
     if report.added > 0 {
         // A newly seeded ID may already occur in historical recipe JSON.
         reconcile_in_transaction(&mut tx, false).await?;
     }
     if report.added + report.updated + report.source_updates > 0
+        || report.artwork_rows_changed > 0
         || latest.as_deref() != Some(digest.as_str())
     {
         // A new fingerprint can have identical definitions (e.g. reordered entries).
@@ -317,6 +324,77 @@ mod tests {
         .unwrap();
         seed(&pool, &file, &sources, false).await.unwrap();
         (db, pool, file, sources)
+    }
+
+    #[tokio::test]
+    async fn artwork_seed_is_atomic_and_tracks_content_and_assignments() {
+        use crate::vocabulary::icons::Artwork;
+        let (_db, pool, file, sources) = popularity_db().await;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sample.svg");
+        let svg = include_str!("../../data/vocabulary/icons/tomato.svg");
+        std::fs::write(&path, svg).unwrap();
+        let first = file.entries[0].id;
+        let second = file.entries[1].id;
+        let tool = crate::equipment::ids().next().unwrap();
+        let load = |ids: Vec<Uuid>, tools: Vec<Uuid>| {
+            let manifest =
+                serde_json::json!([{"icon":"sample","ingredients":ids,"equipment":tools}]);
+            std::fs::write(dir.path().join("manifest.json"), manifest.to_string()).unwrap();
+            Artwork::load(dir.path(), &file)
+        };
+        assert!(load(vec![first, first], vec![]).is_err());
+        assert!(load(vec![Uuid::nil()], vec![]).is_err());
+        assert!(load(vec![], vec![tool, tool]).is_err());
+        assert!(load(vec![], vec![Uuid::nil()]).is_err());
+
+        let initial = load(vec![first, second], vec![tool]).unwrap();
+        let apply = |art, dry| seed_with_mode(&pool, &file, &sources, dry, true, Some(art));
+        let snapshot = || {
+            sqlx::query_as::<_, (String, i64, i64)>(
+                "SELECT digest,(SELECT count(*) FROM vocabulary_ingredient_icons),
+             (SELECT count(*) FROM vocabulary_equipment_icons) FROM vocabulary_icons",
+            )
+            .fetch_all(&pool)
+        };
+        let before = seed_runs(&pool).await;
+        assert_eq!(apply(&initial, true).await.unwrap().artwork_rows_changed, 4);
+        assert!(snapshot().await.unwrap().is_empty());
+        assert_eq!(seed_runs(&pool).await, before);
+        apply(&initial, false).await.unwrap();
+        assert!(apply(&initial, false).await.unwrap().skipped);
+        let original = snapshot().await.unwrap();
+        assert_eq!(original.len(), 1);
+        assert_eq!((original[0].1, original[0].2), (2, 1));
+        assert_eq!(seed_runs(&pool).await, before + 1);
+
+        std::fs::write(&path, svg.replace("#51332a", "#51332b")).unwrap();
+        let revised = load(vec![first, second], vec![tool]).unwrap();
+        assert_eq!(
+            apply(&revised, false).await.unwrap().artwork_rows_changed,
+            1
+        );
+        let changed = snapshot().await.unwrap();
+        assert_ne!(original[0].0, changed[0].0);
+        let remapped = load(vec![second], vec![]).unwrap();
+        sqlx::query(
+            "ALTER TABLE vocabulary_seed_runs ADD CONSTRAINT fail_receipt CHECK (false) NOT VALID",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(apply(&remapped, false).await.is_err());
+        assert_eq!(snapshot().await.unwrap(), changed);
+        assert_eq!(seed_runs(&pool).await, before + 2);
+        sqlx::query("ALTER TABLE vocabulary_seed_runs DROP CONSTRAINT fail_receipt")
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(!apply(&remapped, false).await.unwrap().skipped);
+        assert_eq!(
+            snapshot().await.unwrap(),
+            vec![(changed[0].0.clone(), 1, 0)]
+        );
     }
 
     async fn count(pool: &PgPool, id: Uuid) -> i64 {

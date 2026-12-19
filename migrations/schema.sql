@@ -225,7 +225,12 @@ ON recipes USING bm25 (
     (title::pdb.ngram(2, 15, 'alias=recipe_title_partial')),
     (description::pdb.simple('alias=recipe_description_words')),
     (description::pdb.ngram(2, 15, 'alias=recipe_description_partial')),
-    (jsonb_path_query_array(ingredients, 'strict $.** ? (@.type() == "string")')::pdb.simple('alias=recipe_ingredients_words')),
+    -- Search only authored ingredient fields. Keep in sync with INGREDIENTS_WORDS.
+    (jsonb_path_query_array(
+        ingredients || jsonb_path_query_array(ingredients, '$[*].substitutes[*]'),
+        'strict $[*].keyvalue() ? (@.key == "name" || @.key == "amount" || @.key == "unit" ||
+                                   @.key == "text_before" || @.key == "text_after").value'
+    )::pdb.simple('alias=recipe_ingredients_words')),
     (jsonb_path_query_array(instructions, 'strict $.**.text')::pdb.simple('alias=recipe_instructions_words'))
 )
 WITH (key_field = 'id');
@@ -756,6 +761,24 @@ CREATE TABLE IF NOT EXISTS vocabulary_entries (
 CREATE INDEX IF NOT EXISTS idx_vocabulary_active_label
     ON vocabulary_entries (dimension, locale, normalized_label text_pattern_ops)
     WHERE status = 'active';
+
+-- NOMS-034. Artwork is optional and independent of the autocomplete index.
+CREATE TABLE IF NOT EXISTS vocabulary_icons (
+    id TEXT PRIMARY KEY CHECK (id ~ '^[a-z0-9-]{1,80}$'),
+    svg TEXT NOT NULL CHECK (octet_length(svg) BETWEEN 1 AND 16384),
+    digest TEXT NOT NULL CHECK (digest = encode(sha256(convert_to(svg, 'UTF8')), 'hex'))
+);
+
+CREATE TABLE IF NOT EXISTS vocabulary_ingredient_icons (
+    entry_id UUID PRIMARY KEY REFERENCES vocabulary_entries(id),
+    icon_id TEXT NOT NULL REFERENCES vocabulary_icons(id)
+);
+
+-- Equipment identities are validated against the local catalog by the seeder.
+CREATE TABLE IF NOT EXISTS vocabulary_equipment_icons (
+    equipment_id UUID PRIMARY KEY,
+    icon_id TEXT NOT NULL REFERENCES vocabulary_icons(id)
+);
 
 CREATE TABLE IF NOT EXISTS vocabulary_aliases (
     entry_id UUID NOT NULL REFERENCES vocabulary_entries(id) ON DELETE RESTRICT,

@@ -40,8 +40,8 @@ BEGIN
                 CASE WHEN recipe_kind = 'root' THEN 'Synthetic history version 30'
                     ELSE 'Synthetic history fork' END,
                 'Private synthetic acceptance data. Not a real recipe.',
-                '[{"amount":"1","unit":"cup","name":"water"}]'::jsonb,
-                '[{"text":"Synthetic test method.","sub_steps":[]}]'::jsonb, 'private');
+                '[{"id":"00000000-0000-4000-8000-000000000001","amount":"1","unit":"cup","name":"water"}]'::jsonb,
+                '[{"id":"00000000-0000-4000-8000-000000000101","text":"Synthetic test method.","sub_steps":[]}]'::jsonb, 'private');
         END IF;
         SELECT jsonb_build_object('title', title, 'description', description,
             'commentary', commentary, 'prep_time_minutes', prep_time_minutes,

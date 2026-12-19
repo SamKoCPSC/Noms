@@ -25,6 +25,7 @@ fn draft_payload(title: &str) -> crate::db::diff::RecipeDraftPayload {
                 text: "Simmer".to_string(),
                 sub_steps: Vec::new(),
                 photos: Vec::new(),
+                ..Default::default()
             }],
             equipment: Vec::new(),
             images: Vec::new(),

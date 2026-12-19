@@ -57,6 +57,11 @@ pub fn IngredientAutocomplete(
             .as_ref()
             .is_some_and(|(q, rows)| q == &value && rows.is_none());
     let expanded = !disabled && open() && !suggestions.is_empty();
+    let icons = super::vocabulary_icons::use_icons(
+        "ingredient",
+        expanded,
+        suggestions.iter().map(|row| row.id),
+    );
     let list_id = id.as_ref().map_or_else(
         || format!("ingredient-suggestions-{index}"),
         |id| format!("{id}-suggestions"),
@@ -136,6 +141,7 @@ pub fn IngredientAutocomplete(
                 crate::components::base::autocomplete_popup::AutocompleteList {
                     id: list_id.clone(), accessible_name: "Ingredient suggestions",
                     query: value.clone(), active: active(),
+                    icon_slots: suggestions.iter().map(|row| icons.contains_key(&row.id)).collect::<Vec<_>>(),
                     for (position, row) in suggestions.iter().enumerate() {
                         li { role: "presentation",
                             button {
@@ -155,6 +161,9 @@ pub fn IngredientAutocomplete(
                                         active.set(None);
                                     }
                                 },
+                                if let Some(src) = icons.get(&row.id) {
+                                    img { class: "vocabulary-icon", src: src.clone(), alt: "", width: 24, height: 24 }
+                                }
                                 strong { "{row.label}" }
                             }
                         }

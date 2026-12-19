@@ -270,3 +270,11 @@
     .recipe-jumps a {display: inline-flex; align-items: center; min-height: 44px}
     .method-step {gap: 12px}
 }
+
+/* Ingredient rows converge in the column for their consuming step. */
+.method-flow { margin:0 0 18px; min-width:0; color:var(--text-primary); }
+.method-flow summary { cursor:pointer; padding:12px 16px; font-weight:800; background:var(--surface); border-radius:14px; box-shadow:var(--elevation-raised-compact); }
+.flow-help { margin:18px 0 12px; font-size:14px; color:var(--text-secondary); }
+.flow-sources strong { display:block; }
+@media screen { .method-flow[open] + .recipe-detail__steps-list { display:none; } }
+@media print { .method-flow { display:none; } }

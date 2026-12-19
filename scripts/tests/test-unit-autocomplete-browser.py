@@ -174,7 +174,7 @@ async def main(args):
 
             # Exercise the published-recipe editor independently of the draft form.
             recipe_id = str(uuid.uuid4())
-            fixture = json.dumps([{"name": "Test rice", "amount": "2", "unit": "cups"}])
+            fixture = json.dumps([{"id": str(uuid.uuid4()), "name": "Test rice", "amount": "2", "unit": "cups"}])
             sql = """BEGIN;
                 INSERT INTO recipes(id,user_id,title,visibility,ingredients,instructions)
                 VALUES(:'recipe'::uuid,:'owner'::uuid,'Private units fixture','private',:'ingredients'::jsonb,'[]'::jsonb);
@@ -289,12 +289,13 @@ async def main(args):
                     await rejected(name, changed)
 
             row = {"name": "API unit ingredient", "amount": "1/2", "unit": "grams"}
+            recipe_row = {**row, "id": str(uuid.uuid4())}
             editor = {"title": "API units " + suffix, "description": None, "commentary": None,
                       "prep_time_minutes": None, "cook_time_minutes": None, "servings": 2,
-                      "ingredients": [row], "instructions": [{"text": "Mix.", "sub_steps": [], "photos": []}],
+                      "ingredients": [recipe_row], "instructions": [{"id": str(uuid.uuid4()), "text": "Mix.", "sub_steps": [], "photos": []}],
                       "equipment": [], "images": [], "tags": [], "visibility": "private"}
             bad = copy.deepcopy(editor)
-            bad["ingredients"].append({**row, "unit": "pinch"})
+            bad["ingredients"].append({**row, "id": str(uuid.uuid4()), "unit": "pinch"})
             await rejected("create_recipe_draft", {"expected_account_id": owner, "editor": bad})
             await rejected("create_recipe", {"expected_account_id": owner, **bad})
             await rejects_blank("create_recipe_draft", {"expected_account_id": owner, "editor": editor},
@@ -329,9 +330,9 @@ async def main(args):
             await rejected("update_recipe", {"expected_account_id": owner, "recipe_id": created_recipe["id"],
                                              "ingredients": bad["ingredients"]})
             await rejects_blank("update_recipe", {"expected_account_id": owner, "recipe_id": created_recipe["id"],
-                                "ingredients": [row]}, ["ingredients", 0, "unit"])
+                                "ingredients": [recipe_row]}, ["ingredients", 0, "unit"])
             response = await api("update_recipe", {"expected_account_id": owner, "recipe_id": created_recipe["id"],
-                                 "ingredients": [{**row, "unit": "liters"}]})
+                                 "ingredients": [{**recipe_row, "unit": "liters"}]})
             assert response.ok, await response.text()
             assert (await response.json())["ingredients"][0]["unit"] == "L"
 

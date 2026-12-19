@@ -347,7 +347,9 @@ pub(crate) mod tests {
                             text: "Stir".into(),
                             photos: vec![images[1].clone()],
                             sub_steps: vec![],
+                            ..Default::default()
                         }],
+                        ..Default::default()
                     }],
                     equipment: vec![],
                     tags: vec![],

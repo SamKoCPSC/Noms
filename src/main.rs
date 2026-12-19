@@ -22,6 +22,7 @@ mod grocery;
 mod middleware;
 mod pages;
 mod pantry;
+mod recipe_flow;
 mod recipe_html;
 mod recipe_json;
 mod routing;
@@ -309,6 +310,10 @@ async fn build_application_router() -> axum::Router {
 #[cfg(feature = "server")]
 fn build_dioxus_router(pool: sqlx::PgPool, storage_client: storage::StorageClient) -> axum::Router {
     let application_routes = axum::Router::new()
+        .route(
+            "/api/vocabulary/icons/{catalog}/{ids}",
+            axum::routing::get(api::vocabulary_index::icons),
+        )
         .route(
             "/api/vocabulary/ingredients/version.json",
             axum::routing::get(api::vocabulary_index::manifest),

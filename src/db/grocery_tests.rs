@@ -37,7 +37,7 @@ fn request(name: &str) -> GroceryCreate {
 }
 async fn recipe(pool: &PgPool, owner: Uuid, visibility: &str, amount: &str) -> Uuid {
     let id = Uuid::new_v4();
-    sqlx::query("INSERT INTO recipes(id,user_id,title,servings,ingredients,visibility) VALUES($1,$2,$5,2,$3,$4)").bind(id).bind(owner).bind(serde_json::json!([{"name":"Rice","amount":amount,"unit":"cup"},{"name":"Garnish (optional)","amount":"to taste","unit":""}])).bind(visibility).bind(format!("Dinner {id}")).execute(pool).await.unwrap();
+    sqlx::query("INSERT INTO recipes(id,user_id,title,servings,ingredients,visibility) VALUES($1,$2,$5,2,$3,$4)").bind(id).bind(owner).bind(serde_json::json!([{"id":Uuid::new_v4(),"name":"Rice","amount":amount,"unit":"cup"},{"id":Uuid::new_v4(),"name":"Garnish (optional)","amount":"to taste","unit":""}])).bind(visibility).bind(format!("Dinner {id}")).execute(pool).await.unwrap();
     id
 }
 async fn selection(pool: &PgPool, owner: Uuid, id: Uuid, target: Option<i32>) -> RecipeSelection {
@@ -400,11 +400,11 @@ async fn missing_groceries_preserve_quantities_optional_choices_and_snapshot_ret
     let other = user(&pool).await;
     let id = recipe(&pool, owner, "private", "1").await;
     let ingredients = serde_json::json!([
-        {"name":"Rice","amount":"100","unit":"g"},
-        {"name":"Beans","amount":"200","unit":"g","optional":false},
-        {"name":"Parsley","amount":"5","unit":"g","optional":true},
-        {"name":"Beans","amount":"10","unit":"g","optional":true},
-        {"name":"Pepper","amount":"to taste","unit":"g","substitutes":[{"name":"Rice","amount":"1","unit":"g"}]}
+        {"id":Uuid::new_v4(),"name":"Rice","amount":"100","unit":"g"},
+        {"id":Uuid::new_v4(),"name":"Beans","amount":"200","unit":"g","optional":false},
+        {"id":Uuid::new_v4(),"name":"Parsley","amount":"5","unit":"g","optional":true},
+        {"id":Uuid::new_v4(),"name":"Beans","amount":"10","unit":"g","optional":true},
+        {"id":Uuid::new_v4(),"name":"Pepper","amount":"to taste","unit":"g","substitutes":[{"id":Uuid::new_v4(),"name":"Rice","amount":"1","unit":"g"}]}
     ]);
     sqlx::query("UPDATE recipes SET ingredients=$2 WHERE id=$1")
         .bind(id)

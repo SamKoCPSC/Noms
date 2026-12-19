@@ -20,10 +20,13 @@ import { cookout, createGrilling, withGrillCollision } from './terrimisu-grill.j
 import { bakery, createBaking, withBakeryCollision } from './pandacotta-baking.js';
 import { garden, createGardening, withGardenCollision } from './cattatouille-garden.js';
 import { bank, createFishing } from './penguini-fishing.js';
+import { breadTable, withBreadTableCollision } from './bread-table.js';
+import { createFallingBread } from './village-bread.js';
 import { createVillageCat } from './village-cat.js';
 import { createUnmeltedInteraction } from './village-unmelted.js';
 import { createChilliJamInteraction } from './village-chilli-jam.js';
 import { createStockPotInteraction } from './village-stock-pot.js';
+import { createKitchenInteraction } from './village-kitchens.js';
 import { createSauceInteraction } from './village-sauce.js';
 import { createVillageExteriors } from './village-exteriors.js';
 import { createInteriorStream } from './village-interiors.js';
@@ -52,7 +55,7 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let exteriors,firstPerson,cat,sauce,chilliJam,unmelted,stockPot,solids,currentWalk,stream;
+ let exteriors,firstPerson,bread,cat,sauce,chilliJam,unmelted,stockPot,solids,currentWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
@@ -129,6 +132,7 @@ export function createVillage(canvas,catalog) {
    }
    await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
  }
+ const kitchens = [];
  const interiors = createInteriorStream(catalog.interiors,
    async (url, background, id) => {
      const root = await loadModel(null, url, { streamed: true, background });
@@ -146,11 +150,23 @@ export function createVillage(canvas,catalog) {
        unmelted = createUnmeltedInteraction([visible.get('world'), root], camera, controls, lifetime.signal,
          render);
        unmelted?.update(currentWalk);
+     } else if (!disposed) {
+       const reaction = createKitchenInteraction(id, [visible.get('world'), root], camera, controls,
+         lifetime.signal, render);
+       if (reaction) {
+         kitchens.push(reaction);
+         reaction.update(currentWalk);
+       }
      }
-     controls.refresh(false);
+     root.updateMatrixWorld();
      return root;
    },
-   render);
+   () => {
+     // The stream marks the room visible only after load resolves. Recheck a
+     // stationary visitor's crosshair then, even if they haven't moved.
+     controls.refresh(false);
+     render();
+   });
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
    loadingCat=true;
@@ -179,11 +195,18 @@ export function createVillage(canvas,catalog) {
  function updateInteractions(walk) {
    currentWalk = walk;
    for (const update of mascots) update(walk);
+   if (!bread && walk?.length && camera.position.distanceTo(breadTable)<32) {
+     bread=createFallingBread(layout.walk,camera,controls,lifetime.signal,mascotClock,solids);
+     roots.add(bread.group);
+     scene.add(bread.group);
+   }
+   bread?.update(walk);
    cat?.update(walk);
    sauce?.update(walk);
    chilliJam?.update(walk);
    unmelted?.update(walk);
    stockPot?.update(walk);
+   for (const kitchen of kitchens) kitchen.update(walk);
    controls.refresh(false);
  }
 
@@ -280,7 +303,7 @@ export function createVillage(canvas,catalog) {
    exteriors=createVillageExteriors(layout,createCollisionMap(collision),shells);
    scene.add(exteriors.root);
    solids=exteriors;
-   let walkingMap=solids;
+   let walkingMap=withBreadTableCollision(solids);
    if (catalog.cattatouille) walkingMap=withGardenCollision(walkingMap);
    if (catalog.pandacotta) walkingMap=withBakeryCollision(walkingMap);
    if (catalog.owlfredo) walkingMap=withDeskCollision(walkingMap);

@@ -4,7 +4,7 @@ The saved-recipe export dialog offers two formats with explicit purpose and limi
 
 | Format | Purpose | Images and limitations |
 | --- | --- | --- |
-| JSON | Structured backup and re-import into Noms | Canonical v3 image references and edit metadata remain intact. Accessible images can be reused on import; unavailable ones need manual recovery. The optional ZIP also contains saved original image files. |
+| JSON | Structured backup and re-import into Noms | Canonical v4 image references and edit metadata remain intact. Accessible images can be reused on import; unavailable ones need manual recovery. The optional ZIP also contains saved original image files. |
 | HTML | Read, share, and print an offline recipe | A single file with inline CSS and optional embedded saved originals. It cannot be re-imported, edited in place through Noms, or used as a history backup. |
 
 HTML follows the app's warm cream, coral, and sage palette, rounded cards and serif headings. System fonts avoid network dependencies. Ingredients, equipment, nested instructions and step images, tags, times, servings, author and notes come from the current saved recipe. Drafts and history are excluded. Browser printing provides paper/PDF output with simplified styling.
