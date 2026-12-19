@@ -1,3 +1,5 @@
+mod admin_artwork;
+pub use admin_artwork::AdminArtwork;
 mod admin_history;
 pub use admin_history::AdminHistory;
 mod admin_comments;
