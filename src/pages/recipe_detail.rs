@@ -1314,6 +1314,17 @@ pub(super) fn FlowDiagram(
         return rsx! {};
     }
     let ordered = numbered_steps(&steps);
+    let portions = crate::portions::display_amounts(&ingredients, &ordered, multiplier);
+    let source_label = |input: &StepInput, consumer: Option<crate::types::RecipeNodeId>| {
+        let amount = consumer.and_then(|step| portions.get(&(step, input.id())));
+        input_label(
+            input,
+            &ingredients,
+            &ordered,
+            multiplier,
+            amount.map(String::as_str),
+        )
+    };
     let current = selected().min(ordered.len() - 1);
     let active = ordered[current].step;
     let progress = ordered[current].progress(current, ordered.len());
@@ -1331,7 +1342,7 @@ pub(super) fn FlowDiagram(
                         match cell.input {
                             StepInput::Ingredient{..} => rsx! {
                                 div { class:"flow-food", style:"{style}", "data-related": "{related}",
-                                    {input_label(&cell.input,&ingredients,&ordered,multiplier)}
+                                    {source_label(&cell.input,cell.consumer)}
                                 }
                             },
                             StepInput::Step{id} => {
@@ -1355,7 +1366,7 @@ pub(super) fn FlowDiagram(
             strong {"{progress}"}
             p {"{active.text}"}
             for input in &active.inputs {
-                span {class: "flow-source", "data-step": matches!(input, StepInput::Step{..}).to_string(), {input_label(input,&ingredients,&ordered,multiplier)}}
+                span {class: "flow-source", "data-step": matches!(input, StepInput::Step{..}).to_string(), {source_label(input,Some(active.id))}}
             }
             for photo in active.display_photos() {
                 EditedRecipeImage { image: photo, class:"recipe-step-photo", loading:"lazy", fallback_fit:"cover".to_string(), alt:"Step photo".to_string(), on_error:move |_| {} }
@@ -3799,6 +3810,12 @@ fn CookingReader(
     let auth = crate::auth::context::use_auth();
     let ordered = numbered_steps(&steps);
     let divided = divided_ids(&steps);
+    let multiplier = session.read().multiplier;
+    let portions = if open() {
+        crate::portions::display_amounts(&ingredients, &ordered, multiplier)
+    } else {
+        Default::default()
+    };
     let count = ordered.len();
     let position = current().min(count.saturating_sub(1));
     let mut close = move || {
@@ -3820,7 +3837,12 @@ fn CookingReader(
                         div { class:"flow-sources",
                             strong {"Inputs"}
                             for input in &ordered[position].step.inputs {
-                                span {class:"flow-source", {input_label(input,&ingredients,&ordered,session.read().multiplier)}}
+                                span {class:"flow-source",
+                                    {
+                                        let amount = portions.get(&(ordered[position].step.id, input.id()));
+                                        input_label(input, &ingredients, &ordered, multiplier, amount.map(String::as_str))
+                                    }
+                                }
                             }
                         }
                     }

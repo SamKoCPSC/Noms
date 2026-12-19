@@ -105,7 +105,27 @@ pub(crate) fn comparison_input_label(
     ingredients: &[RecipeIngredient],
     steps: &[NumberedStep<'_>],
 ) -> String {
-    let label = input_label(input, ingredients, steps, 1.0);
+    let split = if matches!(
+        input.allocation(),
+        Some(crate::types::Allocation::Remaining)
+    ) {
+        ingredients
+            .iter()
+            .find(|row| row.id == input.id())
+            .map(|row| {
+                crate::portions::Split::calculate(
+                    row,
+                    steps
+                        .iter()
+                        .flat_map(|s| &s.step.inputs)
+                        .filter(|link| link.id() == row.id),
+                )
+            })
+    } else {
+        None
+    };
+    let amount = crate::portions::portion_text(input, split.as_ref(), 1.0);
+    let label = input_label(input, ingredients, steps, 1.0, amount.as_deref());
     match input.allocation() {
         Some(crate::types::Allocation::Amount { .. }) => format!("{label} (fixed)"),
         Some(crate::types::Allocation::Remaining) => format!("{label} (remaining)"),
@@ -118,30 +138,20 @@ pub(crate) fn input_label(
     ingredients: &[RecipeIngredient],
     steps: &[NumberedStep<'_>],
     multiplier: f64,
+    portion: Option<&str>,
 ) -> String {
     match input {
-        StepInput::Ingredient { id, allocation } => ingredients
+        StepInput::Ingredient { id, .. } => ingredients
             .iter()
             .find(|row| row.id == *id)
             .map(|row| {
-                let split =
-                    matches!(allocation, Some(crate::types::Allocation::Remaining)).then(|| {
-                        crate::portions::Split::for_display(
-                            row,
-                            steps
-                                .iter()
-                                .flat_map(|s| &s.step.inputs)
-                                .filter(|link| link.id() == *id),
-                            multiplier,
-                        )
-                    });
-                let amount = crate::portions::portion_text(input, split.as_ref(), multiplier)
-                    .or_else(|| {
-                        crate::utils::recipe_scaler::scaled_amount(
-                            &row.amount,
-                            if multiplier > 0.0 { multiplier } else { 1.0 },
-                        )
-                    });
+                if let Some(amount) = portion {
+                    return row.display_line(amount);
+                }
+                let amount = crate::utils::recipe_scaler::scaled_amount(
+                    &row.amount,
+                    if multiplier > 0.0 { multiplier } else { 1.0 },
+                );
                 row.display_line(amount.as_deref().unwrap_or(&row.amount))
             })
             .unwrap_or_default(),
@@ -373,7 +383,10 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["1", "1-a", "1-a-i", "1-b", "2"]
         );
-        assert_eq!(input_label(&source, &[], &ordered, 1.0), "Step 1-a · Fold");
+        assert_eq!(
+            input_label(&source, &[], &ordered, 1.0, None),
+            "Step 1-a · Fold"
+        );
         assert_eq!(ordered[4].progress(4, ordered.len()), "Step 2 · 5 of 5");
         assert_eq!(build_step_label(&[0, 26]), "1-aa");
     }

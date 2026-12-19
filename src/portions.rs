@@ -1,6 +1,7 @@
 //! Allocation belongs to the step link. Recipe totals stay authoritative for
 //! the pantry, shopping list, and serving calculator.
 use crate::grocery::{parse_quantity, Quantity};
+use crate::recipe_flow::NumberedStep;
 use crate::types::{Allocation, RecipeIngredient, RecipeNodeId, RecipeStep, StepInput};
 use crate::utils::recipe_scaler::format_amount;
 use std::collections::HashMap;
@@ -30,36 +31,6 @@ impl Split {
         let mut split = Self::default();
         if let Err(reason) = split.sum(row, links) {
             split.issue = Some(reason);
-        }
-        split
-    }
-
-    /// Balance the displayed remainder against the same rounded quantities the
-    /// cook sees. Never feed this adjustment back into validation or storage.
-    pub fn for_display<'a>(
-        row: &RecipeIngredient,
-        links: impl Iterator<Item = &'a StepInput> + Clone,
-        multiplier: f64,
-    ) -> Self {
-        let mut split = Self::calculate(row, links.clone());
-        if multiplier > 0.0 && multiplier != 1.0 && split.remaining.is_some() {
-            let displayed = |value| positive(&format_amount(value * multiplier));
-            let mut left = displayed(split.total);
-            for input in links {
-                if let Some(Allocation::Amount { value }) = input.allocation() {
-                    left = left.and_then(|total| {
-                        let fixed = displayed(positive(value)?.value())?;
-                        let (over, delta) = total.difference(fixed)?;
-                        (!over && delta.positive()).then_some(delta)
-                    });
-                }
-            }
-            // A very small remainder can be consumed by rounding the other
-            // portions. In that case retain its own positive scaled amount.
-            split.remaining = left.and_then(|q| q.portion(1)).or_else(|| {
-                let exact = positive(split.remaining.as_deref()?)?;
-                Some(format_amount(exact.value() * multiplier))
-            });
         }
         split
     }
@@ -135,31 +106,21 @@ impl Split {
     }
 }
 
-/// Build once per recipe, including nested steps. Plain input references do
-/// not opt an ingredient into portion accounting.
-pub(crate) fn splits<'a>(
-    ingredients: &[RecipeIngredient],
-    inputs: impl Iterator<Item = &'a StepInput>,
-    multiplier: f64,
-) -> HashMap<RecipeNodeId, Split> {
-    let mut grouped = HashMap::<_, Vec<_>>::new();
-    for input in inputs {
-        if let StepInput::Ingredient { id, .. } = input {
-            grouped.entry(*id).or_default().push(input);
+/// Keep recipe order within each group. Equal portions need distinct step IDs
+/// even if their values and ingredient IDs are identical.
+fn groups<'a>(
+    ordered: &[NumberedStep<'a>],
+) -> HashMap<RecipeNodeId, Vec<(RecipeNodeId, &'a StepInput)>> {
+    let mut groups = HashMap::<_, Vec<_>>::new();
+    for item in ordered {
+        for input in &item.step.inputs {
+            if let StepInput::Ingredient { id, .. } = input {
+                groups.entry(*id).or_default().push((item.step.id, input));
+            }
         }
     }
-    ingredients
-        .iter()
-        .filter_map(|row| {
-            let group = grouped.get(&row.id)?;
-            group.iter().any(|i| i.allocation().is_some()).then(|| {
-                (
-                    row.id,
-                    Split::for_display(row, group.iter().copied(), multiplier),
-                )
-            })
-        })
-        .collect()
+    groups.retain(|_, group| group.iter().any(|(_, input)| input.allocation().is_some()));
+    groups
 }
 
 pub(crate) fn publish_error(
@@ -167,15 +128,74 @@ pub(crate) fn publish_error(
     steps: &[RecipeStep],
 ) -> Option<String> {
     let ordered = crate::recipe_flow::numbered_steps(steps);
-    let totals = splits(
-        ingredients,
-        ordered.iter().flat_map(|s| &s.step.inputs),
-        1.0,
-    );
+    let groups = groups(&ordered);
     ingredients.iter().find_map(|row| {
-        let reason = totals.get(&row.id)?.issue.as_ref()?;
+        let links = groups.get(&row.id)?;
+        let reason = Split::calculate(row, links.iter().map(|&(_, input)| input)).issue?;
         Some(format!("Check the portions for {}. {reason}", row.name))
     })
+}
+
+/// Apportion the displayed checklist total by largest remainder. Use a common
+/// precision fine enough for the smallest portion, so rounding the larger
+/// portions cannot swallow or inflate a small one. Never alter stored amounts.
+fn balanced_amounts(
+    row: &RecipeIngredient,
+    links: &[(RecipeNodeId, &StepInput)],
+    split: &Split,
+    multiplier: f64,
+) -> Option<Vec<String>> {
+    if split.issue.is_some() || split.unused > 0.0 || multiplier <= 0.0 || multiplier == 1.0 {
+        return None;
+    }
+    let total = crate::utils::recipe_scaler::scaled_amount(&row.amount, multiplier)?
+        .parse::<f64>()
+        .ok()?;
+    let mut shares = Vec::with_capacity(links.len());
+    let mut precision = 2;
+    for &(_, input) in links {
+        let (amount, automatic) = match input.allocation()? {
+            Allocation::Amount { value } => (value.as_str(), false),
+            Allocation::Remaining => (split.remaining.as_deref()?, true),
+        };
+        let share = positive(amount)?.value() / split.total;
+        let scaled = share * total;
+        if scaled <= 0.0 || !scaled.is_finite() {
+            return None;
+        }
+        if scaled < 0.1 {
+            // Match format_amount's three significant digits for small amounts.
+            precision = precision.max(2 + (-scaled.log10().floor()) as usize);
+        }
+        shares.push((share, automatic));
+    }
+    let factor = 10_f64.powi(precision as i32);
+    let units = (total * factor).round();
+    // Avoid losing integer precision for unusually large ranges of quantities.
+    if !units.is_finite() || units >= 1.0 / f64::EPSILON {
+        return None;
+    }
+    let mut left = units as u64;
+    let mut amounts = Vec::with_capacity(shares.len());
+    let mut order = Vec::with_capacity(shares.len());
+    for (index, (share, automatic)) in shares.into_iter().enumerate() {
+        let ideal = share * units;
+        let whole = ideal.floor() as u64;
+        left = left.checked_sub(whole)?;
+        amounts.push(whole);
+        order.push((index, ideal.fract(), automatic));
+    }
+    // Stable ties favor fixed amounts, then earlier steps in recipe order.
+    order.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.2.cmp(&b.2)));
+    for &(index, _, _) in order.get(..usize::try_from(left).ok()?)? {
+        amounts[index] += 1;
+    }
+    Some(
+        amounts
+            .into_iter()
+            .map(|n| (n as f64 / factor).to_string())
+            .collect(),
+    )
 }
 
 pub(crate) fn portion_text(
@@ -183,17 +203,45 @@ pub(crate) fn portion_text(
     split: Option<&Split>,
     multiplier: f64,
 ) -> Option<String> {
-    let amount = match input.allocation()? {
-        Allocation::Amount { value } => positive(value).map(|q| {
-            if multiplier > 0.0 && multiplier != 1.0 {
-                format_amount(q.value() * multiplier)
-            } else {
-                value.clone()
-            }
-        }),
-        Allocation::Remaining => split.and_then(|s| s.remaining.clone()),
+    let text = match input.allocation()? {
+        Allocation::Amount { value } => Some(value.as_str()),
+        Allocation::Remaining => split.and_then(|s| s.remaining.as_deref()),
     };
-    Some(amount.unwrap_or_else(|| "—".into()))
+    Some(match text.and_then(|t| positive(t).map(|q| (t, q))) {
+        Some((_, q)) if multiplier > 0.0 && multiplier != 1.0 => {
+            format_amount(q.value() * multiplier)
+        }
+        Some((t, _)) => t.to_string(),
+        None => "—".into(),
+    })
+}
+
+/// A shared lookup by (step, ingredient) for the method, diagram, and cooking reader.
+pub(crate) fn display_amounts(
+    ingredients: &[RecipeIngredient],
+    ordered: &[NumberedStep<'_>],
+    multiplier: f64,
+) -> HashMap<(RecipeNodeId, RecipeNodeId), String> {
+    let groups = groups(ordered);
+    let mut amounts = HashMap::new();
+    for row in ingredients {
+        let Some(links) = groups.get(&row.id) else {
+            continue;
+        };
+        let split = Split::calculate(row, links.iter().map(|&(_, link)| link));
+        let mut balanced = balanced_amounts(row, links, &split, multiplier)
+            .into_iter()
+            .flatten();
+        for &(step_id, input) in links {
+            if let Some(amount) = balanced
+                .next()
+                .or_else(|| portion_text(input, Some(&split), multiplier))
+            {
+                amounts.insert((step_id, row.id), amount);
+            }
+        }
+    }
+    amounts
 }
 
 pub(crate) type Labels = HashMap<RecipeNodeId, String>;
@@ -206,11 +254,7 @@ pub(crate) fn labels(
     multiplier: f64,
 ) -> Labels {
     let ordered = crate::recipe_flow::numbered_steps(steps);
-    let totals = splits(
-        ingredients,
-        ordered.iter().flat_map(|s| &s.step.inputs),
-        multiplier,
-    );
+    let amounts = display_amounts(ingredients, &ordered, multiplier);
     let mut labels = Labels::new();
     for item in ordered {
         let parts: Vec<_> = item
@@ -218,9 +262,9 @@ pub(crate) fn labels(
             .inputs
             .iter()
             .filter_map(|input| {
-                let amount = portion_text(input, totals.get(&input.id()), multiplier)?;
+                let amount = amounts.get(&(item.step.id, input.id()))?;
                 let row = ingredients.iter().find(|row| row.id == input.id())?;
-                Some(row.display_line(&amount))
+                Some(row.display_line(amount))
             })
             .collect();
         if !parts.is_empty() {
@@ -318,39 +362,76 @@ mod tests {
         assert!(invalid.issue.is_some());
     }
 
-    #[test]
-    fn displayed_remainder_balances_rounded_portions_even_when_it_comes_first() {
-        let ingredients = [row("1")];
-        let steps = ["rest", "1/3", "1/3"].map(|value| RecipeStep {
-            inputs: vec![portion(&ingredients[0], value)],
-            ..Default::default()
-        });
-        let ordered = crate::recipe_flow::numbered_steps(&steps);
-        let written = labels(&ingredients, &steps, 1.25);
-        for (step, expected) in steps
+    fn assert_display(
+        food: RecipeIngredient,
+        portions: &[&str],
+        multiplier: f64,
+        expected: &[&str],
+    ) {
+        let ingredients = [food];
+        let steps: Vec<_> = portions
             .iter()
-            .zip(["0.41 g Sugar", "0.42 g Sugar", "0.42 g Sugar"])
-        {
-            assert_eq!(written[&step.id], expected);
+            .map(|value| RecipeStep {
+                inputs: vec![portion(&ingredients[0], value)],
+                ..Default::default()
+            })
+            .collect();
+        let ordered = crate::recipe_flow::numbered_steps(&steps);
+        let written = labels(&ingredients, &steps, multiplier);
+        let amounts = display_amounts(&ingredients, &ordered, multiplier);
+        assert_eq!(written.len(), expected.len());
+        for (step, &expected) in steps.iter().zip(expected) {
+            let input = &step.inputs[0];
+            let amount = &amounts[&(step.id, input.id())];
+            assert_eq!(amount, expected);
+            assert_eq!(written[&step.id], ingredients[0].display_line(expected));
             assert_eq!(
-                crate::recipe_flow::input_label(&step.inputs[0], &ingredients, &ordered, 1.25),
-                expected
+                crate::recipe_flow::input_label(
+                    input,
+                    &ingredients,
+                    &ordered,
+                    multiplier,
+                    Some(amount)
+                ),
+                written[&step.id]
             );
         }
-        assert_eq!(
-            labels(&ingredients, &steps, 1.0)[&steps[0].id],
-            "1/3 g Sugar"
+    }
+
+    #[test]
+    fn fixed_and_automatic_thirds_balance_to_the_same_displayed_total() {
+        for last in ["1/3", "rest"] {
+            let values = ["1/3", "1/3", last];
+            assert_display(row("1"), &values, 1.25, &["0.42", "0.42", "0.41"]);
+            assert_display(row("1"), &values, 1.0, &["1/3", "1/3", "1/3"]);
+        }
+        assert_display(
+            row("1"),
+            &["rest", "1/3", "1/3"],
+            1.25,
+            &["0.41", "0.42", "0.42"],
         );
-        let tiny = [
-            portion(&ingredients[0], "0.999"),
-            portion(&ingredients[0], "rest"),
-        ];
-        assert_eq!(
-            Split::for_display(&ingredients[0], tiny.iter(), 2.0)
-                .remaining
-                .as_deref(),
-            Some("0.002")
-        );
+    }
+
+    #[test]
+    fn scaling_preserves_small_portions_instead_of_assigning_rounding_errors_to_them() {
+        let mut kg = row("1");
+        kg.unit = "kg".into();
+        for last in ["rest", "0.001"] {
+            assert_display(
+                kg.clone(),
+                &["0.502", "0.497", last],
+                2.0,
+                &["1.004", "0.994", "0.002"],
+            );
+        }
+        assert_display(kg, &["0.999", "rest"], 2.0, &["1.998", "0.002"]);
+        assert_display(row("0.01"), &["0.003", "rest"], 0.5, &["0.0015", "0.0035"]);
+    }
+
+    #[test]
+    fn partial_splits_do_not_distribute_the_unallocated_amount() {
+        assert_display(row("1"), &["0.2", "0.3"], 2.0, &["0.4", "0.6"]);
     }
 
     #[test]
@@ -372,7 +453,13 @@ mod tests {
         assert_eq!(result[&sub.id], "300 g Sugar");
         let ordered = crate::recipe_flow::numbered_steps(&steps);
         assert_eq!(
-            crate::recipe_flow::input_label(&sub.inputs[0], &foods, &ordered, 1.5),
+            crate::recipe_flow::input_label(
+                &sub.inputs[0],
+                &foods,
+                &ordered,
+                1.5,
+                Some(&display_amounts(&foods, &ordered, 1.5)[&(sub.id, food.id)])
+            ),
             "300 g Sugar"
         );
         food.amount = "350".into();
