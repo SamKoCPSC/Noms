@@ -48,6 +48,7 @@ pub(crate) mod render {
         items: &[RecipeStep],
         embedded: &HashMap<String, String>,
         path: &str,
+        portions: &crate::portions::Labels,
     ) {
         if items.is_empty() {
             return;
@@ -57,8 +58,15 @@ pub(crate) mod render {
             let label = format!("{path}{}", i + 1);
             out.push_str("<li>");
             paragraph(out, Some(&step.text), "authored");
+            paragraph(out, portions.get(&step.id).map(String::as_str), "portion");
             photos(out, &step.photos, embedded, &format!("Step {label}"));
-            steps(out, &step.sub_steps, embedded, &format!("{label}."));
+            steps(
+                out,
+                &step.sub_steps,
+                embedded,
+                &format!("{label}."),
+                portions,
+            );
             out.push_str("</li>");
         }
         out.push_str("</ol>");
@@ -179,7 +187,8 @@ pub(crate) mod render {
         out.push_str("</div><div>");
         if !recipe.instructions.is_empty() {
             write!(out, "<section class=\"card\"><{section_heading} class=\"section-title\">Method</{section_heading}>").unwrap();
-            steps(&mut out, &recipe.instructions, embedded, "");
+            let portions = crate::portions::labels(&recipe.ingredients, &recipe.instructions, 1.0);
+            steps(&mut out, &recipe.instructions, embedded, "", &portions);
             out.push_str("</section>");
         }
         out.push_str("</div></div>");

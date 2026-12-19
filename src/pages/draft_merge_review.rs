@@ -334,7 +334,7 @@ fn StepList(steps: Vec<RecipeStep>, ingredients: Vec<RecipeIngredient>) -> Eleme
                             strong { "Inputs" }
                             ul {
                                 for input in &item.step.inputs {
-                                    li { {crate::recipe_flow::input_label(*input, &ingredients, &ordered, &[])} }
+                                    li { {crate::recipe_flow::input_label(input, &ingredients, &ordered, 1.0)} }
                                 }
                             }
                         }
@@ -441,7 +441,7 @@ mod tests {
 
     #[test]
     fn instructions_with_only_link_changes_show_the_correct_inputs_on_each_side() {
-        use crate::types::StepInput::{Ingredient, Step};
+        use crate::types::StepInput;
         let mut dom = VirtualDom::new(|| {
             let review = use_signal(|| {
                 let mut fixture = example_review();
@@ -450,7 +450,7 @@ mod tests {
                     text: "Chop.".into(),
                     ..Default::default()
                 };
-                let chopped = Step(child.id);
+                let chopped = StepInput::step(child.id);
                 base.editor.instructions = vec![
                     RecipeStep {
                         text: "Prepare.".into(),
@@ -467,10 +467,10 @@ mod tests {
                 fixture.saved.editor = base.editor.clone();
                 yours.instructions[1]
                     .inputs
-                    .push(Ingredient(base.editor.ingredients[0].id));
+                    .push(StepInput::ingredient(base.editor.ingredients[0].id));
                 fixture.saved.editor.instructions[1]
                     .inputs
-                    .push(Ingredient(base.editor.ingredients[1].id));
+                    .push(StepInput::ingredient(base.editor.ingredients[1].id));
                 Some(Review::new(base, yours, fixture.saved))
             });
             let pending = use_signal(|| false);

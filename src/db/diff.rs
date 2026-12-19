@@ -187,7 +187,7 @@ fn format_comparison_value(
         }
         serde_json::Value::Object(row) if row.contains_key("type") && row.contains_key("id") => {
             let input = serde_json::from_value(value.take()).map_err(DbError::SerdeJson)?;
-            let label = crate::recipe_flow::input_label(input, ingredients, steps, &[]);
+            let label = crate::recipe_flow::input_label(&input, ingredients, steps, 1.0);
             *label_bytes += label.len();
             *value = label.into();
         }
@@ -376,10 +376,10 @@ mod tests {
     fn snapshot_round_trip_preserves_all_canonical_fields() {
         let mut recipe = complete_recipe();
         let first = &mut recipe.instructions[0];
-        first.inputs = vec![crate::types::StepInput::Ingredient(
+        first.inputs = vec![crate::types::StepInput::ingredient(
             recipe.ingredients[0].id,
         )];
-        first.sub_steps[0].inputs = vec![crate::types::StepInput::Step(first.id)];
+        first.sub_steps[0].inputs = vec![crate::types::StepInput::step(first.id)];
         let snapshot = recipe_to_snapshot(&recipe, vec!["quick".into(), "vegan".into()]);
         let json = snapshot_to_json(&snapshot).unwrap();
         let decoded = json_to_snapshot(&json).unwrap();
@@ -494,7 +494,7 @@ mod tests {
 
     #[test]
     fn comparison_resolves_input_targets_in_their_own_snapshots() {
-        use crate::types::StepInput::{Ingredient, Step};
+        use crate::types::StepInput;
         let mut old = recipe_to_snapshot(&complete_recipe(), vec![]);
         old.ingredients = vec![
             RecipeIngredient {
@@ -510,9 +510,9 @@ mod tests {
                 ..Default::default()
             },
         ];
-        old.instructions[0].inputs = vec![Ingredient(old.ingredients[0].id)];
+        old.instructions[0].inputs = vec![StepInput::ingredient(old.ingredients[0].id)];
         let mut new = old.clone();
-        new.instructions[0].inputs = vec![Ingredient(new.ingredients[1].id)];
+        new.instructions[0].inputs = vec![StepInput::ingredient(new.ingredients[1].id)];
         let changes = comparison_diff(&old, &new).unwrap();
         assert_eq!(changes.len(), 1);
         assert_eq!(changes[0].path, "/instructions/0/inputs/0");
@@ -524,13 +524,13 @@ mod tests {
         let mut old = new;
         old.instructions.push(RecipeStep {
             text: "Serve".into(),
-            inputs: vec![Ingredient(old.ingredients[1].id)],
+            inputs: vec![StepInput::ingredient(old.ingredients[1].id)],
             ..Default::default()
         });
         let mut new = old.clone();
         new.ingredients[1].name = "Stock".into();
         new.instructions[0].sub_steps[0].text = "Whisk".into();
-        new.instructions[1].inputs = vec![Step(new.instructions[0].sub_steps[0].id)];
+        new.instructions[1].inputs = vec![StepInput::step(new.instructions[0].sub_steps[0].id)];
         let changes = comparison_diff(&old, &new).unwrap();
         let inputs: Vec<_> = changes
             .iter()
@@ -543,10 +543,11 @@ mod tests {
 
     #[test]
     fn comparison_labels_first_and_last_links_and_new_substeps() {
-        use crate::types::StepInput::Ingredient;
+        use crate::types::StepInput;
         let old = recipe_to_snapshot(&complete_recipe(), vec![]);
         let mut new = old.clone();
-        new.instructions[0].sub_steps[0].inputs = vec![Ingredient(old.ingredients[0].id)];
+        new.instructions[0].sub_steps[0].inputs =
+            vec![StepInput::ingredient(old.ingredients[0].id)];
         let added = comparison_diff(&old, &new).unwrap();
         assert_eq!(added[0].path, "/instructions/0/sub_steps/0/inputs/0");
         assert_eq!(added[0].value, Some(serde_json::json!("2 cups beans")));
