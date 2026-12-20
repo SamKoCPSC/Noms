@@ -1,7 +1,7 @@
 //! Browser adapter. Only discovery IDs cross the client/server boundary.
 //! Signed-in retries stay bound to the account that made the discovery.
 use crate::{
-    achievement_journal::{account, use_account_sync, Storage, SyncTrigger},
+    achievement_journal::{account, use_account_sync, Storage, SyncStatus, SyncTrigger},
     auth::context::AuthContext,
 };
 use chrono::Utc;
@@ -40,6 +40,8 @@ impl Drop for Listener {
 pub fn use_achievements(auth: Signal<AuthContext>) {
     let mut progress = use_signal(Progress::default);
     provide_context(progress);
+    let mut status = use_signal(|| SyncStatus::Idle);
+    provide_context(status);
     let storage = use_hook(|| Rc::new(RefCell::new(Storage::default())));
     let queue = use_coroutine({
         let storage = storage.clone();
@@ -50,6 +52,9 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
                     if account(auth) != Some(owner) {
                         continue;
                     }
+                    if matches!(trigger, SyncTrigger::SignIn | SyncTrigger::Refresh) {
+                        status.set(SyncStatus::Loading(owner));
+                    }
                     let pending = storage.borrow().pending(owner);
                     for batch in trigger.batches(&pending) {
                         let Ok(update) = crate::api::achievements::sync_achievements(
@@ -58,6 +63,9 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
                         )
                         .await
                         else {
+                            if account(auth) == Some(owner) {
+                                status.write().finish(owner, false);
+                            }
                             tracing::warn!("Achievement sync pending until the next discovery, reconnect or sign-in");
                             break;
                         };
@@ -66,6 +74,7 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
                         }
                         if account(auth) == Some(owner) {
                             progress.set(update.progress);
+                            status.write().finish(owner, true);
                         }
                     }
                 }
@@ -73,6 +82,7 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
         }
     });
     use_account_sync(auth, progress, storage.clone(), move |owner| {
+        status.set(SyncStatus::Queued(owner));
         queue.send((owner, SyncTrigger::SignIn));
     });
     use_hook(move || {

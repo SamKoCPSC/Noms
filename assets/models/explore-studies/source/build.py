@@ -10,8 +10,8 @@ from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 key, directory, *options = args
-if key not in ("gino", "onyo", "nino"):
-    raise ValueError("Choose gino, onyo or nino")
+if key not in ("gino", "onyo", "nino", "basic"):
+    raise ValueError("Choose gino, onyo, nino or basic")
 out = Path(directory).resolve()
 out.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -26,12 +26,14 @@ room = importlib.import_module(key)
 # Keep cutaway studies independent of the complete buildings.
 house = "house" in options
 if house:
-    importlib.import_module(f"{key}_exterior")
+    exterior = importlib.import_module(f"{key}_exterior")
+villa = house and key == "basic"
 w, d, h = room.width, room.depth, room.height
 scene.name = {
     "gino": "Ham & Cheese",
     "onyo": "French Alliums",
     "nino": "Nino’s Ristorante & Cleaning",
+    "basic": "Basic Culinary Institute",
 }[key]
 
 studio.group("Studio • base and backdrop")
@@ -134,7 +136,31 @@ views = {
     "plan": plan,
 }
 
-if house:
+closeups = getattr(room, "closeups", {})
+for number, (name, framing) in enumerate(closeups.items(), start=6):
+    views[name] = camera(f"{number:02} • {name.title()}", *framing)
+
+if villa:
+    views["street"] = camera(
+        "17 • Apricot Villa", (6.56, -23.1, 9.85), (-1.15, -1.66, 1.475), span=15.92
+    )
+    views["porch"] = camera(
+        "18 • Entrance", (-1.983, -6.854, 1.65), (-1.32, -1.35, 1.63), 22
+    )
+    views["section"] = camera(
+        "19 • Open roof", (-2.59, -7.92, 16.3), (-1.44, -1.3, 0.81), span=15.2
+    )
+    views["approach"] = camera(
+        "20 • Front path", (-1.956, -13.22, 1.65), (-1.348, -1.64, 1.544), 32
+    )
+    sunlight = bpy.data.lights.new("Afternoon", "SUN")
+    sunlight.energy = 4.12
+    sunlight.angle = 0.16
+    sunlight.color = (1, 0.852, 0.684)
+    aim(studio.put("Afternoon", (-5, -7, 10), sunlight), (0, 0, 0))
+    rig.objects["Skylight"].data.energy = 0
+    scene.objects["Ground"].location.z = -0.201
+elif house:
     views["street"] = camera(
         "06 • Street", (w * 0.73, -d * 1.9, 4.1), (0, -d * 0.14, 2.35), 32
     )
@@ -154,16 +180,22 @@ scene.render.resolution_percentage = 35 if "draft" in options else 100
 
 def select(name):
     scene.camera = views[name]
-    interior = name in ("eye", "reference", "detail")
+    interior = name in ("eye", "reference", "detail") or name in closeups
+    if villa:
+        exterior.roof.hide_render = exterior.roof.hide_viewport = name == "section"
     scene.view_settings.exposure = -0.8 if interior and key == "onyo" else -0.5
     scene.render.resolution_x, scene.render.resolution_y = (
         (1440, 810) if interior else (1300, 1040)
     )
+    if villa and not interior:
+        scene.view_settings.exposure = -0.51 if name == "section" else 0.04
+        scene.render.resolution_x, scene.render.resolution_y = (
+            1680,
+            1460 if name == "section" else 1100,
+        )
     scene.render.filepath = str(out / f"{key}-{name}.png")
     for collection in studio.cutaway:
-        collection.hide_render = collection.hide_viewport = not (
-            interior or name == "street"
-        )
+        collection.hide_render = collection.hide_viewport = not (interior or house)
 
 
 default_view = "street" if house else "layout"
@@ -210,7 +242,7 @@ for view in views:
                 "layout": 6,
                 "plan": 5,
                 "detail": 12,
-            }[view]
+            }.get(view, 8)
             scene.render.resolution_percentage = {"plan": 80, "detail": 100}.get(
                 view, 90
             )

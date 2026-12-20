@@ -12,6 +12,28 @@ keep their original timestamps. The rules are independent of the Explore scene.
 | Licensed to Boil Water | Create your first recipe | The server transaction that creates a recipe |
 | Certified Instant Ramen Chef | Create three distinct recipes | The server transaction that creates a recipe |
 
+## Sticker book
+
+Signed-in users can open **Dashboard → Sticker book** at `/dashboard/stickers`
+or tap **Library → Stickers** on mobile. The total counts catalog entries with
+an unlock timestamp. The next sticker is the unfinished entry with the highest
+fraction of its goal completed, with catalog order breaking ties. Selecting
+a sticker opens its requirements and earned date or progress. The village
+action opens the About tour, where choosing **Explore village** starts walking.
+
+A direct visit to the book reuses the signed-in account’s startup sync.
+Later visits request a refresh through the account’s discovery queue. A queued
+request covers the visit. If a request is already in flight, the book waits
+for one follow-up refresh so it includes recent publications.
+The book shows a retry if syncing fails and a completion message after the
+last unlock.
+
+When adding a new sticker, map its stable key to artwork in
+`src/pages/sticker_book.rs`. The current four images share
+`assets/brand/achievement-stickers.webp`. Recipe milestones reuse the recipe
+counter, publication hint and editor link. Give new activities their own
+instructions and link in the same module.
+
 ## Recording progress
 
 Use `Requirement::Once` for a single discovery and `Requirement::Collection`

@@ -145,6 +145,21 @@ def place(key, plot):
         if o != pivot and not o.parent:
             o.parent = pivot
     half = plot.depth / 2
+    if key == "basic":
+        # The villa already includes its garden, drive and kerb. The kitchen
+        # origin is offset from the centre of the lawn by the attached garage.
+        level = max(
+            ground(*plot.point(x, z))
+            for x in np.linspace(-plot.width / 2, plot.width / 2, 15)
+            for z in np.linspace(-half, half, 15)
+        ) + 0.105
+        box(
+            "Lot edge", (-1.44, -1.29, -0.212), (11.87, 10.435, 0.234), "896643", 0.024
+        ).parent = pivot
+        pivot.location = point(plot, 1.44, -1.29, level)
+        pivot.rotation_euler.z = radians(plot.yaw)
+        pave(plot, level)
+        return level
     level = (
         max(
             ground(*plot.point(x, z))
@@ -235,7 +250,9 @@ def pave(plot, level):
             )
 
 
-levels = {k: place(k, p) for k, p in PLOTS.items()}
+# Use "only" for a partial install without regenerating other editable sites.
+sites = {k: p for k, p in PLOTS.items() if "only" not in options or k in options}
+levels = {k: place(k, p) for k, p in sites.items()}
 scene.world = bpy.data.worlds.new("Summer")
 scene.world.use_nodes = True
 sky = scene.world.node_tree.nodes["Background"]
@@ -278,14 +295,14 @@ def render(name):
     bpy.ops.render.render(write_still=True)
 
 
-for key, p in PLOTS.items():
+for key, p in sites.items():
     if set(options) & PLOTS.keys() and key not in options:
         continue
     h = levels[key]
     sun_vector = point(p, -5, 6, 8) - point(p, 0, 0, 0)
     light.rotation_euler = (-sun_vector).to_track_quat("-Z", "Y").to_euler()
     # Allow the school's dormers and the restaurant's high ridge to clear the frame.
-    scale = {"gino": 1, "onyo": 1.34, "nino": 1.12}[key]
+    scale = {"gino": 1, "onyo": 1.34, "nino": 1.12, "basic": 0.83}[key]
     for view, side, front, up, aim, lens in [
         ("street", 0.36 if key != "nino" else -0.39, 1.63 * scale, 4.6, 2.52, 33),
         ("approach", -0.08, 1.39 * scale, 1.63, 2.57, 28),
