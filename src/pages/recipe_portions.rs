@@ -2,7 +2,6 @@
 use super::recipe_editor_form::StepForm;
 use crate::portions::{measure, portion_text, positive, Split};
 use crate::types::{Allocation, RecipeIngredient, RecipeNodeId, StepInput};
-use crate::utils::recipe_scaler::format_amount;
 use dioxus::prelude::*;
 
 fn links(rows: &[StepForm], id: RecipeNodeId) -> impl Iterator<Item = (usize, &StepInput)> {
@@ -31,7 +30,7 @@ pub(super) fn new_link(rows: &[StepForm], row: &RecipeIngredient) -> StepInput {
     let mut input = StepInput::ingredient(row.id);
     if links(rows, row.id).any(|(_, link)| link.allocation().is_some()) {
         let summary = Split::calculate(row, links(rows, row.id).map(|(_, link)| link));
-        let allocation = if summary.unused > 0.0 && summary.issue.is_none() {
+        let allocation = if summary.unused.is_some() && summary.issue.is_none() {
             Allocation::Remaining
         } else {
             Allocation::Amount {
@@ -147,13 +146,13 @@ pub(super) fn Portions(
     let summary = Split::calculate(&row, entries.iter().map(|(_, link)| *link));
     let state = if summary.issue.is_some() {
         "invalid"
-    } else if summary.unused > 0.0 {
+    } else if summary.unused.is_some() {
         "partial"
     } else {
         "complete"
     };
     let status = summary.status(&row.unit);
-    let scale = summary.total.max(summary.allocated);
+    let scale = summary.meter_scale();
     let automatic = entries
         .iter()
         .find(|(_, link)| matches!(link.allocation(), Some(Allocation::Remaining)))
@@ -163,11 +162,7 @@ pub(super) fn Portions(
             .filter(|s| s != "—")
             .unwrap_or_default()
     };
-    let used = if summary.allocated == 0.0 {
-        "0".into()
-    } else {
-        format_amount(summary.allocated)
-    };
+    let allocation_label = summary.allocation_label(&row);
     let field = |index: usize, link: &StepInput| {
         let value = match link.allocation() {
             Some(Allocation::Amount { value }) => value.clone(),
@@ -185,7 +180,7 @@ pub(super) fn Portions(
                 }
             }
             div {class:"portion-summary",aria_live:"polite",
-                span { "{used} / {row.amount} {row.unit} allocated" }
+                span { "{allocation_label}" }
                 strong { "{status}" }
             }
             div {class:"portion-meter",aria_hidden:"true",

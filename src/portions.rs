@@ -13,10 +13,10 @@ pub(crate) fn positive(text: &str) -> Option<Quantity> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Split {
     pub total: f64,
-    smallest: f64,
-    pub allocated: f64,
+    portions: Vec<f64>,
+    allocated: Option<Quantity>,
     pub remaining: Option<String>,
-    pub unused: f64,
+    pub unused: Option<Quantity>,
     pub issue: Option<String>,
 }
 
@@ -44,8 +44,6 @@ impl Split {
         let total = positive(&row.amount)
             .ok_or("Enter a positive numeric total to divide this ingredient.")?;
         self.total = total.value();
-        self.smallest = self.total;
-        let mut sum: Option<Quantity> = None;
         let mut remaining = false;
         let mut issue = None;
         let limit = "These portions are too precise. Simplify the amounts.";
@@ -63,60 +61,70 @@ impl Split {
                         issue.get_or_insert("Enter a positive amount for each step.");
                         continue;
                     };
-                    self.smallest = self.smallest.min(q.value());
-                    let next = match sum {
+                    self.portions.push(q.value());
+                    self.allocated = Some(match self.allocated {
                         None => q,
                         Some(prev) => q.add(prev).ok_or(limit)?,
-                    };
-                    self.allocated = next.value();
-                    sum = Some(next);
+                    });
                 }
             }
         }
         if let Some(reason) = issue {
             return Err(reason.into());
         }
-        let (over, left) = match sum {
+        let (over, left) = match self.allocated {
             Some(sum) => total.difference(sum).ok_or(limit)?,
             None => (false, total),
         };
         if over {
             return Err(format!(
                 "{} over the total",
-                measure(&format_amount(left.value()), &row.unit)
+                measure(&left.exact_text(), &row.unit)
             ));
         }
         if remaining {
             if !left.positive() {
                 return Err("No amount left for the remaining step.".into());
             }
-            self.smallest = self.smallest.min(left.value());
+            self.portions.push(left.value());
             self.remaining = Some(left.portion(1).ok_or(limit)?);
-            self.allocated = self.total;
-        } else {
-            self.unused = left.value();
+            self.allocated = Some(total);
+        } else if left.positive() {
+            self.unused = Some(left);
         }
         Ok(())
     }
 
-    /// Round the exact scaled total once at the precision of the smallest
-    /// portion. Both the checklist and largest-remainder allocation use it.
-    pub(crate) fn display_scale(&self, multiplier: f64) -> Option<DisplayScale> {
-        if self.issue.is_some() || self.unused > 0.0 || multiplier <= 0.0 || multiplier == 1.0 {
-            return None;
-        }
-        let smallest = self.smallest * multiplier;
-        if smallest <= 0.0 || !smallest.is_finite() {
-            return None;
-        }
-        let precision = if smallest < 0.1 {
-            // Match format_amount's three significant digits for small amounts.
-            2 - smallest.log10().floor() as i32
+    pub fn meter_scale(&self) -> f64 {
+        self.total.max(self.allocated.map_or(0.0, Quantity::value))
+    }
+
+    pub fn allocation_label(&self, row: &RecipeIngredient) -> String {
+        let used = if self.issue.is_none() && self.unused.is_none() {
+            row.amount.clone()
         } else {
-            2
+            self.allocated
+                .map_or_else(|| "0".into(), Quantity::exact_text)
         };
+        format!("{used} / {} allocated", measure(&row.amount, &row.unit))
+    }
+
+    /// Use one precision for the checklist and largest-remainder allocation.
+    pub(crate) fn display_scale(&self, multiplier: f64) -> Option<DisplayScale> {
+        if self.issue.is_some() || self.unused.is_some() || multiplier <= 0.0 || multiplier == 1.0 {
+            return None;
+        }
+        let total = self.total * multiplier;
+        if total <= 0.0 || !total.is_finite() {
+            return None;
+        }
+        let precision = self
+            .portions
+            .iter()
+            .map(|part| display_precision(part * multiplier))
+            .fold(display_precision(total), i32::max);
         let factor = 10_f64.powi(precision);
-        let units = self.total * multiplier * factor;
+        let units = total * factor;
         if !units.is_finite() || units >= 1.0 / f64::EPSILON {
             return None;
         }
@@ -129,12 +137,29 @@ impl Split {
     pub fn status(&self, unit: &str) -> String {
         if let Some(reason) = &self.issue {
             reason.clone()
-        } else if self.unused > 0.0 {
-            format!("{} left", measure(&format_amount(self.unused), unit))
+        } else if let Some(left) = self.unused {
+            format!("{} left", measure(&left.exact_text(), unit))
         } else {
             "✓ Fully allocated".into()
         }
     }
+}
+
+/// Preserve terminating decimals up to the nine places accepted by parse_quantity.
+/// For repeating fractions, keep the usual two decimals (three significant
+/// digits for small amounts) and let largest remainder balance the steps.
+fn display_precision(value: f64) -> i32 {
+    let minimum = if value > 0.0 && value < 0.1 {
+        2 - value.log10().floor() as i32
+    } else {
+        2
+    };
+    (minimum..=9)
+        .find(|&places| {
+            let units = value * 10_f64.powi(places);
+            (units - units.round()).abs() <= 4.0 * f64::EPSILON * units
+        })
+        .unwrap_or(minimum)
 }
 
 /// Keep recipe order within each group. Equal portions need distinct step IDs
@@ -347,7 +372,7 @@ mod tests {
         );
         let thirds = split(&food, &["1/3", "1/3", "1/3"]);
         assert!(thirds.issue.is_none());
-        assert_eq!(thirds.unused, 0.0);
+        assert!(thirds.unused.is_none());
         assert_eq!(
             split(&food, &["0.1", "0.2", "rest"]).remaining.as_deref(),
             Some("0.7")
@@ -380,14 +405,39 @@ mod tests {
     }
 
     #[test]
+    fn allocation_labels_preserve_authored_totals_and_exact_subtotals() {
+        let mut food = row("0.225");
+        food.unit = "kg".into();
+        for last in ["0.1125", "rest"] {
+            let full = split(&food, &["0.1125", last]);
+            assert_eq!(full.allocation_label(&food), "0.225 / 0.225 kg allocated");
+            assert_eq!(full.status("kg"), "✓ Fully allocated");
+        }
+        let partial = split(&food, &["0.1", "0.0125"]);
+        assert_eq!(
+            partial.allocation_label(&food),
+            "0.1125 / 0.225 kg allocated"
+        );
+        assert_eq!(partial.status("kg"), "0.1125 kg left");
+        let over = split(&food, &["0.225", "0.1125"]);
+        assert_eq!(over.allocation_label(&food), "0.3375 / 0.225 kg allocated");
+        assert_eq!(over.status("kg"), "0.1125 kg over the total");
+        let food = row("1/2");
+        assert_eq!(
+            split(&food, &["0.25", "rest"]).allocation_label(&food),
+            "1/2 / 1/2 g allocated"
+        );
+    }
+
+    #[test]
     fn incomplete_splits_count_every_valid_fixed_portion() {
         for amounts in [["", "100", "100"], ["100", "?", "100"], ["100", "100", ""]] {
             let result = split(&row("300"), &amounts);
-            assert_eq!(result.allocated, 200.0);
+            assert_eq!(result.allocated, positive("200"));
             assert!(result.issue.is_some());
         }
         let invalid = split(&row("300"), &["rest", "", "100"]);
-        assert_eq!(invalid.allocated, 100.0);
+        assert_eq!(invalid.allocated, positive("100"));
         assert!(invalid.remaining.is_none());
         assert!(invalid.issue.is_some());
     }
@@ -446,6 +496,15 @@ mod tests {
     #[test]
     fn halving_grams_and_kilograms_keeps_checklists_and_portions_equivalent() {
         for (unit, total, first, second, expected_total, expected) in [
+            ("g", "450", "225", "225", "225", ["112.5", "112.5"]),
+            (
+                "kg",
+                "0.45",
+                "0.225",
+                "0.225",
+                "0.225",
+                ["0.1125", "0.1125"],
+            ),
             ("g", "250", "200", "50", "125", ["100", "25"]),
             ("kg", "0.25", "0.2", "0.05", "0.125", ["0.1", "0.025"]),
         ] {
@@ -472,6 +531,13 @@ mod tests {
                 &["1.004", "0.994", "0.002"],
             );
         }
+        // The smallest portion and total alone would both fit two decimals.
+        assert_display(
+            row("1"),
+            &["0.2", "0.375", "rest"],
+            0.5,
+            &["0.1", "0.1875", "0.2125"],
+        );
         assert_display(kg, &["0.999", "rest"], 2.0, &["1.998", "0.002"]);
         assert_display(row("0.01"), &["0.003", "rest"], 0.5, &["0.0015", "0.0035"]);
     }

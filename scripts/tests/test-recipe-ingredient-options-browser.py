@@ -138,6 +138,28 @@ async def check_divided_ingredients(page, base, suffix):
     await expect(page.locator('.mobile-cooking .ingredient-quantity')).to_have_text('0.125 g')
     await button('Close').click()
 
+    # Exercise the actual editor font and inset padding at narrow widths.
+    await page.goto(page.url + '/edit', wait_until='networkidle')
+    for unit in ('kg', 'US tbsp'):
+        await button('Edit Ingredient 1').click()
+        await field('Ingredient 1 amount').fill('0.225')
+        await field('Ingredient 1 unit').fill(unit)
+        await field('Ingredient 1 unit').press('Enter')
+        await button('Confirm Ingredient 1').click()
+        if not await button('Split evenly').is_visible():
+            await button('Edit split for Sugar').click()
+        await button('Split evenly').click()
+        await expect(ingredient).to_contain_text(f'0.225 / 0.225 {unit} allocated')
+        await expect(ingredient).to_contain_text('Fully allocated')
+        for width in (320, 390, 1440):
+            await page.set_viewport_size({'width': width, 'height': 1000})
+            await expect(parts.first).to_have_value('0.1125')
+            assert await parts.first.evaluate("""input => {
+                const range = document.createRange()
+                range.selectNodeContents(input.nextElementSibling)
+                return input.scrollWidth <= input.clientWidth && range.getClientRects().length === 1
+            }"""), f'Clipped amount or wrapped unit for {unit} at {width}px'
+
 
 async def main(args):
     from playwright.async_api import async_playwright, expect

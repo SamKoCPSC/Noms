@@ -318,13 +318,17 @@ impl Quantity {
     /// Preserve exact thirds and other repeating fractions when splitting evenly.
     pub(crate) fn portion(self, count: usize) -> Option<String> {
         let q = self.scale(1, count as i128)?;
-        let (label, rounded) = q.display();
-        let text = if rounded {
-            format!("{}/{}", q.n, q.d)
+        let text = q.exact_text();
+        (parse_quantity(&text) == Some(q)).then_some(text)
+    }
+
+    pub(crate) fn exact_text(self) -> String {
+        let (label, rounded) = self.display();
+        if rounded {
+            format!("{}/{}", self.n, self.d)
         } else {
             label
-        };
-        (parse_quantity(&text) == Some(q)).then_some(text)
+        }
     }
 
     pub(crate) fn add(self, rhs: Self) -> Option<Self> {
