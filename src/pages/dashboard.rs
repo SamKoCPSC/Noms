@@ -11,8 +11,55 @@ use crate::components::AuthRequired;
 use crate::types::{RecipeDraftView, RecipeImage, RecipeListResponse};
 use crate::Route;
 
-const DASHBOARD_CSS: Asset = asset!("/assets/dashboard.css");
+pub(super) const DASHBOARD_CSS: Asset = asset!("/assets/dashboard.css");
 const PAGE_SIZE: i64 = 12;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum DashboardEntry {
+    Drafts,
+    StickerBook(uuid::Uuid),
+}
+
+type InitialEntry = std::rc::Rc<std::cell::Cell<Option<DashboardEntry>>>;
+
+pub(super) fn take_dashboard_entry() -> Option<DashboardEntry> {
+    try_consume_context::<InitialEntry>()?.take()
+}
+
+fn opens_drafts(url: &str) -> bool {
+    url.split_once('#').is_some_and(|(path, fragment)| {
+        path.split('?').next() == Some("/dashboard") && fragment == "dashboard-drafts"
+    })
+}
+
+/// The initial router normalization can strip the fragment. Capture the
+/// destination once, before mounting the router, and consume it on entry.
+pub(crate) fn use_dashboard_entry() {
+    use_context_provider(|| {
+        #[cfg(target_arch = "wasm32")]
+        let url = web_sys::window()
+            .map(|window| {
+                let location = window.location();
+                location.pathname().unwrap_or_default() + &location.hash().unwrap_or_default()
+            })
+            .unwrap_or_default();
+        #[cfg(not(target_arch = "wasm32"))]
+        let url = history().current_route();
+        let entry = if opens_drafts(&url) {
+            Some(DashboardEntry::Drafts)
+        } else if matches!(url.parse::<Route>(), Ok(Route::StickerBook {})) {
+            // Only the initial signed-in visit is covered by the startup sync.
+            let auth = consume_context::<Signal<crate::auth::context::AuthContext>>();
+            let auth = auth.peek();
+            auth.current_user_id
+                .filter(|_| auth.is_authenticated)
+                .map(DashboardEntry::StickerBook)
+        } else {
+            None
+        };
+        InitialEntry::new(std::cell::Cell::new(entry))
+    });
+}
 
 fn draft_card_image(images: &[RecipeImage]) -> Option<RecipeImage> {
     images.first().cloned()
@@ -33,17 +80,80 @@ pub fn Dashboard() -> Element {
 }
 
 #[component]
-fn DashboardWorkspace() -> Element {
+pub(super) fn DashboardSidebar(
+    stickers: bool,
+    draft_count: Option<usize>,
+    on_drafts: Option<EventHandler<()>>,
+) -> Element {
     let auth = use_auth();
-    let mut offset = use_signal(|| 0i64);
-    let mut mobile_library = use_signal(|| "recipes");
-    let mut grid_view = use_signal(|| false);
-    let mut show_all_drafts = use_signal(|| false);
-    let mut recipes = use_resource(move || {
+    rsx! {
+        aside { class: "dashboard-sidebar neumo-card", aria_label: "Workspace",
+            p { class: "dashboard-eyebrow navigation-artwork-label", NavigationArtwork {} span { "Workspace" } }
+            nav { class: "dashboard-workspace-nav", aria_label: "Dashboard sections",
+                a { href: if stickers { "/dashboard#workspace-overview" } else { "#workspace-overview" }, NavigationArtwork { kind: Some(PageIconKind::Dashboard) } span { "Overview" } }
+                a { href: if stickers { "/dashboard#dashboard-library" } else { "#dashboard-library" },
+                    class: if !stickers { "dashboard-nav-current" },
+                    NavigationArtwork {} span { "All recipes" }
+                }
+                a { href: if stickers { "/dashboard#dashboard-drafts" } else { "#dashboard-drafts" },
+                    onclick: move |_| { if let Some(handler) = on_drafts { handler.call(()); } },
+                    NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Drafts" }
+                    if let Some(count) = draft_count { span { class: "dashboard-nav-count", "{count}" } }
+                }
+                Link { to: Route::StickerBook {}, active_class: "dashboard-nav-current",
+                    NavigationArtwork { kind: Some(PageIconKind::Collections) } span { "Sticker book" }
+                }
+                Link { to: Route::RecipeImport {}, NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Import Recipe" } }
+            }
+            div { class: "dashboard-collections",
+                h2 { class: "dashboard-eyebrow navigation-artwork-label", NavigationArtwork { kind: Some(PageIconKind::Collections) } span { "Collections" } }
+                CollectionSidebar { embedded: true }
+                Link { to: Route::CollectionList {}, class: "dashboard-sidebar-link", "Browse all collections →" }
+                Link { to: Route::CollectionNew { parent: None }, class: "dashboard-sidebar-link", "+ New collection" }
+            }
+            nav { class: "dashboard-account-nav", aria_label: "Your account",
+                if let Some(user) = &auth.current_user {
+                    Link { to: Route::UserProfile { username: user.username.clone() }, NavigationArtwork { kind: Some(PageIconKind::Profile) } span { "My profile" } }
+                }
+                Link { to: Route::SettingsProfile {}, NavigationArtwork { kind: Some(PageIconKind::Settings) } span { "Settings" } }
+            }
+        }
+    }
+}
+
+#[component]
+fn DashboardWorkspace() -> Element {
+    let offset = use_signal(|| 0i64);
+    let recipes = use_resource(move || {
         let off = offset();
         async move { list_my_recipes(off, PAGE_SIZE).await }
     });
-    let mut drafts = use_resource(list_recipe_drafts);
+    let drafts = use_resource(list_recipe_drafts);
+    rsx! { DashboardContent { offset, recipes, drafts } }
+}
+
+#[component]
+fn DashboardContent(
+    mut offset: Signal<i64>,
+    mut recipes: Resource<Result<RecipeListResponse, ServerFnError>>,
+    mut drafts: Resource<Result<Vec<RecipeDraftView>, ServerFnError>>,
+) -> Element {
+    let mut mobile_library = use_signal(|| "recipes");
+    let mut grid_view = use_signal(|| false);
+    let mut show_all_drafts = use_signal(|| false);
+    let open_drafts = use_callback(move |()| {
+        mobile_library.set("drafts");
+        show_all_drafts.set(true);
+    });
+    // Fragments aren't sent to the server. Apply the browser's destination
+    // after hydration, before or after the draft list finishes loading.
+    let route = router().full_route_string();
+    use_effect(use_reactive(&route, move |path| {
+        let initial = take_dashboard_entry() == Some(DashboardEntry::Drafts);
+        if initial || opens_drafts(&path) {
+            open_drafts.call(());
+        }
+    }));
     // Subscribe to pending transitions, rather than only peeking, so retries
     // visibly claim their controls before the response is available.
     let pending = *recipes.state().read() == UseResourceState::Pending;
@@ -63,31 +173,9 @@ fn DashboardWorkspace() -> Element {
 
     rsx! {
         div { class: "container dashboard-workspace", id: "workspace-overview", "data-mobile-library": mobile_library(),
-            aside { class: "dashboard-sidebar neumo-card", aria_label: "Workspace",
-                p { class: "dashboard-eyebrow navigation-artwork-label", NavigationArtwork {} span { "Workspace" } }
-                nav { class: "dashboard-workspace-nav", aria_label: "Dashboard sections",
-                    a { href: "#workspace-overview", NavigationArtwork { kind: Some(PageIconKind::Dashboard) } span { "Overview" } }
-                    a { href: "#dashboard-library", class: "dashboard-nav-current",
-                        NavigationArtwork {} span { "All recipes" }
-                    }
-                    a { href: "#dashboard-drafts", onclick: move |_| show_all_drafts.set(true),
-                        NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Drafts" }
-                        if let Some(items) = draft_list { span { class: "dashboard-nav-count", "{items.len()}" } }
-                    }
-                    Link { to: Route::RecipeImport {}, NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Import Recipe" } }
-                }
-                div { class: "dashboard-collections",
-                    h2 { class: "dashboard-eyebrow navigation-artwork-label", NavigationArtwork { kind: Some(PageIconKind::Collections) } span { "Collections" } }
-                    CollectionSidebar { embedded: true }
-                    Link { to: Route::CollectionList {}, class: "dashboard-sidebar-link", "Browse all collections →" }
-                    Link { to: Route::CollectionNew { parent: None }, class: "dashboard-sidebar-link", "+ New collection" }
-                }
-                nav { class: "dashboard-account-nav", aria_label: "Your account",
-                    if let Some(user) = &auth.current_user {
-                        Link { to: Route::UserProfile { username: user.username.clone() }, NavigationArtwork { kind: Some(PageIconKind::Profile) } span { "My profile" } }
-                    }
-                    Link { to: Route::SettingsProfile {}, NavigationArtwork { kind: Some(PageIconKind::Settings) } span { "Settings" } }
-                }
+            DashboardSidebar {
+                stickers: false, draft_count: draft_list.map(Vec::len),
+                on_drafts: open_drafts,
             }
             section { class: "dashboard-content", aria_label: "Recipe workspace",
                 header { class: "dashboard-heading",
@@ -105,7 +193,8 @@ fn DashboardWorkspace() -> Element {
                 nav { class: "mobile-library-tabs", aria_label: "Library sections",
                     button { r#type: "button", aria_pressed: mobile_library() == "recipes", onclick: move |_| mobile_library.set("recipes"), "Recipes" }
                     Link { to: Route::CollectionList {}, "Collections" }
-                    button { r#type: "button", aria_pressed: mobile_library() == "drafts", onclick: move |_| { mobile_library.set("drafts"); show_all_drafts.set(true); }, "Drafts" }
+                    button { r#type: "button", aria_pressed: mobile_library() == "drafts", onclick: move |_| open_drafts.call(()), "Drafts" }
+                    Link { to: Route::StickerBook {}, "Stickers" }
                 }
                 section { class: "dashboard-drafts neumo-card", id: "dashboard-drafts", aria_label: "Continue editing",
                     div { class: "dashboard-section-heading",
@@ -315,5 +404,105 @@ mod collection_sidebar_integration_tests {
         assert!(source.contains("CollectionSidebar"));
         assert!(source.contains("list_recipe_drafts"));
         assert!(source.contains("resp.has_more"));
+    }
+}
+
+#[cfg(all(test, feature = "server"))]
+mod draft_navigation_tests {
+    use super::*;
+    use crate::{auth::context::AuthContext, pages::StickerBook};
+    use std::rc::Rc;
+
+    #[derive(Clone, PartialEq, Routable)]
+    enum TestRoute {
+        #[route("/dashboard/stickers")]
+        StickerBook {},
+        #[route("/dashboard")]
+        DraftsFixture {},
+    }
+
+    #[component]
+    fn DraftsFixture() -> Element {
+        let offset = use_signal(|| 0);
+        let recipes = use_resource(|| async {
+            Ok(RecipeListResponse {
+                recipes: vec![],
+                total_count: 0,
+                has_more: false,
+            })
+        });
+        let drafts = use_resource(|| async {
+            Ok((1..=4)
+                .map(|n| RecipeDraftView {
+                    id: uuid::Uuid::from_u128(n),
+                    editor: crate::types::RecipeEditorState {
+                        title: format!("Draft {n}"),
+                        ..Default::default()
+                    },
+                    revision: 1,
+                    import_images: vec![],
+                    recipe_id: None,
+                    base_version_number: None,
+                    forked_from_recipe_id: None,
+                    forked_from_version_number: None,
+                    forked_from_title: None,
+                    fork_message: None,
+                    created_at: chrono::DateTime::UNIX_EPOCH,
+                    updated_at: chrono::DateTime::UNIX_EPOCH,
+                })
+                .collect())
+        });
+        rsx! { DashboardContent { offset, recipes, drafts } }
+    }
+
+    #[component]
+    fn FixtureRouter() -> Element {
+        use_dashboard_entry();
+        rsx! { Router::<TestRoute> {} }
+    }
+
+    fn render(path: &str) -> String {
+        let mut dom = VirtualDom::new(|| {
+            let path = use_context::<String>();
+            let auth = use_signal(|| AuthContext {
+                is_authenticated: true,
+                current_user_id: Some(uuid::Uuid::nil()),
+                ..Default::default()
+            });
+            provide_context(auth);
+            rsx! {
+                dioxus::router::components::HistoryProvider {
+                    history: move |_| Rc::new(dioxus::history::MemoryHistory::with_initial_path(
+                        path.clone()
+                    )) as Rc<dyn History>,
+                    FixtureRouter {}
+                }
+            }
+        })
+        .with_root_context(path.to_string());
+        dom.rebuild_in_place();
+        dom.render_immediate(&mut dioxus_core::NoOpMutations);
+        dom.render_immediate(&mut dioxus_core::NoOpMutations);
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn sticker_book_drafts_links_select_the_mobile_tab_and_expand_all_drafts_on_entry() {
+        let stickers = render("/dashboard/stickers");
+        let target = "/dashboard#dashboard-drafts";
+        for nav in ["dashboard-workspace-nav", "mobile-library-tabs"] {
+            let (_, after) = stickers.split_once(&format!("class=\"{nav}\"")).unwrap();
+            let (links, _) = after.split_once("</nav>").unwrap();
+            assert!(links.contains(&format!("href=\"{target}\"")), "{links}");
+        }
+
+        let html = render(target);
+        assert!(html.contains("data-mobile-library=\"drafts\""), "{html}");
+        assert!(html.contains("aria-pressed=true>Drafts</button>"), "{html}");
+        assert!(html.contains("Show recent drafts"));
+        assert_eq!(html.matches("class=\"dashboard-draft\"").count(), 4);
+        let normal = render("/dashboard");
+        assert!(normal.contains("data-mobile-library=\"recipes\""));
+        assert_eq!(normal.matches("class=\"dashboard-draft\"").count(), 2);
     }
 }

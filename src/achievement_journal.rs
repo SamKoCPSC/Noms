@@ -9,15 +9,51 @@ use uuid::Uuid;
 pub(crate) enum SyncTrigger {
     SignIn,
     Reconnect,
+    Refresh,
     Discovery,
 }
 
 impl SyncTrigger {
     pub(crate) fn batches(self, pending: &[String]) -> impl Iterator<Item = &[String]> {
         // An empty batch fetches prior unlocks even when there is nothing to upload.
-        let refresh = matches!(self, Self::SignIn | Self::Reconnect);
+        let refresh = !matches!(self, Self::Discovery);
         let initial = (refresh && pending.is_empty()).then_some(&[][..]);
         initial.into_iter().chain(pending.chunks(64))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SyncStatus {
+    Idle,
+    Queued(Uuid),
+    Loading(Uuid),
+    Ready(Uuid),
+    Failed(Uuid),
+}
+
+impl SyncStatus {
+    /// A queued request will see any recipe already published. A request in
+    /// flight may have read the account before publication, so follow it once.
+    pub(crate) fn book_refresh(&mut self, owner: Uuid) -> Option<(Uuid, SyncTrigger)> {
+        match *self {
+            Self::Loading(id) | Self::Ready(id) | Self::Failed(id) if id == owner => {
+                *self = Self::Queued(owner);
+                Some((owner, SyncTrigger::Refresh))
+            }
+            _ => None,
+        }
+    }
+
+    pub(crate) fn finish(&mut self, owner: Uuid, success: bool) {
+        // Don't display an older response (or its error) while the book waits
+        // for the queued refresh to reach the front of the account's queue.
+        if *self != Self::Queued(owner) {
+            *self = if success {
+                Self::Ready(owner)
+            } else {
+                Self::Failed(owner)
+            };
+        }
     }
 }
 
@@ -187,6 +223,49 @@ mod tests {
 
     #[cfg(feature = "server")]
     #[tokio::test]
+    async fn book_opened_during_sign_in_refreshes_after_a_delayed_prepublication_snapshot() {
+        use crate::{db::achievements::sync, test_utils::*};
+
+        let (_database, pool) = setup_test_db().await;
+        let owner = insert_test_user(&pool).await.id;
+        let mut status = SyncStatus::Loading(owner);
+        let delayed = sync(&pool, owner, &[]).await.unwrap();
+        create_test_published_recipe(&pool, owner, "My first recipe").await;
+
+        // Open the book before delivering the old response.
+        let (account, trigger) = status.book_refresh(owner).expect("one follow-up");
+        assert_eq!(account, owner);
+        assert!(matches!(trigger, SyncTrigger::Refresh));
+        assert!(status.book_refresh(owner).is_none());
+        assert!(delayed.progress.unlocked_at.is_empty());
+        status.finish(owner, true);
+        assert_eq!(status, SyncStatus::Queued(owner));
+
+        status = SyncStatus::Loading(owner);
+        let batch = trigger.batches(&[]).next().expect("refresh without waves");
+        let fresh = sync(&pool, account, batch).await.unwrap();
+        status.finish(account, true);
+        assert_eq!(status, SyncStatus::Ready(owner));
+        assert!(fresh.progress.unlocked_at.contains_key("first_recipe"));
+    }
+
+    #[test]
+    fn book_refresh_stays_with_its_owner_and_coalesces_queued_requests() {
+        let owner = Uuid::new_v4();
+        let mut status = SyncStatus::Idle;
+        assert!(status.book_refresh(owner).is_none());
+        status = SyncStatus::Loading(owner);
+        assert!(status.book_refresh(Uuid::new_v4()).is_none());
+        status.finish(owner, false);
+        assert_eq!(status, SyncStatus::Failed(owner));
+        assert!(status.book_refresh(owner).is_some());
+        status.finish(owner, false);
+        assert_eq!(status, SyncStatus::Queued(owner));
+        assert!(status.book_refresh(owner).is_none());
+    }
+
+    #[cfg(feature = "server")]
+    #[tokio::test]
     async fn reconnect_restores_unlocks_after_failed_initial_sync_without_discoveries() {
         use crate::{db::achievements::sync, test_utils::*};
 
@@ -213,9 +292,14 @@ mod tests {
 
     #[test]
     fn discovery_and_reconnect_use_pending_batches_without_an_extra_request() {
+        assert_eq!(SyncTrigger::Refresh.batches(&[]).count(), 1);
         assert_eq!(SyncTrigger::Discovery.batches(&[]).count(), 0);
         let pending = [ENTER_VILLAGE.to_string()];
-        for trigger in [SyncTrigger::Discovery, SyncTrigger::Reconnect] {
+        for trigger in [
+            SyncTrigger::Discovery,
+            SyncTrigger::Reconnect,
+            SyncTrigger::Refresh,
+        ] {
             assert!(trigger.batches(&pending).eq([pending.as_slice()]));
         }
     }
