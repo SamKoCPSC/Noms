@@ -32,8 +32,19 @@ struct Draft {
     request_id: Uuid,
 }
 
+#[derive(Clone, Copy, Eq, Hash, PartialEq)]
+enum Save {
+    Like(i64),
+    Editor(Editor),
+    Delete(i64),
+    Report(i64),
+}
+
 #[derive(Default)]
 struct DiscussionState {
+    pending: HashSet<Save>,
+    failed: HashSet<Save>,
+    reported: HashSet<i64>,
     filter: DiscussionFilter,
     most_liked: bool,
     list: bool,
@@ -73,6 +84,74 @@ impl DiscussionState {
         self.open.remove(&Panel::Editor(editor));
         if let Editor::Reply(parent) = editor {
             self.open.insert(Panel::Replies(parent));
+        }
+    }
+}
+
+// Tiles, rows and forms can disappear during a save. Capture the bound account
+// before spawning, and only use discussion-owned signals after the await.
+#[derive(Clone, Copy)]
+struct DiscussionWrites {
+    state: Signal<DiscussionState>,
+    revision: Signal<u64>,
+    account: Signal<Option<Uuid>>,
+    recipe: Uuid,
+}
+
+fn use_discussion_writes(recipe: Uuid) -> DiscussionWrites {
+    DiscussionWrites {
+        state: use_context(),
+        revision: use_context(),
+        account: crate::auth::account_binding::use_form_account(),
+        recipe,
+    }
+}
+
+impl DiscussionWrites {
+    fn submit(
+        self,
+        key: Save,
+        action: Change,
+        finish: impl FnOnce(&mut DiscussionState, bool) + 'static,
+    ) {
+        let Self {
+            mut state,
+            mut revision,
+            account,
+            recipe,
+        } = self;
+        {
+            let mut data = state.write();
+            if !data.pending.insert(key) {
+                return;
+            }
+            data.failed.remove(&key);
+        }
+        let actor = account();
+        dioxus_core::Runtime::current().spawn(revision.origin_scope(), async move {
+            let saved = change(actor, recipe, action).await.is_ok();
+            let mut data = state.write();
+            data.pending.remove(&key);
+            if !saved {
+                data.failed.insert(key);
+            } else if !matches!(key, Save::Report(_)) {
+                revision += 1;
+            }
+            finish(&mut data, saved);
+        });
+    }
+
+    fn like_disabled(self, id: i64, loaded_revision: u64) -> bool {
+        self.state.read().pending.contains(&Save::Like(id)) || loaded_revision != (self.revision)()
+    }
+
+    fn toggle_like(self, id: i64, liked: bool, loaded_revision: u64) {
+        if !self.like_disabled(id, loaded_revision) {
+            self.submit(
+                Save::Like(id),
+                Change::SetLike { id, liked: !liked },
+                |_, _| {},
+            );
         }
     }
 }
@@ -331,20 +410,17 @@ fn CommentRow(
     #[props(default = true)] can_reply: bool,
 ) -> Element {
     let auth = crate::auth::context::use_auth();
-    let account = crate::auth::account_binding::use_form_account();
-    let mut revision = use_context::<Signal<u64>>();
-    let mut state = use_context::<Signal<DiscussionState>>();
+    let writes = use_discussion_writes(recipe);
+    let mut state = writes.state;
     let reply = Panel::Editor(Editor::Reply(item.id));
     let edit = Panel::Editor(Editor::Edit(item.id));
     let replies = Panel::Replies(item.id);
     let expanded = state.read().open.contains(&replies);
-    let mut error = use_signal(String::new);
     let id = item.id;
     let collapsed = state.read().collapsed_threads.contains(&id);
     let author = item.author.as_deref().unwrap_or("Former member");
     let date = item.created_at.format("%b %-d, %Y · %H:%M UTC");
     let nested = matches!(depth, 1 | 2);
-    let mut like_pending = use_signal(|| false);
     let liked = item.liked_by_viewer;
     let count = item.like_count;
     let noun = if count == 1 { "like" } else { "likes" };
@@ -401,18 +477,8 @@ fn CommentRow(
                     if item.body.is_some() {
                         if auth.is_authenticated {
                             button { class: "discussion-action discussion-like", aria_pressed: liked,
-                                aria_label: "Like comment, {count} {noun}", disabled: like_pending() || loaded_revision != revision(),
-                                onclick: move |_| async move {
-                                    if like_pending() || loaded_revision != revision() { return; }
-                                    like_pending.set(true);
-                                    error.set(String::new());
-                                    if change(account(), recipe, Change::SetLike { id, liked: !liked }).await.is_ok() {
-                                        revision += 1;
-                                    } else {
-                                        error.set("Could not update your like. Try again.".into());
-                                    }
-                                    like_pending.set(false);
-                                },
+                                aria_label: "Like comment, {count} {noun}", disabled: writes.like_disabled(id, loaded_revision),
+                                onclick: move |_| writes.toggle_like(id, liked, loaded_revision),
                                 if liked { "♥ Liked" } else { "♡ Like" }
                                 " · {count}"
                             }
@@ -438,13 +504,18 @@ fn CommentRow(
                     if own {
                         button { class: "discussion-action", aria_expanded: state.read().open.contains(&edit),
                             onclick: move |_| state.write().toggle(edit), "Edit" }
-                        button { class: "discussion-action", onclick: move |_| async move {
-                            if change(account(),recipe,Change::Delete{id}).await.is_ok() { revision += 1; }
-                            else { error.set("Could not delete comment.".into()); }
-                        }, "Delete" }
+                        button { class: "discussion-action", disabled: state.read().pending.contains(&Save::Delete(id)),
+                            onclick: move |_| writes.submit(Save::Delete(id), Change::Delete { id }, |_, _| {}),
+                            "Delete"
+                        }
                     }
                 }
-                if !error().is_empty() { p { role: "alert", "{error}" } }
+                if state.read().failed.contains(&Save::Like(id)) {
+                    p { role: "alert", "Could not update your like. Try again." }
+                }
+                if state.read().failed.contains(&Save::Delete(id)) {
+                    p { role: "alert", "Could not delete comment." }
+                }
                 if own && state.read().open.contains(&edit) {
                     if let Some(body) = &item.body {
                         Composer { recipe, edit: Some(id), initial: body.clone() }
@@ -461,8 +532,8 @@ fn CommentRow(
 
 #[component]
 fn ReportComment(recipe: Uuid, id: i64, body: String) -> Element {
-    let account = crate::auth::account_binding::use_form_account();
-    let mut state = use_context::<Signal<DiscussionState>>();
+    let writes = use_discussion_writes(recipe);
+    let mut state = writes.state;
     let panel = Panel::Report(id);
     let open = state.read().open.contains(&panel);
     let reason = state
@@ -472,41 +543,34 @@ fn ReportComment(recipe: Uuid, id: i64, body: String) -> Element {
         .cloned()
         .unwrap_or_default();
     let empty = reason.trim().is_empty();
-    let mut busy = use_signal(|| false);
-    let mut sent = use_signal(|| false);
-    let mut failed = use_signal(|| false);
+    let key = Save::Report(id);
+    let busy = state.read().pending.contains(&key);
     rsx! {
-        if sent() {
+        if state.read().reported.contains(&id) {
             span { role: "status", "Report received" }
         } else {
-            button { class: "discussion-action", aria_expanded: open, disabled: busy(),
+            button { class: "discussion-action", aria_expanded: open, disabled: busy,
                 onclick: move |_| state.write().toggle(panel), if open { "Cancel report" } else { "Report" }
             }
             if open {
                 form { class: "discussion-report", onsubmit: move |event| {
                     event.prevent_default();
                     let action = Change::Report { id, observed_body: body.clone(), reason: state.peek().report_reasons.get(&id).cloned().unwrap_or_default() };
-                    async move {
-                        if busy() { return; }
-                        busy.set(true);
-                        failed.set(false);
-                        if change(account(), recipe, action).await.is_ok() {
-                            state.write().report_reasons.remove(&id);
-                            state.write().open.remove(&panel);
-                            sent.set(true);
-                        } else {
-                            failed.set(true);
+                    writes.submit(key, action, move |data, saved| {
+                        if saved {
+                            data.report_reasons.remove(&id);
+                            data.open.remove(&panel);
+                            data.reported.insert(id);
                         }
-                        busy.set(false);
-                    }
+                    });
                 },
                     label { "Reason for reporting"
-                        textarea { value: reason, required: true, maxlength: "500", disabled: busy(),
+                        textarea { value: reason, required: true, maxlength: "500", disabled: busy,
                             oninput: move |event| { state.write().report_reasons.insert(id, event.value()); } }
                     }
-                    button { class: "btn btn-primary", disabled: busy() || empty,
+                    button { class: "btn btn-primary", disabled: busy || empty,
                         r#type: "submit", "Submit report" }
-                    if failed() { p { role: "alert", "Could not submit your report. Check that the comment is still current and try again." } }
+                    if state.read().failed.contains(&key) { p { role: "alert", "Could not submit your report. Check that the comment is still current and try again." } }
                 }
             }
         }
@@ -525,7 +589,8 @@ fn Composer(
         (_, Some(id)) => Editor::Reply(id),
         _ => Editor::New,
     };
-    let mut state = use_context::<Signal<DiscussionState>>();
+    let writes = use_discussion_writes(recipe);
+    let mut state = writes.state;
     let draft = state
         .read()
         .drafts
@@ -538,10 +603,8 @@ fn Composer(
     let request_id = draft.request_id;
     let value = draft.body;
     let empty = value.trim().is_empty();
-    let mut busy = use_signal(|| false);
-    let mut error = use_signal(String::new);
-    let account = crate::auth::account_binding::use_form_account();
-    let mut revision = use_context::<Signal<u64>>();
+    let key = Save::Editor(editor);
+    let busy = state.read().pending.contains(&key);
     let mut access = use_context::<PostingAccess>();
     let label = if edit.is_some() {
         "Edit comment"
@@ -553,42 +616,29 @@ fn Composer(
     let submitted = value.clone();
     let submit = move || {
         let body = submitted.clone();
-        async move {
-            if busy() {
-                return;
+        let action = match editor {
+            Editor::Edit(id) => Change::Edit { id, body },
+            _ => Change::Publish {
+                parent,
+                body,
+                request_id,
+            },
+        };
+        writes.submit(key, action, move |data, saved| {
+            if saved {
+                data.saved(editor, request_id);
+            } else if edit.is_none() {
+                access.restart();
             }
-            busy.set(true);
-            error.set(String::new());
-            let action = match editor {
-                Editor::Edit(id) => Change::Edit { id, body },
-                _ => Change::Publish {
-                    parent,
-                    body,
-                    request_id,
-                },
-            };
-            match change(account(), recipe, action).await {
-                Ok(()) => {
-                    state.write().saved(editor, request_id);
-                    revision += 1;
-                }
-                Err(_) => {
-                    if edit.is_none() {
-                        access.restart();
-                    }
-                    error.set("Could not save. Your text is still here.".into());
-                }
-            }
-            busy.set(false);
-        }
+        });
     };
     rsx! {
         form { onsubmit: move |event| { event.prevent_default(); submit() },
             label { "{label}"
-                textarea { value: "{value}", maxlength: "2000", required: true, disabled: busy(), oninput: move |e| { state.write().drafts.insert(editor, Draft { body: e.value(), request_id: Uuid::new_v4() }); } }
+                textarea { value: "{value}", maxlength: "2000", required: true, disabled: busy, oninput: move |e| { state.write().drafts.insert(editor, Draft { body: e.value(), request_id: Uuid::new_v4() }); } }
             }
-            button { class: "btn btn-primary", r#type: "submit", disabled: busy() || empty, if edit.is_some() { "Save changes" } else { "Publish" } }
-            if !error().is_empty() { p { role: "alert", "{error}" } }
+            button { class: "btn btn-primary", r#type: "submit", disabled: busy || empty, if edit.is_some() { "Save changes" } else { "Publish" } }
+            if state.read().failed.contains(&key) { p { role: "alert", "Could not save. Your text is still here." } }
         }
     }
 }
@@ -597,6 +647,29 @@ fn Composer(
 mod tests {
     use super::*;
     use crate::auth::context::AuthContext;
+
+    #[test]
+    fn completing_an_earlier_save_preserves_the_newer_reply_draft() {
+        let mut state = DiscussionState::default();
+        let editor = Editor::Reply(12);
+        let panel = Panel::Editor(editor);
+        let earlier = Uuid::new_v4();
+        let newer = Uuid::new_v4();
+        state.open.insert(panel);
+        state.drafts.insert(
+            editor,
+            Draft {
+                body: "A second thought".into(),
+                request_id: newer,
+            },
+        );
+
+        state.saved(editor, earlier);
+
+        assert_eq!(state.drafts[&editor].request_id, newer);
+        assert_eq!(state.drafts[&editor].body, "A second thought");
+        assert!(state.open.contains(&panel));
+    }
 
     #[test]
     fn publishing_the_root_preserves_an_open_nested_reply_and_its_draft() {
@@ -639,6 +712,8 @@ mod tests {
         let mut dom = VirtualDom::new(|| {
             let auth = use_signal(AuthContext::default);
             use_context_provider(|| auth);
+            let revision = use_signal(|| 0_u64);
+            use_context_provider(|| revision);
             let mut state = use_signal(DiscussionState::default);
             use_context_provider(|| state);
             let replies = Panel::Replies(1);

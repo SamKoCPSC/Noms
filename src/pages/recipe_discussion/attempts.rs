@@ -182,7 +182,7 @@ pub(super) fn AttemptComposer(recipe: Uuid, title: String, current: i32) -> Elem
                             }
                         },
                         for v in (1..=current).rev() {
-                            option { value: "{v}",
+                            option { value: "{v}", selected: v == draft.version,
                                 "Version {v}"
                                 if v == current {
                                     " · Current"
@@ -398,11 +398,8 @@ pub(super) fn AttemptPhotos(
 
 #[component]
 pub(super) fn AttemptTile(item: Comment, recipe: Uuid, loaded_revision: u64) -> Element {
-    let mut state = use_context::<Signal<DiscussionState>>();
-    let mut revision = use_context::<Signal<u64>>();
-    let account = crate::auth::account_binding::use_form_account();
-    let mut pending = use_signal(|| false);
-    let mut failed = use_signal(|| false);
+    let writes = use_discussion_writes(recipe);
+    let mut state = writes.state;
     let author = item.author.as_deref().unwrap_or("Former member");
     let id = item.id;
     let liked = item.liked_by_viewer;
@@ -427,34 +424,13 @@ pub(super) fn AttemptTile(item: Comment, recipe: Uuid, loaded_revision: u64) -> 
                 }
                 p { "{item.body.as_deref().unwrap_or_default()}" }
                 div { class: "attempt-row",
-                    if account().is_some() {
+                    if (writes.account)().is_some() {
                         button {
                             class: "discussion-action discussion-like",
                             aria_pressed: liked,
                             aria_label: "Like attempt, {item.like_count} likes",
-                            disabled: pending() || loaded_revision != revision(),
-                            onclick: move |_| async move {
-                                if pending() || loaded_revision != revision() {
-                                    return;
-                                }
-                                pending.set(true);
-                                if change(
-                                        account(),
-                                        recipe,
-                                        Change::SetLike {
-                                            id,
-                                            liked: !liked,
-                                        },
-                                    )
-                                    .await
-                                    .is_ok()
-                                {
-                                    revision += 1;
-                                } else {
-                                    failed.set(true);
-                                }
-                                pending.set(false);
-                            },
+                            disabled: writes.like_disabled(id, loaded_revision),
+                            onclick: move |_| writes.toggle_like(id, liked, loaded_revision),
                             if liked {
                                 "♥"
                             } else {
@@ -477,7 +453,7 @@ pub(super) fn AttemptTile(item: Comment, recipe: Uuid, loaded_revision: u64) -> 
                         "Thread"
                     }
                 }
-                if failed() {
+                if state.read().failed.contains(&Save::Like(id)) {
                     p { role: "alert", "Like failed. Try again." }
                 }
             }
