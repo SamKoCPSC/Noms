@@ -127,27 +127,3 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
         Some(listener)
     });
 }
-
-/// A fresh snapshot includes recipes published since the last discovery. Queue
-/// it behind any outstanding waves so a slower response can't undo progress.
-pub fn use_book_progress() -> (Option<Result<Progress, ()>>, Callback<()>) {
-    let auth = use_context::<Signal<AuthContext>>();
-    let signed_in_owner = use_memo(move || account(auth));
-    let progress = use_context::<Signal<Progress>>();
-    let mut status = use_context::<Signal<SyncStatus>>();
-    let queue = use_coroutine_handle::<(Uuid, SyncTrigger)>();
-    let refresh = use_callback(move |()| {
-        if let Some(owner) = signed_in_owner() {
-            if let Some(request) = status.write().book_refresh(owner) {
-                queue.send(request);
-            }
-        }
-    });
-    use_effect(move || refresh.call(()));
-    let snapshot = match status() {
-        SyncStatus::Ready(owner) if signed_in_owner() == Some(owner) => Some(Ok(progress())),
-        SyncStatus::Failed(owner) if signed_in_owner() == Some(owner) => Some(Err(())),
-        _ => None,
-    };
-    (snapshot, refresh)
-}

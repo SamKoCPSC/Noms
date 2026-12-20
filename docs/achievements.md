@@ -21,9 +21,10 @@ fraction of its goal completed, with catalog order breaking ties. Selecting
 a sticker opens its requirements and earned date or progress. The village
 action opens the About tour, where choosing **Explore village** starts walking.
 
-Opening the book requests a refresh through the same account queue as discovery
-events. A queued request covers the visit. If a request is already in flight,
-the book waits for one follow-up refresh so it includes recent publications.
+A direct visit to the book reuses the signed-in account’s startup sync.
+Later visits request a refresh through the account’s discovery queue. A queued
+request covers the visit. If a request is already in flight, the book waits
+for one follow-up refresh so it includes recent publications.
 The book shows a retry if syncing fails and a completion message after the
 last unlock.
 

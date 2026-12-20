@@ -99,10 +99,47 @@ pub fn StickerBook() -> Element {
     }
 }
 
+#[cfg(any(test, target_arch = "wasm32"))]
+fn use_book_progress() -> (Option<Result<Progress, ()>>, Callback<()>) {
+    use super::dashboard::{take_dashboard_entry, DashboardEntry};
+    use crate::achievement_journal::{account, SyncStatus, SyncTrigger};
+    use crate::auth::context::AuthContext;
+    use uuid::Uuid;
+
+    let auth = use_context::<Signal<AuthContext>>();
+    let signed_in_owner = use_memo(move || account(auth));
+    let progress = use_context::<Signal<Progress>>();
+    let mut status = use_context::<Signal<SyncStatus>>();
+    let queue = use_coroutine_handle::<(Uuid, SyncTrigger)>();
+    let refresh = use_callback(move |()| {
+        if let Some(owner) = signed_in_owner() {
+            if let Some(request) = status.write().book_refresh(owner) {
+                queue.send(request);
+            }
+        }
+    });
+    // Consume the entry once. A later visit may follow publication while an
+    // older response is still in flight. Explicit retries always refresh.
+    use_effect(move || {
+        let initial = take_dashboard_entry();
+        if let Some(owner) = signed_in_owner() {
+            if initial != Some(DashboardEntry::StickerBook(owner)) {
+                refresh.call(());
+            }
+        }
+    });
+    let snapshot = match status() {
+        SyncStatus::Ready(owner) if signed_in_owner() == Some(owner) => Some(Ok(progress())),
+        SyncStatus::Failed(owner) if signed_in_owner() == Some(owner) => Some(Err(())),
+        _ => None,
+    };
+    (snapshot, refresh)
+}
+
 #[component]
 fn StickerWorkspace() -> Element {
     #[cfg(target_arch = "wasm32")]
-    let (snapshot, retry) = crate::achievement_client::use_book_progress();
+    let (snapshot, retry) = use_book_progress();
     // Initial HTML and hydration both wait for the account's browser journal.
     #[cfg(not(target_arch = "wasm32"))]
     let (snapshot, retry) = (None::<Result<Progress, ()>>, Callback::new(|()| {}));
@@ -316,6 +353,99 @@ mod tests {
         let mut dom = book_dom(snapshot);
         dom.rebuild_in_place();
         dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn direct_book_visit_uses_one_sign_in_sync_and_reopening_refreshes() {
+        use crate::achievement_journal::{SyncStatus, SyncTrigger};
+        use crate::auth::context::AuthContext;
+        use futures_util::StreamExt;
+        use uuid::Uuid;
+
+        #[derive(Clone, PartialEq, Routable)]
+        enum BookRoute {
+            #[route("/dashboard/stickers")]
+            LiveBook {},
+        }
+
+        #[component]
+        fn LiveBook() -> Element {
+            let (snapshot, retry) = use_book_progress();
+            rsx! { BookContent { snapshot, retry } }
+        }
+
+        #[component]
+        fn InitialPage() -> Element {
+            crate::pages::use_dashboard_entry();
+            let visible = use_context::<Signal<bool>>();
+            rsx! { if visible() { Router::<BookRoute> {} } }
+        }
+
+        let owner = Uuid::nil();
+        let mut dom = VirtualDom::new(|| {
+            let owner = Uuid::nil();
+            let auth = use_signal(move || AuthContext {
+                current_user_id: Some(owner),
+                is_authenticated: true,
+                ..Default::default()
+            });
+            let progress = use_signal(Progress::default);
+            let status = use_signal(move || SyncStatus::Loading(owner));
+            let visible = use_signal(|| true);
+            let mut requests = use_signal(Vec::<(Uuid, SyncTrigger)>::new);
+            provide_context(auth);
+            provide_context(progress);
+            provide_context(status);
+            provide_context(visible);
+            provide_context(requests);
+            let queue = use_coroutine(
+                move |mut rx: UnboundedReceiver<(Uuid, SyncTrigger)>| async move {
+                    while let Some(request) = rx.next().await {
+                        requests.write().push(request);
+                    }
+                },
+            );
+            // Hold the sign-in response until the book has mounted.
+            use_hook(move || queue.send((owner, SyncTrigger::SignIn)));
+            rsx! {
+                dioxus::router::components::HistoryProvider {
+                    history: |_| Rc::new(dioxus::history::MemoryHistory::with_initial_path(
+                        "/dashboard/stickers"
+                    )) as Rc<dyn History>,
+                    InitialPage {}
+                }
+            }
+        });
+        dom.rebuild_in_place();
+        let settle = |dom: &mut VirtualDom| {
+            dom.render_immediate(&mut dioxus_core::NoOpMutations);
+            dom.render_immediate(&mut dioxus_core::NoOpMutations);
+        };
+        settle(&mut dom);
+        let (mut status, mut saved, mut visible, requests) = dom.in_scope(ScopeId::APP, || {
+            (
+                consume_context::<Signal<SyncStatus>>(),
+                consume_context::<Signal<Progress>>(),
+                consume_context::<Signal<bool>>(),
+                consume_context::<Signal<Vec<(Uuid, SyncTrigger)>>>(),
+            )
+        });
+        assert!(matches!(requests.peek().as_slice(), [(id, SyncTrigger::SignIn)] if *id == owner));
+        dom.in_runtime(|| {
+            saved.set(progress(1, 0));
+            status.write().finish(owner, true);
+        });
+        settle(&mut dom);
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("Licensed to Boil Water"), "{html}");
+        assert_eq!(requests.peek().len(), 1);
+
+        dom.in_runtime(|| visible.set(false));
+        settle(&mut dom);
+        dom.in_runtime(|| visible.set(true));
+        settle(&mut dom);
+        assert!(matches!(requests.peek().as_slice(),
+            [(_, SyncTrigger::SignIn), (id, SyncTrigger::Refresh)] if *id == owner));
     }
 
     #[test]

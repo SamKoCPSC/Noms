@@ -14,8 +14,17 @@ use crate::Route;
 pub(super) const DASHBOARD_CSS: Asset = asset!("/assets/dashboard.css");
 const PAGE_SIZE: i64 = 12;
 
-#[derive(Clone)]
-struct DraftsEntry(std::rc::Rc<std::cell::Cell<bool>>);
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum DashboardEntry {
+    Drafts,
+    StickerBook(uuid::Uuid),
+}
+
+type InitialEntry = std::rc::Rc<std::cell::Cell<Option<DashboardEntry>>>;
+
+pub(super) fn take_dashboard_entry() -> Option<DashboardEntry> {
+    try_consume_context::<InitialEntry>()?.take()
+}
 
 fn opens_drafts(url: &str) -> bool {
     url.split_once('#').is_some_and(|(path, fragment)| {
@@ -36,7 +45,19 @@ pub(crate) fn use_dashboard_entry() {
             .unwrap_or_default();
         #[cfg(not(target_arch = "wasm32"))]
         let url = history().current_route();
-        DraftsEntry(std::rc::Rc::new(std::cell::Cell::new(opens_drafts(&url))))
+        let entry = if opens_drafts(&url) {
+            Some(DashboardEntry::Drafts)
+        } else if matches!(url.parse::<Route>(), Ok(Route::StickerBook {})) {
+            // Only the initial signed-in visit is covered by the startup sync.
+            let auth = consume_context::<Signal<crate::auth::context::AuthContext>>();
+            let auth = auth.peek();
+            auth.current_user_id
+                .filter(|_| auth.is_authenticated)
+                .map(DashboardEntry::StickerBook)
+        } else {
+            None
+        };
+        InitialEntry::new(std::cell::Cell::new(entry))
     });
 }
 
@@ -126,10 +147,9 @@ fn DashboardContent(
     });
     // Fragments aren't sent to the server. Apply the browser's destination
     // after hydration, before or after the draft list finishes loading.
-    let entry = try_consume_context::<DraftsEntry>();
     let route = router().full_route_string();
     use_effect(use_reactive(&route, move |path| {
-        let initial = entry.as_ref().is_some_and(|entry| entry.0.replace(false));
+        let initial = take_dashboard_entry() == Some(DashboardEntry::Drafts);
         if initial || opens_drafts(&path) {
             open_drafts.call(());
         }
