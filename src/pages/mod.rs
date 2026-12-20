@@ -31,6 +31,8 @@ mod collection_list;
 mod collection_new;
 mod community_home;
 mod dashboard;
+mod sticker_book;
+pub use sticker_book::StickerBook;
 mod draft_merge;
 mod draft_merge_review;
 mod draft_save;

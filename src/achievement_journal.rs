@@ -9,13 +9,14 @@ use uuid::Uuid;
 pub(crate) enum SyncTrigger {
     SignIn,
     Reconnect,
+    Refresh,
     Discovery,
 }
 
 impl SyncTrigger {
     pub(crate) fn batches(self, pending: &[String]) -> impl Iterator<Item = &[String]> {
         // An empty batch fetches prior unlocks even when there is nothing to upload.
-        let refresh = matches!(self, Self::SignIn | Self::Reconnect);
+        let refresh = !matches!(self, Self::Discovery);
         let initial = (refresh && pending.is_empty()).then_some(&[][..]);
         initial.into_iter().chain(pending.chunks(64))
     }
@@ -213,9 +214,14 @@ mod tests {
 
     #[test]
     fn discovery_and_reconnect_use_pending_batches_without_an_extra_request() {
+        assert_eq!(SyncTrigger::Refresh.batches(&[]).count(), 1);
         assert_eq!(SyncTrigger::Discovery.batches(&[]).count(), 0);
         let pending = [ENTER_VILLAGE.to_string()];
-        for trigger in [SyncTrigger::Discovery, SyncTrigger::Reconnect] {
+        for trigger in [
+            SyncTrigger::Discovery,
+            SyncTrigger::Reconnect,
+            SyncTrigger::Refresh,
+        ] {
             assert!(trigger.batches(&pending).eq([pending.as_slice()]));
         }
     }

@@ -335,6 +335,7 @@ fn primary_navigation(signed_in: bool) -> Vec<(Route, &'static str)> {
 
 fn navigation_is_current(destination: &Route, current: &Route) -> bool {
     match (destination, current) {
+        (Route::Dashboard {}, Route::StickerBook {}) => true,
         (
             Route::CollectionList {},
             Route::CollectionList {}

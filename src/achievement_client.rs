@@ -40,6 +40,8 @@ impl Drop for Listener {
 pub fn use_achievements(auth: Signal<AuthContext>) {
     let mut progress = use_signal(Progress::default);
     provide_context(progress);
+    let mut status = use_signal(|| None::<(Uuid, SyncStatus)>);
+    provide_context(status);
     let storage = use_hook(|| Rc::new(RefCell::new(Storage::default())));
     let queue = use_coroutine({
         let storage = storage.clone();
@@ -58,6 +60,9 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
                         )
                         .await
                         else {
+                            if account(auth) == Some(owner) {
+                                status.set(Some((owner, SyncStatus::Failed)));
+                            }
                             tracing::warn!("Achievement sync pending until the next discovery, reconnect or sign-in");
                             break;
                         };
@@ -66,6 +71,7 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
                         }
                         if account(auth) == Some(owner) {
                             progress.set(update.progress);
+                            status.set(Some((owner, SyncStatus::Ready)));
                         }
                     }
                 }
@@ -73,6 +79,7 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
         }
     });
     use_account_sync(auth, progress, storage.clone(), move |owner| {
+        status.set(Some((owner, SyncStatus::Loading)));
         queue.send((owner, SyncTrigger::SignIn));
     });
     use_hook(move || {
@@ -116,4 +123,42 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
         }
         Some(listener)
     });
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum SyncStatus {
+    Loading,
+    Ready,
+    Failed,
+}
+
+/// A fresh snapshot includes recipes published since the last discovery. Queue
+/// it behind any outstanding waves so a slower response can't undo progress.
+pub fn use_book_progress() -> (Option<Result<Progress, ()>>, Callback<()>) {
+    let auth = use_context::<Signal<AuthContext>>();
+    let signed_in_owner = use_memo(move || account(auth));
+    let progress = use_context::<Signal<Progress>>();
+    let mut status = use_context::<Signal<Option<(Uuid, SyncStatus)>>>();
+    let queue = use_coroutine_handle::<(Uuid, SyncTrigger)>();
+    let refresh = use_callback(move |()| {
+        // On first load the sign-in sync is already responsible for fetching it.
+        if let Some(owner) = signed_in_owner() {
+            let current = *status.peek();
+            if matches!(current, Some((id, SyncStatus::Ready | SyncStatus::Failed)) if id == owner)
+            {
+                status.set(Some((owner, SyncStatus::Loading)));
+                queue.send((owner, SyncTrigger::Refresh));
+            }
+        }
+    });
+    use_effect(move || refresh.call(()));
+    let snapshot = match status() {
+        Some((owner, state)) if signed_in_owner() == Some(owner) => match state {
+            SyncStatus::Ready => Some(Ok(progress())),
+            SyncStatus::Failed => Some(Err(())),
+            SyncStatus::Loading => None,
+        },
+        _ => None,
+    };
+    (snapshot, refresh)
 }

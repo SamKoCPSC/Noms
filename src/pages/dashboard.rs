@@ -11,7 +11,7 @@ use crate::components::AuthRequired;
 use crate::types::{RecipeDraftView, RecipeImage, RecipeListResponse};
 use crate::Route;
 
-const DASHBOARD_CSS: Asset = asset!("/assets/dashboard.css");
+pub(super) const DASHBOARD_CSS: Asset = asset!("/assets/dashboard.css");
 const PAGE_SIZE: i64 = 12;
 
 fn draft_card_image(images: &[RecipeImage]) -> Option<RecipeImage> {
@@ -33,8 +33,49 @@ pub fn Dashboard() -> Element {
 }
 
 #[component]
-fn DashboardWorkspace() -> Element {
+pub(super) fn DashboardSidebar(
+    stickers: bool,
+    draft_count: Option<usize>,
+    on_drafts: Option<EventHandler<()>>,
+) -> Element {
     let auth = use_auth();
+    rsx! {
+        aside { class: "dashboard-sidebar neumo-card", aria_label: "Workspace",
+            p { class: "dashboard-eyebrow navigation-artwork-label", NavigationArtwork {} span { "Workspace" } }
+            nav { class: "dashboard-workspace-nav", aria_label: "Dashboard sections",
+                a { href: if stickers { "/dashboard#workspace-overview" } else { "#workspace-overview" }, NavigationArtwork { kind: Some(PageIconKind::Dashboard) } span { "Overview" } }
+                a { href: if stickers { "/dashboard#dashboard-library" } else { "#dashboard-library" },
+                    class: if !stickers { "dashboard-nav-current" },
+                    NavigationArtwork {} span { "All recipes" }
+                }
+                a { href: if stickers { "/dashboard#dashboard-drafts" } else { "#dashboard-drafts" },
+                    onclick: move |_| { if let Some(handler) = on_drafts { handler.call(()); } },
+                    NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Drafts" }
+                    if let Some(count) = draft_count { span { class: "dashboard-nav-count", "{count}" } }
+                }
+                Link { to: Route::StickerBook {}, active_class: "dashboard-nav-current",
+                    NavigationArtwork { kind: Some(PageIconKind::Collections) } span { "Sticker book" }
+                }
+                Link { to: Route::RecipeImport {}, NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Import Recipe" } }
+            }
+            div { class: "dashboard-collections",
+                h2 { class: "dashboard-eyebrow navigation-artwork-label", NavigationArtwork { kind: Some(PageIconKind::Collections) } span { "Collections" } }
+                CollectionSidebar { embedded: true }
+                Link { to: Route::CollectionList {}, class: "dashboard-sidebar-link", "Browse all collections →" }
+                Link { to: Route::CollectionNew { parent: None }, class: "dashboard-sidebar-link", "+ New collection" }
+            }
+            nav { class: "dashboard-account-nav", aria_label: "Your account",
+                if let Some(user) = &auth.current_user {
+                    Link { to: Route::UserProfile { username: user.username.clone() }, NavigationArtwork { kind: Some(PageIconKind::Profile) } span { "My profile" } }
+                }
+                Link { to: Route::SettingsProfile {}, NavigationArtwork { kind: Some(PageIconKind::Settings) } span { "Settings" } }
+            }
+        }
+    }
+}
+
+#[component]
+fn DashboardWorkspace() -> Element {
     let mut offset = use_signal(|| 0i64);
     let mut mobile_library = use_signal(|| "recipes");
     let mut grid_view = use_signal(|| false);
@@ -63,31 +104,9 @@ fn DashboardWorkspace() -> Element {
 
     rsx! {
         div { class: "container dashboard-workspace", id: "workspace-overview", "data-mobile-library": mobile_library(),
-            aside { class: "dashboard-sidebar neumo-card", aria_label: "Workspace",
-                p { class: "dashboard-eyebrow navigation-artwork-label", NavigationArtwork {} span { "Workspace" } }
-                nav { class: "dashboard-workspace-nav", aria_label: "Dashboard sections",
-                    a { href: "#workspace-overview", NavigationArtwork { kind: Some(PageIconKind::Dashboard) } span { "Overview" } }
-                    a { href: "#dashboard-library", class: "dashboard-nav-current",
-                        NavigationArtwork {} span { "All recipes" }
-                    }
-                    a { href: "#dashboard-drafts", onclick: move |_| show_all_drafts.set(true),
-                        NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Drafts" }
-                        if let Some(items) = draft_list { span { class: "dashboard-nav-count", "{items.len()}" } }
-                    }
-                    Link { to: Route::RecipeImport {}, NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Import Recipe" } }
-                }
-                div { class: "dashboard-collections",
-                    h2 { class: "dashboard-eyebrow navigation-artwork-label", NavigationArtwork { kind: Some(PageIconKind::Collections) } span { "Collections" } }
-                    CollectionSidebar { embedded: true }
-                    Link { to: Route::CollectionList {}, class: "dashboard-sidebar-link", "Browse all collections →" }
-                    Link { to: Route::CollectionNew { parent: None }, class: "dashboard-sidebar-link", "+ New collection" }
-                }
-                nav { class: "dashboard-account-nav", aria_label: "Your account",
-                    if let Some(user) = &auth.current_user {
-                        Link { to: Route::UserProfile { username: user.username.clone() }, NavigationArtwork { kind: Some(PageIconKind::Profile) } span { "My profile" } }
-                    }
-                    Link { to: Route::SettingsProfile {}, NavigationArtwork { kind: Some(PageIconKind::Settings) } span { "Settings" } }
-                }
+            DashboardSidebar {
+                stickers: false, draft_count: draft_list.map(Vec::len),
+                on_drafts: move |_| show_all_drafts.set(true),
             }
             section { class: "dashboard-content", aria_label: "Recipe workspace",
                 header { class: "dashboard-heading",
@@ -106,6 +125,7 @@ fn DashboardWorkspace() -> Element {
                     button { r#type: "button", aria_pressed: mobile_library() == "recipes", onclick: move |_| mobile_library.set("recipes"), "Recipes" }
                     Link { to: Route::CollectionList {}, "Collections" }
                     button { r#type: "button", aria_pressed: mobile_library() == "drafts", onclick: move |_| { mobile_library.set("drafts"); show_all_drafts.set(true); }, "Drafts" }
+                    Link { to: Route::StickerBook {}, "Stickers" }
                 }
                 section { class: "dashboard-drafts neumo-card", id: "dashboard-drafts", aria_label: "Continue editing",
                     div { class: "dashboard-section-heading",
