@@ -34,6 +34,22 @@ When adding a new sticker, map its stable key to artwork in
 counter, publication hint and editor link. Give new activities their own
 instructions and link in the same module.
 
+## Unlock notifications
+
+The app shell shows one Golden circle notification at a time. Each sticker
+stays visible for five seconds. Hovering or focusing a control gives the
+reader another five seconds after they leave. Reduced motion shows the
+finished ring immediately. Signed-in users can open the sticker book.
+Guests can sign in to save their discoveries and continue to the book.
+
+Guest discoveries use the keys returned by `Progress::discover`. For account
+discoveries the client waits for the server to award the sticker. Restoring
+a journal, signing in and fetching an existing book are silent. Switching
+accounts clears the queue. Recipe publication and collection import return
+the unlock keys from the same transaction that creates the recipes. The
+import dialog waits until dismissal to show them. Keep unlock keys on the
+write response so ordinary recipe reads cannot replay a celebration.
+
 ## Recording progress
 
 Use `Requirement::Once` for a single discovery and `Requirement::Collection`

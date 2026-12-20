@@ -288,6 +288,15 @@ pub struct RecipeEquipment {
     pub name: String,
 }
 
+/// Unlocks belong to this publication response, never to later recipe reads.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PublishedRecipe {
+    #[serde(flatten)]
+    pub recipe: Recipe,
+    #[serde(default)]
+    pub newly_unlocked: Vec<String>,
+}
+
 /// A recipe saved by a user.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Recipe {

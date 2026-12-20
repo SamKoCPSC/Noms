@@ -1,9 +1,72 @@
 use crate::auth::context::AuthContext;
 use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
-use noms::achievements::{discovery_keys, Progress};
+use noms::achievements::{discovery_keys, Progress, Requirement, CATALOG};
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 use uuid::Uuid;
+
+/// Only the currently active journal may enqueue or consume a celebration.
+/// Keep stable catalog keys so a late timeout cannot dismiss the next sticker.
+#[derive(Default)]
+pub(crate) struct UnlockQueue {
+    owner: Option<Uuid>,
+    pending: std::collections::VecDeque<&'static str>,
+}
+
+impl UnlockQueue {
+    pub(crate) fn reset(&mut self, owner: Option<Uuid>) {
+        self.owner = owner;
+        self.pending.clear();
+    }
+
+    pub(crate) fn push(&mut self, owner: Option<Uuid>, keys: &[String]) {
+        if self.owner != owner {
+            return;
+        }
+        for key in keys {
+            if let Some(item) = CATALOG.iter().find(|d| d.key == key) {
+                if !self.pending.contains(&item.key) {
+                    self.pending.push_back(item.key);
+                }
+            }
+        }
+    }
+
+    pub(crate) fn synced(
+        &mut self,
+        owner: Uuid,
+        trigger: SyncTrigger,
+        batch: &[String],
+        keys: &[String],
+    ) {
+        // Signing in claims guest progress and can backfill old recipes. Never
+        // replay those awards or a passive refresh as an interactive unlock.
+        if matches!(trigger, SyncTrigger::SignIn) || batch.is_empty() {
+            return;
+        }
+        for key in keys {
+            if CATALOG
+                .iter()
+                .any(|d| d.key == key && !matches!(d.requirement, Requirement::Count(..)))
+            {
+                self.push(Some(owner), std::slice::from_ref(key));
+            }
+        }
+    }
+
+    pub(crate) fn current(&self, owner: Option<Uuid>) -> Option<&'static str> {
+        self.pending
+            .front()
+            .copied()
+            .filter(|_| self.owner == owner)
+    }
+
+    pub(crate) fn dismiss(&mut self, owner: Option<Uuid>, key: &str) {
+        if self.current(owner) == Some(key) {
+            self.pending.pop_front();
+        }
+    }
+}
 
 #[derive(Clone, Copy)]
 pub(crate) enum SyncTrigger {
@@ -144,13 +207,16 @@ pub(crate) fn use_account_sync(
     auth: Signal<AuthContext>,
     mut progress: Signal<Progress>,
     storage: Rc<RefCell<Storage>>,
+    mut notifications: Signal<UnlockQueue>,
     mut request_sync: impl FnMut(Uuid) + 'static,
 ) {
     // Profile and avatar edits also write to auth. Only an identity change
     // should replace the current journal and start a sign-in sync.
     let signed_in_owner = use_memo(move || account(auth));
     use_effect(move || {
-        if let Some(owner) = signed_in_owner() {
+        let identity = signed_in_owner();
+        notifications.write().reset(identity);
+        if let Some(owner) = identity {
             progress.set(Progress::default());
             storage.borrow_mut().claim(owner);
             request_sync(owner);
@@ -166,6 +232,45 @@ mod tests {
     use noms::achievements::{ENTER_VILLAGE, GREETINGS};
 
     #[test]
+    fn unlocks_are_ordered_and_scoped_to_the_active_journal() {
+        let mut queue = UnlockQueue::default();
+        let owner = Uuid::new_v4();
+        let keys = ["welcome_to_the_village".into(), "meet_the_crew".into()];
+        queue.push(None, &keys);
+        queue.push(None, &keys);
+        assert_eq!(queue.current(None), Some("welcome_to_the_village"));
+        queue.dismiss(None, "welcome_to_the_village");
+        queue.dismiss(None, "welcome_to_the_village");
+        assert_eq!(queue.current(None), Some("meet_the_crew"));
+        queue.reset(Some(owner));
+        queue.push(None, &keys);
+        queue.push(Some(Uuid::new_v4()), &keys);
+        assert_eq!(queue.current(Some(owner)), None);
+        queue.push(Some(owner), &["unknown".into(), "first_recipe".into()]);
+        assert_eq!(queue.current(Some(owner)), Some("first_recipe"));
+        assert_eq!(queue.current(None), None);
+        queue.reset(None);
+        assert_eq!(queue.current(None), None);
+    }
+
+    #[test]
+    fn only_active_discoveries_and_retries_celebrate_sync_results() {
+        let mut queue = UnlockQueue::default();
+        let owner = Uuid::new_v4();
+        queue.reset(Some(owner));
+        let batch = [ENTER_VILLAGE.into()];
+        let keys = ["first_recipe".into(), "welcome_to_the_village".into()];
+        queue.synced(owner, SyncTrigger::SignIn, &batch, &keys);
+        queue.synced(owner, SyncTrigger::Refresh, &[], &keys);
+        queue.synced(owner, SyncTrigger::Discovery, &batch, &[]);
+        assert_eq!(queue.current(Some(owner)), None);
+        queue.synced(owner, SyncTrigger::Reconnect, &batch, &keys);
+        assert_eq!(queue.current(Some(owner)), Some("welcome_to_the_village"));
+        queue.dismiss(Some(owner), "welcome_to_the_village");
+        assert_eq!(queue.current(Some(owner)), None);
+    }
+
+    #[test]
     fn profile_edits_preserve_progress_but_switching_accounts_resets_and_syncs() {
         use crate::auth::context::UserProfile;
 
@@ -175,7 +280,8 @@ mod tests {
             let mut requests = use_signal(Vec::<Uuid>::new);
             provide_context((auth, progress, requests));
             let storage = use_hook(|| Rc::new(RefCell::new(Storage::default())));
-            use_account_sync(auth, progress, storage, move |owner| {
+            let notifications = use_signal(UnlockQueue::default);
+            use_account_sync(auth, progress, storage, notifications, move |owner| {
                 requests.write().push(owner)
             });
             rsx! {}

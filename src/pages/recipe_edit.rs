@@ -755,7 +755,13 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             .await;
 
             match publish_result {
-                Ok(recipe) => {
+                Ok(publication) => {
+                    #[cfg(target_arch = "wasm32")]
+                    crate::achievement_client::published(
+                        publication.recipe.user_id,
+                        &publication.newly_unlocked,
+                    );
+                    let recipe = publication.recipe;
                     // Published history retains image metadata, so removed
                     // current images must stay in storage while an immutable
                     // version still references them. The orphan worker now

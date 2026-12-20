@@ -24,6 +24,7 @@ pub use grocery::{GroceryListDetail, GroceryListFromPantry, GroceryListNew, Groc
 mod about;
 // The About route owns and disposes its client-side 3D runtime.
 mod about_tour;
+pub(crate) mod achievement_toast;
 mod collection_detail;
 mod collection_edit;
 mod collection_json_controls;

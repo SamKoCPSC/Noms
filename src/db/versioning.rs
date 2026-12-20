@@ -13,6 +13,7 @@ use crate::security::{
     RecipeValidationMode, MAX_ACTIVE_DRAFTS_PER_USER, MAX_FORK_MESSAGE_CHARS,
     MAX_VERSIONS_PER_RECIPE, MAX_VERSIONS_PER_USER, MAX_VERSION_NOTE_CHARS,
 };
+use crate::types::PublishedRecipe;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, sqlx::FromRow)]
 pub struct RecipeVersion {
@@ -3469,7 +3470,7 @@ pub async fn create_published_recipe(
     validate_snapshot_for_publish(&snapshot, visibility)?;
     let mut transaction = pool.begin().await.map_err(DbError::Query)?;
     lock_resource_owner(&mut transaction, user_id).await?;
-    let recipe = insert_recipe_from_snapshot(
+    let PublishedRecipe { recipe, .. } = insert_recipe_from_snapshot(
         &mut transaction,
         user_id,
         &snapshot,
@@ -3489,7 +3490,7 @@ async fn insert_recipe_from_snapshot(
     snapshot: &RecipeSnapshot,
     visibility: &str,
     authority: super::MediaAttachAuthority,
-) -> Result<Recipe, DbError> {
+) -> Result<PublishedRecipe, DbError> {
     let recipe = super::insert_recipe(
         &mut **transaction,
         user_id,
@@ -3516,7 +3517,7 @@ async fn insert_recipe_from_snapshot(
         authority,
     )
     .await?;
-    super::achievements::record(
+    let update = super::achievements::record(
         transaction,
         user_id,
         noms::achievements::Metric::RecipesCreated,
@@ -3524,7 +3525,11 @@ async fn insert_recipe_from_snapshot(
     )
     .await
     .map_err(DbError::Query)?;
-    super::get_recipe_by_id_and_owner(&mut **transaction, recipe.id, user_id).await
+    let recipe = super::get_recipe_by_id_and_owner(&mut **transaction, recipe.id, user_id).await?;
+    Ok(PublishedRecipe {
+        recipe,
+        newly_unlocked: update.newly_unlocked,
+    })
 }
 
 async fn update_recipe_from_snapshot(
@@ -3565,15 +3570,32 @@ async fn update_recipe_from_snapshot(
     super::get_recipe_by_id_and_owner(&mut **transaction, recipe_id, user_id).await
 }
 
+#[cfg(test)]
 pub async fn publish_recipe_draft(
     pool: &PgPool,
     draft_id: Uuid,
     user_id: Uuid,
     notes: Option<&str>,
 ) -> Result<Recipe, DbError> {
+    Ok(
+        publish_recipe_draft_with_unlocks(pool, draft_id, user_id, notes)
+            .await?
+            .recipe,
+    )
+}
+
+pub async fn publish_recipe_draft_with_unlocks(
+    pool: &PgPool,
+    draft_id: Uuid,
+    user_id: Uuid,
+    notes: Option<&str>,
+) -> Result<PublishedRecipe, DbError> {
     let draft = get_recipe_draft(pool, draft_id, user_id).await?;
     match draft.recipe_id {
-        Some(recipe_id) => publish_existing_draft(pool, draft_id, recipe_id, user_id, notes).await,
+        Some(recipe_id) => Ok(PublishedRecipe {
+            recipe: publish_existing_draft(pool, draft_id, recipe_id, user_id, notes).await?,
+            newly_unlocked: Vec::new(),
+        }),
         None => publish_new_draft(pool, draft_id, user_id, notes).await,
     }
 }
@@ -3601,7 +3623,7 @@ async fn publish_new_draft(
     draft_id: Uuid,
     user_id: Uuid,
     notes: Option<&str>,
-) -> Result<Recipe, DbError> {
+) -> Result<PublishedRecipe, DbError> {
     let mut transaction = pool.begin().await.map_err(DbError::Query)?;
     lock_resource_owner(&mut transaction, user_id).await?;
     let draft = locked_draft(&mut transaction, draft_id, user_id).await?;
@@ -3614,7 +3636,7 @@ async fn publish_new_draft(
         DbError::InvalidRecipeSnapshot("initial visibility is required".to_string())
     })?;
     validate_snapshot_for_publish(&snapshot, visibility)?;
-    let recipe = insert_recipe_from_snapshot(
+    let publication = insert_recipe_from_snapshot(
         &mut transaction,
         user_id,
         &snapshot,
@@ -3622,6 +3644,7 @@ async fn publish_new_draft(
         super::MediaAttachAuthority::Draft(draft_id),
     )
     .await?;
+    let recipe = &publication.recipe;
     insert_recipe_version(&mut transaction, recipe.id, user_id, 1, &snapshot, notes).await?;
     super::insert_recipe_tags(&mut transaction, recipe.id, &snapshot.tags).await?;
 
@@ -3710,7 +3733,7 @@ async fn publish_new_draft(
         .await
         .map_err(DbError::Query)?;
     transaction.commit().await.map_err(DbError::Query)?;
-    Ok(recipe)
+    Ok(publication)
 }
 
 async fn publish_existing_draft(

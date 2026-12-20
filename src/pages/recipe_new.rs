@@ -835,7 +835,13 @@ pub fn RecipeNew() -> Element {
             }
             .await;
             match publish_result {
-                Ok(recipe) => {
+                Ok(publication) => {
+                    #[cfg(target_arch = "wasm32")]
+                    crate::achievement_client::published(
+                        publication.recipe.user_id,
+                        &publication.newly_unlocked,
+                    );
+                    let recipe = publication.recipe;
                     // The write is confirmed. Keep the app shell alive so a
                     // failed destination read can use its normal retry UI.
                     navigator.push(crate::Route::RecipeDetail {
