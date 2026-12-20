@@ -65,6 +65,7 @@ pub use collection_edit::CollectionEdit;
 pub use collection_list::CollectionList;
 pub use collection_new::CollectionNew;
 pub use community_home::CommunityHome;
+pub(crate) use dashboard::use_dashboard_entry;
 pub use dashboard::Dashboard;
 pub use explore::Explore;
 pub use home::Home;

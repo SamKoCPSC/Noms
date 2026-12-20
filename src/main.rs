@@ -693,6 +693,7 @@ fn App() -> Element {
     provide_context(auth_context);
     #[cfg(target_arch = "wasm32")]
     achievement_client::use_achievements(auth_context);
+    pages::use_dashboard_entry();
 
     rsx! {
         // Document head
