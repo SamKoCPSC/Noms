@@ -61,6 +61,36 @@ async def check(page):
         else:
             await expect(search).to_be_focused()
 
+    status = page.get_by_role("group", name="Artwork status")
+    published = status.get_by_role("button", name="Published")
+    missing = status.get_by_role("button", name="Missing")
+    loading = page.get_by_text("Loading artwork…")
+    await published.focus()
+    release.clear()
+    try:
+        await page.keyboard.press("Enter")
+        await expect(loading).to_be_visible()
+        await expect(paging).to_have_count(0)
+        await expect(published).to_be_focused()
+        await expect(published).to_have_attribute("aria-pressed", "true")
+    finally:
+        release.set()
+    await expect(paging).to_be_visible()
+    await expect(published).to_be_focused()
+    await page.keyboard.press("Tab")
+    await expect(missing).to_be_focused()
+
+    release.clear()
+    try:
+        await page.keyboard.press("Enter")
+        await expect(loading).to_be_visible()
+        await search.focus()
+    finally:
+        release.set()
+    await expect(paging).to_be_visible()
+    await expect(missing).to_have_attribute("aria-pressed", "true")
+    await expect(search).to_be_focused()
+
 
 async def main(args):
     if urlsplit(args.url).hostname not in {"localhost", "127.0.0.1", "::1"}:

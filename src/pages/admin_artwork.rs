@@ -165,6 +165,12 @@ fn LibraryView(mut filter: Signal<Filter>, mut result: GalleryResource) -> Eleme
     // Only show cards and pagination for the exact filter and page they describe.
     let response = result.read();
     let current = response.as_ref().filter(|(requested, _)| requested == &f);
+    // Coverage spans every status and page for the same search and category.
+    // Keep the buttons mounted so refreshing the results preserves keyboard focus.
+    let summary = response
+        .as_ref()
+        .filter(|(requested, _)| requested.term == f.term && requested.category == f.category)
+        .and_then(|(_, page)| page.as_ref().ok());
     rsx! {
         div {class:"art-library",
             header {
@@ -189,6 +195,31 @@ fn LibraryView(mut filter: Signal<Filter>, mut result: GalleryResource) -> Eleme
                 }
                 button {class:"btn btn-primary",r#type:"submit","Search"}
             }
+            div { class: "art-summary",
+                if let Some(g) = summary {
+                    div { class: "art-coverage",
+                        strong { "{number(g.published)} of {number(g.total)} illustrated" }
+                        progress { value: "{g.published}", max: "{g.total.max(1)}", aria_label: "Published coverage" }
+                    }
+                }
+                div { class: "art-tabs", role: "group", aria_label: "Artwork status",
+                    for (status, label) in FILTERS {
+                        button {
+                            key: "{status}",
+                            aria_pressed: f.status == status,
+                            onclick: move |_| {
+                                let mut next = filter.write();
+                                next.status = status.into();
+                                next.page = 0;
+                            },
+                            "{label}"
+                            if let Some(g) = summary {
+                                span { "{number(count(g, status))}" }
+                            }
+                        }
+                    }
+                }
+            }
             match current {
                 None=>rsx!{p {role:"status","Loading artwork…"}},
                 Some((_, Err(_)))=>rsx!{p {role:"alert","Couldn’t load artwork. Check your admin access and try again."}
@@ -198,19 +229,6 @@ fn LibraryView(mut filter: Signal<Filter>, mut result: GalleryResource) -> Eleme
                     let start=f.page as usize*PAGE_SIZE;
                     let end=start+g.items.len();
                     rsx!{
-                        div {class:"art-summary",
-                            div {class:"art-coverage",
-                                strong {"{number(g.published)} of {number(g.total)} illustrated"}
-                                progress {value:"{g.published}",max:"{g.total.max(1)}",aria_label:"Published coverage"}
-                            }
-                            div {class:"art-tabs",role:"group",aria_label:"Artwork status",
-                                for (status,label) in FILTERS {
-                                    button {aria_pressed:f.status==status,onclick:move |_|{
-                                        let mut next=filter.write();next.status=status.into();next.page=0;
-                                    }, "{label}" span {"{number(count(g,status))}"}}
-                                }
-                            }
-                        }
                         div {class:"art-paging",
                             span {role:"status",
                                 if total>0 && start<total {"{number(start+1)}–{number(end)} of {number(total)}"}else{"No results"}
@@ -391,15 +409,27 @@ mod tests {
         // Hold the original response in place until the new request completes.
         for pending in [
             Filter {
+                status: "published".into(),
+                ..Filter::default()
+            },
+            Filter {
                 page: 1,
+                ..Filter::default()
+            },
+            Filter {
+                term: "apple".into(),
                 ..Filter::default()
             },
             supplies.clone(),
         ] {
+            let same_scope = pending.category.is_empty() && pending.term.is_empty();
             dom.in_runtime(|| filter.set(pending));
             dom.render_immediate(&mut dioxus_core::NoOpMutations);
             let html = dioxus_ssr::render(&dom);
             assert!(html.contains("Loading artwork"));
+            assert!(html.contains("Artwork status"));
+            assert!(html.contains("Published") && html.contains("Missing"));
+            assert_eq!(html.contains("art-coverage"), same_scope);
             assert!(!html.contains("art-card"));
             assert!(!html.contains("art-paging"));
         }
