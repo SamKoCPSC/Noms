@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {tapFixture,loadScene} from './explore-tap-fixture.mjs';
 import {createCollisionMap, createWalkBody} from './village-collision.js';
 import {createWalkSurface} from './village-walk.js';
-import {createMemorial,vigil,withMemorialCollision} from './village-memorial.js';
+import {createWaddleOn,vigil,withWaddleOnCollision} from './village-waddle-on.js';
 
 const data = id=>JSON.parse(readFileSync('assets/about/village/'+id+'.json'));
 const collision = createCollisionMap(data('collision'));
@@ -48,10 +48,10 @@ async function setup(t) {
   const fixture = tapFixture(t,{});
   const {controls,camera,events} = fixture;
   const soundtrack = music(t,controls.tour);
-  const model = await loadScene('memorial');
+  const model = await loadScene('waddle-on');
   let frame;
   const clock = {start(fn){frame=fn;},stop(){frame=null;}};
-  const memorial = createMemorial(model,camera,controls,events.signal,clock,collision);
+  const memorial = createWaddleOn(model,camera,controls,events.signal,clock,collision);
   const {group} = memorial;
   camera.position.copy(group.localToWorld(new THREE.Vector3(0,2,2.9)));
   camera.lookAt(group.localToWorld(new THREE.Vector3(0,.84,.1)));
@@ -89,7 +89,7 @@ test('walk from the campsite to the plaque and stop at the plinth',async t=>{
   const {camera,controls,memorial} = await setup(t);
   const layout = data('layout');
   const surface = createWalkSurface(layout);
-  const body = createWalkBody(surface,withMemorialCollision(collision));
+  const body = createWalkBody(surface,withWaddleOnCollision(collision));
   const campsite = layout.stops.findIndex(stop=>stop.id==='riverside-campsite');
   const [x,,z] = layout.walk.entrances[campsite].end;
   const walker = body.spawn(x,z);

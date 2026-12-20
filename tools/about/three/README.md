@@ -164,11 +164,11 @@ Keep the `Plaque` and `Island` groups for highlighting, the `Head_L` and
 for bowing, and each `Flame_` marker parented to its candle. The flippers
 are posed meshes. Three.js animates the pivots, candlelight and snow.
 
-From the repo root, run `node tools/about/village/build-memorial.mjs` to
-export and compress `assets/about/village/memorial.glb`. Set `BLENDER` if
+From the repo root, run `node tools/about/village/build-waddle-on.mjs` to
+export and compress `assets/about/village/waddle-on.glb`. Set `BLENDER` if
 the Blender executable is outside PATH. Blender 4.3 may warn about multiple
 texture inputs on ContactShadow. The color and alpha share one packed image.
-Run `node --test tools/about/three/village-memorial.test.mjs` after exporting.
+Run `node --test tools/about/three/village-waddle-on.test.mjs` after exporting.
 
 ### Pandacotta at the bakery
 

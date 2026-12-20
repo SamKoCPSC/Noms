@@ -11,7 +11,7 @@ import {MeshoptEncoder} from 'meshoptimizer';
 const master = 'assets/models/waddle-on/waddle-on.blend';
 const directory = await mkdtemp(resolve(tmpdir(),'waddle-on-'));
 try {
-  const source = resolve(directory,'memorial.glb');
+  const source = resolve(directory,'waddle-on.glb');
   execFileSync(process.env.BLENDER || 'blender', [
     '--background','--factory-startup',master,'--python-exit-code','1','--python-expr',
     `import bpy, sys
@@ -35,7 +35,7 @@ bpy.ops.export_scene.gltf(filepath=sys.argv[-1], export_animations=False,
   }
   await doc.transform(prune({keepLeaves:true}),dedup());
   doc.createExtension(EXTMeshoptCompression).setRequired(true);
-  await io.write('assets/about/village/memorial.glb',doc);
+  await io.write('assets/about/village/waddle-on.glb',doc);
 } finally {
   await rm(directory,{recursive:true,force:true});
 }

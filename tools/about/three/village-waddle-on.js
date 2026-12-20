@@ -4,7 +4,7 @@ import {withMascotFootprint} from './village-mascot.js';
 // In the grove west of the riverside campsite, facing the gap beside the pink tree.
 export const vigil = new THREE.Vector3(-60,1.24,-60);
 const yaw = .96;
-export function withMemorialCollision(map) {
+export function withWaddleOnCollision(map) {
   return withMascotFootprint(map,vigil,yaw,1.59,-.925,.925);
 }
 
@@ -180,7 +180,7 @@ function bindTribute(group) {
   return {flames,meshes,bow};
 }
 
-export function createMemorial(group,camera,controls,signal,clock,collision) {
+export function createWaddleOn(group,camera,controls,signal,clock,collision) {
   group.name = 'Waddle on';
   group.position.copy(vigil);
   group.rotation.y = yaw;
