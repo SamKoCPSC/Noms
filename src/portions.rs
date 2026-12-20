@@ -14,6 +14,7 @@ pub(crate) fn positive(text: &str) -> Option<Quantity> {
 pub(crate) struct Split {
     pub total: f64,
     portions: Vec<f64>,
+    minimum_decimals: i32,
     allocated: Option<Quantity>,
     pub remaining: Option<String>,
     pub unused: Option<Quantity>,
@@ -44,6 +45,14 @@ impl Split {
         let total = positive(&row.amount)
             .ok_or("Enter a positive numeric total to divide this ingredient.")?;
         self.total = total.value();
+        // Keep the same rounding increment as hundredths of a gram or
+        // millilitre when the recipe uses a larger metric unit.
+        self.minimum_decimals = match row.unit.as_str() {
+            "kg" | "L" => 5,
+            "dL" => 4,
+            "cL" => 3,
+            _ => 2,
+        };
         let mut remaining = false;
         let mut issue = None;
         let limit = "These portions are too precise. Simplify the amounts.";
@@ -124,7 +133,8 @@ impl Split {
             .copied()
             .chain(self.unused.map(Quantity::value))
             .map(|part| display_precision(part * multiplier))
-            .fold(display_precision(total), i32::max);
+            .fold(display_precision(total), i32::max)
+            .max(self.minimum_decimals);
         let factor = 10_f64.powi(precision);
         let units = total * factor;
         if !units.is_finite() || units >= 1.0 / f64::EPSILON {
@@ -148,10 +158,10 @@ impl Split {
 }
 
 /// Preserve terminating decimals up to the nine places accepted by parse_quantity.
-/// For repeating fractions, keep the usual two decimals (three significant
-/// digits for small amounts) and let largest remainder balance the steps.
+/// For repeating fractions, keep at least three significant digits below
+/// one and let largest remainder balance the steps.
 fn display_precision(value: f64) -> i32 {
-    let minimum = if value > 0.0 && value < 0.1 {
+    let minimum = if value > 0.0 && value < 1.0 {
         2 - value.log10().floor() as i32
     } else {
         2
@@ -493,14 +503,14 @@ mod tests {
     fn fixed_and_automatic_thirds_balance_to_the_same_displayed_total() {
         for last in ["1/3", "rest"] {
             let values = ["1/3", "1/3", last];
-            assert_display(row("1"), &values, 1.25, &["0.42", "0.42", "0.41"]);
+            assert_display(row("1"), &values, 1.25, &["0.417", "0.417", "0.416"]);
             assert_display(row("1"), &values, 1.0, &["1/3", "1/3", "1/3"]);
         }
         assert_display(
             row("1"),
             &["rest", "1/3", "1/3"],
             1.25,
-            &["0.41", "0.42", "0.42"],
+            &["0.416", "0.417", "0.417"],
         );
     }
 
@@ -559,16 +569,39 @@ mod tests {
     }
 
     #[test]
-    fn halving_partial_splits_reserves_the_unused_share_in_both_units() {
-        for (unit, total, part, scaled_total, scaled_part, unused) in [
-            ("kg", "0.425", "0.21", "0.2125", "0.105", "0.0025"),
-            ("g", "425", "210", "212.5", "105", "2.5"),
+    fn scaling_partial_splits_reserves_the_unused_share_across_units() {
+        for (unit, total, part, multiplier, scaled_total, scaled_part, unused) in [
+            ("kg", "0.425", "0.21", 0.5, "0.2125", "0.105", "0.0025"),
+            ("g", "425", "210", 0.5, "212.5", "105", "2.5"),
+            (
+                "kg",
+                "0.51",
+                "0.16",
+                2.0 / 3.0,
+                "0.34",
+                "0.10667",
+                "0.12666",
+            ),
+            ("g", "510", "160", 2.0 / 3.0, "340", "106.67", "126.66"),
+            ("L", "0.51", "0.16", 2.0 / 3.0, "0.34", "0.10667", "0.12666"),
+            ("dL", "5.1", "1.6", 2.0 / 3.0, "3.4", "1.0667", "1.2666"),
+            ("cL", "51", "16", 2.0 / 3.0, "34", "10.667", "12.666"),
+            ("mL", "510", "160", 2.0 / 3.0, "340", "106.67", "126.66"),
+            (
+                "US tsp",
+                "0.51",
+                "0.16",
+                2.0 / 3.0,
+                "0.34",
+                "0.107",
+                "0.126",
+            ),
         ] {
             let mut food = row(total);
             food.unit = unit.into();
             let parts = [part, part];
             let split = split(&food, &parts);
-            let scale = split.display_scale(0.5).unwrap();
+            let scale = split.display_scale(multiplier).unwrap();
             let checklist = scale.format(scale.units);
             assert_eq!(checklist, scaled_total);
             let input = portion(&food, part);
@@ -576,7 +609,7 @@ mod tests {
                 (RecipeStep::default().id, &input),
                 (RecipeStep::default().id, &input),
             ];
-            let amounts = balanced_amounts(&links, &split, 0.5).unwrap();
+            let amounts = balanced_amounts(&links, &split, multiplier).unwrap();
             assert_eq!(amounts, [scaled_part, scaled_part]);
             let used = positive(&amounts[0])
                 .unwrap()
@@ -586,14 +619,14 @@ mod tests {
                 positive(&checklist).unwrap().difference(used),
                 Some((false, positive(unused).unwrap()))
             );
-            assert_display(food, &parts, 0.5, &[scaled_part, scaled_part]);
+            assert_display(food, &parts, multiplier, &[scaled_part, scaled_part]);
         }
     }
 
     #[test]
     fn unused_share_can_win_the_rounding_unit_without_creating_a_step() {
-        // Each step gets 0.20166… and the unassigned 0.80666… rounds to 0.81.
-        assert_display(row("1"), &["1/6", "1/6"], 1.21, &["0.2", "0.2"]);
+        // Each step gets 0.200166… and the unassigned 0.80066… rounds to 0.801.
+        assert_display(row("1"), &["1/6", "1/6"], 1.201, &["0.2", "0.2"]);
     }
 
     #[test]
