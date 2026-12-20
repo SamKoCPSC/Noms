@@ -1,7 +1,12 @@
+mod attempts;
+
 use super::restriction_notice::{PauseNotice, PostingAccess};
 use crate::api::commenting_restrictions::{my_posting_pause, RestrictionKind};
 use crate::api::comments::{change, recipe_engagement, thread, Change, Comment};
+use crate::api::comments::{DiscussionFilter, ThreadQuery};
 use crate::components::base::{Avatar, AvatarSize, PageIcon, PageIconKind};
+use attempts::{AttemptComposer, AttemptDraft, AttemptPhotos, AttemptTile};
+use dioxus::html::ScrollBehavior;
 use dioxus::prelude::*;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
@@ -29,6 +34,12 @@ struct Draft {
 
 #[derive(Default)]
 struct DiscussionState {
+    filter: DiscussionFilter,
+    most_liked: bool,
+    list: bool,
+    focus: Option<i64>,
+    attempt: Option<AttemptDraft>,
+    sharing: bool,
     drafts: HashMap<Editor, Draft>,
     report_reasons: HashMap<i64, String>,
     open: HashSet<Panel>,
@@ -36,6 +47,11 @@ struct DiscussionState {
 }
 
 impl DiscussionState {
+    fn show_newest(&mut self) {
+        self.filter = DiscussionFilter::All;
+        self.most_liked = false;
+    }
+
     fn toggle(&mut self, panel: Panel) {
         if !self.open.remove(&panel) {
             self.open.insert(panel);
@@ -50,6 +66,9 @@ impl DiscussionState {
         {
             return;
         }
+        if editor == Editor::New {
+            self.show_newest();
+        }
         self.drafts.remove(&editor);
         self.open.remove(&Panel::Editor(editor));
         if let Editor::Reply(parent) = editor {
@@ -59,14 +78,14 @@ impl DiscussionState {
 }
 
 #[component]
-pub fn RecipeDiscussionScope(recipe: Uuid) -> Element {
+pub fn RecipeDiscussionScope(recipe: Uuid, title: String, current: Option<i32>) -> Element {
     let state = use_signal(DiscussionState::default);
     use_context_provider(|| state);
-    rsx! { RecipeDiscussion { recipe } }
+    rsx! { RecipeDiscussion { recipe, title, current } }
 }
 
 #[component]
-fn RecipeDiscussion(recipe: Uuid) -> Element {
+fn RecipeDiscussion(recipe: Uuid, title: String, current: Option<i32>) -> Element {
     let auth = crate::auth::context::use_auth();
     let revision = use_signal(|| 0_u64);
     use_context_provider(|| revision);
@@ -79,6 +98,9 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
         }
     });
     use_context_provider(|| access);
+    let mut state = use_context::<Signal<DiscussionState>>();
+    let editor = Panel::Editor(Editor::New);
+    let commenting = state.read().open.contains(&editor);
     let posting = access.read();
     let can_reply = auth.is_authenticated && matches!(posting.as_ref(), Some(Ok(None)));
     rsx! {
@@ -88,7 +110,25 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
                     PageIcon { kind: PageIconKind::Editor, compact: true }
                     h2 { "Discussion" }
                 }
-                if !auth.is_authenticated {
+                if can_reply {
+                    div { class: "discussion-tools",
+                        button { class: "btn btn-secondary", aria_expanded: commenting,
+                            onclick: move |_| state.write().toggle(editor),
+                            if commenting { "Cancel comment" } else { "Comment" }
+                        }
+                        if let Some(version) = current {
+                            button { class: "btn btn-primary", aria_haspopup: "dialog",
+                                onclick: move |_| {
+                                    let mut data = state.write();
+                                    data.attempt.get_or_insert_with(|| AttemptDraft::new(version));
+                                    data.sharing = true;
+                                },
+                                attempts::Camera {}
+                                "I made this"
+                            }
+                        }
+                    }
+                } else if !auth.is_authenticated {
                     a { class: "btn btn-secondary", href: "/login?redirect_uri=/recipes/{recipe}", "Sign in to comment" }
                 }
             }
@@ -96,7 +136,12 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
             if auth.is_authenticated {
                 match posting.as_ref() {
                     Some(Ok(Some(pause))) => rsx! { PauseNotice { key: "{pause.ends_at:?}", pause: Some(*pause), access, kind: RestrictionKind::Commenting } },
-                    Some(Ok(None)) => rsx! { Composer { recipe, parent: None } },
+                    Some(Ok(None)) => rsx! {
+                        if commenting { Composer { recipe, parent: None } }
+                        if state.read().sharing {
+                            if let Some(version) = current { AttemptComposer { recipe, title, current: version } }
+                        }
+                    },
                     Some(Err(_)) => rsx! { button { class: "btn", onclick: move |_| access.restart(), "Retry loading commenting access" } },
                     None => rsx! { p { role: "status", "Loading commenting access…" } },
                 }
@@ -110,6 +155,7 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
 fn RecipeEngagementBar(recipe: Uuid) -> Element {
     let auth = crate::auth::context::use_auth();
     let account = crate::auth::account_binding::use_form_account();
+    let mut state = use_context::<Signal<DiscussionState>>();
     let discussion_revision = use_context::<Signal<u64>>();
     let mut like_revision = use_signal(|| 0_u64);
     let mut pending = use_signal(|| false);
@@ -132,6 +178,16 @@ fn RecipeEngagementBar(recipe: Uuid) -> Element {
         }
         None => return rsx! { p { role: "status", "Loading likes and comments…" } },
     };
+    let filter = state.read().filter;
+    let filters = [
+        (
+            DiscussionFilter::All,
+            "All",
+            data.comment_threads + data.attempts,
+        ),
+        (DiscussionFilter::Comments, "Comments", data.comment_threads),
+        (DiscussionFilter::Attempts, "Made this", data.attempts),
+    ];
     let comments = if data.comments == 1 {
         "comment"
     } else {
@@ -162,7 +218,32 @@ fn RecipeEngagementBar(recipe: Uuid) -> Element {
                 span { class: "discussion-like-count", "{data.likes} recipe {likes}" }
             }
             span { class: "discussion-like-count", "{data.comments} {comments}" }
+            span { class: "discussion-like-count", "{data.attempts} made this" }
             if failed() { span { role: "alert", "Could not update your recipe like. Try again." } }
+        }
+        div { class: "discussion-filters",
+            div { class: "discussion-tabs", role: "group", aria_label: "Filter threads",
+                for (key, label, count) in filters {
+                    button { aria_pressed: filter == key, onclick: move |_| state.write().filter = key,
+                        "{label}" span { "{count}" }
+                    }
+                }
+            }
+            div { class: "discussion-controls",
+                if filter == DiscussionFilter::Attempts {
+                    button { class: "discussion-action", onclick: move |_| {
+                            let mut data = state.write();
+                            data.list = !data.list;
+                        },
+                        if state.read().list {"Photo grid"} else {"List view"}
+                    }
+                }
+                select { aria_label: "Sort threads", value: if state.read().most_liked { "likes" } else { "new" },
+                    onchange: move |e| state.write().most_liked = e.value() == "likes",
+                    option {value:"new","Newest"}
+                    option {value:"likes","Most liked"}
+                }
+            }
         }
     }
 }
@@ -173,33 +254,65 @@ fn ThreadPage(
     parent: Option<i64>,
     depth: usize,
     after: i64,
+    #[props(default)] after_likes: i64,
     can_reply: bool,
 ) -> Element {
     let revision = use_context::<Signal<u64>>();
     let mut state = use_context::<Signal<DiscussionState>>();
     let page = Panel::NextPage(parent, after);
-    let mut rows = use_resource(move || {
-        let requested_revision = revision();
-        async move {
-            thread(recipe, parent, after)
-                .await
-                .map(|items| (requested_revision, items))
+    let query = if parent.is_none() {
+        let data = state.read();
+        ThreadQuery {
+            filter: data.filter,
+            most_liked: data.most_liked,
+            after,
+            after_likes,
         }
-    });
+    } else {
+        ThreadQuery {
+            after,
+            ..Default::default()
+        }
+    };
+    let gallery = query.filter == DiscussionFilter::Attempts && !state.read().list;
+    // A filter or cursor change must refetch even when Dioxus reuses this
+    // component. Typing a draft and switching layouts must not refetch.
+    let mut rows = use_resource(use_reactive(
+        (&query, &parent, &recipe),
+        move |(request, parent, recipe)| {
+            let requested_revision = revision();
+            async move {
+                thread(recipe, parent, request)
+                    .await
+                    .map(|items| (requested_revision, request, items))
+            }
+        },
+    ));
     let data = rows.read();
     match data.as_ref() {
         None => rsx! { p { role: "status", "Loading comments…" } },
         Some(Err(_)) => {
             rsx! { button { class: "btn", onclick: move |_| rows.restart(), "Retry loading comments" } }
         }
-        Some(Ok((loaded_revision, items))) => rsx! {
-            if items.is_empty() && parent.is_none() && after == 0 { p { "No comments yet." } }
-            for item in items.iter().take(20) {
-                CommentRow { key: "{item.id}", recipe, item: item.clone(), depth, parent, can_reply, loaded_revision: *loaded_revision }
+        Some(Ok((_, loaded, _))) if *loaded != query => {
+            rsx! { p {role: "status", "Loading comments…"} }
+        }
+        Some(Ok((loaded_revision, _, items))) => rsx! {
+            if items.is_empty() && parent.is_none() && after == 0 { p { class: "discussion-empty", if query.filter == DiscussionFilter::Attempts { "No cooking attempts yet." } else { "No comments yet." } } }
+            if gallery {
+                div { class:"attempt-grid",
+                    for item in items.iter().take(20) {
+                        AttemptTile {key:"{item.id}",item:item.clone(),recipe,loaded_revision:*loaded_revision}
+                    }
+                }
+            } else {
+                for item in items.iter().take(20) {
+                    CommentRow { key: "{item.id}", recipe, item: item.clone(), depth, parent, can_reply, loaded_revision: *loaded_revision }
+                }
             }
             if items.len()>20 {
                 if state.read().open.contains(&page) {
-                    ThreadPage { key: "{items[19].id}", recipe, parent, depth, after: items[19].id, can_reply }
+                    ThreadPage { key: "{items[19].id}-{items[19].like_count}", recipe, parent, depth, after: items[19].id, after_likes: items[19].like_count, can_reply }
                 } else {
                     button { class: "btn", onclick: move |_| { state.write().open.insert(page); }, "Load more comments" }
                 }
@@ -241,6 +354,12 @@ fn CommentRow(
             id: "comment-{id}", class: "discussion-entry",
             class: if depth == 0 { "discussion-root" },
             class: if nested { "discussion-nested" },
+            onmounted: move |event| async move {
+                if state.peek().focus == Some(id) {
+                    state.write().focus = None;
+                    let _ = event.scroll_to(ScrollBehavior::Instant).await;
+                }
+            },
             if depth > 2 {
                 if let Some(parent) = parent {
                     a { class: "discussion-parent", href: "#comment-{parent}", "Replying to comment {parent}" }
@@ -248,10 +367,14 @@ fn CommentRow(
             }
             header { class: "discussion-byline",
                 if item.body.is_some() {
-                    span { aria_hidden: "true", Avatar { username: author.to_string(), size: AvatarSize::Small } }
+                    span { aria_hidden: "true", Avatar { username: author.to_string(), size: AvatarSize::Small, src: item.avatar_url.clone() } }
                     div {
                         strong { "{author}" }
-                        span { class: "discussion-version", "Version {item.version_number}" }
+                        if item.recipe_author { span { class:"attempt-author","Recipe author" } }
+                        if item.is_attempt {
+                            span {class:"attempt-badge", attempts::Hat {} "Made this"}
+                            Link { class: "discussion-version", to: crate::Route::RecipeVersionDetail {id:recipe.to_string(),version_number:item.version_number}, "Version {item.version_number}" }
+                        } else { span { class: "discussion-version", "Version {item.version_number}" } }
                         time { datetime: item.created_at.to_rfc3339(), "{date}" }
                     }
                 } else {
@@ -272,6 +395,7 @@ fn CommentRow(
             div { id: "comment-content-{id}", hidden: collapsed,
                 if let Some(body) = &item.body {
                     p { class: "discussion-body", "{body}" }
+                    if !item.photos.is_empty() { AttemptPhotos { photos: item.photos.clone(), author: author.to_string() } }
                 }
                 div { class: "discussion-actions",
                     if item.body.is_some() {
@@ -600,6 +724,10 @@ mod tests {
                 version_number: 1,
                 created_at: chrono::Utc::now(),
                 moderation_hidden: false,
+                is_attempt: false,
+                recipe_author: false,
+                avatar_url: None,
+                photos: vec![],
                 has_replies: false,
                 like_count: i64::from(liked),
                 liked_by_viewer: liked,
@@ -649,6 +777,10 @@ mod tests {
                 version_number: 3,
                 created_at: chrono::Utc::now(),
                 moderation_hidden: false,
+                is_attempt: false,
+                recipe_author: false,
+                avatar_url: None,
+                photos: vec![],
                 has_replies: true,
                 like_count: 3,
                 liked_by_viewer: false,

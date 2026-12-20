@@ -21,6 +21,26 @@ act on content and accounts, and review earlier decisions.
   commenting, publishing or account access temporarily or permanently and
   lift restrictions with a reason.
 
+## Cooking attempts
+
+**I made this** starts a top-level thread on a public recipe. A cook can share
+a note and up to five photos, select the version they cooked and share another
+attempt later. The current version is selected by default. Text edits keep
+the original photos and version. Replies remain ordinary comments.
+
+The discussion filters count visible top-level threads. Recipe cards count
+visible comments (including replies) and cooking attempts separately. The
+**Made this** grid and list link back to the same threads. Readers can open
+photos and sort threads by newest or most liked without signing in.
+
+Comment restrictions and moderation apply to attempts. Hidden or deleted
+attempts disappear from the gallery and counts. A placeholder in the full
+discussion preserves access to replies. Each moderation case retains photo
+references independently of the original comment for the life of the case.
+
+Apply `migrations/schema.sql` before deploying. Tests use the matching
+`recipe-comments.sql` and `comment-reports.sql` fragments.
+
 ## Unified moderation history
 
 The read-only history at `/admin/history` combines existing review and

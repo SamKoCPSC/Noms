@@ -369,6 +369,8 @@ impl From<RecipeImage> for RecipeCardImage {
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct RecipeCounts {
+    #[serde(default)]
+    pub attempts: i64,
     pub likes: i64,
     pub comments: i64,
 }

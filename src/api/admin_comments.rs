@@ -62,7 +62,9 @@ async fn search(
               )
             ORDER BY typos, phrase DESC, score DESC, m.id DESC LIMIT $2 OFFSET $3
          )
-         SELECT m.id,r.title,m.recipe_id,m.version_number,m.body,m.parent_id,m.moderation_hidden,m.created_at,
+         SELECT m.id,r.title,m.recipe_id,m.version_number,m.body,
+               ARRAY(SELECT a.full_url FROM comment_media_refs f JOIN media_assets a ON a.id=f.asset_id
+                   WHERE f.comment_id=m.id ORDER BY f.position) AS photo_urls, m.parent_id,m.moderation_hidden,m.created_at,
                 m.author_id,u.username,c.case_id,c.case_active,c.reported
          FROM hits h JOIN recipe_comments m ON m.id=h.id JOIN recipes r ON r.id=m.recipe_id
          LEFT JOIN users u ON u.id=m.author_id
