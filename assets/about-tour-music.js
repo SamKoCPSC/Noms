@@ -15,6 +15,7 @@ class TourSoundtrack extends HTMLElement {
       let remaining = [];
       let current = null;
       let active = false;
+      let memorial = null;
       let attempt = 0;
       let waitingForGesture = false;
       const failed = new Set();
@@ -30,9 +31,15 @@ class TourSoundtrack extends HTMLElement {
         waitingForGesture = false;
         const request = ++attempt;
         active = true;
-        render(current.textContent);
-        audio.play().catch(error => {
+        const player = memorial ?? audio;
+        render(memorial ? 'Echoes Of Home · Waddle on' : current.textContent);
+        player.play().catch(error => {
           if (signal.aborted || request !== attempt || error.name === 'AbortError') return;
+          if (player === memorial) {
+            // A missing excerpt must not mark a full playlist track as failed.
+            setMemorialActive(false);
+            return;
+          }
           // File errors also dispatch an error event, which advances the playlist.
           if (audio.error) return;
           active = false;
@@ -40,6 +47,37 @@ class TourSoundtrack extends HTMLElement {
           render('Playback paused. Press Play music to resume.');
         });
       }
+
+      // Use a separate player for the faded excerpt. The playlist keeps
+      // its current time, source and shuffle order throughout the tribute.
+      const excerpt = this.dataset.memorialMusic;
+      function stopMemorial() {
+        if (!memorial) return;
+        memorial.pause();
+        memorial.removeAttribute('src');
+        memorial.load();
+        memorial = null;
+      }
+      function setMemorialActive(enabled) {
+        if (!excerpt || signal.aborted || enabled === Boolean(memorial)) return;
+        ++attempt;
+        if (enabled) {
+          if (active) audio.pause();
+          memorial = new Audio();
+          memorial.preload = 'none';
+          memorial.muted = audio.muted;
+          memorial.src = excerpt;
+        } else {
+          stopMemorial();
+        }
+        if (active) play();
+        else if (!enabled && current && !waitingForGesture) render('Paused · ' + current.textContent);
+      }
+      this.setMemorialActive = setMemorialActive;
+      signal.addEventListener('abort', stopMemorial, { once: true });
+      audio.addEventListener('volumechange', () => {
+        if (memorial) memorial.muted = audio.muted;
+      }, { signal });
 
       function next() {
         remaining = remaining.filter(track => !failed.has(track));
@@ -85,8 +123,8 @@ class TourSoundtrack extends HTMLElement {
         if (active) {
           active = false;
           ++attempt;
-          audio.pause();
-          render('Paused · ' + current.textContent);
+          (memorial ?? audio).pause();
+          render('Paused · ' + (memorial ? 'Echoes Of Home' : current.textContent));
         } else if (current && !audio.error) {
           play();
         } else {
@@ -105,6 +143,7 @@ class TourSoundtrack extends HTMLElement {
 
   disconnectedCallback() {
     this.events.abort();
+    this.setMemorialActive = null;
     if (this.audio) {
       this.audio.pause();
       this.audio.removeAttribute('src');

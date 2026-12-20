@@ -513,6 +513,7 @@ fn maybe_load(state: &StateRef) {
             "previews": previews,
             "tabby": url("data-village-tabby-url"),
             "penguini": url("data-village-penguini-url"),
+            "waddle-on": url("data-village-waddle-on-url"),
             "cattatouille": url("data-village-cattatouille-url"),
             "pandacotta": url("data-village-pandacotta-url"),
             "terrimisu": url("data-village-terrimisu-url"),

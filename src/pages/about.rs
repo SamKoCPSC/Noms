@@ -424,6 +424,7 @@ const _: &[u8] = include_bytes!("../../assets/about/village/apricot-villa.glb");
 const _: &str = include_str!("../../assets/about/village/collision.json");
 const _: &[u8] = include_bytes!("../../assets/about/village/tabby.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/penguini.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/waddle-on.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/cattatouille.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/pandacotta.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/terrimisu.glb");
@@ -443,6 +444,7 @@ const _: &[u8] = include_bytes!("../../assets/about/village/garden.glb");
 
 const VILLAGE_PREVIEWS: Asset = asset!("/assets/about/village/preview", AssetOptions::folder());
 const VILLAGE_PENGUINI: Asset = asset!("/assets/about/village/penguini.glb");
+const VILLAGE_WADDLE_ON: Asset = asset!("/assets/about/village/waddle-on.glb");
 const VILLAGE_CATTATOUILLE: Asset = asset!("/assets/about/village/cattatouille.glb");
 const VILLAGE_PANDACOTTA: Asset = asset!("/assets/about/village/pandacotta.glb");
 const VILLAGE_TERRIMISU: Asset = asset!("/assets/about/village/terrimisu.glb");
@@ -475,6 +477,7 @@ const TOUR_MUSIC_PLAYER: Asset = asset!(
     "/assets/about-tour-music.js",
     JsAssetOptions::new().with_minify(false)
 );
+const MEMORIAL_MUSIC: Asset = asset!("/assets/about/music/echoes-of-home-memorial.mp3");
 const TOUR_TRACKS: [(&str, &str, Asset); 3] = [
     (
         "Amberlight",
@@ -498,6 +501,7 @@ fn TourMusic() -> Element {
     rsx! {
         document::Script { r#type: "module", src: TOUR_MUSIC_PLAYER }
         noms-tour-soundtrack {
+            "data-memorial-music": MEMORIAL_MUSIC,
             audio { preload: "none" }
             button { class: "village-view-toggle tour-music-play", r#type: "button", "Play music" }
             button { class: "village-view-toggle tour-music-credits", r#type: "button",
@@ -552,6 +556,7 @@ pub fn About() -> Element {
        "data-village-pandacotta-url":VILLAGE_PANDACOTTA,
        "data-village-terrimisu-url":VILLAGE_TERRIMISU,
        "data-village-owlfredo-url":VILLAGE_OWLFREDO,
+       "data-village-waddle-on-url":VILLAGE_WADDLE_ON,
        "data-cat-pet-url":CAT_PET,
        "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-penguini-url":VILLAGE_PENGUINI,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-exteriors-url":VILLAGE_EXTERIORS,"data-village-bridge-url":VILLAGE_BRIDGE,
     "data-village-kitchen-url":VILLAGE_KITCHEN,
