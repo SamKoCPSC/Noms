@@ -351,7 +351,7 @@ async def main(url,out):
         assert await canvas.get_attribute('data-resident-models') == '12'
         for attr in ['data-village-world-url', 'data-village-kitchen-url']:
             assert requests.count(urljoin(page.url, await root.get_attribute(attr))) == 1, attr
-        for building in ['stock-pot', 'sauce', 'ham-cheese', 'french-alliums', 'ninos']:
+        for building in ['stock-pot', 'sauce', 'ham-cheese', 'french-alliums', 'ninos', 'apricot-villa']:
             interior_url = await root.get_attribute(f'data-village-{building}-url')
             assert interior_url and urljoin(page.url, interior_url) not in requests, f'{building} loaded during opening'
         assert not any('/assets/about/' in u and '.glb' in u and '/village/' not in u for u in requests),'Legacy scenes fetched'

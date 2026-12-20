@@ -57,7 +57,8 @@ test('streamed models retain the full village, materials and texture detail', as
           'The Sauce · Frontage', 'The Sauce · Entrance and floor', 'The Sauce · Dining walls',
           'The Sauce · Red kitchen', 'The Sauce · Blue kitchen', 'The Sauce · Roof',
           'Ham & Cheese · Shell', 'Ham & Cheese · Bicycle front', 'Ham & Cheese · Bicycle rear',
-          'Ham & Cheese · Bicycle', 'French Alliums · Shell', 'Nino’s · Shell']) {
+          'Ham & Cheese · Bicycle', 'French Alliums · Shell', 'Nino’s · Shell',
+          'Apricot Villa · Exterior', 'Apricot Villa · Shell', 'Apricot Villa · Limestone walk']) {
           assert(outdoor.includes(name), name);
         }
         const expected = {
@@ -69,6 +70,8 @@ test('streamed models retain the full village, materials and texture detail', as
           'ham-cheese': ['Ham & Cheese · Interior', 'Ham & Cheese · Ham', 'Ham & Cheese · Diced ham'],
           'french-alliums': ['French Alliums · Interior', 'French Alliums · Onion'],
           ninos: ['Nino’s · Interior', 'Nino’s · Photos', 'Nino’s · Bell'],
+          'apricot-villa': ['Apricot Villa · Interior', 'Apricot Villa · Plate', 'Apricot Villa · Eggs',
+            'Apricot Villa · Tray 0', 'Apricot Villa · Tray 1', 'Apricot Villa · Tray 2'],
         };
         for (const [id, interior] of interiors) {
           const meshes = names(geometry(interior.getRoot()));
@@ -95,11 +98,11 @@ async function checkPacked(master, packed, receipt) {
   assert.deepEqual(geometry(runtime), geometry(source));
   // Even a surviving mesh can lose individual strokes on a jar, packet or sign.
   const labels = root => root.listMeshes().filter(m =>
-    /^(Chilli Jam|Stock Pot|The Sauce|Ham & Cheese|French Alliums|Nino’s) · .*lettering$/i.test(m.getName()) || m.getName() === 'The Sauce · Printed labels');
+    /^(Chilli Jam|Stock Pot|The Sauce|Ham & Cheese|French Alliums|Nino’s|Apricot Villa) · .*lettering$/i.test(m.getName()) || m.getName() === 'The Sauce · Printed labels');
   const strokes = root => labels(root).map(m => m.listPrimitives().map(p => p.getIndices().getCount()));
   if (receipt.id === 'world') {
     for (const name of ['Chilli Jam · Lettering', 'Stock Pot · Lettering', 'Stock Pot · Wayfinder lettering', 'The Sauce · Lettering',
-      'Ham & Cheese · Lettering', 'French Alliums · Lettering', 'Nino’s · Lettering']) {
+      'Ham & Cheese · Lettering', 'French Alliums · Lettering', 'Nino’s · Lettering', 'Apricot Villa · Lettering']) {
       assert(labels(source).some(m => m.getName() === name), name);
     }
   }

@@ -364,6 +364,10 @@ test('the whole library spiral and upper landing can be walked in both direction
 
 test('each Explore kitchen has an unobstructed return route and a solid counter', () => {
  const routes = [
+  {name:'Apricot Villa', path:[[-30,45],[-28.653,45.992],[-27.427,47.451],[-26.355,49.299],
+    [-25.469,51.458],[-24.802,53.853],[-24.385,56.404],[-24.252,59.035],[-24.434,61.669],
+    [-24.965,64.228],[-25.792,67.112],[-26.123,68.265],[-26.302,68.89],[-27.533,68.537]],
+    beyond:[-28.056,70.364],level:-.419},
   {name:'Ham & Cheese', path:[[3.03,-76.56],[3.58,-79.31],[4.38,-81.38],[5.37,-82.86],
     [6.5,-83.85],[7.71,-84.45],[8.93,-84.75],[11.18,-84.88],[12.5,-84.88],[14.68,-84.545]],
     beyond:[17,-84.545],level:1.389},
@@ -388,4 +392,24 @@ test('each Explore kitchen has an unobstructed return route and a solid counter'
    }
   }
  }
+});
+
+test('Apricot Villa blocks the garage, kitchen walls, chair and appliances', () => {
+ const walk=createWalkBody(surface,village);
+ for(const [name,start,end] of [
+  ['Garage door',[-22.852,66.291],[-24.202,71.001]],
+  ['West wall',[-26.371,69.131],[-24.737,69.599]],
+  ['Fridge',[-26.310,69.460],[-27.062,72.085]],
+  ['Oven',[-28.911,70.369],[-29.244,71.532]],
+  ['Sink',[-29.320,69.981],[-30.521,69.636]],
+  ['Blue chair',[-28.301,68.244],[-29.839,67.803]],
+ ]){
+  const body=walk.spawn(...start);
+  assert.ok(Math.hypot(body.x-start[0],body.z-start[1])<.02, name+' has a clear approach');
+  walk.move(body,...end,0,0);
+  assert.ok(Math.hypot(body.x-end[0],body.z-end[1])>.6, name+' stops the player');
+ }
+ const body=walk.spawn(-27.533,68.537);
+ walk.move(body,body.x,body.z,3,0);
+ assert.ok(body.feet>0 && body.feet+body.height<2.24, 'the ceiling limits jumps');
 });

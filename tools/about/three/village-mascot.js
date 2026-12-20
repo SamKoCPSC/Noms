@@ -67,6 +67,7 @@ export function createMascotClock(redraw) {
     if (active.size) frame=requestAnimationFrame(animate);
   }
   return {
+    ambientPaused:false,
     start(advance) {
       active.add(advance);
       if (frame===null) frame=requestAnimationFrame(animate);
@@ -120,11 +121,15 @@ export function createMascot({name, group, model, pose, reactions, height, water
   function tick(now) {
     const dt = Math.min(.1,(now-last)/1000);
     last = now;
+    if (clock.ambientPaused) return;
     time += dt;
     const {action,elapsed} = reactions.sample(time);
     // Capture a single bearing for the turn, including visitors behind the mascot.
     // Crossing the ±π seam during a wave must not change the turn.
     if (action==='wave' && elapsed===0) {
+      controls.tour.dispatchEvent?.(new CustomEvent('noms:discovery', {
+        bubbles: true, detail: 'village.wave.' + name.toLowerCase()
+      }));
       group.worldToLocal(viewer.copy(camera.position));
       visitorYaw = Math.atan2(viewer.x,viewer.z);
     }

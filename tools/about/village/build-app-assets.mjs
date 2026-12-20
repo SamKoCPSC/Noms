@@ -83,7 +83,7 @@ const kitchenDetails = new Set([
 
 function simplifySurface(primitive, doc, preserveTopology, closeUp) {
   const material = primitive.getMaterial();
-  const paintedProps = /^(Unmelted|Chilli Jam|Stock Pot|The Sauce|Ham & Cheese|French Alliums|Nino’s) · /.test(material.getName());
+  const paintedProps = /^(Unmelted|Chilli Jam|Stock Pot|The Sauce|Ham & Cheese|French Alliums|Nino’s|Apricot Villa) · /.test(material.getName());
   if (paintedProps) packPaintedProps(primitive);
   const uvs = listTextureInfoByMaterial(material).map(info => 'TEXCOORD_' + info.getTexCoord());
   for (const semantic of primitive.listSemantics()) {
@@ -113,8 +113,8 @@ async function pack(id, doc) {
     // The shop lettering is already flat. Collapsing its outlines removes strokes.
     const name = mesh.getName();
     const preserve = name.startsWith('Daylight ground ') || name === 'The Sauce · Printed labels' ||
-      /^(Chilli Jam|Stock Pot|The Sauce|Ham & Cheese|French Alliums|Nino’s) · .*lettering$/i.test(name);
-    const closeUp = ['stock-pot', 'ham-cheese', 'french-alliums', 'ninos'].includes(id) || kitchenDetails.has(name);
+      /^(Chilli Jam|Stock Pot|The Sauce|Ham & Cheese|French Alliums|Nino’s|Apricot Villa) · .*lettering$/i.test(name);
+    const closeUp = ['stock-pot', 'ham-cheese', 'french-alliums', 'ninos', 'apricot-villa'].includes(id) || kitchenDetails.has(name);
     for (const primitive of mesh.listPrimitives()) simplifySurface(primitive, doc, preserve, closeUp);
   }
   await doc.transform(

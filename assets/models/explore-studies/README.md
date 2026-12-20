@@ -1,12 +1,74 @@
 # Explore kitchens
 
-The village master includes all three buildings as editable collections. Dimensions below are in metres. In each room, the floor is at Z = 0 and a visitor enters from negative Y. In Explore, aim at a highlighted item and press F or tap the item.
+The village master includes all four buildings as editable collections. Dimensions below are in metres. In each room, the floor is at Z = 0 and a visitor enters from negative Y. In Explore, aim at a highlighted item and press F or tap the item.
 
 | Scene | Size | Entry centre | Interaction |
 | --- | --- | --- | --- |
 | [Ham & Cheese](source/gino.py) | 8.8 × 7 | (−0.58, −3.50) | Toss the diced ham onto the macaroni cheese, inspect the knitted sleeve or pop the sausage out of its hole. |
 | [French Alliums](source/onyo.py) | 6.6 × 6.4 | (0, −3.20) | Select the golden onion on the board to hear “ONYO!” A pyramid builds one onion per word and vanishes at the end of the clip. |
 | [Nino’s Ristorante & Cleaning](source/nino.py) | 8.6 × 7.8 | (0, −3.90) | Inspect the cleaning photos on the host stand and ring the bell to summon a cartoon waiter in a puff of smoke for “My name’s Nino!” |
+| [Apricot Villa](source/basic.py) | 4.8 × 4.2 | (−1.60, −2.10) | Crack an egg on the island to set off the kitchen disaster. |
+
+## HowToBasic kitchen
+
+Follow the curved limestone path south from the Test Kitchen. Enter through the open blue screen door and aim at the plate or stacked egg trays. Press F or tap to start the 19.6-second sequence. You can move and look around during playback. Leaving the area, exiting Explore or hiding the tab restores the room. Reduced motion holds a still frame with sound.
+
+The editable village master contains the clean room. The shell, porch, garden and approach load with the landscape. The interior streams as `apricot-villa.glb`. The web export records the floor pivot and the local position, orientation and colour of each egg on the Eggs batch. Keep the 80 unique `egg_index` values in the master. [The village interaction](../../../tools/about/three/village-apricot-villa.js) animates the three trays separately and draws the airborne shells using shared geometry.
+
+The standalone preview uses the same choreography with a directed camera. To regenerate the on-demand village audio from this directory, use Node and FFmpeg.
+
+```sh
+node --input-type=module -e "import {eggSounds} from './source/basic-sound.mjs'; process.stdout.write(Buffer.from(eggSounds().buffer))" | ffmpeg -f f32le -ar 24000 -ac 1 -i - -codec:a libmp3lame -b:a 80k ../../about/egg-storm.mp3
+```
+
+The layout draws on short HowToBasic excerpts reposted on Tenor. Times refer to the linked clips.
+
+- The [counter corner](https://media.tenor.com/pidesGFnAQYAAAPo/how-to-basic-egg.mp4) at 0.00 s shows the gas hob, a band of dark mosaic tiles, a blue-gravel aquarium and a right-hand counter under a roller blind. Camera 04 looks into that corner.
+- The [open cupboard](https://media.tenor.com/4cSDMTE8ZoMAAAPo/how-to-basic-egg.mp4) at 0.60 s shows pale slab doors and long vertical pulls above the tiles.
+- The [oven](https://media.tenor.com/DAodNjK3s6cAAAPo/how-to-basic-egg.mp4) at 0.25 s has a black drop-down door and two dials on a vertical control panel to the right. The [hob close-up](https://media.tenor.com/3iKQhMXufCwAAAPo/mcdonalds-cheeseburger-egg.mp4) shows the pan on the front left burner.
+
+The clips leave the full floor plan unclear. The 4.8 × 4.2 m shell, entry at (−1.60, −2.10), fridge on the left and sink under the blind are proposed for Explore. The 1.86 × 0.84 m island leaves about a metre or more on each side. Camera 02 shows the view from the doorway at 1.65 m. Camera 05 looks down at the egg trays and recipe book.
+
+Cameras 06 through 10 show the illustrated recipe, stovetop, countertop appliances, sink and egg trays. These props are original additions for the tour. Three trays of 24 eggs and eight eggs on the plate match the cookbook’s ingredient list. To render these extra views, include `recipe stove tools sink eggs` in the command below.
+
+Cameras 11 through 16 show the eggs-only shopping list, the golden egg statue on the fridge, the cleaning caddy beside the sink, the blue chair, the cookbook on its seat and the framed egg above it. Add `list trophy cleaning chair book print` to the command below to render these views. The cookbook on the chair is separate from the open recipe on the island. The new scenery stays in place during the egg sequence.
+
+To build this interior with Blender 4.3, run from this directory.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P source/build.py -- basic ./output layout eye reference detail plan glb
+```
+
+### Apricot Villa
+
+[Apricot Villa](source/basic_exterior.py) is the exterior for this kitchen, based on design 04. The blue screen rests open against the left side of the porch. The garage is sealed, the arched front windows use painted reflections and the side window lines up with the blind above the sink. The kitchen stays at its original coordinates.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P source/build.py -- basic ./output house glb street porch section approach eye
+```
+
+This produces `basic-house.blend` and `basic-house.glb`. Cameras 17 through 20 show the street, porch, open roof and front approach. To inspect the kitchen with camera 19 in Blender, hide the collection named `Exterior • Lift-off roof`. The `section` render does this automatically. Both saved models include the complete roof.
+
+### Boil one egg
+
+Use the interior export `basic.glb` for the animated preview. Its wide shot passes through the space where the villa’s front wall sits. Run these commands from this directory with the repository’s npm dependencies installed.
+
+```sh
+node source/build-basic-preview.mjs ./output/basic.glb ./output/egg-storm.html
+node source/basic-eggs.test.mjs
+```
+
+Open `egg-storm.html` in a WebGL 2 browser. Press F, tap the prompt or select the highlighted eggs. Escape or leaving the tab resets the kitchen. Reduced motion shows a still of the kitchen at the peak of the action with the sound effects. The HTML embeds the scene and generates the audio locally.
+
+[Egg choreography](source/basic-eggs.mjs) and [sound effects](source/basic-sound.mjs) share an impact schedule. The 19.6-second sequence starts with the eight plate eggs and three flats of 24 in Blender export order. Another 80 eggs fly in from off camera. They share one instanced mesh made from the first shell. The extra eggs hit the upper and lower cupboard doors, the recessed sink and drainboard, then the island worktop and doors. Leave the egg and carton nodes separate in the standalone preview export. The landing points use the room’s local coordinates and need updating if the counters or appliances move.
+
+The [kitchen effects module](source/basic-chaos.mjs) adds two squeeze bottles, two stockpots and two stacks of dishes in Three.js. Each dish splits along its modelled sectors. In the standalone preview, the camera follows the boil-over, the sink and the island before returning to the starting view. The sound generator reads the same pour, lid and crash times. All props are positioned from elapsed time so seeking, cancelling and replaying restore the kitchen without reloading the GLB.
+
+To audition a different egg sound, pass `{ style: 'splat' }` to `eggSounds` in `source/basic-preview.js` and rebuild. The mix contains only impacts, breaking dishes, sprays, bubbling liquid and drips. Flight and reset are silent. Eggs use the [crisp shell crack](source/basic-egg-foley.mjs) (`crack`) on impact by default. The other options are `original`, `splat`, `smash` and `pop`. Add `impactsOnly: true` to hear just the eggs. The other kitchen effects use the same timing and random sequence in every mix.
+
+[Ketchup and mustard](source/basic-sauce.mjs) use the squeeze of each bottle to control the flow at its nozzle. Each portion of sauce follows a gravity arc from where it left the bottle. On impact, the sauce pools on the island or drips down cabinet and fridge doors. The pour schedule supplies the sound cues. Keep the target depths aligned with the worktop and doors if you move them. Both the sauces and boiling liquids reuse [mesh buffers](source/basic-liquid.mjs) during playback.
+
+[Boil-over](source/basic-overflow.mjs) deforms reusable meshes in Three.js. Each pot sends a wave over its rim, along the hob and down the front of the oven. The flow changes with the time each part of the liquid left the pot. The back pot routes around the skillet. If you move the appliances, check the hob height, counter edge and the outlet positions against the Blender model.
 
 ## Visual references
 
@@ -50,7 +112,7 @@ The wood, stone and linen textures are generated in [studio.py](source/studio.py
 To rebuild with Blender 4.3, run from this directory in a shell.
 
 ```sh
-for room in gino onyo nino; do
+for room in gino onyo nino basic; do
   blender -b --factory-startup --python-exit-code 1 -P source/build.py -- "$room" ./output layout eye reference detail plan glb
 done
 ```
@@ -59,12 +121,12 @@ Omit the view names and `glb` to save only the Blender files. The optional `glb`
 
 ## Complete buildings
 
-The exteriors are original village designs around the three sets. Their dimensions and styling are proposals. The street-facing windows are decorative display panels. Each building has one open entrance aligned with the interior, including the offset entrance to Ham & Cheese. In the restaurant, the entrance gives a direct view of the service bell.
+The exteriors are original village designs around the four sets. Their dimensions and styling are proposals. The street-facing windows are decorative display panels. Each building has one open entrance aligned with the interior, including the offset entrance to Ham & Cheese. In the restaurant, the entrance gives a direct view of the service bell.
 
-Run these commands here in Blender 4.3 to generate the full buildings. Each opens at camera 06, the street view. The `-house` suffix keeps them separate from the cutaways. Include `street` after `house` to render a standalone street view.
+Run these commands here in Blender 4.3 to generate the full buildings. The street view is camera 17 for the villa and camera 06 for the other buildings. The `-house` suffix keeps them separate from the cutaways. Include `street` after `house` to render a standalone street view.
 
 ```sh
-for room in gino onyo nino; do
+for room in gino onyo nino basic; do
   blender -b --factory-startup --python-exit-code 1 -P source/build.py -- "$room" ./output house glb
 done
 ```
@@ -78,8 +140,9 @@ done
 | [Ham & Cheese](source/gino_exterior.py) | 16, −84.3 | −90° | 3.03, −76.56 | East of The Noms Table, toward the river |
 | [French Alliums](source/onyo_exterior.py) | 43, −4 | 104° | 56.96, −6.94 | West off the path between Bites & Bytes and The Lunchroom Lab |
 | [Nino’s Ristorante & Cleaning](source/nino_exterior.py) | 41, 56.55 | −160° | 36.57, 38.92 | South of the bend between stops 6 and 7 |
+| [Apricot Villa](source/basic_exterior.py) | −26.5, 69 | 164° | −30, 45 | South of the Test Kitchen, beyond the oak |
 
-The placement build requires the full Noms repository and its installed npm dependencies. Run the following commands from this directory after generating all three buildings. The first command decodes temporary copies of the published landscape and nearby models for Blender. The second reads those copies, samples terrain elevation and assembles the lots in a new scene. It leaves the world master, web assets and collision files untouched.
+The placement build requires the full Noms repository and its installed npm dependencies. Run the following commands from this directory after generating all four buildings. The first command decodes temporary copies of the published landscape and nearby models for Blender. The second reads those copies, samples terrain elevation and assembles the lots in a new scene. It leaves the world master, web assets and collision files untouched.
 
 ```sh
 node source/context.mjs ./output
@@ -92,7 +155,7 @@ Add `draft` for reduced resolution or a single room name to limit the street vie
 
 ## Installing a revised layout
 
-The master already contains the kitchens. Edit them there for individual changes. To replace all three from a new placement study, use the following command from this directory. It writes a separate master for review and omits the staging lights, cameras and duplicate terrain.
+The master already contains the kitchens. Edit them there for individual changes. To update just the villa, build its house, run `node source/context.mjs ./output`, then run the placement command with `-- ./output save only basic`. Only the sites present in the placement file will be replaced. To install a placement study, use the following command from this directory. It writes a separate master for review and omits the staging lights, cameras and duplicate terrain.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P source/install.py -- ./output/Village-placement.blend ./output/review.blend
@@ -102,7 +165,7 @@ The full master may exceed the repository file size limit with Blender's default
 
 After review, replace `../terraced-village/daylight/models/terraced-village-daylight.blend` with the reviewed copy and follow the [world build instructions](../terraced-village/daylight/README.md). The exporter uses the `batch` and `walkable` properties to group props and keep solid surfaces in collision. The opening world includes shells, signs, paths and the parked bicycle. Furniture and interactive props stream in separate GLBs after the first draw. Keep the batch names in sync with `explore-interiors.mjs` and the matching kitchen module.
 
-In `tools/about/three/`, `village-kitchens.js` handles targeting, audio playback and cleanup. Each room defines its own prompts, props and animations in `village-ham-cheese.js`, `village-french-alliums.js` or `village-ninos.js`. The waiter model and performance live in `village-waiter.js`.
+In `tools/about/three/`, `village-kitchens.js` handles targeting, audio playback and cleanup. Each room defines its own prompts, props and animations in `village-ham-cheese.js`, `village-french-alliums.js`, `village-ninos.js` or `village-apricot-villa.js`. The waiter model and performance live in `village-waiter.js`.
 
 ### Studio props
 
