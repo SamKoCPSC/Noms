@@ -111,7 +111,7 @@ impl Split {
 
     /// Use one precision for the checklist and largest-remainder allocation.
     pub(crate) fn display_scale(&self, multiplier: f64) -> Option<DisplayScale> {
-        if self.issue.is_some() || self.unused.is_some() || multiplier <= 0.0 || multiplier == 1.0 {
+        if self.issue.is_some() || multiplier <= 0.0 || multiplier == 1.0 {
             return None;
         }
         let total = self.total * multiplier;
@@ -121,6 +121,8 @@ impl Split {
         let precision = self
             .portions
             .iter()
+            .copied()
+            .chain(self.unused.map(Quantity::value))
             .map(|part| display_precision(part * multiplier))
             .fold(display_precision(total), i32::max);
         let factor = 10_f64.powi(precision);
@@ -231,25 +233,34 @@ fn balanced_amounts(
 ) -> Option<Vec<String>> {
     let scale = split.display_scale(multiplier)?;
     let mut left = scale.units;
-    let mut amounts = Vec::with_capacity(links.len());
-    let mut order = Vec::with_capacity(links.len());
-    for (index, &(_, input)) in links.iter().enumerate() {
+    let count = links.len() + usize::from(split.unused.is_some());
+    let mut amounts = Vec::with_capacity(count);
+    let mut order = Vec::with_capacity(count);
+    let mut add_share = |amount: f64, automatic: bool| {
+        let ideal = amount / split.total * scale.units as f64;
+        let whole = ideal.floor() as u64;
+        left = left.checked_sub(whole)?;
+        order.push((amounts.len(), ideal.fract(), automatic));
+        amounts.push(whole);
+        Some(())
+    };
+    for &(_, input) in links {
         let (amount, automatic) = match input.allocation()? {
             Allocation::Amount { value } => (value.as_str(), false),
             Allocation::Remaining => (split.remaining.as_deref()?, true),
         };
-        let share = positive(amount)?.value() / split.total;
-        let ideal = share * scale.units as f64;
-        let whole = ideal.floor() as u64;
-        left = left.checked_sub(whole)?;
-        amounts.push(whole);
-        order.push((index, ideal.fract(), automatic));
+        add_share(positive(amount)?.value(), automatic)?;
+    }
+    // Reserve the unassigned share during rounding, but never label it as a step.
+    if let Some(unused) = split.unused {
+        add_share(unused.value(), true)?;
     }
     // Stable ties favor fixed amounts, then earlier steps in recipe order.
     order.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.2.cmp(&b.2)));
     for &(index, _, _) in order.get(..usize::try_from(left).ok()?)? {
         amounts[index] += 1;
     }
+    amounts.truncate(links.len());
     Some(amounts.into_iter().map(|n| scale.format(n)).collect())
 }
 
@@ -545,6 +556,44 @@ mod tests {
     #[test]
     fn partial_splits_do_not_distribute_the_unallocated_amount() {
         assert_display(row("1"), &["0.2", "0.3"], 2.0, &["0.4", "0.6"]);
+    }
+
+    #[test]
+    fn halving_partial_splits_reserves_the_unused_share_in_both_units() {
+        for (unit, total, part, scaled_total, scaled_part, unused) in [
+            ("kg", "0.425", "0.21", "0.2125", "0.105", "0.0025"),
+            ("g", "425", "210", "212.5", "105", "2.5"),
+        ] {
+            let mut food = row(total);
+            food.unit = unit.into();
+            let parts = [part, part];
+            let split = split(&food, &parts);
+            let scale = split.display_scale(0.5).unwrap();
+            let checklist = scale.format(scale.units);
+            assert_eq!(checklist, scaled_total);
+            let input = portion(&food, part);
+            let links = [
+                (RecipeStep::default().id, &input),
+                (RecipeStep::default().id, &input),
+            ];
+            let amounts = balanced_amounts(&links, &split, 0.5).unwrap();
+            assert_eq!(amounts, [scaled_part, scaled_part]);
+            let used = positive(&amounts[0])
+                .unwrap()
+                .add(positive(&amounts[1]).unwrap())
+                .unwrap();
+            assert_eq!(
+                positive(&checklist).unwrap().difference(used),
+                Some((false, positive(unused).unwrap()))
+            );
+            assert_display(food, &parts, 0.5, &[scaled_part, scaled_part]);
+        }
+    }
+
+    #[test]
+    fn unused_share_can_win_the_rounding_unit_without_creating_a_step() {
+        // Each step gets 0.20166… and the unassigned 0.80666… rounds to 0.81.
+        assert_display(row("1"), &["1/6", "1/6"], 1.21, &["0.2", "0.2"]);
     }
 
     #[test]
