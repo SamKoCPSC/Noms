@@ -126,6 +126,18 @@ async def check_divided_ingredients(page, base, suffix):
     await expect(page.locator('.mobile-cooking .flow-sources')).to_contain_text('250 g Sugar')
     await button('Close').click()
 
+    # A target between hundredths must stay intact in both checklists and
+    # the two step amounts. Rounding 0.125 to 0.13 here would add 4%.
+    await page.get_by_role('button', name='Scale Recipe').click()
+    await field('Desired ingredient amount').fill('0.125')
+    await button('Apply ingredient amount').click()
+    await expect(page.locator('.session-checklist .ingredient-quantity')).to_have_text('0.125 g')
+    await expect(page.locator('.step-portions')).to_have_text(['0.0417 g Sugar', '0.0833 g Sugar'])
+    await button('Start cooking').click()
+    await page.locator('.mobile-cooking details summary').click()
+    await expect(page.locator('.mobile-cooking .ingredient-quantity')).to_have_text('0.125 g')
+    await button('Close').click()
+
 
 async def main(args):
     from playwright.async_api import async_playwright, expect

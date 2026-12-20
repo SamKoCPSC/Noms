@@ -13,6 +13,7 @@ pub(crate) fn positive(text: &str) -> Option<Quantity> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Split {
     pub total: f64,
+    smallest: f64,
     pub allocated: f64,
     pub remaining: Option<String>,
     pub unused: f64,
@@ -43,6 +44,7 @@ impl Split {
         let total = positive(&row.amount)
             .ok_or("Enter a positive numeric total to divide this ingredient.")?;
         self.total = total.value();
+        self.smallest = self.total;
         let mut sum: Option<Quantity> = None;
         let mut remaining = false;
         let mut issue = None;
@@ -61,6 +63,7 @@ impl Split {
                         issue.get_or_insert("Enter a positive amount for each step.");
                         continue;
                     };
+                    self.smallest = self.smallest.min(q.value());
                     let next = match sum {
                         None => q,
                         Some(prev) => q.add(prev).ok_or(limit)?,
@@ -87,12 +90,40 @@ impl Split {
             if !left.positive() {
                 return Err("No amount left for the remaining step.".into());
             }
+            self.smallest = self.smallest.min(left.value());
             self.remaining = Some(left.portion(1).ok_or(limit)?);
             self.allocated = self.total;
         } else {
             self.unused = left.value();
         }
         Ok(())
+    }
+
+    /// Round the exact scaled total once at the precision of the smallest
+    /// portion. Both the checklist and largest-remainder allocation use it.
+    pub(crate) fn display_scale(&self, multiplier: f64) -> Option<DisplayScale> {
+        if self.issue.is_some() || self.unused > 0.0 || multiplier <= 0.0 || multiplier == 1.0 {
+            return None;
+        }
+        let smallest = self.smallest * multiplier;
+        if smallest <= 0.0 || !smallest.is_finite() {
+            return None;
+        }
+        let precision = if smallest < 0.1 {
+            // Match format_amount's three significant digits for small amounts.
+            2 - smallest.log10().floor() as i32
+        } else {
+            2
+        };
+        let factor = 10_f64.powi(precision);
+        let units = self.total * multiplier * factor;
+        if !units.is_finite() || units >= 1.0 / f64::EPSILON {
+            return None;
+        }
+        Some(DisplayScale {
+            units: (units + units * f64::EPSILON).round() as u64,
+            factor,
+        })
     }
 
     pub fn status(&self, unit: &str) -> String {
@@ -136,50 +167,54 @@ pub(crate) fn publish_error(
     })
 }
 
-/// Apportion the displayed checklist total by largest remainder. Use a common
-/// precision fine enough for the smallest portion, so rounding the larger
-/// portions cannot swallow or inflate a small one. Never alter stored amounts.
+pub(crate) type IngredientSplits = HashMap<RecipeNodeId, Split>;
+
+pub(crate) fn ingredient_splits(
+    ingredients: &[RecipeIngredient],
+    steps: &[RecipeStep],
+) -> IngredientSplits {
+    let ordered = crate::recipe_flow::numbered_steps(steps);
+    let groups = groups(&ordered);
+    ingredients
+        .iter()
+        .filter_map(|row| {
+            let links = groups.get(&row.id)?;
+            Some((
+                row.id,
+                Split::calculate(row, links.iter().map(|&(_, input)| input)),
+            ))
+        })
+        .collect()
+}
+
+pub(crate) struct DisplayScale {
+    pub units: u64,
+    factor: f64,
+}
+
+impl DisplayScale {
+    pub fn format(&self, units: u64) -> String {
+        (units as f64 / self.factor).to_string()
+    }
+}
+
+/// Distribute the checklist's integer units by largest remainder.
 fn balanced_amounts(
-    row: &RecipeIngredient,
     links: &[(RecipeNodeId, &StepInput)],
     split: &Split,
     multiplier: f64,
 ) -> Option<Vec<String>> {
-    if split.issue.is_some() || split.unused > 0.0 || multiplier <= 0.0 || multiplier == 1.0 {
-        return None;
-    }
-    let total = crate::utils::recipe_scaler::scaled_amount(&row.amount, multiplier)?
-        .parse::<f64>()
-        .ok()?;
-    let mut shares = Vec::with_capacity(links.len());
-    let mut precision = 2;
-    for &(_, input) in links {
+    let scale = split.display_scale(multiplier)?;
+    let mut left = scale.units;
+    let mut amounts = Vec::with_capacity(links.len());
+    let mut order = Vec::with_capacity(links.len());
+    for (index, &(_, input)) in links.iter().enumerate() {
         let (amount, automatic) = match input.allocation()? {
             Allocation::Amount { value } => (value.as_str(), false),
             Allocation::Remaining => (split.remaining.as_deref()?, true),
         };
         let share = positive(amount)?.value() / split.total;
-        let scaled = share * total;
-        if scaled <= 0.0 || !scaled.is_finite() {
-            return None;
-        }
-        if scaled < 0.1 {
-            // Match format_amount's three significant digits for small amounts.
-            precision = precision.max(2 + (-scaled.log10().floor()) as usize);
-        }
-        shares.push((share, automatic));
-    }
-    let factor = 10_f64.powi(precision as i32);
-    let units = (total * factor).round();
-    // Avoid losing integer precision for unusually large ranges of quantities.
-    if !units.is_finite() || units >= 1.0 / f64::EPSILON {
-        return None;
-    }
-    let mut left = units as u64;
-    let mut amounts = Vec::with_capacity(shares.len());
-    let mut order = Vec::with_capacity(shares.len());
-    for (index, (share, automatic)) in shares.into_iter().enumerate() {
-        let ideal = share * units;
+        let ideal = share * scale.units as f64;
         let whole = ideal.floor() as u64;
         left = left.checked_sub(whole)?;
         amounts.push(whole);
@@ -190,12 +225,7 @@ fn balanced_amounts(
     for &(index, _, _) in order.get(..usize::try_from(left).ok()?)? {
         amounts[index] += 1;
     }
-    Some(
-        amounts
-            .into_iter()
-            .map(|n| (n as f64 / factor).to_string())
-            .collect(),
-    )
+    Some(amounts.into_iter().map(|n| scale.format(n)).collect())
 }
 
 pub(crate) fn portion_text(
@@ -229,7 +259,7 @@ pub(crate) fn display_amounts(
             continue;
         };
         let split = Split::calculate(row, links.iter().map(|&(_, link)| link));
-        let mut balanced = balanced_amounts(row, links, &split, multiplier)
+        let mut balanced = balanced_amounts(links, &split, multiplier)
             .into_iter()
             .flatten();
         for &(step_id, input) in links {
@@ -411,6 +441,23 @@ mod tests {
             1.25,
             &["0.41", "0.42", "0.42"],
         );
+    }
+
+    #[test]
+    fn halving_grams_and_kilograms_keeps_checklists_and_portions_equivalent() {
+        for (unit, total, first, second, expected_total, expected) in [
+            ("g", "250", "200", "50", "125", ["100", "25"]),
+            ("kg", "0.25", "0.2", "0.05", "0.125", ["0.1", "0.025"]),
+        ] {
+            let mut food = row(total);
+            food.unit = unit.into();
+            for last in [second, "rest"] {
+                let parts = [first, last];
+                let scale = split(&food, &parts).display_scale(0.5).unwrap();
+                assert_eq!(scale.format(scale.units), expected_total);
+                assert_display(food.clone(), &parts, 0.5, &expected);
+            }
+        }
     }
 
     #[test]

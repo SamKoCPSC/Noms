@@ -7,6 +7,7 @@
 //! falls back to authenticated `get_recipe` for private/unlisted recipes.
 
 use crate::components::base::{PageIcon, PageIconKind};
+use crate::portions::{ingredient_splits, IngredientSplits};
 use crate::recipe_flow::{build_step_label, input_label, numbered_steps};
 use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
@@ -132,7 +133,7 @@ pub(super) fn DraftPreview(
                             Card {
                                 if !ingredients.is_empty() {
                                     h2 { class: "recipe-detail__section-title", "Ingredients" }
-                                    {render_recipe_scaler(session, false,divided_ids(&steps), &ingredients, prep, cook, servings)}
+                                    {render_recipe_scaler(session, false,ingredient_splits(&ingredients, &steps), &ingredients, prep, cook, servings)}
                                 }
                                 {render_equipment(&equipment)}
                             }
@@ -1488,7 +1489,7 @@ fn serving_label(servings: f64) -> String {
 fn RecipeScaler(
     session: Signal<CookingAmounts>,
     #[props(default)] historical: bool,
-    #[props(default)] divided: std::collections::HashSet<crate::types::RecipeNodeId>,
+    #[props(default)] divided: IngredientSplits,
     ingredients: Vec<RecipeIngredient>,
     prep_time_minutes: Option<i32>,
     cook_time_minutes: Option<i32>,
@@ -1510,20 +1511,6 @@ fn RecipeScaler(
 
     let mut calculator = use_signal(|| {
         ScaleCalculator::new(refs.clone(), servings, prep_time_minutes, cook_time_minutes)
-    });
-    // Both the checklist and the step reader use the calculator's formatted quantities.
-    use_effect(move || {
-        let mut session = session;
-        let calc = calculator.read();
-        session.set(CookingAmounts {
-            multiplier: calc.multiplier(),
-            servings: calc.scaled_servings(),
-            amounts: calc
-                .scaled_ingredients()
-                .into_iter()
-                .map(|item| item.amount)
-                .collect(),
-        });
     });
     let mut multiplier_input = use_signal(String::new);
     let mut target_amount_input = use_signal(String::new);
@@ -1584,8 +1571,29 @@ fn RecipeScaler(
     };
 
     // Scaled ingredients — use ScaleCalculator's method (handles non-numeric correctly)
-    let scaled_ingredients: Vec<ScaledIngredient> = calculator.read().scaled_ingredients();
+    let mut scaled_ingredients: Vec<ScaledIngredient> = calculator.read().scaled_ingredients();
+    for (item, row) in scaled_ingredients.iter_mut().zip(&ingredients) {
+        if let Some(scale) = divided
+            .get(&row.id)
+            .and_then(|split| split.display_scale(current_multiplier))
+        {
+            item.amount = scale.format(scale.units);
+        }
+    }
     let scaled_servings = calculator.read().scaled_servings();
+    // The mobile checklist must use the same quantities as the desktop scaler.
+    let cooking = CookingAmounts {
+        multiplier: current_multiplier,
+        servings: scaled_servings,
+        amounts: scaled_ingredients
+            .iter()
+            .map(|item| item.amount.clone())
+            .collect(),
+    };
+    use_effect(use_reactive(&cooking, move |value| {
+        let mut session = session;
+        session.set(value);
+    }));
     let scaled_prep = calculator.read().scaled_prep_time();
     let scaled_cook = calculator.read().scaled_cook_time();
     let show_scaled = (current_multiplier - 1.0).abs() > 0.001;
@@ -1623,7 +1631,7 @@ fn RecipeScaler(
                 ul { class: "recipe-detail__list",
                     for (index, ingredient) in scaled_ingredients.iter().enumerate() {
                         li { class: "recipe-detail__list-item",
-                            super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains(&ingredients[index].id),ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, align_quantity: !historical, control_id: "{scaler_id}-check-{index}" }
+                            super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ingredients[index].id),ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, align_quantity: !historical, control_id: "{scaler_id}-check-{index}" }
                         }
                     }
                 }
@@ -1786,7 +1794,7 @@ fn RecipeScaler(
                                         padding: "var(--space-xs) var(--space-sm)",
                                         font_size: "14px",
                                         color: "var(--text-primary)",
-                                        super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains(&ingredients[index].id),ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, checkable: false }
+                                        super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ingredients[index].id),ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, checkable: false }
                                     }
                                 }
                             }
@@ -1807,20 +1815,11 @@ fn RecipeScaler(
 
 // ── Helper: conditional RecipeScaler rendering ───────────────────────────────
 
-fn divided_ids(steps: &[RecipeStep]) -> std::collections::HashSet<crate::types::RecipeNodeId> {
-    numbered_steps(steps)
-        .iter()
-        .flat_map(|s| &s.step.inputs)
-        .filter(|i| i.allocation().is_some())
-        .map(crate::types::StepInput::id)
-        .collect()
-}
-
 /// Render the RecipeScaler widget on WASM; empty element on server.
 fn render_recipe_scaler(
     #[allow(unused_variables)] session: Signal<CookingAmounts>,
     #[allow(unused_variables)] historical: bool,
-    #[allow(unused_variables)] divided: std::collections::HashSet<crate::types::RecipeNodeId>,
+    #[allow(unused_variables)] divided: IngredientSplits,
     ingredients: &[RecipeIngredient],
     #[allow(unused_variables)] prep_time_minutes: Option<i32>,
     #[allow(unused_variables)] cook_time_minutes: Option<i32>,
@@ -2783,7 +2782,7 @@ fn RecipeDetailContents(id: String) -> Element {
         };
     };
 
-    let divided = divided_ids(&recipe.instructions);
+    let divided = ingredient_splits(&recipe.ingredients, &recipe.instructions);
     let relative_time = format_relative_time(recipe.created_at);
     let fork_sign_in_url = fork_sign_in_url(&recipe.id.to_string());
 
@@ -3016,7 +3015,7 @@ fn RecipeDetailContents(id: String) -> Element {
                                     ul { class: "recipe-detail__list",
                                         for ing in &recipe.ingredients {
                                             li { class: "recipe-detail__list-item",
-                                                super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains(&ing.id),ingredient: ing.clone() }
+                                                super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ing.id),ingredient: ing.clone() }
                                             }
                                         }
                                     }
@@ -3494,7 +3493,7 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
         );
     };
     let editor = &detail.editor;
-    let divided = divided_ids(&editor.instructions);
+    let divided = ingredient_splits(&editor.ingredients, &editor.instructions);
     let version_numbers = (1..=detail.current_version_number)
         .rev()
         .collect::<Vec<_>>();
@@ -3594,7 +3593,7 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
                         ul { class: "recipe-detail__list",
                             for ingredient in &editor.ingredients {
                                 li { class: "recipe-detail__list-item",
-                                    super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains(&ingredient.id),ingredient: ingredient.clone() }
+                                    super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ingredient.id),ingredient: ingredient.clone() }
                                 }
                             }
                         }
@@ -3809,7 +3808,7 @@ fn CookingReader(
     let mut current = use_signal(|| 0usize);
     let auth = crate::auth::context::use_auth();
     let ordered = numbered_steps(&steps);
-    let divided = divided_ids(&steps);
+    let divided = ingredient_splits(&ingredients, &steps);
     let multiplier = session.read().multiplier;
     let portions = if open() {
         crate::portions::display_amounts(&ingredients, &ordered, multiplier)
@@ -3860,7 +3859,7 @@ fn CookingReader(
                             for (index, ingredient) in ingredients.iter().enumerate() {
                                 super::recipe_ingredient_editor::RecipeIngredientLine {
                                     ingredient: ingredient.clone(),
-                                    divided:divided.contains(&ingredient.id),align_quantity: true,
+                                    divided:divided.contains_key(&ingredient.id),align_quantity: true,
                                     amount: session.read().amounts.get(index).cloned(),
                                     multiplier: session.read().multiplier,
                                 }
