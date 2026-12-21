@@ -53,11 +53,17 @@ similar items even when small details disappear.
 - [x] Illustrate 57 [hand utensils and prep tools](../assets/NOMS-034/hand-utensils-and-prep.png).
 - [x] Illustrate 21 [bowls, strainers and measuring tools](../assets/NOMS-034/bowls-and-measuring.png).
 - [x] Illustrate 42 [cookware items](../assets/NOMS-034/cookware.png).
+- [x] Illustrate [67 bakeware and pastry tools](../assets/NOMS-034/bakeware-and-pastry.png).
+- [x] Illustrate [68 appliances](../assets/NOMS-034/appliances.png).
+- [x] Illustrate [36 specialty tools](../assets/NOMS-034/specialty-tools.png).
+- [x] Illustrate [31 drink preparation tools](../assets/NOMS-034/drinks.png).
+- [x] Illustrate [33 preserving and grilling tools](../assets/NOMS-034/preserving-and-grilling.png).
 - [ ] Expand coverage across the catalog and reuse artwork throughout Noms.
 
-The [manifest](../../data/vocabulary/icons/manifest.json) now maps 233 distinct
-designs to 25 ingredients, 192 equipment entries and 16 related supplies.
-The remaining 235 equipment entries include 67 bakeware and pastry tools.
+The [manifest](../../data/vocabulary/icons/manifest.json) now maps 468 distinct
+designs to all 427 equipment entries, all 16 related supplies and 25 of
+13,511 active ingredients. Review new ingredient designs and potential
+equivalents in batches before adding them to the manifest.
 
 See the [implementation plan](../implementation-plans/NOMS-034-vocabulary-illustrations.md)
 for sequencing, ownership of artwork and checks for each phase.

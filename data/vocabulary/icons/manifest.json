@@ -1,9 +1,30 @@
 [
   {
+    "icon": "aebleskiver-pan",
+    "ingredients": [],
+    "equipment": [
+      "8cf4ee96-223d-4422-ae5c-aae4ad7eed68"
+    ]
+  },
+  {
+    "icon": "air-fryer",
+    "ingredients": [],
+    "equipment": [
+      "83927025-c00c-44c6-8389-7f3ca4b461d7"
+    ]
+  },
+  {
     "icon": "aluminium-foil",
     "ingredients": [],
     "equipment": [
       "18e88b27-4a18-4100-9814-f2021db38cec"
+    ]
+  },
+  {
+    "icon": "appam-pan",
+    "ingredients": [],
+    "equipment": [
+      "fdd23b90-38d1-4b18-92f1-c3a155351ab6"
     ]
   },
   {
@@ -35,6 +56,13 @@
     ]
   },
   {
+    "icon": "asanka",
+    "ingredients": [],
+    "equipment": [
+      "1f2988d9-7129-4275-ab2b-8d314a1153dd"
+    ]
+  },
+  {
     "icon": "avocado",
     "ingredients": [
       "4245b0d3-8572-4592-b9b8-5b6b67d6bac0"
@@ -42,10 +70,24 @@
     "equipment": []
   },
   {
+    "icon": "baguette-pan",
+    "ingredients": [],
+    "equipment": [
+      "5f5da51d-0108-421d-b36e-e6a0e6d79ff8"
+    ]
+  },
+  {
     "icon": "bain-marie",
     "ingredients": [],
     "equipment": [
       "8e23c2c0-d36b-4e48-bc58-94c959a2b34d"
+    ]
+  },
+  {
+    "icon": "bakers-couche",
+    "ingredients": [],
+    "equipment": [
+      "dce4057c-6fc7-4bde-81b1-c44437c2d554"
     ]
   },
   {
@@ -63,6 +105,20 @@
     ]
   },
   {
+    "icon": "baking-steel",
+    "ingredients": [],
+    "equipment": [
+      "3fdaf50c-049a-42a1-8651-d804c3794795"
+    ]
+  },
+  {
+    "icon": "baking-stone",
+    "ingredients": [],
+    "equipment": [
+      "1eba76df-6e7f-4e48-bae7-42eef04a64fa"
+    ]
+  },
+  {
     "icon": "bamboo-steamer",
     "ingredients": [],
     "equipment": [
@@ -77,6 +133,20 @@
     "equipment": []
   },
   {
+    "icon": "bar-spoon",
+    "ingredients": [],
+    "equipment": [
+      "9c475cc0-86cd-434c-98fd-73c7f8715a05"
+    ]
+  },
+  {
+    "icon": "barbecue-grill",
+    "ingredients": [],
+    "equipment": [
+      "88780527-3608-4e43-8e16-569ac787e048"
+    ]
+  },
+  {
     "icon": "baster",
     "ingredients": [],
     "equipment": [
@@ -88,6 +158,13 @@
     "ingredients": [],
     "equipment": [
       "2ce25d56-f3c8-4b8c-a5d7-b35652b03b89"
+    ]
+  },
+  {
+    "icon": "blender",
+    "ingredients": [],
+    "equipment": [
+      "246ff7ce-995f-47d5-bd7b-c8f00cf3d405"
     ]
   },
   {
@@ -126,10 +203,38 @@
     ]
   },
   {
+    "icon": "bread-cloche",
+    "ingredients": [],
+    "equipment": [
+      "19b26397-2dda-45e8-becc-73e11e647338"
+    ]
+  },
+  {
     "icon": "bread-knife",
     "ingredients": [],
     "equipment": [
       "64fec6d3-8450-4043-9a15-53b3cbd69017"
+    ]
+  },
+  {
+    "icon": "bread-lame",
+    "ingredients": [],
+    "equipment": [
+      "b8e49855-1a03-41fb-8543-d749926ab488"
+    ]
+  },
+  {
+    "icon": "bread-machine",
+    "ingredients": [],
+    "equipment": [
+      "a0d07d32-e078-46c6-81e6-1e245414ae7b"
+    ]
+  },
+  {
+    "icon": "brioche-mold",
+    "ingredients": [],
+    "equipment": [
+      "c2f697f9-c1c0-4ef2-8178-b98a63ecbe05"
     ]
   },
   {
@@ -145,6 +250,20 @@
       "fbe77ffc-c0e2-464c-a502-68c13560e45f"
     ],
     "equipment": []
+  },
+  {
+    "icon": "broiler",
+    "ingredients": [],
+    "equipment": [
+      "0e65a620-3bc3-4bc4-ab5e-27596cbff0d1"
+    ]
+  },
+  {
+    "icon": "bundt-pan",
+    "ingredients": [],
+    "equipment": [
+      "8fa066c5-2150-442d-8e9f-97548cbd86ea"
+    ]
   },
   {
     "icon": "burger-press",
@@ -168,6 +287,69 @@
     "equipment": []
   },
   {
+    "icon": "butter-churn",
+    "ingredients": [],
+    "equipment": [
+      "f27df5cc-f89e-44ed-80ae-820db2cf2ce7"
+    ]
+  },
+  {
+    "icon": "butter-mold",
+    "ingredients": [],
+    "equipment": [
+      "f41df02d-f23d-4a0c-b284-115adf6f2769"
+    ]
+  },
+  {
+    "icon": "cake-board",
+    "ingredients": [],
+    "equipment": [
+      "69dbdff7-20da-4e76-bbd7-91d1419e085c"
+    ]
+  },
+  {
+    "icon": "cake-decorating-turntable",
+    "ingredients": [],
+    "equipment": [
+      "7041bd7d-aa2c-49a1-a8cf-a237840708ce"
+    ]
+  },
+  {
+    "icon": "cake-leveler",
+    "ingredients": [],
+    "equipment": [
+      "ae540d38-94b7-42bd-886d-b885391cbc9f"
+    ]
+  },
+  {
+    "icon": "cake-lifter",
+    "ingredients": [],
+    "equipment": [
+      "0e5dc7ec-13f7-4e0f-afca-ba10c7690f7e"
+    ]
+  },
+  {
+    "icon": "cake-pan",
+    "ingredients": [],
+    "equipment": [
+      "4c310b37-dc62-4b4a-be9a-3cd1b72a5512"
+    ]
+  },
+  {
+    "icon": "cake-ring",
+    "ingredients": [],
+    "equipment": [
+      "aee40ed6-6fd3-4fa1-a8c0-5fb214100144"
+    ]
+  },
+  {
+    "icon": "camping-stove",
+    "ingredients": [],
+    "equipment": [
+      "85003357-389c-471f-85ae-dcda885a131d"
+    ]
+  },
+  {
     "icon": "can-opener",
     "ingredients": [],
     "equipment": [
@@ -182,10 +364,45 @@
     ]
   },
   {
+    "icon": "canele-mold",
+    "ingredients": [],
+    "equipment": [
+      "6446c641-a222-48db-9f53-c5be21a570bb"
+    ]
+  },
+  {
+    "icon": "canning-bubble-remover",
+    "ingredients": [],
+    "equipment": [
+      "efeb884c-0f9e-45bd-ac9a-23c5b3056efc"
+    ]
+  },
+  {
+    "icon": "canning-funnel",
+    "ingredients": [],
+    "equipment": [
+      "db7b34a9-aae1-486e-9c3a-770f1695fb54"
+    ]
+  },
+  {
     "icon": "canning-jar",
     "ingredients": [],
     "equipment": [
       "0c1cbdf0-496a-4d40-85b8-45b4ebdf3994"
+    ]
+  },
+  {
+    "icon": "canning-rack",
+    "ingredients": [],
+    "equipment": [
+      "abc62525-f635-4769-b9ec-fad146d2c3b7"
+    ]
+  },
+  {
+    "icon": "cannoli-tube",
+    "ingredients": [],
+    "equipment": [
+      "912f8333-29a0-4ac0-8737-2bb1dff16ee9"
     ]
   },
   {
@@ -224,6 +441,13 @@
     ]
   },
   {
+    "icon": "chamber-vacuum-sealer",
+    "ingredients": [],
+    "equipment": [
+      "e13108c8-8926-4c81-87fb-1633dddd7256"
+    ]
+  },
+  {
     "icon": "channel-knife",
     "ingredients": [],
     "equipment": [
@@ -231,10 +455,31 @@
     ]
   },
   {
+    "icon": "charcoal-chimney-starter",
+    "ingredients": [],
+    "equipment": [
+      "c2c9cddc-2481-4216-bc0a-fd154d3826ac"
+    ]
+  },
+  {
     "icon": "cheese-knife",
     "ingredients": [],
     "equipment": [
       "7921fbb7-c4fe-4fed-b818-74e849e3324f"
+    ]
+  },
+  {
+    "icon": "cheese-mold",
+    "ingredients": [],
+    "equipment": [
+      "07a92841-e37c-4f6a-bd2e-ccc94a2b39b2"
+    ]
+  },
+  {
+    "icon": "cheese-press",
+    "ingredients": [],
+    "equipment": [
+      "38192ea7-6dc4-43d5-be57-fda7506240be"
     ]
   },
   {
@@ -301,6 +546,41 @@
     ]
   },
   {
+    "icon": "chocolate-dipping-fork",
+    "ingredients": [],
+    "equipment": [
+      "a6fd5abd-8055-4ad9-8a29-5c92fc9ad177"
+    ]
+  },
+  {
+    "icon": "chocolate-melanger",
+    "ingredients": [],
+    "equipment": [
+      "2fd63a35-c693-4962-95fe-2ad043419fa4"
+    ]
+  },
+  {
+    "icon": "chocolate-mold",
+    "ingredients": [],
+    "equipment": [
+      "e3b3f0a1-3850-42ff-bd56-4bfa852ddd84"
+    ]
+  },
+  {
+    "icon": "chocolate-tempering-machine",
+    "ingredients": [],
+    "equipment": [
+      "85b004bb-c71d-471d-b73e-d01fdb97a15f"
+    ]
+  },
+  {
+    "icon": "churro-press",
+    "ingredients": [],
+    "equipment": [
+      "c63901b3-c89a-4933-ba4f-ab54c6e9a21a"
+    ]
+  },
+  {
     "icon": "cinnamon-sticks",
     "ingredients": [
       "a808458f-3c7f-416a-a447-99064d6fc7dd"
@@ -336,6 +616,20 @@
     ]
   },
   {
+    "icon": "cocktail-shaker",
+    "ingredients": [],
+    "equipment": [
+      "b6f021aa-9218-477f-8c63-7917eea07ac9"
+    ]
+  },
+  {
+    "icon": "cocktail-strainer",
+    "ingredients": [],
+    "equipment": [
+      "0c892f70-8f32-4eab-a589-708f34db183e"
+    ]
+  },
+  {
     "icon": "coconut-scraper",
     "ingredients": [],
     "equipment": [
@@ -350,10 +644,45 @@
     ]
   },
   {
+    "icon": "coffee-grinder",
+    "ingredients": [],
+    "equipment": [
+      "07c21aec-7f66-4e4a-a43f-222883c894ac"
+    ]
+  },
+  {
+    "icon": "coffee-percolator",
+    "ingredients": [],
+    "equipment": [
+      "4ebb7511-56bf-4e5d-973a-88e1dfe0431b"
+    ]
+  },
+  {
+    "icon": "coffee-siphon",
+    "ingredients": [],
+    "equipment": [
+      "e4880a4b-cfdf-437e-ab8d-923b07a67c87"
+    ]
+  },
+  {
     "icon": "colander",
     "ingredients": [],
     "equipment": [
       "5efbc65a-df91-4887-850d-fb4a163bbc1b"
+    ]
+  },
+  {
+    "icon": "cold-brew-coffee-maker",
+    "ingredients": [],
+    "equipment": [
+      "609db7d8-35bf-4435-bd90-2bc38d7f06ea"
+    ]
+  },
+  {
+    "icon": "cold-smoke-generator",
+    "ingredients": [],
+    "equipment": [
+      "f6eaf4ec-9e6a-4359-acc4-4c0491594f65"
     ]
   },
   {
@@ -364,10 +693,59 @@
     ]
   },
   {
+    "icon": "combi-steam-oven",
+    "ingredients": [],
+    "equipment": [
+      "4fe14951-8882-4d9d-b25d-85efdb543b0c"
+    ]
+  },
+  {
+    "icon": "confectionery-guitar-cutter",
+    "ingredients": [],
+    "equipment": [
+      "81be99e8-b082-476c-998c-d399027643f8"
+    ]
+  },
+  {
+    "icon": "convection-oven",
+    "ingredients": [],
+    "equipment": [
+      "9c74a60c-f9ae-4d15-9732-01305baa32e3"
+    ]
+  },
+  {
     "icon": "cookie-cutter",
     "ingredients": [],
     "equipment": [
       "a4cea54c-9b1d-4a39-abc7-542bb8e51f1d"
+    ]
+  },
+  {
+    "icon": "cookie-press",
+    "ingredients": [],
+    "equipment": [
+      "00d2664f-72cb-4791-be23-acc705d27207"
+    ]
+  },
+  {
+    "icon": "cookie-sheet",
+    "ingredients": [],
+    "equipment": [
+      "92438bef-8847-4407-ab3e-e197e5a5e189"
+    ]
+  },
+  {
+    "icon": "cookie-stamp",
+    "ingredients": [],
+    "equipment": [
+      "147fd832-57b6-4609-b5f1-255077c19839"
+    ]
+  },
+  {
+    "icon": "cooking-chopsticks",
+    "ingredients": [],
+    "equipment": [
+      "5151c600-c517-4882-ba4a-d5632eea9677"
     ]
   },
   {
@@ -385,6 +763,13 @@
     ]
   },
   {
+    "icon": "cooktop",
+    "ingredients": [],
+    "equipment": [
+      "c9da89e6-2db7-4480-8fc4-2fd146739a70"
+    ]
+  },
+  {
     "icon": "cooling-rack",
     "ingredients": [],
     "equipment": [
@@ -399,10 +784,52 @@
     ]
   },
   {
+    "icon": "cotton-candy-machine",
+    "ingredients": [],
+    "equipment": [
+      "80bbc553-76d8-4a15-a022-5de7bef92a91"
+    ]
+  },
+  {
+    "icon": "couscous-steamer",
+    "ingredients": [],
+    "equipment": [
+      "9169c9c1-d99c-47a6-ac6b-4b4dbaf25cd8"
+    ]
+  },
+  {
+    "icon": "cream-horn-mold",
+    "ingredients": [],
+    "equipment": [
+      "aeaba42c-50f7-45c4-bf78-6b007a491db6"
+    ]
+  },
+  {
+    "icon": "cream-whipper",
+    "ingredients": [],
+    "equipment": [
+      "1de26297-b2f9-4014-9622-66583e19ee1b"
+    ]
+  },
+  {
+    "icon": "crepe-maker",
+    "ingredients": [],
+    "equipment": [
+      "c4cb9add-6510-45b7-a810-cfa75d6e1ee8"
+    ]
+  },
+  {
     "icon": "crepe-pan",
     "ingredients": [],
     "equipment": [
       "5cf3a4e4-7dae-42b1-b0f1-290993361ed6"
+    ]
+  },
+  {
+    "icon": "crepe-spreader",
+    "ingredients": [],
+    "equipment": [
+      "0bdbf5b8-b95f-4880-b3fa-ed06344cb8dc"
     ]
   },
   {
@@ -427,6 +854,20 @@
     ]
   },
   {
+    "icon": "curd-knife",
+    "ingredients": [],
+    "equipment": [
+      "f31512b1-1ad6-4b5c-aa88-195b822cfb7d"
+    ]
+  },
+  {
+    "icon": "cut-resistant-glove",
+    "ingredients": [],
+    "equipment": [
+      "87264ce9-0035-4873-b5e2-5a53c585b457"
+    ]
+  },
+  {
     "icon": "cutting-board",
     "ingredients": [],
     "equipment": [
@@ -438,6 +879,13 @@
     "ingredients": [],
     "equipment": [
       "66aa2b3d-4acc-4146-afc6-4feb50b597a2"
+    ]
+  },
+  {
+    "icon": "deep-fryer",
+    "ingredients": [],
+    "equipment": [
+      "dc8b1286-66c9-4116-a211-fce38debc390"
     ]
   },
   {
@@ -469,10 +917,52 @@
     ]
   },
   {
+    "icon": "dough-sheeter",
+    "ingredients": [],
+    "equipment": [
+      "01e44719-d62e-4de7-8abf-d09947a7237f"
+    ]
+  },
+  {
+    "icon": "dough-whisk",
+    "ingredients": [],
+    "equipment": [
+      "dc040c95-1789-4045-acd5-0cdbc02a9b59"
+    ]
+  },
+  {
+    "icon": "doughnut-cutter",
+    "ingredients": [],
+    "equipment": [
+      "c56fde85-2fd3-4f1e-adb8-e85426054813"
+    ]
+  },
+  {
+    "icon": "doughnut-pan",
+    "ingredients": [],
+    "equipment": [
+      "65648d8b-941f-496e-a440-789f26c1929b"
+    ]
+  },
+  {
+    "icon": "drip-coffee-maker",
+    "ingredients": [],
+    "equipment": [
+      "64c801b9-6d6f-465a-ab73-fd4af2ae9419"
+    ]
+  },
+  {
     "icon": "drum-sieve",
     "ingredients": [],
     "equipment": [
       "da740e83-9626-45cd-b85e-ca7466a44d2a"
+    ]
+  },
+  {
+    "icon": "dumpling-press",
+    "ingredients": [],
+    "equipment": [
+      "21a11e7d-6bc4-4241-8b9b-6c4e4a95bec8"
     ]
   },
   {
@@ -518,6 +1008,83 @@
     ]
   },
   {
+    "icon": "electric-egg-cooker",
+    "ingredients": [],
+    "equipment": [
+      "b8317dcf-aac3-4959-a2e1-a4257f491260"
+    ]
+  },
+  {
+    "icon": "electric-food-steamer",
+    "ingredients": [],
+    "equipment": [
+      "d597b184-841a-452e-b9d2-29c2938c0ac6"
+    ]
+  },
+  {
+    "icon": "electric-griddle",
+    "ingredients": [],
+    "equipment": [
+      "44abfae4-cc54-4723-afe4-4ba3d03461ac"
+    ]
+  },
+  {
+    "icon": "electric-grill",
+    "ingredients": [],
+    "equipment": [
+      "fa009b97-cf6f-43d4-adff-1b063aad12ad"
+    ]
+  },
+  {
+    "icon": "electric-kettle",
+    "ingredients": [],
+    "equipment": [
+      "015b932b-6768-4442-964a-8773f1d66be8"
+    ]
+  },
+  {
+    "icon": "electric-pressure-cooker",
+    "ingredients": [],
+    "equipment": [
+      "9c2a9a4c-7232-4c37-8ddc-fd6a78d71c6a"
+    ]
+  },
+  {
+    "icon": "electric-roti-maker",
+    "ingredients": [],
+    "equipment": [
+      "93a8970c-6a60-45c6-bf95-509881f44519"
+    ]
+  },
+  {
+    "icon": "electric-skillet",
+    "ingredients": [],
+    "equipment": [
+      "3da1f85f-19b6-469e-b866-861d303bc5ac"
+    ]
+  },
+  {
+    "icon": "espresso-knock-box",
+    "ingredients": [],
+    "equipment": [
+      "2ad66ca9-77c3-41ac-985a-3a62dec0df88"
+    ]
+  },
+  {
+    "icon": "espresso-machine",
+    "ingredients": [],
+    "equipment": [
+      "cb182e7d-a9f5-43c6-b267-d5820a57a3eb"
+    ]
+  },
+  {
+    "icon": "espresso-tamper",
+    "ingredients": [],
+    "equipment": [
+      "b5991c41-6522-4e08-98ae-f2e63d31fd33"
+    ]
+  },
+  {
     "icon": "fat-separator",
     "ingredients": [],
     "equipment": [
@@ -525,10 +1092,52 @@
     ]
   },
   {
+    "icon": "fermentation-airlock",
+    "ingredients": [],
+    "equipment": [
+      "5e66f11a-6875-4bc1-a798-75bb53f9f3bc"
+    ]
+  },
+  {
+    "icon": "fermentation-crock",
+    "ingredients": [],
+    "equipment": [
+      "53e8affc-1a95-4fa5-b652-65d56d653ed8"
+    ]
+  },
+  {
+    "icon": "fermentation-jar",
+    "ingredients": [],
+    "equipment": [
+      "fba9ee26-a8c4-4945-88a9-98ba0cb26161"
+    ]
+  },
+  {
+    "icon": "fermentation-tamper",
+    "ingredients": [],
+    "equipment": [
+      "9adf8e6e-a9a3-44c5-9d0a-9226be4c9e53"
+    ]
+  },
+  {
+    "icon": "fermentation-weight",
+    "ingredients": [],
+    "equipment": [
+      "0f3a77ce-e26e-45b0-adc6-2c0011457374"
+    ]
+  },
+  {
     "icon": "fillet-knife",
     "ingredients": [],
     "equipment": [
       "5531ad0d-067b-43c0-92c7-43aff252359c"
+    ]
+  },
+  {
+    "icon": "financier-mold",
+    "ingredients": [],
+    "equipment": [
+      "a8bcd64c-1dce-4f11-94ee-24b5d00b887b"
     ]
   },
   {
@@ -588,10 +1197,24 @@
     ]
   },
   {
+    "icon": "flower-nail",
+    "ingredients": [],
+    "equipment": [
+      "e8661628-ef98-4c45-a4e2-b9251d0ebd42"
+    ]
+  },
+  {
     "icon": "fondue-pot",
     "ingredients": [],
     "equipment": [
       "af39127b-46d3-4319-bf0d-d741e8f565f8"
+    ]
+  },
+  {
+    "icon": "food-dehydrator",
+    "ingredients": [],
+    "equipment": [
+      "37cf6ff8-5374-49d8-973f-fd5df8b829c8"
     ]
   },
   {
@@ -609,10 +1232,31 @@
     ]
   },
   {
+    "icon": "food-processor",
+    "ingredients": [],
+    "equipment": [
+      "36e75b53-398f-47a4-bb65-3549a39d8c07"
+    ]
+  },
+  {
     "icon": "food-storage-container",
     "ingredients": [],
     "equipment": [
       "3a670b0b-52e7-4afa-9005-c126c94ad192"
+    ]
+  },
+  {
+    "icon": "freeze-dryer",
+    "ingredients": [],
+    "equipment": [
+      "0dfb2cde-6545-44dc-ba9c-5d9e734d65cf"
+    ]
+  },
+  {
+    "icon": "freezer",
+    "ingredients": [],
+    "equipment": [
+      "7ae1d4dc-41e3-49c0-9606-597274f8fac0"
     ]
   },
   {
@@ -627,6 +1271,20 @@
     "ingredients": [],
     "equipment": [
       "e54c3e79-ea77-426b-a665-7def1cb3699f"
+    ]
+  },
+  {
+    "icon": "french-press",
+    "ingredients": [],
+    "equipment": [
+      "d2f38d46-2a91-409b-a97c-2f0bc83c541f"
+    ]
+  },
+  {
+    "icon": "frozen-dessert-processor",
+    "ingredients": [],
+    "equipment": [
+      "f40be950-ae94-48be-ae83-52d00c0dfe30"
     ]
   },
   {
@@ -672,6 +1330,13 @@
     ]
   },
   {
+    "icon": "gelatin-mold",
+    "ingredients": [],
+    "equipment": [
+      "f4e956f9-9c4a-4a9d-a305-23e338580274"
+    ]
+  },
+  {
     "icon": "ginger",
     "ingredients": [
       "78b61b0c-00ca-4c9b-8036-c590fa586674"
@@ -679,10 +1344,45 @@
     "equipment": []
   },
   {
+    "icon": "gnocchi-board",
+    "ingredients": [],
+    "equipment": [
+      "3d22afd4-e301-4d16-bcaa-ecd8009a5649"
+    ]
+  },
+  {
+    "icon": "gooseneck-kettle",
+    "ingredients": [],
+    "equipment": [
+      "12255689-85b4-419c-b4df-48b7c410fefe"
+    ]
+  },
+  {
+    "icon": "grain-mill",
+    "ingredients": [],
+    "equipment": [
+      "e75360ca-e1e9-4684-87ff-c7e0efc0da5f"
+    ]
+  },
+  {
     "icon": "griddle",
     "ingredients": [],
     "equipment": [
       "5d3f33dd-9d20-4d47-9da7-81a4c725043e"
+    ]
+  },
+  {
+    "icon": "grill-basket",
+    "ingredients": [],
+    "equipment": [
+      "dd80d22b-03e9-46ba-bb5c-1400bc1bf13a"
+    ]
+  },
+  {
+    "icon": "grill-brush",
+    "ingredients": [],
+    "equipment": [
+      "dbaf20ba-8207-470e-b267-56e4d46d541c"
     ]
   },
   {
@@ -714,10 +1414,31 @@
     ]
   },
   {
+    "icon": "hand-mixer",
+    "ingredients": [],
+    "equipment": [
+      "749a56df-0b99-4d2e-bf75-01cdcb68b006"
+    ]
+  },
+  {
+    "icon": "handheld-smoking-gun",
+    "ingredients": [],
+    "equipment": [
+      "41e66127-2b8d-4912-a735-0eb5b1023542"
+    ]
+  },
+  {
     "icon": "handi",
     "ingredients": [],
     "equipment": [
       "6aa0c175-055a-4aef-ba52-637bf658a95d"
+    ]
+  },
+  {
+    "icon": "heat-resistant-cooking-glove",
+    "ingredients": [],
+    "equipment": [
+      "7fb5007c-6ba7-41ad-8d59-4d71581a6259"
     ]
   },
   {
@@ -742,10 +1463,101 @@
     ]
   },
   {
+    "icon": "ice-cream-cone-roller",
+    "ingredients": [],
+    "equipment": [
+      "de64cbb8-1fa3-4e8a-86f4-12e99a35390a"
+    ]
+  },
+  {
+    "icon": "ice-cream-maker",
+    "ingredients": [],
+    "equipment": [
+      "07a254fa-cb0f-44c7-b5ca-f54ce2042149"
+    ]
+  },
+  {
     "icon": "ice-cream-scoop",
     "ingredients": [],
     "equipment": [
       "f24bc5ee-922f-44a3-b1b6-b3ff96c691a4"
+    ]
+  },
+  {
+    "icon": "ice-crusher",
+    "ingredients": [],
+    "equipment": [
+      "6be7d896-f86c-4b0e-90f4-809e471f2683"
+    ]
+  },
+  {
+    "icon": "ice-cube-tray",
+    "ingredients": [],
+    "equipment": [
+      "11446ebd-1433-40d0-8fea-dd0003bb11b1"
+    ]
+  },
+  {
+    "icon": "ice-pick",
+    "ingredients": [],
+    "equipment": [
+      "6c3206ca-77f9-41a0-9fe4-32f74f0cacb3"
+    ]
+  },
+  {
+    "icon": "ice-pop-mold",
+    "ingredients": [],
+    "equipment": [
+      "046c5239-5bca-4575-9282-d5b7ec102af6"
+    ]
+  },
+  {
+    "icon": "ice-scoop",
+    "ingredients": [],
+    "equipment": [
+      "90b7549c-e77e-4d28-bf5b-2c5a081705ca"
+    ]
+  },
+  {
+    "icon": "ice-shaver",
+    "ingredients": [],
+    "equipment": [
+      "a1c4c3cf-c7d1-4057-a99d-0c7fe012658f"
+    ]
+  },
+  {
+    "icon": "icing-smoother",
+    "ingredients": [],
+    "equipment": [
+      "d469f4b3-c58b-49a1-8e19-0e36fbf879b0"
+    ]
+  },
+  {
+    "icon": "idli-stand",
+    "ingredients": [],
+    "equipment": [
+      "029961e0-cd0d-4b6e-9642-85f6cc697ada"
+    ]
+  },
+  {
+    "icon": "idli-steamer",
+    "ingredients": [],
+    "equipment": [
+      "5fa32f45-815b-433d-9185-0fa116fec120"
+    ]
+  },
+  {
+    "icon": "immersion-blender",
+    "ingredients": [],
+    "equipment": [
+      "d7fae949-40bd-4127-914a-f318bccc408f"
+    ]
+  },
+  {
+    "icon": "induction-cooktop",
+    "ingredients": [],
+    "equipment": [
+      "30b53bf8-8cdb-4425-af7f-34ddcecbcd52"
     ]
   },
   {
@@ -760,6 +1572,13 @@
     "ingredients": [],
     "equipment": [
       "b0f23b5f-108f-4e3a-9963-dcfc21ad9ee2"
+    ]
+  },
+  {
+    "icon": "jar-lifter",
+    "ingredients": [],
+    "equipment": [
+      "8059dfd3-8307-437f-ac0e-5555fa56a9f4"
     ]
   },
   {
@@ -781,6 +1600,20 @@
     "ingredients": [],
     "equipment": [
       "9299a2ed-118b-4971-ae76-731320b4d5d0"
+    ]
+  },
+  {
+    "icon": "jigger",
+    "ingredients": [],
+    "equipment": [
+      "fb542018-a5c1-46e1-a9ef-550b3c1f61a5"
+    ]
+  },
+  {
+    "icon": "juicer",
+    "ingredients": [],
+    "equipment": [
+      "56619a21-b05e-4e81-9a30-5a01d71b18a9"
     ]
   },
   {
@@ -823,6 +1656,13 @@
     "ingredients": [],
     "equipment": [
       "d61bc993-3b73-4055-9482-002f4567fb47"
+    ]
+  },
+  {
+    "icon": "kitchen-torch",
+    "ingredients": [],
+    "equipment": [
+      "d0bdefd1-b756-4213-b84c-a1698f55d977"
     ]
   },
   {
@@ -889,6 +1729,27 @@
     ]
   },
   {
+    "icon": "maamoul-mold",
+    "ingredients": [],
+    "equipment": [
+      "78feb73d-21f6-4442-85f3-d46e47f26af9"
+    ]
+  },
+  {
+    "icon": "madeleine-pan",
+    "ingredients": [],
+    "equipment": [
+      "6df85c36-0e2a-4ad5-85de-48e5c59104f4"
+    ]
+  },
+  {
+    "icon": "magnetic-lid-lifter",
+    "ingredients": [],
+    "equipment": [
+      "23da8e55-bcf2-4e6f-9570-060597ca7f3d"
+    ]
+  },
+  {
     "icon": "mandoline",
     "ingredients": [],
     "equipment": [
@@ -900,6 +1761,13 @@
     "ingredients": [],
     "equipment": [
       "b8b2aeb3-90ba-420e-98fa-3bb84b43e0e0"
+    ]
+  },
+  {
+    "icon": "matcha-whisk",
+    "ingredients": [],
+    "equipment": [
+      "ec514b4d-3549-4cee-8702-99c520a21d0d"
     ]
   },
   {
@@ -931,10 +1799,24 @@
     ]
   },
   {
+    "icon": "meat-grinder",
+    "ingredients": [],
+    "equipment": [
+      "1713f09a-f6f6-4cc1-bd7e-0c01ad1e48c3"
+    ]
+  },
+  {
     "icon": "meat-shredding-claws",
     "ingredients": [],
     "equipment": [
       "cbf88882-31c3-4a61-8037-a66de3b0d027"
+    ]
+  },
+  {
+    "icon": "meat-slicer",
+    "ingredients": [],
+    "equipment": [
+      "401bc856-8b51-4ce2-bc3f-05b1a9ab5c26"
     ]
   },
   {
@@ -959,10 +1841,52 @@
     ]
   },
   {
+    "icon": "metate",
+    "ingredients": [],
+    "equipment": [
+      "20ca6fa9-9105-4e06-bff7-5ae4e27ef39c"
+    ]
+  },
+  {
     "icon": "mezzaluna",
     "ingredients": [],
     "equipment": [
       "f601cd31-de33-4f98-ae05-8946e3ef60be"
+    ]
+  },
+  {
+    "icon": "microwave-oven",
+    "ingredients": [],
+    "equipment": [
+      "b1f9c087-3054-4f18-b2f8-d1e5424c7377"
+    ]
+  },
+  {
+    "icon": "milk-frother",
+    "ingredients": [],
+    "equipment": [
+      "7e6d7f37-a245-44ef-ba65-b2cfc750baed"
+    ]
+  },
+  {
+    "icon": "milk-frothing-pitcher",
+    "ingredients": [],
+    "equipment": [
+      "b84dd06c-96e8-4c4b-9c20-667abfc049b0"
+    ]
+  },
+  {
+    "icon": "mini-food-chopper",
+    "ingredients": [],
+    "equipment": [
+      "93a327ba-2621-4daf-a4aa-37c90303ef3f"
+    ]
+  },
+  {
+    "icon": "mini-muffin-pan",
+    "ingredients": [],
+    "equipment": [
+      "fa12a359-5e98-4fb2-87dd-e4201a0c795a"
     ]
   },
   {
@@ -973,6 +1897,41 @@
     ]
   },
   {
+    "icon": "mochi-maker",
+    "ingredients": [],
+    "equipment": [
+      "23dbb5d7-d10f-4300-8cf9-7efdeca04e54"
+    ]
+  },
+  {
+    "icon": "modak-mold",
+    "ingredients": [],
+    "equipment": [
+      "48f1e690-3fc0-4c4a-a08e-2a2bd5589348"
+    ]
+  },
+  {
+    "icon": "moka-pot",
+    "ingredients": [],
+    "equipment": [
+      "43ff3e1d-6aaa-4448-a8f4-42e7a9c3c178"
+    ]
+  },
+  {
+    "icon": "molcajete",
+    "ingredients": [],
+    "equipment": [
+      "66e397bf-54a7-46e2-ac4b-7abc881a8fa8"
+    ]
+  },
+  {
+    "icon": "mooncake-mold",
+    "ingredients": [],
+    "equipment": [
+      "40405ae2-2456-4e95-9eab-6da78be85bd3"
+    ]
+  },
+  {
     "icon": "mortar-and-pestle",
     "ingredients": [],
     "equipment": [
@@ -980,10 +1939,24 @@
     ]
   },
   {
+    "icon": "muddler",
+    "ingredients": [],
+    "equipment": [
+      "9601e6b1-48a2-49e9-ac70-7555bc659c37"
+    ]
+  },
+  {
     "icon": "muffin-pan",
     "ingredients": [],
     "equipment": [
       "2e7bc644-57a2-4ec7-8cb8-d7a512efec1b"
+    ]
+  },
+  {
+    "icon": "multicooker",
+    "ingredients": [],
+    "equipment": [
+      "524e9f49-f348-4421-bd27-556eba257cc8"
     ]
   },
   {
@@ -1057,11 +2030,32 @@
     ]
   },
   {
+    "icon": "onigiri-mold",
+    "ingredients": [],
+    "equipment": [
+      "04922d05-5169-4d5e-99d3-c7e979e8c5e7"
+    ]
+  },
+  {
     "icon": "onion",
     "ingredients": [
       "d2faea85-6a10-46c7-9a77-4cf126c5e43d"
     ],
     "equipment": []
+  },
+  {
+    "icon": "oroshigane",
+    "ingredients": [],
+    "equipment": [
+      "4fc7c77e-cd19-4203-81ef-664e38e2f78e"
+    ]
+  },
+  {
+    "icon": "oven",
+    "ingredients": [],
+    "equipment": [
+      "b1113b1d-1082-410f-8d10-6a802faa5fe7"
+    ]
   },
   {
     "icon": "oven-mitt",
@@ -1092,6 +2086,20 @@
     ]
   },
   {
+    "icon": "panini-press",
+    "ingredients": [],
+    "equipment": [
+      "9b77e064-cb99-45b6-9263-7562a3439a21"
+    ]
+  },
+  {
+    "icon": "paniyaram-pan",
+    "ingredients": [],
+    "equipment": [
+      "c4795f2e-26e2-47a4-8510-865cb4a3d8bf"
+    ]
+  },
+  {
     "icon": "paper-towel",
     "ingredients": [],
     "equipment": [
@@ -1113,10 +2121,59 @@
     ]
   },
   {
+    "icon": "pasta-drying-rack",
+    "ingredients": [],
+    "equipment": [
+      "965b0118-08af-4105-9e4e-77623848282f"
+    ]
+  },
+  {
+    "icon": "pasta-extruder",
+    "ingredients": [],
+    "equipment": [
+      "ce6e00e6-6075-4867-96b8-147e0f146906"
+    ]
+  },
+  {
+    "icon": "pasta-machine",
+    "ingredients": [],
+    "equipment": [
+      "06a8a05b-ef39-4d1e-98fb-18f5b48d52d7"
+    ]
+  },
+  {
+    "icon": "pastry-blender",
+    "ingredients": [],
+    "equipment": [
+      "a9c9c7f2-e08f-4452-9c03-814361f30755"
+    ]
+  },
+  {
+    "icon": "pastry-board",
+    "ingredients": [],
+    "equipment": [
+      "ca5d4521-69ab-4163-82d4-698c6e483c99"
+    ]
+  },
+  {
     "icon": "pastry-brush",
     "ingredients": [],
     "equipment": [
       "a8ad775e-cadb-46cb-82eb-42a99e2623b8"
+    ]
+  },
+  {
+    "icon": "pastry-docker",
+    "ingredients": [],
+    "equipment": [
+      "57776896-3838-42d1-b1cc-624a941eb476"
+    ]
+  },
+  {
+    "icon": "pastry-mat",
+    "ingredients": [],
+    "equipment": [
+      "d9a550f3-3d3a-4116-b206-007b2a7f55a7"
     ]
   },
   {
@@ -1127,6 +2184,13 @@
     ]
   },
   {
+    "icon": "pastry-wheel",
+    "ingredients": [],
+    "equipment": [
+      "668dafa0-cc56-49e3-b536-3902405ae3cb"
+    ]
+  },
+  {
     "icon": "pepper-mill",
     "ingredients": [],
     "equipment": [
@@ -1134,10 +2198,38 @@
     ]
   },
   {
+    "icon": "pie-bird",
+    "ingredients": [],
+    "equipment": [
+      "520f86b0-375e-4ff0-a840-4796a45236a6"
+    ]
+  },
+  {
+    "icon": "pie-crimper",
+    "ingredients": [],
+    "equipment": [
+      "35d442af-e8f5-4dbc-abce-0188cee3ccd8"
+    ]
+  },
+  {
+    "icon": "pie-crust-shield",
+    "ingredients": [],
+    "equipment": [
+      "fb18d1da-3956-4853-969c-82d110a366df"
+    ]
+  },
+  {
     "icon": "pie-dish",
     "ingredients": [],
     "equipment": [
       "428eaf01-dc65-408d-8c9d-1d8c97c1aeaa"
+    ]
+  },
+  {
+    "icon": "pie-weights",
+    "ingredients": [],
+    "equipment": [
+      "ce2992cf-1be9-4545-ad92-fede15fe76fe"
     ]
   },
   {
@@ -1155,6 +2247,62 @@
     ]
   },
   {
+    "icon": "piping-tip",
+    "ingredients": [],
+    "equipment": [
+      "dc872e4e-807d-493e-a785-9d68cc26a3ef"
+    ]
+  },
+  {
+    "icon": "piston-funnel",
+    "ingredients": [],
+    "equipment": [
+      "4047e1f3-a2b4-4583-a32a-2b137786ff19"
+    ]
+  },
+  {
+    "icon": "pizza-cutter",
+    "ingredients": [],
+    "equipment": [
+      "7aff054f-a3d9-45d5-9fd3-c33fec1ca575"
+    ]
+  },
+  {
+    "icon": "pizza-oven",
+    "ingredients": [],
+    "equipment": [
+      "c267ad47-5b3f-4f40-9460-42876e815893"
+    ]
+  },
+  {
+    "icon": "pizza-pan",
+    "ingredients": [],
+    "equipment": [
+      "3f51af7f-29c0-4d2a-8636-57e8421ec0be"
+    ]
+  },
+  {
+    "icon": "pizza-peel",
+    "ingredients": [],
+    "equipment": [
+      "2bb9038a-9c96-41f7-9803-e432eba68acc"
+    ]
+  },
+  {
+    "icon": "pizza-screen",
+    "ingredients": [],
+    "equipment": [
+      "22e63066-6372-447e-9fba-619e5213cefe"
+    ]
+  },
+  {
+    "icon": "pizzelle-iron",
+    "ingredients": [],
+    "equipment": [
+      "10f08861-1160-45d3-8aae-47266d83f6fc"
+    ]
+  },
+  {
     "icon": "plastic-wrap",
     "ingredients": [],
     "equipment": [
@@ -1166,6 +2314,34 @@
     "ingredients": [],
     "equipment": [
       "915cd316-ec1e-41c1-a27f-8d43410edcc5"
+    ]
+  },
+  {
+    "icon": "poffertjes-pan",
+    "ingredients": [],
+    "equipment": [
+      "856de617-4f6c-4a8d-8f9c-fde592d53b14"
+    ]
+  },
+  {
+    "icon": "popcorn-maker",
+    "ingredients": [],
+    "equipment": [
+      "d368f651-d68a-4c3d-a624-477c9394f243"
+    ]
+  },
+  {
+    "icon": "popover-pan",
+    "ingredients": [],
+    "equipment": [
+      "8f21f54b-a744-41c3-9e46-286fb727ae32"
+    ]
+  },
+  {
+    "icon": "portable-burner",
+    "ingredients": [],
+    "equipment": [
+      "348bf098-f055-4315-b1ec-9ed3fb347c65"
     ]
   },
   {
@@ -1239,10 +2415,87 @@
     ]
   },
   {
+    "icon": "pressure-canner",
+    "ingredients": [],
+    "equipment": [
+      "7ba27719-ce3f-45c4-b03d-e0b5413e87d3"
+    ]
+  },
+  {
+    "icon": "proofing-basket",
+    "ingredients": [],
+    "equipment": [
+      "6e79ea75-f8d8-4438-b31e-52d4cd028f33"
+    ]
+  },
+  {
+    "icon": "proofing-box",
+    "ingredients": [],
+    "equipment": [
+      "81ebf721-c3c0-4da2-bb17-06086cdb4047"
+    ]
+  },
+  {
+    "icon": "pudding-basin",
+    "ingredients": [],
+    "equipment": [
+      "843cb2e4-1cfd-4220-afad-6e2230ce2681"
+    ]
+  },
+  {
+    "icon": "pullman-loaf-pan",
+    "ingredients": [],
+    "equipment": [
+      "fbbad159-20de-47fe-ad12-0fe39e0dad4e"
+    ]
+  },
+  {
+    "icon": "puttu-steamer",
+    "ingredients": [],
+    "equipment": [
+      "7c7cb203-509b-44ee-bec6-2cb8e345f911"
+    ]
+  },
+  {
+    "icon": "raclette-grill",
+    "ingredients": [],
+    "equipment": [
+      "f01faf5e-e737-4554-8513-6fa2dc55e9b2"
+    ]
+  },
+  {
+    "icon": "ramekin",
+    "ingredients": [],
+    "equipment": [
+      "c3d9bd95-e6a5-48a7-8be0-23445098f70e"
+    ]
+  },
+  {
     "icon": "rasp-grater",
     "ingredients": [],
     "equipment": [
       "d492ebed-d365-4205-800a-5525d0b51b11"
+    ]
+  },
+  {
+    "icon": "ravioli-mold",
+    "ingredients": [],
+    "equipment": [
+      "332fc6f1-aa34-4ed1-a0b2-bd71858ca39d"
+    ]
+  },
+  {
+    "icon": "ravioli-stamp",
+    "ingredients": [],
+    "equipment": [
+      "5e96508e-8d4c-4e8c-b5d4-d7c61f12e776"
+    ]
+  },
+  {
+    "icon": "rectangular-cake-pan",
+    "ingredients": [],
+    "equipment": [
+      "58ba7923-884d-49fe-b697-0bb00528691d"
     ]
   },
   {
@@ -1253,10 +2506,31 @@
     "equipment": []
   },
   {
+    "icon": "refrigerator",
+    "ingredients": [],
+    "equipment": [
+      "3edc8c17-52f5-46f6-9eea-d910fb20f904"
+    ]
+  },
+  {
     "icon": "refrigerator-thermometer",
     "ingredients": [],
     "equipment": [
       "398a53cc-c507-4903-aa5a-10c6efd042ac"
+    ]
+  },
+  {
+    "icon": "rice-cooker",
+    "ingredients": [],
+    "equipment": [
+      "18e34688-8e7a-4f30-bade-79b5a638928f"
+    ]
+  },
+  {
+    "icon": "rice-paddle",
+    "ingredients": [],
+    "equipment": [
+      "97554fca-8333-4d8f-95e8-4ac80e7a457d"
     ]
   },
   {
@@ -1288,6 +2562,13 @@
     ]
   },
   {
+    "icon": "rosette-iron",
+    "ingredients": [],
+    "equipment": [
+      "d845ed92-89cf-4b45-b9bc-b7662379d47b"
+    ]
+  },
+  {
     "icon": "rotary-cheese-grater",
     "ingredients": [],
     "equipment": [
@@ -1299,6 +2580,27 @@
     "ingredients": [],
     "equipment": [
       "55645a9a-86cb-44fa-bb61-17343777ec06"
+    ]
+  },
+  {
+    "icon": "rotisserie-spit",
+    "ingredients": [],
+    "equipment": [
+      "0291b38f-ee5b-47c3-9567-580357dd91d6"
+    ]
+  },
+  {
+    "icon": "round-cake-pan",
+    "ingredients": [],
+    "equipment": [
+      "533ec319-cec1-44b7-b117-69ee24726407"
+    ]
+  },
+  {
+    "icon": "salad-dressing-shaker",
+    "ingredients": [],
+    "equipment": [
+      "9556f71a-d5f4-4fbc-b997-6c34b7126de7"
     ]
   },
   {
@@ -1321,6 +2623,13 @@
       "090e6228-0da4-4920-b48d-3a2fb09c4a92"
     ],
     "equipment": []
+  },
+  {
+    "icon": "sandwich-toaster",
+    "ingredients": [],
+    "equipment": [
+      "38cc0ec9-5ae8-48a1-8702-381685ac38b1"
+    ]
   },
   {
     "icon": "santoku-knife",
@@ -1372,6 +2681,20 @@
     ]
   },
   {
+    "icon": "sev-press",
+    "ingredients": [],
+    "equipment": [
+      "c63d7c46-6808-4458-a074-64c88dd31aec"
+    ]
+  },
+  {
+    "icon": "silicone-baking-mat",
+    "ingredients": [],
+    "equipment": [
+      "ada55f55-6e04-4903-bd3a-50ab07e62fd0"
+    ]
+  },
+  {
     "icon": "skewer",
     "ingredients": [],
     "equipment": [
@@ -1393,10 +2716,59 @@
     ]
   },
   {
+    "icon": "slow-cooker",
+    "ingredients": [],
+    "equipment": [
+      "4890f215-a302-4e29-adf3-2b894098813d"
+    ]
+  },
+  {
+    "icon": "smoker",
+    "ingredients": [],
+    "equipment": [
+      "8d15a013-17c7-437c-bf58-384ff070a18e"
+    ]
+  },
+  {
     "icon": "smoking-wood-chips",
     "ingredients": [],
     "equipment": [
       "dab920b6-2230-4586-a592-8b33570baa32"
+    ]
+  },
+  {
+    "icon": "soda-maker",
+    "ingredients": [],
+    "equipment": [
+      "10a64b2e-dc35-453c-ad7d-24ece6103f31"
+    ]
+  },
+  {
+    "icon": "soda-siphon",
+    "ingredients": [],
+    "equipment": [
+      "a79ea36b-48c1-42b3-a3d6-e8a2f71389b4"
+    ]
+  },
+  {
+    "icon": "souffle-dish",
+    "ingredients": [],
+    "equipment": [
+      "6a4c83d5-4421-4c1c-b5a6-aa70a029239c"
+    ]
+  },
+  {
+    "icon": "sous-vide-immersion-circulator",
+    "ingredients": [],
+    "equipment": [
+      "129352b9-1a0d-4946-a208-771276db2fe7"
+    ]
+  },
+  {
+    "icon": "soy-milk-maker",
+    "ingredients": [],
+    "equipment": [
+      "bdcc19fa-c01d-41f1-9bff-548a59e7c0c1"
     ]
   },
   {
@@ -1407,10 +2779,31 @@
     "equipment": []
   },
   {
+    "icon": "spaetzle-maker",
+    "ingredients": [],
+    "equipment": [
+      "98207d21-c788-4992-8c61-43b45b4982ce"
+    ]
+  },
+  {
+    "icon": "spaghetti-chitarra",
+    "ingredients": [],
+    "equipment": [
+      "2a4cb833-d563-486f-88b8-93a88ecacbb4"
+    ]
+  },
+  {
     "icon": "spaghetti-server",
     "ingredients": [],
     "equipment": [
       "381a9d8b-6bf2-46d2-b5b9-66664ccddb57"
+    ]
+  },
+  {
+    "icon": "spice-grinder",
+    "ingredients": [],
+    "equipment": [
+      "5877096c-b784-4c6e-85a3-79220fa1873a"
     ]
   },
   {
@@ -1421,6 +2814,13 @@
     ]
   },
   {
+    "icon": "splatter-screen",
+    "ingredients": [],
+    "equipment": [
+      "0c69e86f-87e0-4618-848b-f20f40ca4558"
+    ]
+  },
+  {
     "icon": "spoon-rest",
     "ingredients": [],
     "equipment": [
@@ -1428,10 +2828,45 @@
     ]
   },
   {
+    "icon": "springform-pan",
+    "ingredients": [],
+    "equipment": [
+      "4e7711e9-e55c-4d41-9dfd-5743162d28e1"
+    ]
+  },
+  {
+    "icon": "sprouting-jar",
+    "ingredients": [],
+    "equipment": [
+      "cc2e4d08-861a-45ea-9fbb-1190d7c93d65"
+    ]
+  },
+  {
+    "icon": "square-cake-pan",
+    "ingredients": [],
+    "equipment": [
+      "51f58b81-2d11-4234-a38f-8f3629e3aa7e"
+    ]
+  },
+  {
+    "icon": "stand-mixer",
+    "ingredients": [],
+    "equipment": [
+      "f679d906-45ca-495a-840b-4b885a721f4a"
+    ]
+  },
+  {
     "icon": "steam-juicer",
     "ingredients": [],
     "equipment": [
       "014eb5c6-1044-4ea0-8a68-6734a5967e8a"
+    ]
+  },
+  {
+    "icon": "steam-oven",
+    "ingredients": [],
+    "equipment": [
+      "ac8b78bd-8338-415d-9e8a-c76fa790ad4c"
     ]
   },
   {
@@ -1456,6 +2891,20 @@
     ]
   },
   {
+    "icon": "stovetop-heat-diffuser",
+    "ingredients": [],
+    "equipment": [
+      "a75b962e-5204-4e11-8240-ef0eada74561"
+    ]
+  },
+  {
+    "icon": "stovetop-kettle",
+    "ingredients": [],
+    "equipment": [
+      "166d4497-a247-41ad-888b-9ad968b05d81"
+    ]
+  },
+  {
     "icon": "stovetop-pressure-cooker",
     "ingredients": [],
     "equipment": [
@@ -1470,10 +2919,59 @@
     "equipment": []
   },
   {
+    "icon": "string-hopper-press",
+    "ingredients": [],
+    "equipment": [
+      "b8cff2c6-32ec-49bb-af9c-d2302b96b10b"
+    ]
+  },
+  {
+    "icon": "sugar-work-heat-lamp",
+    "ingredients": [],
+    "equipment": [
+      "f3924587-0f44-45d8-8a64-36eb30d370fb"
+    ]
+  },
+  {
+    "icon": "suribachi",
+    "ingredients": [],
+    "equipment": [
+      "f04d7eec-6ca2-4db6-8c5a-568db09b4b6d"
+    ]
+  },
+  {
+    "icon": "sushi-press",
+    "ingredients": [],
+    "equipment": [
+      "d84934be-2232-4d71-80a4-a9c810b26aba"
+    ]
+  },
+  {
+    "icon": "sushi-rice-tub",
+    "ingredients": [],
+    "equipment": [
+      "82a3c97a-b047-43ee-9562-140d685a1ed6"
+    ]
+  },
+  {
+    "icon": "sushi-rolling-mat",
+    "ingredients": [],
+    "equipment": [
+      "7448f09d-faae-4d80-a5f6-2879d5529547"
+    ]
+  },
+  {
     "icon": "tagine",
     "ingredients": [],
     "equipment": [
       "13db1b7e-90e3-44c0-993f-08eb53b6180e"
+    ]
+  },
+  {
+    "icon": "takoyaki-pan",
+    "ingredients": [],
+    "equipment": [
+      "a76f1cdb-3260-416f-8b70-3522d2b432e3"
     ]
   },
   {
@@ -1484,10 +2982,94 @@
     ]
   },
   {
+    "icon": "tandoor",
+    "ingredients": [],
+    "equipment": [
+      "074ef027-19ed-4a58-bf7b-db8c066531c0"
+    ]
+  },
+  {
+    "icon": "tart-pan",
+    "ingredients": [],
+    "equipment": [
+      "8d9a83ba-3474-429a-bef3-c224ec12a26d"
+    ]
+  },
+  {
+    "icon": "tart-ring",
+    "ingredients": [],
+    "equipment": [
+      "344ff783-fa60-4a33-8ca1-5a0222d1f543"
+    ]
+  },
+  {
     "icon": "tawa",
     "ingredients": [],
     "equipment": [
       "3d305e7f-db66-4809-9960-9aa0406d8caa"
+    ]
+  },
+  {
+    "icon": "tea-infuser",
+    "ingredients": [],
+    "equipment": [
+      "6d4dbb30-5b63-423d-a0f9-893e842669ae"
+    ]
+  },
+  {
+    "icon": "tea-strainer",
+    "ingredients": [],
+    "equipment": [
+      "502d9f0a-92a7-4036-ab6b-66edac70c799"
+    ]
+  },
+  {
+    "icon": "teapot",
+    "ingredients": [],
+    "equipment": [
+      "c7290c9f-b386-4be7-b71c-dc0678761228"
+    ]
+  },
+  {
+    "icon": "terrine-mold",
+    "ingredients": [],
+    "equipment": [
+      "83954ab6-3000-4c8b-a7aa-d1c71b5851a9"
+    ]
+  },
+  {
+    "icon": "thermal-cooker",
+    "ingredients": [],
+    "equipment": [
+      "63dbe70e-628a-44e0-b087-4f88ac66e832"
+    ]
+  },
+  {
+    "icon": "toaster",
+    "ingredients": [],
+    "equipment": [
+      "8637a612-1add-46b5-b15a-685249efa4e8"
+    ]
+  },
+  {
+    "icon": "toaster-oven",
+    "ingredients": [],
+    "equipment": [
+      "ab7ddc64-8e79-4b1a-9075-fccabe078b08"
+    ]
+  },
+  {
+    "icon": "tofu-mold",
+    "ingredients": [],
+    "equipment": [
+      "91af23c1-c738-4f76-b10e-c7e6317fa608"
+    ]
+  },
+  {
+    "icon": "tofu-press",
+    "ingredients": [],
+    "equipment": [
+      "71995fec-39b2-44de-9e5e-07a18f86a0d7"
     ]
   },
   {
@@ -1505,6 +3087,13 @@
     ]
   },
   {
+    "icon": "tortilla-press",
+    "ingredients": [],
+    "equipment": [
+      "06491295-6637-428f-9fd8-d4e0841d5cf1"
+    ]
+  },
+  {
     "icon": "trivet",
     "ingredients": [],
     "equipment": [
@@ -1516,6 +3105,20 @@
     "ingredients": [],
     "equipment": [
       "63d38c3b-8e8d-487c-8ada-1f38a5aa6141"
+    ]
+  },
+  {
+    "icon": "tube-pan",
+    "ingredients": [],
+    "equipment": [
+      "48d798c3-daf8-4691-ae8d-1b1d12a81331"
+    ]
+  },
+  {
+    "icon": "turkish-coffee-pot",
+    "ingredients": [],
+    "equipment": [
+      "3131dfd5-7568-4cce-b7af-91b5989dfc75"
     ]
   },
   {
@@ -1575,10 +3178,38 @@
     ]
   },
   {
+    "icon": "vietnamese-coffee-filter",
+    "ingredients": [],
+    "equipment": [
+      "c59f645f-deed-48a0-a75b-f5af2eb643dc"
+    ]
+  },
+  {
+    "icon": "waffle-maker",
+    "ingredients": [],
+    "equipment": [
+      "ee5f4a4d-35a2-481a-a53d-0c23146ee2c2"
+    ]
+  },
+  {
+    "icon": "water-bath-canner",
+    "ingredients": [],
+    "equipment": [
+      "7d4367bd-f5bc-4108-a9a0-36db56e0dd05"
+    ]
+  },
+  {
     "icon": "wax-paper",
     "ingredients": [],
     "equipment": [
       "55ddb457-5761-4684-8416-778cf6b7cdc9"
+    ]
+  },
+  {
+    "icon": "wet-grinder",
+    "ingredients": [],
+    "equipment": [
+      "6c44e61c-10e1-4849-8a2f-bfd734fc60b8"
     ]
   },
   {
@@ -1603,6 +3234,13 @@
     ]
   },
   {
+    "icon": "wok-ring",
+    "ingredients": [],
+    "equipment": [
+      "ea77109a-dd2a-4309-9000-853bd9c2f975"
+    ]
+  },
+  {
     "icon": "wok-spatula",
     "ingredients": [],
     "equipment": [
@@ -1621,6 +3259,13 @@
     "ingredients": [],
     "equipment": [
       "0aa828c3-cb7b-44c5-8f4a-732dfa6d1222"
+    ]
+  },
+  {
+    "icon": "yogurt-maker",
+    "ingredients": [],
+    "equipment": [
+      "65d073eb-bb96-4e3c-b178-b77d70fe0c02"
     ]
   },
   {

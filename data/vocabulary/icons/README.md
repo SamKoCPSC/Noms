@@ -90,3 +90,20 @@ gzipped individually at level 9. The largest is the 838-byte preserving pan.
 Search for `frying pan` to compare the original pan with the nonstick pan and
 cast-iron skillet. Try `steamer` for the bamboo steamer and steamer basket,
 `tajine` for the tagine and `split hot pot` for the divided hot pot.
+
+## Remaining equipment
+
+These five sheets complete coverage of all 427 equipment entries.
+
+- [67 bakeware and pastry tools](../../../roadmap/assets/NOMS-034/bakeware-and-pastry.png)
+- [68 appliances](../../../roadmap/assets/NOMS-034/appliances.png)
+- [36 specialty tools](../../../roadmap/assets/NOMS-034/specialty-tools.png)
+- [31 drink preparation tools](../../../roadmap/assets/NOMS-034/drinks.png)
+- [33 preserving and grilling tools](../../../roadmap/assets/NOMS-034/preserving-and-grilling.png)
+
+Together these 235 SVGs total 150,667 bytes, or 73,811 bytes gzipped
+individually at level 9. The largest is the 1,386-byte ravioli mold.
+
+Search for `grinder` to compare the coffee grinder, meat grinder, pepper mill,
+spice grinder and wet grinder. Try `kettle` to compare the electric, gooseneck
+and stovetop kettles with the fish kettle.
