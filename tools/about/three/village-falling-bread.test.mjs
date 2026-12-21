@@ -2,17 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
-import { tapFixture } from './explore-tap-fixture.mjs';
-import { withBreadTableCollision } from './bread-table.js';
+import { loadScene, tapFixture } from './explore-tap-fixture.mjs';
 import { createWalkSurface } from './village-walk.js';
 import { createCollisionMap, createWalkBody } from './village-collision.js';
-import { createFallingBread } from './village-bread.js';
+import { createFallingBread, withBreadTableCollision } from './village-falling-bread.js';
 
 const data = async name => JSON.parse(await readFile('assets/about/village/' + name + '.json'));
 const layout = await data('layout');
 const collision = createCollisionMap(await data('collision'));
 
-function setup(t) {
+async function setup(t) {
   const fixture = tapFixture(t, {});
   const { camera, controls, events } = fixture;
   let frame;
@@ -20,8 +19,8 @@ function setup(t) {
     start(tick) { frame = tick; },
     stop() { frame = null; }
   };
-  const bread = createFallingBread(layout.walk, camera, controls, events.signal, clock, collision);
-  const slice = bread.group.getObjectByName('Bread slice');
+  const bread = createFallingBread(layout.walk, await loadScene('falling-bread'), camera, controls, events.signal, clock, collision);
+  const slice = bread.group.getObjectByName('SlicePivot');
   function aim(y, z, distance = 1.47) {
     camera.position.copy(bread.group.localToWorld(new THREE.Vector3(.15, .77, distance)));
     camera.lookAt(bread.group.localToWorld(new THREE.Vector3(0, y, z)));
@@ -36,13 +35,18 @@ function setup(t) {
   return { ...fixture, bread, slice, aim, tick };
 }
 
-test('the table blocks walking through it and leaves space around all four sides', t => {
-  const { bread } = setup(t);
+test('the table blocks walking through it and leaves space around all four sides', async t => {
+  const { bread } = await setup(t);
   const map = withBreadTableCollision(collision);
   const body = createWalkBody(createWalkSurface(layout), map);
-  const table = bread.group.getObjectByName('Maple table');
-  table.geometry.computeBoundingBox();
-  const bounds = table.geometry.boundingBox;
+  const table = bread.group.getObjectByName('MapleTable');
+  // Read the actual exported extents in the table's local frame.
+  const bounds = new THREE.Box3();
+  const local = table.matrixWorld.clone().invert();
+  for (const mesh of table.getObjectsByProperty('isMesh', true)) {
+    mesh.geometry.computeBoundingBox();
+    bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(local.clone().multiply(mesh.matrixWorld)));
+  }
   const center = bounds.getCenter(new THREE.Vector3());
   for (const axis of ['x', 'z']) for (const sign of [-1, 1]) {
     const edge = center.clone();
@@ -56,9 +60,9 @@ test('the table blocks walking through it and leaves space around all four sides
   }
 });
 
-test('the slice lands on its own tabletop, tips forward once, and can be stood back up', t => {
-  const { bread, slice, controls, doc, prompt, action, tap, aim, tick } = setup(t);
-  const table = bread.group.getObjectByName('Maple table');
+test('the slice lands on its own tabletop, tips forward once, and can be stood back up', async t => {
+  const { bread, slice, controls, doc, prompt, action, tap, aim, tick } = await setup(t);
+  const table = bread.group.getObjectByName('MapleTable');
   const ray = new THREE.Raycaster();
   for (const x of [-.18, 0, .18]) for (const z of [-.08, .22, .47]) {
     const point = bread.group.localToWorld(new THREE.Vector3(x, .6, z));
@@ -111,8 +115,8 @@ test('the slice lands on its own tabletop, tips forward once, and can be stood b
   assert.ok(!bread.group.visible);
 });
 
-test('the impact sounds once, even across a dropped frame, and reduced motion skips the wobble', t => {
-  const { bread, slice, aim, tap, tick, events } = setup(t);
+test('the impact sounds once, even across a dropped frame, and reduced motion skips the wobble', async t => {
+  const { bread, slice, aim, tap, tick, events } = await setup(t);
   let samples, hits = 0, reduced = false, closed = false;
   class Context {
     state = 'running';

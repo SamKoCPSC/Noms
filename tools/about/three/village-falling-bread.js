@@ -1,5 +1,62 @@
 import * as THREE from 'three';
-import { makeBreadTable, contactShadow } from './bread-table.js';
+import { groundHeight } from '../village/walking-world.js';
+import { withMascotFootprint } from './village-mascot.js';
+
+// The grass between the bakery steps and the junction. Face the path,
+// leaving room in front of the slice for the whole fall.
+export const breadTable = new THREE.Vector3(-5.35, 1.055, 16.45);
+const yaw = .88, width = 1.68, depth = 1.14, offset = .18;
+
+export function withBreadTableCollision(map) {
+  return withMascotFootprint(map, breadTable, yaw, width / 2, -depth / 2, depth / 2);
+}
+
+function placeTable(group, walk) {
+  group.name = 'Falling bread';
+  group.position.copy(breadTable);
+  group.rotation.y = yaw;
+  group.translateZ(-offset);
+
+  group.traverse(part => {
+    if (part.isMesh) part.material.toneMapped = false;
+  });
+
+  // The lawn slopes toward the road. Fit the contact shadow to the terrain.
+  const patch = new THREE.PlaneGeometry(2.55, 1.95, 8, 8).rotateX(-Math.PI / 2);
+  patch.translate(.08, 0, offset - .09);
+  const pos = patch.attributes.position;
+  const point = new THREE.Vector3();
+  group.updateMatrixWorld();
+  for (let i = 0; i < pos.count; i++) {
+    point.fromBufferAttribute(pos, i).applyMatrix4(group.matrixWorld);
+    pos.setY(i, groundHeight(walk, point.x, point.z) + .016 - group.position.y);
+  }
+  group.add(new THREE.Mesh(patch, contactShadow(.48)));
+}
+
+function contactShadow(opacity) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { opacity: { value: opacity } },
+    vertexShader: `
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
+      varying vec2 p;
+      void main() {
+        p = uv * 2. - 1.;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+        #include <logdepthbuf_vertex>
+      }`,
+    fragmentShader: `
+      #include <logdepthbuf_pars_fragment>
+      uniform float opacity;
+      varying vec2 p;
+      void main() {
+        #include <logdepthbuf_fragment>
+        gl_FragColor = vec4(.13,.046,.01,opacity * (1. - smoothstep(.21, 1., length(p*p))));
+      }`
+  });
+}
 
 const flat = Math.PI / 2;
 const impact = 4.3;
@@ -15,73 +72,6 @@ function fall(t) {
   if (t < impact) return .19 + (flat - .19) * ((t - 3.32) / (impact - 3.32)) ** 2.35;
   const u = Math.min(1, (t - impact) / rebound);
   return flat - .061 * 4 * u * (1 - u);
-}
-
-// Soft, irregular air pockets on both cut faces. Generate this only when
-// the player first approaches the bakery.
-function crumbTexture() {
-  const size = 256;
-  const pixels = new Uint8Array(size * size * 4);
-  let seed = 183;
-  const random = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296;
-  for (let i = 0; i < pixels.length; i += 4) {
-    const shade = random() * 13;
-    pixels[i] = 255 - shade;
-    pixels[i + 1] = 228 - shade;
-    pixels[i + 2] = 170 - shade;
-    pixels[i + 3] = 255;
-  }
-  for (let n = 0; n < 950; n++) {
-    const x = 6 + random() * 244, y = 6 + random() * 244;
-    const r = .55 + 4.5 * random() ** 5;
-    for (let j = Math.floor(y - r); j <= y + r; j++)
-      for (let i = Math.floor(x - r); i <= x + r; i++) {
-        const shade = 1 - .32 * Math.max(0, 1 - Math.hypot(i - x, j - y) / r);
-        for (let k = 0; k < 3; k++) pixels[4 * (j * size + i) + k] *= shade;
-      }
-  }
-  const map = new THREE.DataTexture(pixels, size, size);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.magFilter = THREE.LinearFilter;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.generateMipmaps = true;
-  map.needsUpdate = true;
-  return map;
-}
-
-function makeSlice() {
-  const shape = new THREE.Shape();
-  shape.moveTo(-.135, .008);
-  shape.lineTo(.135, .008);
-  shape.quadraticCurveTo(.17, .008, .17, .05);
-  shape.lineTo(.17, .29);
-  shape.bezierCurveTo(.266, .36, .153, .47, .005, .46);
-  shape.bezierCurveTo(-.16, .475, -.246, .35, -.17, .29);
-  shape.lineTo(-.17, .05);
-  shape.quadraticCurveTo(-.17, .008, -.135, .008);
-  const crust = new THREE.ExtrudeGeometry(shape, {
-    depth: .064, bevelThickness: .008, bevelSize: .008, bevelSegments: 3
-  }).translate(0, 0, -.072);
-  const slice = new THREE.Mesh(crust, new THREE.MeshStandardMaterial({
-    color: 0xc06927, emissive: 0x602606, roughness: .91, toneMapped: false
-  }));
-  slice.name = 'Bread slice';
-  const face = new THREE.ShapeGeometry(shape);
-  const { position, uv } = face.attributes;
-  for (let i = 0; i < uv.count; i++)
-    uv.setXY(i, .5 + position.getX(i) * 2.2, position.getY(i) * 2);
-  const map = crumbTexture();
-  const crumb = new THREE.MeshStandardMaterial({
-    map, emissive: 0xffeed0, emissiveIntensity: .31, emissiveMap: map, roughness: 1, toneMapped: false
-  });
-  for (const side of [1,-1]) {
-    const cut = new THREE.Mesh(face, crumb);
-    cut.scale.set(.93, .945, 1);
-    cut.position.set(0, .013, -.04 + side * .041);
-    if (side < 0) cut.rotation.y = Math.PI;
-    slice.add(cut);
-  }
-  return slice;
 }
 
 // Give the bass a short, rounded attack so the landing doesn't click.
@@ -108,20 +98,19 @@ function thud(context) {
   return source;
 }
 
-export function createFallingBread(walkLayout, camera, controls, signal, clock, collision) {
-  const group = makeBreadTable(walkLayout);
-  const slice = makeSlice();
+export function createFallingBread(walkLayout, group, camera, controls, signal, clock, collision) {
+  const slice = group.getObjectByName('SlicePivot');
   // Keep the reset prompt in reach if the player is still aiming where
   // the slice stood. Its height becomes its forward reach when flat.
   const resetTarget = new THREE.Box3().setFromObject(slice);
   resetTarget.max.z = resetTarget.max.y;
-  group.updateMatrixWorld();
+  placeTable(group, walkLayout);
   resetTarget.applyMatrix4(group.matrixWorld);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(), contactShadow(.36));
   shadow.rotation.x = -flat;
-  group.add(slice, shadow);
+  group.add(shadow);
   group.visible = false;
-  const upright = {action: 'nudge the bread', meshes: [slice, ...slice.children]};
+  const upright = {action: 'nudge the bread', meshes: slice.getObjectsByProperty('isMesh', true)};
   const fallen = {action: 'put the bread back up', meshes: upright.meshes};
   let down = false, active = false, sounded = false, start, audio, source;
   function pose(angle) {
