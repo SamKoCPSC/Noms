@@ -47,3 +47,15 @@ largest is the 817-byte muffin pan.
 Search for `paper` to compare parchment, wax paper, butcher paper and paper
 towels. Try `tin foil` for aluminium foil and `cling film` for plastic wrap.
 The `bag` results mix illustrated supplies, a piping bag and text-only tools.
+
+## Cutting and carving tools
+
+The [third contact sheet](../../../roadmap/assets/NOMS-034/cutting-and-carving.png)
+shows 33 tools, including knives, shears, peelers and sharpening tools. The
+SVGs total 19,352 bytes, or 10,583 bytes gzipped individually at level 9.
+The largest is the 763-byte channel knife.
+
+Search for `cleaver` to compare the meat cleaver with the Chinese vegetable
+cleaver. The hole in the meat cleaver and the narrower rectangular blade of
+the vegetable cleaver help distinguish them at 24 px. Search for `cai dao`
+to check the vegetable cleaver's alias or `honing steel` for the honing rod.
