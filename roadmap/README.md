@@ -51,7 +51,7 @@ The [November delivery review](reviews/2026-11-18-delivery-reconciliation.md) li
 | [NOMS-031](issues/NOMS-031-community-interaction.md) | Recipe discussions and moderation | 🟡 In Progress | Nested replies, likes, reports, moderator tools and account restrictions. Unified moderation history and user reporting. Posts deferred. |
 | [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | ⚪ Backlog | Account creation, unfamiliar sign-ins, community activity, opt-in newsletters and delivery preferences. |
 | [NOMS-033](issues/NOMS-033-gcp-vm-deployment.md) | GCP VM deployment and Railway migration | 🟡 In Progress | Canonical staging cutover complete. Railway staging remains available for rollback during observation. Production remains open. |
-| [NOMS-034](issues/NOMS-034-vocabulary-illustrations.md) | SVG illustrations for ingredients and equipment | 🟡 In Progress | Cozy Sticker selected. Next up are illustrated autocomplete and a 40-item pilot. |
+| [NOMS-034](issues/NOMS-034-vocabulary-illustrations.md) | SVG illustrations for ingredients and equipment | 🟡 In Progress | Illustrated autocomplete and the artwork library are in place. Expand equipment coverage in batches. |
 
 ## Open work
 

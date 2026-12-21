@@ -59,3 +59,15 @@ Search for `cleaver` to compare the meat cleaver with the Chinese vegetable
 cleaver. The hole in the meat cleaver and the narrower rectangular blade of
 the vegetable cleaver help distinguish them at 24 px. Search for `cai dao`
 to check the vegetable cleaver's alias or `honing steel` for the honing rod.
+
+## Hand utensils and prep tools
+
+The [fourth contact sheet](../../../roadmap/assets/NOMS-034/hand-utensils-and-prep.png)
+shows 57 tools, including spoons, graters, corers, presses and openers.
+The SVGs total 33,774 bytes, or 18,458 bytes gzipped individually at level 9.
+The largest is the 899-byte potato ricer.
+
+Search for `grater` to compare the box, rasp, nutmeg and rotary cheese graters.
+Try `lemon squeezer` for the citrus press and `disher` for the portion scoop.
+The spider strainer uses concentric rings and the mesh skimmer uses a crosshatch
+to distinguish their baskets at small sizes.

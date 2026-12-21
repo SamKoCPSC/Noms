@@ -14,6 +14,20 @@
     "equipment": []
   },
   {
+    "icon": "apple-corer",
+    "ingredients": [],
+    "equipment": [
+      "3afc2385-0a7d-4ac0-a8a0-0668ed2baea3"
+    ]
+  },
+  {
+    "icon": "apple-slicer",
+    "ingredients": [],
+    "equipment": [
+      "af873e90-3181-46e9-b064-12edd42fe0b1"
+    ]
+  },
+  {
     "icon": "apron",
     "ingredients": [],
     "equipment": [
@@ -42,6 +56,13 @@
     "equipment": []
   },
   {
+    "icon": "baster",
+    "ingredients": [],
+    "equipment": [
+      "2e6413a3-a15f-4ffb-883d-db34cc996a5f"
+    ]
+  },
+  {
     "icon": "bench-scraper",
     "ingredients": [],
     "equipment": [
@@ -53,6 +74,27 @@
     "ingredients": [],
     "equipment": [
       "56825c58-b3f9-45b2-83a0-7c0d25b76a84"
+    ]
+  },
+  {
+    "icon": "bottle-opener",
+    "ingredients": [],
+    "equipment": [
+      "c55db3bb-92d2-455f-8341-0876cb745e1e"
+    ]
+  },
+  {
+    "icon": "bowl-scraper",
+    "ingredients": [],
+    "equipment": [
+      "eaee1dcd-9cb2-4f88-99ae-f34a53105810"
+    ]
+  },
+  {
+    "icon": "box-grater",
+    "ingredients": [],
+    "equipment": [
+      "5e1fca97-a99f-496f-966b-6983b7b10b3b"
     ]
   },
   {
@@ -70,6 +112,13 @@
     "equipment": []
   },
   {
+    "icon": "burger-press",
+    "ingredients": [],
+    "equipment": [
+      "d730450d-41f9-498d-a2f9-226bf8b06bde"
+    ]
+  },
+  {
     "icon": "butcher-paper",
     "ingredients": [],
     "equipment": [
@@ -82,6 +131,13 @@
       "97439790-aa24-4d73-82b2-84ba6083eea7"
     ],
     "equipment": []
+  },
+  {
+    "icon": "can-opener",
+    "ingredients": [],
+    "equipment": [
+      "47503e00-36dc-4630-af97-b0f5e338d17b"
+    ]
   },
   {
     "icon": "canning-jar",
@@ -154,6 +210,13 @@
     ]
   },
   {
+    "icon": "cherry-pitter",
+    "ingredients": [],
+    "equipment": [
+      "95bb4344-6e12-40cc-9bd9-51ccc85cd59e"
+    ]
+  },
+  {
     "icon": "chickpea",
     "ingredients": [
       "686f2847-4f4b-4e0b-ae8f-c493e2e94bcb"
@@ -182,10 +245,31 @@
     "equipment": []
   },
   {
+    "icon": "citrus-press",
+    "ingredients": [],
+    "equipment": [
+      "1a714cdc-f7ce-42a7-855a-af52cf87cb6d"
+    ]
+  },
+  {
+    "icon": "citrus-reamer",
+    "ingredients": [],
+    "equipment": [
+      "e02c6bbd-374c-4605-974e-cc342e427fcf"
+    ]
+  },
+  {
     "icon": "clam-knife",
     "ingredients": [],
     "equipment": [
       "e0abe9fa-7224-47f1-bfea-271d611ea5db"
+    ]
+  },
+  {
+    "icon": "coconut-scraper",
+    "ingredients": [],
+    "equipment": [
+      "dc566808-f54b-4ea4-9791-e4e791f30129"
     ]
   },
   {
@@ -203,10 +287,31 @@
     ]
   },
   {
+    "icon": "cooking-spoon",
+    "ingredients": [],
+    "equipment": [
+      "4ee95538-2b61-4e68-ad61-58089e27ee93"
+    ]
+  },
+  {
+    "icon": "cooking-tongs",
+    "ingredients": [],
+    "equipment": [
+      "a20516d1-dd5b-47a1-99f2-c7eb3a4c359d"
+    ]
+  },
+  {
     "icon": "cooling-rack",
     "ingredients": [],
     "equipment": [
       "ea4b1d08-0878-4e9b-98e1-ecb40c3d109e"
+    ]
+  },
+  {
+    "icon": "corkscrew",
+    "ingredients": [],
+    "equipment": [
+      "878d6310-1f37-4bd5-9e33-3f2a0c184967"
     ]
   },
   {
@@ -252,10 +357,38 @@
     "equipment": []
   },
   {
+    "icon": "egg-separator",
+    "ingredients": [],
+    "equipment": [
+      "538a4100-89e5-43eb-961d-df0eeca86cfc"
+    ]
+  },
+  {
+    "icon": "egg-slicer",
+    "ingredients": [],
+    "equipment": [
+      "773b1ac9-35f8-4169-a25d-48a7688215ea"
+    ]
+  },
+  {
+    "icon": "fat-separator",
+    "ingredients": [],
+    "equipment": [
+      "9e6c5669-0ffe-402b-904e-f49388b8b3a5"
+    ]
+  },
+  {
     "icon": "fillet-knife",
     "ingredients": [],
     "equipment": [
       "5531ad0d-067b-43c0-92c7-43aff252359c"
+    ]
+  },
+  {
+    "icon": "fish-bone-tweezers",
+    "ingredients": [],
+    "equipment": [
+      "41e00244-8468-4ebc-8c75-5fa034c5d5f6"
     ]
   },
   {
@@ -273,10 +406,24 @@
     ]
   },
   {
+    "icon": "flat-whisk",
+    "ingredients": [],
+    "equipment": [
+      "e1e4ee87-6282-41e1-9d87-d4fa160d1e52"
+    ]
+  },
+  {
     "icon": "flexible-spatula",
     "ingredients": [],
     "equipment": [
       "7eef3cda-19d8-44b4-9d90-c53b64a42614"
+    ]
+  },
+  {
+    "icon": "food-mill",
+    "ingredients": [],
+    "equipment": [
+      "e8acb2b9-ee98-44a3-9e25-16555cf9a684"
     ]
   },
   {
@@ -294,10 +441,24 @@
     ]
   },
   {
+    "icon": "french-fry-cutter",
+    "ingredients": [],
+    "equipment": [
+      "e54c3e79-ea77-426b-a665-7def1cb3699f"
+    ]
+  },
+  {
     "icon": "frying-pan",
     "ingredients": [],
     "equipment": [
       "3a136f1b-a22f-4ecd-b585-0935e24c38e5"
+    ]
+  },
+  {
+    "icon": "funnel",
+    "ingredients": [],
+    "equipment": [
+      "ff761e4a-bda5-46f5-8cd8-6ec2886c1163"
     ]
   },
   {
@@ -306,6 +467,20 @@
       "9e257b68-7c43-41b4-a331-c42f559beda1"
     ],
     "equipment": []
+  },
+  {
+    "icon": "garlic-peeler",
+    "ingredients": [],
+    "equipment": [
+      "cf38a369-1b57-43f6-8142-8f5a139115aa"
+    ]
+  },
+  {
+    "icon": "garlic-press",
+    "ingredients": [],
+    "equipment": [
+      "26ae4b63-7688-4f0f-85d3-949710f50589"
+    ]
   },
   {
     "icon": "ginger",
@@ -329,6 +504,13 @@
     ]
   },
   {
+    "icon": "ham-press",
+    "ingredients": [],
+    "equipment": [
+      "cac6c30f-55bd-4669-b834-c17ce95e732b"
+    ]
+  },
+  {
     "icon": "herb-scissors",
     "ingredients": [],
     "equipment": [
@@ -340,6 +522,27 @@
     "ingredients": [],
     "equipment": [
       "2ad474b6-bfd7-4dfe-98c6-9643a9aefa2b"
+    ]
+  },
+  {
+    "icon": "ice-cream-scoop",
+    "ingredients": [],
+    "equipment": [
+      "f24bc5ee-922f-44a3-b1b6-b3ff96c691a4"
+    ]
+  },
+  {
+    "icon": "jar-opener",
+    "ingredients": [],
+    "equipment": [
+      "7fbd5636-7835-44c6-99fb-4407fa391ef0"
+    ]
+  },
+  {
+    "icon": "jerky-gun",
+    "ingredients": [],
+    "equipment": [
+      "9299a2ed-118b-4971-ae76-731320b4d5d0"
     ]
   },
   {
@@ -399,6 +602,13 @@
     ]
   },
   {
+    "icon": "larding-needle",
+    "ingredients": [],
+    "equipment": [
+      "74f0541f-c450-4c0e-86af-29a227df2df5"
+    ]
+  },
+  {
     "icon": "lemon",
     "ingredients": [
       "58cb4927-bcf3-4d5e-a4b1-9957a3fa1826"
@@ -427,6 +637,13 @@
     ]
   },
   {
+    "icon": "marinade-injector",
+    "ingredients": [],
+    "equipment": [
+      "b8b2aeb3-90ba-420e-98fa-3bb84b43e0e0"
+    ]
+  },
+  {
     "icon": "measuring-cup",
     "ingredients": [],
     "equipment": [
@@ -448,6 +665,34 @@
     ]
   },
   {
+    "icon": "meat-shredding-claws",
+    "ingredients": [],
+    "equipment": [
+      "cbf88882-31c3-4a61-8037-a66de3b0d027"
+    ]
+  },
+  {
+    "icon": "meat-tenderizer",
+    "ingredients": [],
+    "equipment": [
+      "16ff2243-0073-4c7f-b995-e53b33ee06aa"
+    ]
+  },
+  {
+    "icon": "melon-baller",
+    "ingredients": [],
+    "equipment": [
+      "0a1fef9f-cbd1-45bc-995c-b5b008424611"
+    ]
+  },
+  {
+    "icon": "mesh-skimmer",
+    "ingredients": [],
+    "equipment": [
+      "ada85113-8703-44e8-9a7d-d60b0cd62172"
+    ]
+  },
+  {
     "icon": "mezzaluna",
     "ingredients": [],
     "equipment": [
@@ -459,6 +704,13 @@
     "ingredients": [],
     "equipment": [
       "1a167b65-eb02-41cf-9660-2dfb7dbd928d"
+    ]
+  },
+  {
+    "icon": "mortar-and-pestle",
+    "ingredients": [],
+    "equipment": [
+      "1e22a22d-3d9f-44d9-ab07-406a3db23eb4"
     ]
   },
   {
@@ -483,10 +735,31 @@
     ]
   },
   {
+    "icon": "nutcracker",
+    "ingredients": [],
+    "equipment": [
+      "7bbedfef-985f-413c-a0eb-3ff2b83c0d24"
+    ]
+  },
+  {
+    "icon": "nutmeg-grater",
+    "ingredients": [],
+    "equipment": [
+      "7a2f234e-b452-47ef-9c18-da32fd17ed2c"
+    ]
+  },
+  {
     "icon": "offset-spatula",
     "ingredients": [],
     "equipment": [
       "b0a7bf7e-5e6c-4aa5-81c7-a168d4eea3f3"
+    ]
+  },
+  {
+    "icon": "oil-sprayer",
+    "ingredients": [],
+    "equipment": [
+      "dc656849-07c1-49ba-9b88-68ac69d8a1bf"
     ]
   },
   {
@@ -546,10 +819,24 @@
     ]
   },
   {
+    "icon": "pepper-mill",
+    "ingredients": [],
+    "equipment": [
+      "0836e683-27c6-40f0-bfc4-fd40d85d12d6"
+    ]
+  },
+  {
     "icon": "pie-dish",
     "ingredients": [],
     "equipment": [
       "428eaf01-dc65-408d-8c9d-1d8c97c1aeaa"
+    ]
+  },
+  {
+    "icon": "pineapple-corer",
+    "ingredients": [],
+    "equipment": [
+      "728ee80d-07fd-4d79-8b6a-3b89b42a1340"
     ]
   },
   {
@@ -564,6 +851,20 @@
     "ingredients": [],
     "equipment": [
       "751f4cb7-8403-4ac7-8a63-74ab3cadc70f"
+    ]
+  },
+  {
+    "icon": "plating-tweezers",
+    "ingredients": [],
+    "equipment": [
+      "915cd316-ec1e-41c1-a27f-8d43410edcc5"
+    ]
+  },
+  {
+    "icon": "portion-scoop",
+    "ingredients": [],
+    "equipment": [
+      "5bd4b81f-404c-45af-b0c2-7011fa2c5b4f"
     ]
   },
   {
@@ -588,6 +889,20 @@
     "equipment": []
   },
   {
+    "icon": "potato-masher",
+    "ingredients": [],
+    "equipment": [
+      "114373ee-5df7-47ab-b9dd-d72014c08d75"
+    ]
+  },
+  {
+    "icon": "potato-ricer",
+    "ingredients": [],
+    "equipment": [
+      "057a036b-3755-4b72-ab87-3f20bcfc0159"
+    ]
+  },
+  {
     "icon": "poultry-shears",
     "ingredients": [],
     "equipment": [
@@ -599,6 +914,13 @@
     "ingredients": [],
     "equipment": [
       "579482ed-0f5b-483b-9fab-d2bfb84170ce"
+    ]
+  },
+  {
+    "icon": "rasp-grater",
+    "ingredients": [],
+    "equipment": [
+      "d492ebed-d365-4205-800a-5525d0b51b11"
     ]
   },
   {
@@ -623,6 +945,20 @@
     ]
   },
   {
+    "icon": "rotary-cheese-grater",
+    "ingredients": [],
+    "equipment": [
+      "9df9c21a-e271-447e-83ca-60716a7170a4"
+    ]
+  },
+  {
+    "icon": "rotary-egg-beater",
+    "ingredients": [],
+    "equipment": [
+      "55645a9a-86cb-44fa-bb61-17343777ec06"
+    ]
+  },
+  {
     "icon": "salmon-fillet",
     "ingredients": [
       "8bb4557e-96f6-40f5-895f-f3bb3f274f46"
@@ -644,6 +980,13 @@
     ]
   },
   {
+    "icon": "sauce-squeeze-bottle",
+    "ingredients": [],
+    "equipment": [
+      "50fd77df-7c10-49ee-880d-a3c0177a33da"
+    ]
+  },
+  {
     "icon": "saucepan",
     "ingredients": [],
     "equipment": [
@@ -651,10 +994,38 @@
     ]
   },
   {
+    "icon": "sausage-stuffer",
+    "ingredients": [],
+    "equipment": [
+      "8c222d00-76d4-4cc2-8b6f-d8b711fac7e2"
+    ]
+  },
+  {
+    "icon": "seafood-cracker",
+    "ingredients": [],
+    "equipment": [
+      "26d56eb2-6d1d-4eec-b791-18f96dffd96e"
+    ]
+  },
+  {
     "icon": "skewer",
     "ingredients": [],
     "equipment": [
       "ae774d0c-5086-4089-b0d9-8c4782f1ee5b"
+    ]
+  },
+  {
+    "icon": "slotted-ladle",
+    "ingredients": [],
+    "equipment": [
+      "adf37886-3dc7-4231-9927-9b703ccda9d3"
+    ]
+  },
+  {
+    "icon": "slotted-spoon",
+    "ingredients": [],
+    "equipment": [
+      "0635887a-020a-4d40-89d7-7b8cccd9cb09"
     ]
   },
   {
@@ -670,6 +1041,20 @@
       "42f9281f-bd16-4212-998f-0370128f6e07"
     ],
     "equipment": []
+  },
+  {
+    "icon": "spaghetti-server",
+    "ingredients": [],
+    "equipment": [
+      "381a9d8b-6bf2-46d2-b5b9-66664ccddb57"
+    ]
+  },
+  {
+    "icon": "spider-strainer",
+    "ingredients": [],
+    "equipment": [
+      "903120b8-3e26-48e1-bbf4-60aefb4c77dc"
+    ]
   },
   {
     "icon": "spoon-rest",
@@ -749,6 +1134,13 @@
     ]
   },
   {
+    "icon": "vegetable-spiralizer",
+    "ingredients": [],
+    "equipment": [
+      "ef587840-9835-4fd9-bc43-66b4a70da78c"
+    ]
+  },
+  {
     "icon": "wax-paper",
     "ingredients": [],
     "equipment": [
@@ -788,6 +1180,13 @@
     "ingredients": [],
     "equipment": [
       "0aa828c3-cb7b-44c5-8f4a-732dfa6d1222"
+    ]
+  },
+  {
+    "icon": "zester",
+    "ingredients": [],
+    "equipment": [
+      "bda65f75-a1af-4200-8059-faac495cfb07"
     ]
   }
 ]
