@@ -42,10 +42,31 @@
     "equipment": []
   },
   {
+    "icon": "bain-marie",
+    "ingredients": [],
+    "equipment": [
+      "8e23c2c0-d36b-4e48-bc58-94c959a2b34d"
+    ]
+  },
+  {
+    "icon": "baking-dish",
+    "ingredients": [],
+    "equipment": [
+      "0306aa7d-7ff3-427b-b65b-56d60ccaa0ac"
+    ]
+  },
+  {
     "icon": "baking-sheet",
     "ingredients": [],
     "equipment": [
       "a9e721b2-c06b-49ad-a945-ac9d28601809"
+    ]
+  },
+  {
+    "icon": "bamboo-steamer",
+    "ingredients": [],
+    "equipment": [
+      "4879f031-2d52-432a-b44f-94a8fc1fbd50"
     ]
   },
   {
@@ -95,6 +116,13 @@
     "ingredients": [],
     "equipment": [
       "5e1fca97-a99f-496f-966b-6983b7b10b3b"
+    ]
+  },
+  {
+    "icon": "braiser",
+    "ingredients": [],
+    "equipment": [
+      "bb49a1fb-8632-4015-a478-e6af7726cc52"
     ]
   },
   {
@@ -179,6 +207,20 @@
     "ingredients": [],
     "equipment": [
       "9e956eea-7255-4b18-be44-9fd9aaa69956"
+    ]
+  },
+  {
+    "icon": "cast-iron-skillet",
+    "ingredients": [],
+    "equipment": [
+      "4979ee9c-bf1a-4e05-9a6c-15b470b72902"
+    ]
+  },
+  {
+    "icon": "cataplana",
+    "ingredients": [],
+    "equipment": [
+      "ff3947e0-4eb3-49f8-9666-5600887cc3ce"
     ]
   },
   {
@@ -287,6 +329,13 @@
     ]
   },
   {
+    "icon": "clay-cooking-pot",
+    "ingredients": [],
+    "equipment": [
+      "aa018501-ce4d-496b-a6d5-8105f214a297"
+    ]
+  },
+  {
     "icon": "coconut-scraper",
     "ingredients": [],
     "equipment": [
@@ -305,6 +354,13 @@
     "ingredients": [],
     "equipment": [
       "5efbc65a-df91-4887-850d-fb4a163bbc1b"
+    ]
+  },
+  {
+    "icon": "comal",
+    "ingredients": [],
+    "equipment": [
+      "73242f12-cdac-4be6-8bb2-af95aa8e1a4a"
     ]
   },
   {
@@ -343,6 +399,13 @@
     ]
   },
   {
+    "icon": "crepe-pan",
+    "ingredients": [],
+    "equipment": [
+      "5cf3a4e4-7dae-42b1-b0f1-290993361ed6"
+    ]
+  },
+  {
     "icon": "crinkle-cutter",
     "ingredients": [],
     "equipment": [
@@ -378,10 +441,45 @@
     ]
   },
   {
+    "icon": "divided-hot-pot",
+    "ingredients": [],
+    "equipment": [
+      "da50ca0a-4861-4c3b-92bb-5c6e643f2fe6"
+    ]
+  },
+  {
+    "icon": "dolsot",
+    "ingredients": [],
+    "equipment": [
+      "23621789-fcea-49c5-adcf-50c637050c5a"
+    ]
+  },
+  {
+    "icon": "donabe",
+    "ingredients": [],
+    "equipment": [
+      "12cb606d-c25b-43d4-980d-8ba2e8b75a25"
+    ]
+  },
+  {
+    "icon": "double-boiler",
+    "ingredients": [],
+    "equipment": [
+      "0e2670a1-41e5-49e8-a5d6-556ab248e7d1"
+    ]
+  },
+  {
     "icon": "drum-sieve",
     "ingredients": [],
     "equipment": [
       "da740e83-9626-45cd-b85e-ca7466a44d2a"
+    ]
+  },
+  {
+    "icon": "dutch-oven",
+    "ingredients": [],
+    "equipment": [
+      "90c486d9-0af4-49a1-ac76-8f6165180624"
     ]
   },
   {
@@ -390,6 +488,20 @@
       "20033852-0503-4f94-8d7d-cb1fb5212439"
     ],
     "equipment": []
+  },
+  {
+    "icon": "egg-poacher",
+    "ingredients": [],
+    "equipment": [
+      "840c4213-c8fc-4106-b233-efd915cc142a"
+    ]
+  },
+  {
+    "icon": "egg-ring",
+    "ingredients": [],
+    "equipment": [
+      "dc65253a-fa81-4554-8461-adb822e81fa0"
+    ]
   },
   {
     "icon": "egg-separator",
@@ -434,6 +546,13 @@
     ]
   },
   {
+    "icon": "fish-kettle",
+    "ingredients": [],
+    "equipment": [
+      "ea2ddf2c-720e-419e-b4a6-639c30e829b2"
+    ]
+  },
+  {
     "icon": "fish-scaler",
     "ingredients": [],
     "equipment": [
@@ -469,6 +588,13 @@
     ]
   },
   {
+    "icon": "fondue-pot",
+    "ingredients": [],
+    "equipment": [
+      "af39127b-46d3-4319-bf0d-d741e8f565f8"
+    ]
+  },
+  {
     "icon": "food-mill",
     "ingredients": [],
     "equipment": [
@@ -501,6 +627,13 @@
     "ingredients": [],
     "equipment": [
       "e54c3e79-ea77-426b-a665-7def1cb3699f"
+    ]
+  },
+  {
+    "icon": "frying-basket",
+    "ingredients": [],
+    "equipment": [
+      "f2292632-d72b-4da9-a7d8-741587f42348"
     ]
   },
   {
@@ -546,6 +679,20 @@
     "equipment": []
   },
   {
+    "icon": "griddle",
+    "ingredients": [],
+    "equipment": [
+      "5d3f33dd-9d20-4d47-9da7-81a4c725043e"
+    ]
+  },
+  {
+    "icon": "grill-pan",
+    "ingredients": [],
+    "equipment": [
+      "01db06ac-82d9-42ef-9602-62b93aa38bca"
+    ]
+  },
+  {
     "icon": "grilling-plank",
     "ingredients": [],
     "equipment": [
@@ -564,6 +711,13 @@
     "ingredients": [],
     "equipment": [
       "cac6c30f-55bd-4669-b834-c17ce95e732b"
+    ]
+  },
+  {
+    "icon": "handi",
+    "ingredients": [],
+    "equipment": [
+      "6aa0c175-055a-4aef-ba52-637bf658a95d"
     ]
   },
   {
@@ -634,6 +788,20 @@
     "ingredients": [],
     "equipment": [
       "d149a7f3-3624-49df-9459-103f3f14cdcf"
+    ]
+  },
+  {
+    "icon": "karahi",
+    "ingredients": [],
+    "equipment": [
+      "691f6779-0e75-4632-9677-6e74d766694b"
+    ]
+  },
+  {
+    "icon": "kazan",
+    "ingredients": [],
+    "equipment": [
+      "b19bc727-2cce-4676-bb97-443dfb864bbd"
     ]
   },
   {
@@ -833,6 +1001,13 @@
     ]
   },
   {
+    "icon": "nonstick-frying-pan",
+    "ingredients": [],
+    "equipment": [
+      "cfc4adcd-87df-426d-bfd3-248c677b8b82"
+    ]
+  },
+  {
     "icon": "nut-milk-bag",
     "ingredients": [],
     "equipment": [
@@ -875,6 +1050,13 @@
     "equipment": []
   },
   {
+    "icon": "omelet-pan",
+    "ingredients": [],
+    "equipment": [
+      "6789a52d-7ac9-45e1-9a7e-c7761f44a625"
+    ]
+  },
+  {
     "icon": "onion",
     "ingredients": [
       "d2faea85-6a10-46c7-9a77-4cf126c5e43d"
@@ -900,6 +1082,13 @@
     "ingredients": [],
     "equipment": [
       "1d64486f-093f-4e9e-aaaf-56ee8d328fa5"
+    ]
+  },
+  {
+    "icon": "paella-pan",
+    "ingredients": [],
+    "equipment": [
+      "7dd925d0-0ded-4b45-a47e-463dd55ad701"
     ]
   },
   {
@@ -1043,6 +1232,13 @@
     ]
   },
   {
+    "icon": "preserving-pan",
+    "ingredients": [],
+    "equipment": [
+      "d3665854-b56b-4ca9-9114-7151ec58d2f4"
+    ]
+  },
+  {
     "icon": "rasp-grater",
     "ingredients": [],
     "equipment": [
@@ -1068,6 +1264,20 @@
     "ingredients": [],
     "equipment": [
       "82510634-9616-4ea4-a180-7c99c0734c5c"
+    ]
+  },
+  {
+    "icon": "roasting-pan",
+    "ingredients": [],
+    "equipment": [
+      "7553f170-b6da-4695-974b-14191b793644"
+    ]
+  },
+  {
+    "icon": "roasting-rack",
+    "ingredients": [],
+    "equipment": [
+      "52132cb7-4312-4574-8b01-bc28435401be"
     ]
   },
   {
@@ -1134,10 +1344,24 @@
     ]
   },
   {
+    "icon": "saucier",
+    "ingredients": [],
+    "equipment": [
+      "6c5ae86e-2243-44d0-a70b-4f92f6d6da63"
+    ]
+  },
+  {
     "icon": "sausage-stuffer",
     "ingredients": [],
     "equipment": [
       "8c222d00-76d4-4cc2-8b6f-d8b711fac7e2"
+    ]
+  },
+  {
+    "icon": "saute-pan",
+    "ingredients": [],
+    "equipment": [
+      "d96aca07-c5b6-4f09-9c14-76cf73d983ed"
     ]
   },
   {
@@ -1204,11 +1428,67 @@
     ]
   },
   {
+    "icon": "steam-juicer",
+    "ingredients": [],
+    "equipment": [
+      "014eb5c6-1044-4ea0-8a68-6734a5967e8a"
+    ]
+  },
+  {
+    "icon": "steamer-basket",
+    "ingredients": [],
+    "equipment": [
+      "f1972947-3258-403a-b353-fa5b1725ad43"
+    ]
+  },
+  {
+    "icon": "steaming-rack",
+    "ingredients": [],
+    "equipment": [
+      "c03cbdc9-c2f3-4c5c-88e7-e1cea85dde62"
+    ]
+  },
+  {
+    "icon": "stockpot",
+    "ingredients": [],
+    "equipment": [
+      "95bab256-5a99-4865-8529-5f5655535423"
+    ]
+  },
+  {
+    "icon": "stovetop-pressure-cooker",
+    "ingredients": [],
+    "equipment": [
+      "65373e69-d929-4dad-990d-b37fe4076f1d"
+    ]
+  },
+  {
     "icon": "strawberry",
     "ingredients": [
       "69823c95-2a73-4155-a0e2-369905947428"
     ],
     "equipment": []
+  },
+  {
+    "icon": "tagine",
+    "ingredients": [],
+    "equipment": [
+      "13db1b7e-90e3-44c0-993f-08eb53b6180e"
+    ]
+  },
+  {
+    "icon": "tamagoyaki-pan",
+    "ingredients": [],
+    "equipment": [
+      "eae5f017-3aeb-4650-bae8-624a89b56719"
+    ]
+  },
+  {
+    "icon": "tawa",
+    "ingredients": [],
+    "equipment": [
+      "3d305e7f-db66-4809-9960-9aa0406d8caa"
+    ]
   },
   {
     "icon": "tomato",
@@ -1229,6 +1509,13 @@
     "ingredients": [],
     "equipment": [
       "09a258ea-d342-4dda-b789-9d185cc0c5d0"
+    ]
+  },
+  {
+    "icon": "ttukbaegi",
+    "ingredients": [],
+    "equipment": [
+      "63d38c3b-8e8d-487c-8ada-1f38a5aa6141"
     ]
   },
   {
@@ -1306,6 +1593,13 @@
     "ingredients": [],
     "equipment": [
       "1b6c3ad1-9ae8-46b9-8dea-8f08d6816ac4"
+    ]
+  },
+  {
+    "icon": "wok",
+    "ingredients": [],
+    "equipment": [
+      "00c29835-c81f-4dcb-9b86-c0c642271a77"
     ]
   },
   {

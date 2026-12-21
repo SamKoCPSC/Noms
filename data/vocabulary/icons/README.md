@@ -80,3 +80,13 @@ individually at level 9. The largest is the 866-byte fine-mesh sieve.
 
 Search for `thermometer` to compare the six different instruments.
 Try `tamis` for the drum sieve and `measuring pitcher` for the measuring jug.
+
+## Cookware
+
+The [sixth contact sheet](../../../roadmap/assets/NOMS-034/cookware.png)
+shows 42 cookware items. The SVGs total 26,536 bytes, or 13,520 bytes
+gzipped individually at level 9. The largest is the 838-byte preserving pan.
+
+Search for `frying pan` to compare the original pan with the nonstick pan and
+cast-iron skillet. Try `steamer` for the bamboo steamer and steamer basket,
+`tajine` for the tagine and `split hot pot` for the divided hot pot.
