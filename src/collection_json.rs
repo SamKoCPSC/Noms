@@ -83,6 +83,8 @@ pub struct CollectionImportResult {
     pub recipe_count: usize,
     pub warnings: Vec<String>,
     pub image_reviews: Vec<CollectionImageReview>,
+    #[serde(default)]
+    pub newly_unlocked: Vec<String>,
 }
 
 #[cfg(feature = "server")]

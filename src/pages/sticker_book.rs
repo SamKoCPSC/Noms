@@ -24,7 +24,7 @@ fn next_goal(progress: &Progress) -> Option<usize> {
         .map(|(index, _)| index)
 }
 
-fn artwork(item: &Definition) -> Element {
+pub(super) fn artwork(item: &Definition) -> Element {
     // Map by stable key so reordering the catalog doesn't change the artwork.
     let position = match item.key {
         "welcome_to_the_village" => "0 0",

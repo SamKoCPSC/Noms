@@ -200,9 +200,11 @@ mod tests {
             sync(&pool, owner, &[]).await.unwrap().progress,
             Progress::default()
         );
-        let recipe = db::publish_recipe_draft(&pool, draft.id, owner, None)
+        let publication = db::publish_recipe_draft_with_unlocks(&pool, draft.id, owner, None)
             .await
             .unwrap();
+        assert_eq!(publication.newly_unlocked, ["first_recipe"]);
+        let recipe = publication.recipe;
         let first = sync(&pool, owner, &[]).await.unwrap();
         assert!(
             first.newly_unlocked.is_empty(),
@@ -224,9 +226,10 @@ mod tests {
         )
         .await
         .unwrap();
-        db::publish_recipe_draft(&pool, edit.id, owner, None)
+        let edited = db::publish_recipe_draft_with_unlocks(&pool, edit.id, owner, None)
             .await
             .unwrap();
+        assert!(edited.newly_unlocked.is_empty());
         assert_eq!(
             sync(&pool, owner, &[]).await.unwrap().progress,
             first.progress

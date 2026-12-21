@@ -166,6 +166,7 @@ async fn collection_json_roundtrip_preserves_private_copies_order_shared_members
     .await
     .unwrap();
     assert_eq!(imported.owner_id, importer.id);
+    assert_eq!(imported.newly_unlocked, ["first_recipe"]);
     assert!(imported.image_reviews.is_empty());
     assert_eq!(counts(&pool, importer.id).await, (4, 2, 2, 0, 5));
     assert_eq!(
@@ -209,6 +210,7 @@ async fn collection_json_roundtrip_preserves_private_copies_order_shared_members
     .await
     .unwrap();
     assert_ne!(again.collection_id, imported.collection_id);
+    assert_eq!(again.newly_unlocked, ["three_recipes"]);
     assert!(again.warnings.iter().any(|w| w.contains("imported")));
     assert_eq!(counts(&pool, importer.id).await, (8, 4, 4, 0, 10));
 }
