@@ -99,22 +99,65 @@ pub(crate) fn build_step_label(path: &[usize]) -> String {
     parts.join("-")
 }
 
-pub(crate) fn input_label(
-    input: StepInput,
+/// Equal quantities can behave differently when a later edit changes the total.
+pub(crate) fn comparison_input_label(
+    input: &StepInput,
     ingredients: &[RecipeIngredient],
     steps: &[NumberedStep<'_>],
-    amounts: &[String],
+) -> String {
+    let split = if matches!(
+        input.allocation(),
+        Some(crate::types::Allocation::Remaining)
+    ) {
+        ingredients
+            .iter()
+            .find(|row| row.id == input.id())
+            .map(|row| {
+                crate::portions::Split::calculate(
+                    row,
+                    steps
+                        .iter()
+                        .flat_map(|s| &s.step.inputs)
+                        .filter(|link| link.id() == row.id),
+                )
+            })
+    } else {
+        None
+    };
+    let amount = crate::portions::portion_text(input, split.as_ref(), 1.0);
+    let label = input_label(input, ingredients, steps, 1.0, amount.as_deref());
+    match input.allocation() {
+        Some(crate::types::Allocation::Amount { .. }) => format!("{label} (fixed)"),
+        Some(crate::types::Allocation::Remaining) => format!("{label} (remaining)"),
+        None => label,
+    }
+}
+
+pub(crate) fn input_label(
+    input: &StepInput,
+    ingredients: &[RecipeIngredient],
+    steps: &[NumberedStep<'_>],
+    multiplier: f64,
+    portion: Option<&str>,
 ) -> String {
     match input {
-        StepInput::Ingredient(id) => ingredients
+        StepInput::Ingredient { id, .. } => ingredients
             .iter()
-            .enumerate()
-            .find(|(_, row)| row.id == id)
-            .map(|(i, row)| row.display_line(amounts.get(i).unwrap_or(&row.amount)))
+            .find(|row| row.id == *id)
+            .map(|row| {
+                if let Some(amount) = portion {
+                    return row.display_line(amount);
+                }
+                let amount = crate::utils::recipe_scaler::scaled_amount(
+                    &row.amount,
+                    if multiplier > 0.0 { multiplier } else { 1.0 },
+                );
+                row.display_line(amount.as_deref().unwrap_or(&row.amount))
+            })
             .unwrap_or_default(),
-        StepInput::Step(id) => steps
+        StepInput::Step { id } => steps
             .iter()
-            .find(|item| item.step.id == id)
+            .find(|item| item.step.id == *id)
             .map(|item| format!("Step {} · {}", item.label, item.step.text))
             .unwrap_or_default(),
     }
@@ -132,21 +175,21 @@ pub(crate) fn valid_inputs(ingredients: &[RecipeIngredient], steps: &[RecipeStep
                 return false;
             }
         }
-        available.insert(StepInput::Ingredient(ingredient.id));
+        available.insert((ingredient.id, false));
     }
     for (step, _) in steps_with_depth(steps) {
         let mut seen = HashSet::new();
         if step.id.0.is_nil()
             || !ids.insert(step.id)
             || step.inputs.len() > available.len()
-            || step
-                .inputs
-                .iter()
-                .any(|item| !available.contains(item) || !seen.insert(*item))
+            || step.inputs.iter().any(|item| {
+                !available.contains(&(item.id(), matches!(item, StepInput::Step { .. })))
+                    || !seen.insert(item.id())
+            })
         {
             return false;
         }
-        available.insert(StepInput::Step(step.id));
+        available.insert((step.id, true));
     }
     true
 }
@@ -156,6 +199,7 @@ pub(crate) fn valid_inputs(ingredients: &[RecipeIngredient], steps: &[RecipeStep
 #[derive(Debug, PartialEq)]
 pub(crate) struct Cell {
     pub input: StepInput,
+    pub consumer: Option<crate::types::RecipeNodeId>,
     pub row: usize,
     pub span: usize,
     pub column: usize,
@@ -166,24 +210,24 @@ pub(crate) struct Cell {
 #[derive(Default)]
 struct Layout<'a> {
     steps: std::collections::HashMap<crate::types::RecipeNodeId, &'a RecipeStep>,
-    expanded: HashSet<StepInput>,
+    expanded: HashSet<crate::types::RecipeNodeId>,
     cells: Vec<Cell>,
     rows: usize,
 }
 
 impl Layout<'_> {
     /// Return the index of this branch’s output cell.
-    fn place(&mut self, input: StepInput) -> usize {
+    fn place(&mut self, input: StepInput, consumer: Option<crate::types::RecipeNodeId>) -> usize {
         let row = self.rows + 1;
-        let reference = !self.expanded.insert(input);
+        let reference = !self.expanded.insert(input.id());
         let mut column = 1;
-        if let StepInput::Step(id) = input {
+        if let StepInput::Step { id } = input {
             column = 2;
             if !reference {
                 let step = self.steps[&id];
                 let mut children = Vec::with_capacity(step.inputs.len());
                 for child in &step.inputs {
-                    let index = self.place(*child);
+                    let index = self.place(child.clone(), Some(id));
                     column = column.max(self.cells[index].column + 1);
                     children.push(index);
                 }
@@ -197,6 +241,7 @@ impl Layout<'_> {
         self.rows = self.rows.max(row);
         self.cells.push(Cell {
             input,
+            consumer,
             row,
             span: self.rows + 1 - row,
             column,
@@ -216,7 +261,7 @@ pub(crate) fn layout(ingredients: &[RecipeIngredient], steps: &[RecipeStep]) -> 
     let ordered: Vec<_> = steps_with_depth(steps).map(|(step, _)| step).collect();
     let used: HashSet<_> = ordered
         .iter()
-        .flat_map(|s| s.inputs.iter().copied())
+        .flat_map(|s| s.inputs.iter().map(StepInput::id))
         .collect();
     // Bound the diagram independently of recipe size. The complete written
     // method remains available even for unusually dense graphs.
@@ -226,9 +271,9 @@ pub(crate) fn layout(ingredients: &[RecipeIngredient], steps: &[RecipeStep]) -> 
     let mut grid = Layout::default();
     grid.steps.extend(ordered.iter().map(|&s| (s.id, s)));
     for step in ordered {
-        let output = StepInput::Step(step.id);
-        if !used.contains(&output) {
-            grid.place(output);
+        let output = StepInput::step(step.id);
+        if !used.contains(&output.id()) {
+            grid.place(output, None);
         }
     }
     grid.cells
@@ -237,7 +282,6 @@ pub(crate) fn layout(ingredients: &[RecipeIngredient], steps: &[RecipeStep]) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use StepInput::{Ingredient, Step};
     fn step(inputs: &[StepInput]) -> RecipeStep {
         RecipeStep {
             inputs: inputs.to_vec(),
@@ -248,12 +292,12 @@ mod tests {
     #[test]
     fn cheesecake_merges_independent_branches_without_changing_recipe_order() {
         let rows: Vec<_> = (0..5).map(|_| RecipeIngredient::default()).collect();
-        let food = |i: usize| Ingredient(rows[i].id);
+        let food = |i: usize| StepInput::ingredient(rows[i].id);
         let crust = step(&[food(3), food(4)]);
         let filling = step(&[food(0), food(1)]);
-        let mix = step(&[Step(filling.id), food(2)]);
-        let pour = step(&[Step(mix.id), Step(crust.id)]);
-        let bake = step(&[Step(pour.id)]);
+        let mix = step(&[StepInput::step(filling.id), food(2)]);
+        let pour = step(&[StepInput::step(mix.id), StepInput::step(crust.id)]);
+        let bake = step(&[StepInput::step(pour.id)]);
         let steps = [crust, filling, mix, pour, bake];
         let cells = layout(&rows, &steps);
         assert_eq!(cells, layout(&rows, &steps));
@@ -274,7 +318,10 @@ mod tests {
             (3, 1, 5, 4),
             (4, 1, 5, 5),
         ] {
-            let cell = cells.iter().find(|c| c.input == Step(steps[i].id)).unwrap();
+            let cell = cells
+                .iter()
+                .find(|c| c.input == StepInput::step(steps[i].id))
+                .unwrap();
             assert_eq!((cell.row, cell.span, cell.column), (row, span, column));
         }
     }
@@ -282,11 +329,11 @@ mod tests {
     #[test]
     fn a_linear_method_uses_one_row_and_dense_methods_fall_back_to_text() {
         let rows = vec![RecipeIngredient::default()];
-        let mut input = Ingredient(rows[0].id);
+        let mut input = StepInput::ingredient(rows[0].id);
         let chain: Vec<_> = (0..200)
             .map(|_| {
-                let next = step(&[input]);
-                input = Step(next.id);
+                let next = step(std::slice::from_ref(&input));
+                input = StepInput::step(next.id);
                 next
             })
             .collect();
@@ -300,7 +347,7 @@ mod tests {
         let dense: Vec<_> = (0..36)
             .map(|_| {
                 let next = step(&inputs);
-                inputs.push(Step(next.id));
+                inputs.push(StepInput::step(next.id));
                 next
             })
             .collect();
@@ -311,8 +358,8 @@ mod tests {
     #[test]
     fn shared_sauce_and_multiple_finishes_are_bounded() {
         let sauce = step(&[]);
-        let pasta = step(&[Step(sauce.id)]);
-        let garnish = step(&[Step(sauce.id)]);
+        let pasta = step(&[StepInput::step(sauce.id)]);
+        let garnish = step(&[StepInput::step(sauce.id)]);
         let cells = layout(&[], &[sauce, pasta, garnish]);
         assert_eq!(cells.len(), 4);
         assert_eq!(cells.iter().filter(|cell| cell.reference).count(), 1);
@@ -322,12 +369,12 @@ mod tests {
     #[test]
     fn references_keep_the_written_step_number_across_branches() {
         let mut parent = step(&[]);
-        let mut child = step(&[Step(parent.id)]);
+        let mut child = step(&[StepInput::step(parent.id)]);
         child.text = "Fold".into();
-        let source = Step(child.id);
-        child.sub_steps.push(step(&[source]));
+        let source = StepInput::step(child.id);
+        child.sub_steps.push(step(std::slice::from_ref(&source)));
         parent.sub_steps = vec![child, step(&[])];
-        let steps = [parent, step(&[source])];
+        let steps = [parent, step(std::slice::from_ref(&source))];
         let ordered = numbered_steps(&steps);
         assert_eq!(
             ordered
@@ -336,7 +383,10 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["1", "1-a", "1-a-i", "1-b", "2"]
         );
-        assert_eq!(input_label(source, &[], &ordered, &[]), "Step 1-a · Fold");
+        assert_eq!(
+            input_label(&source, &[], &ordered, 1.0, None),
+            "Step 1-a · Fold"
+        );
         assert_eq!(ordered[4].progress(4, ordered.len()), "Step 2 · 5 of 5");
         assert_eq!(build_step_label(&[0, 26]), "1-aa");
     }
@@ -344,19 +394,19 @@ mod tests {
     #[test]
     fn nested_steps_require_unique_typed_inputs_in_preorder() {
         let flour = RecipeIngredient::default();
-        let mut mix = step(&[Ingredient(flour.id)]);
-        mix.sub_steps.push(step(&[Step(mix.id)]));
+        let mut mix = step(&[StepInput::ingredient(flour.id)]);
+        mix.sub_steps.push(step(&[StepInput::step(mix.id)]));
         let check =
             |s: &RecipeStep| valid_inputs(std::slice::from_ref(&flour), std::slice::from_ref(s));
         assert!(check(&mix));
         let child = mix.sub_steps[0].id;
         for bad in [
-            Step(mix.id),
-            Step(child),
-            Step(flour.id),
-            Ingredient(mix.id),
-            Ingredient(Default::default()),
-            Ingredient(flour.id),
+            StepInput::step(mix.id),
+            StepInput::step(child),
+            StepInput::step(flour.id),
+            StepInput::ingredient(mix.id),
+            StepInput::ingredient(Default::default()),
+            StepInput::ingredient(flour.id),
         ] {
             let mut invalid = mix.clone();
             invalid.inputs.push(bad);

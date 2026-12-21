@@ -191,7 +191,7 @@ mod tests {
         let mut yours = base.clone();
         yours.instructions[0]
             .inputs
-            .push(crate::types::StepInput::Ingredient(base.ingredients[0].id));
+            .push(crate::types::StepInput::ingredient(base.ingredients[0].id));
         let mut saved = base.clone();
         saved.ingredients.clear();
         let plan = MergePlan::new(&base, yours.clone(), saved);

@@ -14,7 +14,7 @@ fn step_end(rows: &[StepForm], start: usize) -> usize {
 // Moving a branch past another must not reverse any dependency.
 fn can_swap(earlier: &[StepForm], later: &[StepForm]) -> bool {
     let outputs: std::collections::HashSet<_> =
-        earlier.iter().map(|row| StepInput::Step(row.id)).collect();
+        earlier.iter().map(|row| StepInput::step(row.id)).collect();
     !later
         .iter()
         .flat_map(|row| &row.inputs)
@@ -52,7 +52,7 @@ pub(super) fn remove_step(rows: &mut Vec<StepForm>, idx: usize) {
     let deleted = rows.remove(idx);
     for row in rows {
         row.inputs
-            .retain(|input| *input != StepInput::Step(deleted.id));
+            .retain(|input| *input != StepInput::step(deleted.id));
     }
 }
 
@@ -653,9 +653,9 @@ mod tests {
     #[test]
     fn links_survive_round_trip_and_prevent_invalid_moves() {
         let first = super::StepForm::default();
-        let input = super::StepInput::Step(first.id);
+        let input = super::StepInput::step(first.id);
         let second = super::StepForm {
-            inputs: vec![input],
+            inputs: vec![input.clone()],
             ..Default::default()
         };
         let mut rows = vec![first, second, super::StepForm::default()];

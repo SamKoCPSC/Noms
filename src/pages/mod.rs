@@ -56,6 +56,7 @@ mod recipe_inputs;
 mod recipe_json_controls;
 mod recipe_new;
 mod recipe_pantry;
+mod recipe_portions;
 mod recipe_version_graph;
 pub(crate) mod search;
 mod settings;

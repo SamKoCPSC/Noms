@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 
 fn toggle(mut steps: Signal<Vec<StepForm>>, index: usize, input: StepInput) {
     if let Some(row) = steps.write().get_mut(index) {
-        if let Some(pos) = row.inputs.iter().position(|item| *item == input) {
+        if let Some(pos) = row.inputs.iter().position(|item| item.id() == input.id()) {
             row.inputs.remove(pos);
         } else {
             row.inputs.push(input);
@@ -31,27 +31,34 @@ pub(super) fn InputPicker(
     let number = &numbers[index];
     let needle = query.read().trim().to_lowercase();
     let mut choices = Vec::new();
+    let foods = ingredients.read();
     if open() || !row.inputs.is_empty() {
         for (i, item) in rows[..index].iter().enumerate() {
-            let input = StepInput::Step(item.id);
+            let input = StepInput::step(item.id);
             if !item.text.trim().is_empty() || row.inputs.contains(&input) {
-                choices.push((input, format!("Step {}", numbers[i]), item.text.clone()));
+                choices.push((
+                    input,
+                    format!("Step {}", numbers[i]),
+                    item.text.clone(),
+                    None,
+                ));
             }
         }
-        for item in ingredients.read().iter() {
-            let input = StepInput::Ingredient(item.id);
-            if !item.name.trim().is_empty() || row.inputs.contains(&input) {
+        for item in foods.iter() {
+            let input = StepInput::ingredient(item.id);
+            if !item.name.trim().is_empty() || row.inputs.iter().any(|link| link.id() == item.id) {
                 choices.push((
                     input,
                     item.label(),
                     format!("{} {}", item.amount, item.unit),
+                    Some(item),
                 ));
             }
         }
     }
     let matches: Vec<_> = choices
         .iter()
-        .filter(|(_, label, description)| {
+        .filter(|(_, label, description, _)| {
             needle.is_empty()
                 || label.to_lowercase().contains(&needle)
                 || description.to_lowercase().contains(&needle)
@@ -59,12 +66,18 @@ pub(super) fn InputPicker(
         .collect();
     rsx! {
         div { class: "flow-inputs",
-            for &item in &row.inputs {
-                if let Some((_, label, _)) = choices.iter().find(|(id,_,_)| *id == item) {
-                    button { r#type: "button", class: if matches!(item, StepInput::Step(_)) {"flow-chip from-step"} else {"flow-chip"},
-                        aria_label: "Remove {label} from step {number} inputs",
-                        onclick: move |_| toggle(steps,index,item),
-                        "{label} ×"
+            for item in &row.inputs {
+                if let Some((_,label,_,food))=choices.iter().find(|(input,_,_,_)|input.id()==item.id()){
+                    {
+                        let portion=food.and_then(|row|super::recipe_portions::chip_amount(&rows,row,item));
+                        let target=item.clone();
+                        rsx!{
+                            button { r#type:"button",class:if matches!(item,StepInput::Step{..}){"flow-chip from-step"}else{"flow-chip"},
+                                aria_label:"Remove {label} from step {number} inputs",
+                                onclick:move |_|toggle(steps,index,target.clone()),
+                                "{label}" if let Some(value)=portion {" · {value}"} " ×"
+                            }
+                        }
                     }
                 }
             }
@@ -82,14 +95,28 @@ pub(super) fn InputPicker(
                 input { r#type:"search", class:"neumo-inset input", placeholder:"Search inputs", aria_label:"Search inputs for step {number}",
                     value:query(), oninput:move |event| query.set(event.value()) }
                 if matches.is_empty() { p { class:"recipe-editor__hint", "No matching ingredients or earlier steps." } }
-                for (item,label,description) in matches {
+                for (item,label,description,food) in matches {
                     {
-                        let input=*item;
+                        let checked=row.inputs.iter().any(|link|link.id()==item.id());
+                        let input=item.clone();
+                        let id=input.id();
                         rsx!{
-                            label {
-                                input { r#type:"checkbox", checked:row.inputs.contains(&input), onchange:move |_| toggle(steps,index,input) }
-                                strong { "{label}" }
-                                span { "{description}" }
+                            div { class:"flow-choice",key:"{id.0}",
+                                label {
+                                    input { r#type:"checkbox",checked,onchange:move |_|{
+                                        let target=ingredients.read().iter().find(|food|food.id==id)
+                                            .map(|food|super::recipe_portions::new_link(&steps.read(),food))
+                                            .unwrap_or_else(||input.clone());
+                                        toggle(steps,index,target);
+                                    }}
+                                    strong { "{label}" }
+                                    span { "{description}" }
+                                }
+                                if checked {
+                                    if let Some(ingredient)=food {
+                                        super::recipe_portions::Portions {steps,step_numbers,row:(*ingredient).clone(),current:index}
+                                    }
+                                }
                             }
                         }
                     }
@@ -128,7 +155,7 @@ fn InputHelp(label: String) -> Element {
             CheesecakeExample {}
             p { class: "input-guide-note",
                 strong { "Inputs are optional. " }
-                "You can always add connections later."
+                "To divide a measured ingredient, select it and choose Divide amount. Enter a number or fraction, then use Remaining on one other step. Adjust the split under Ingredients."
             }
         }
     }
@@ -136,7 +163,6 @@ fn InputHelp(label: String) -> Element {
 
 #[component]
 fn CheesecakeExample() -> Element {
-    use StepInput::{Ingredient, Step};
     let ingredients: Vec<_> = ["Cream cheese", "Sugar", "Sour cream", "Eggs"]
         .into_iter()
         .map(|name| RecipeIngredient {
@@ -146,17 +172,26 @@ fn CheesecakeExample() -> Element {
         .collect();
     let beat = RecipeStep {
         text: "Beat until smooth".into(),
-        inputs: vec![Ingredient(ingredients[0].id), Ingredient(ingredients[1].id)],
+        inputs: vec![
+            StepInput::ingredient(ingredients[0].id),
+            StepInput::ingredient(ingredients[1].id),
+        ],
         ..Default::default()
     };
     let blend = RecipeStep {
         text: "Blend in sour cream".into(),
-        inputs: vec![Step(beat.id), Ingredient(ingredients[2].id)],
+        inputs: vec![
+            StepInput::step(beat.id),
+            StepInput::ingredient(ingredients[2].id),
+        ],
         ..Default::default()
     };
     let finish = RecipeStep {
         text: "Fold in eggs".into(),
-        inputs: vec![Step(blend.id), Ingredient(ingredients[3].id)],
+        inputs: vec![
+            StepInput::step(blend.id),
+            StepInput::ingredient(ingredients[3].id),
+        ],
         ..Default::default()
     };
     rsx! {

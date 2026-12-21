@@ -287,12 +287,35 @@ mod server {
         }
 
         #[test]
+        fn divided_ingredients_round_trip_without_baking_in_the_remainder() {
+            use crate::types::{Allocation, StepInput};
+            let mut original = recipe();
+            original.ingredients[0].amount = "1".into();
+            let id = original.ingredients[0].id;
+            let first = &mut original.instructions[0];
+            first.inputs = vec![StepInput::Ingredient {
+                id,
+                allocation: Some(Allocation::Amount {
+                    value: "1/3".into(),
+                }),
+            }];
+            first.sub_steps[0].inputs = vec![StepInput::Ingredient {
+                id,
+                allocation: Some(Allocation::Remaining),
+            }];
+            let output = export_recipe(&original, vec![]).unwrap();
+            let (_, editor) = parse_recipe(&output).unwrap();
+            assert_eq!(editor.instructions, original.instructions);
+            assert_eq!(editor.ingredients, original.ingredients);
+        }
+
+        #[test]
         fn json_round_trip_preserves_text_images_nested_photos_and_edits() {
             use crate::types::StepInput;
             let mut original = recipe();
             let first = &mut original.instructions[0];
-            first.inputs = vec![StepInput::Ingredient(original.ingredients[0].id)];
-            first.sub_steps[0].inputs = vec![StepInput::Step(first.id)];
+            first.inputs = vec![StepInput::ingredient(original.ingredients[0].id)];
+            first.sub_steps[0].inputs = vec![StepInput::step(first.id)];
             let output = export_recipe(&original, vec!["soup".into(), "beans".into()]).unwrap();
             let (file, editor) = parse_recipe(&output).unwrap();
             assert_eq!(editor.title, original.title);

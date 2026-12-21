@@ -640,6 +640,11 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             return;
         }
 
+        if let Some(message) = crate::portions::publish_error(&ings, &build_step_tree(&sts)) {
+            form_error.set(Some(message));
+            return;
+        }
+
         // ── Early guard: images still processing ────────────────────────
         if busy() {
             form_error.set(Some(
@@ -1322,7 +1327,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
 
                         for idx in 0..ingredients.read().len() {
                             super::recipe_ingredient_editor::RecipeIngredientEditor {
-                                key: "{idx}", ingredients, steps, index: idx,
+                                key: "{idx}", ingredients, steps, step_numbers,index: idx,
                             }
                         }
 
