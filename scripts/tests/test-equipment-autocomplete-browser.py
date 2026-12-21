@@ -11,6 +11,56 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
+async def check_icon_requests(page, field, requests):
+    from playwright.async_api import expect
+
+    pattern = '**/api/vocabulary/icons/equipment/*'
+    release = asyncio.Event()
+    started = asyncio.Event()
+    pan = page.get_by_role("option", name="frying pan", exact=True)
+    entries = json.loads((Path(__file__).resolve().parents[2] / "data/vocabulary/equipment.json").read_text())["entries"]
+    pan_id = next(row["id"] for row in entries if row["label"] == "frying pan")
+
+    async def handle(route):
+        if not started.is_set():
+            started.set()
+            return await route.abort()
+        await release.wait()
+        rows = []
+        if pan_id in route.request.url:
+            rows.append(dict(entry_id=pan_id, icon_id="test-pan", digest="b" * 64,
+                             svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/></svg>'))
+        await route.fulfill(json=rows)
+
+    await page.route(pattern, handle)
+    try:
+        async with page.expect_event("requestfailed", predicate=lambda r: "/icons/equipment/" in r.url):
+            await field.fill("skillet")
+        await pan.click()
+        await expect(field).to_have_value("frying pan")
+        # Retry the failed entry alongside other matches. Hold the broad batch
+        # across narrower queries and ensure every UUID is requested only once.
+        first = len(requests)
+        async with page.expect_request(pattern):
+            await field.fill("sk")
+        for query in ("ski", "skil", "skillet"):
+            await field.fill(query)
+            await page.wait_for_timeout(250)  # longer than the 120 ms debounce
+        release.set()
+        await expect(pan.locator("img")).to_be_visible()
+        ids = [key for batch in requests[first:] for key in batch]
+        assert pan_id in ids and len(ids) == len(set(ids)), ids
+        completed = len(requests)
+        await field.fill("sk")
+        await expect(pan.locator("img")).to_be_visible()
+        await page.wait_for_timeout(300)
+        assert len(requests) == completed, requests
+        await field.press("Escape")
+    finally:
+        release.set()
+        await page.unroute(pattern, handle)
+
+
 async def main(args):
     from playwright.async_api import async_playwright, expect
 
@@ -25,7 +75,14 @@ async def main(args):
     assert label == "true", "Fixtures require the named local development database"
     args.output.mkdir(parents=True, exist_ok=True)
     suffix = uuid.uuid4().hex[:10]
-    checks, errors, lookups = [], [], []
+    checks, errors, lookups, icons = [], [], [], []
+
+    def track(request):
+        path = urlsplit(request.url).path
+        if path.startswith("/api/vocabulary/icons/equipment/"):
+            icons.append(path.rsplit("/", 1)[1].split(","))
+        elif re.search(r"/api/[^/?]*equipment", path):
+            lookups.append(request.url)
 
     def passed(message):
         checks.append(message)
@@ -50,8 +107,7 @@ async def main(args):
         try:
             await context.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/"), lambda route: route.abort())
             page.on("pageerror", lambda error: errors.append(str(error)))
-            page.on("request", lambda request: lookups.append(request.url)
-                    if re.search(r"/api/[^/?]*equipment", request.url) else None)
+            page.on("request", track)
             await page.goto(base + "/login", wait_until="networkidle")
             await page.get_by_role("link", name="Continue with Google").click()
             assert urlsplit(page.url).hostname in {"127.0.0.1", "localhost"}
@@ -101,6 +157,8 @@ async def main(args):
 
             await page.goto(base + "/recipes/new", wait_until="networkidle")
             await page.get_by_role("button", name="+ Add Equipment", exact=True).click()
+            await check_icon_requests(page, field(1), icons)
+            passed("optional icons: selection with blocked artwork, retry, pending and completed batch reuse")
             await choose(1, "pizza steel", "baking steel")
             await page.get_by_role("button", name="+ Add Equipment", exact=True).click()
             assert await field(1).get_attribute("aria-controls") != await field(2).get_attribute("aria-controls")
@@ -202,7 +260,7 @@ async def main(args):
             await field(1).fill("mixer")
             await expect(page.get_by_role("option", name="hand mixer", exact=True)).to_be_visible()
             await page.screenshot(path=str(args.output / "equipment-desktop.png"), full_page=True)
-            (args.output / "result.json").write_text(json.dumps(dict(checks=checks, errors=errors, equipment_requests=lookups), indent=2))
+            (args.output / "result.json").write_text(json.dumps(dict(checks=checks, errors=errors, equipment_requests=lookups, icon_batches=icons), indent=2))
         except Exception:
             await page.screenshot(path=str(args.output / "failure.png"), full_page=True)
             raise

@@ -56,15 +56,15 @@ async def main(args):
         await page.wait_for_url(base + "/**")
         owner = str(uuid.UUID((await (await context.request.get(base + "/api/user_profile")).json())["current_user_id"]))
         other, recipe, unknown_recipe, no_servings = [str(uuid.uuid4()) for _ in range(4)]
-        recipe_rows = [{"name": "Rice", "amount": "1", "unit": "cup"},
-                       {"name": "Rice", "amount": "1/2", "unit": "cup"},
-                       {"name": "Salt", "amount": "1", "unit": "g"}]
+        recipe_rows = [{"id": str(uuid.uuid4()), "name": "Rice", "amount": "1", "unit": "cup"},
+                       {"id": str(uuid.uuid4()), "name": "Rice", "amount": "1/2", "unit": "cup"},
+                       {"id": str(uuid.uuid4()), "name": "Salt", "amount": "1", "unit": "g"}]
         sql(args.instance, f"""
 INSERT INTO users(id,username,display_name,email) VALUES('{other}','cook_source_{suffix}','Other account','cook-source-{suffix}@example.test');
 INSERT INTO recipes(id,user_id,title,servings,ingredients,equipment,visibility) VALUES
 ('{recipe}','{other}','Rice supper {suffix}',2,{literal(json.dumps(recipe_rows))}::jsonb,'[{{"name":"Pot"}}]'::jsonb,'public'),
-('{unknown_recipe}','{owner}','Seasoned rice {suffix}',2,'[{{"name":"Rice","amount":"to taste","unit":"cup"}}]'::jsonb,'[]'::jsonb,'private'),
-('{no_servings}','{other}','Shared rice {suffix}',NULL,'[{{"name":"Rice","amount":"1","unit":"cup"}}]'::jsonb,'[]'::jsonb,'unlisted');
+('{unknown_recipe}','{owner}','Seasoned rice {suffix}',2,'[{{"id":"{uuid.uuid4()}","name":"Rice","amount":"to taste","unit":"cup"}}]'::jsonb,'[]'::jsonb,'private'),
+('{no_servings}','{other}','Shared rice {suffix}',NULL,'[{{"id":"{uuid.uuid4()}","name":"Rice","amount":"1","unit":"cup"}}]'::jsonb,'[]'::jsonb,'unlisted');
 """)
         requests = []
         page.on("request", lambda r: requests.append(urlsplit(r.url).path))

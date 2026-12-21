@@ -195,6 +195,63 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         ],
     },
     Chapter {
+        id: "visual-flow",
+        group: "Create and develop",
+        title: "Visual recipe flow",
+        intro: "See how the crust and filling come together in a vanilla cheesecake.",
+        icon: PageIconKind::HowTo,
+        tasks: &[
+            Task {
+                id: "link-inputs",
+                title: "Link ingredients to a step",
+                body: "An input is an ingredient or the result of an earlier step. In the recipe editor, find Method and choose + Add input below an instruction. For step 2, select cream cheese and sugar, then choose Done. Inputs are optional. Noms uses the links you add to draw the diagram automatically.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/flow-ingredients.webp"),
+                        size: (1402, 318),
+                        caption: "Step 2 shows which two ingredients to beat together.",
+                    },
+                ],
+            },
+            Task {
+                id: "link-earlier-steps",
+                title: "Use the result of an earlier step",
+                body: "For step 3, choose + Add input and select Step 2 to use the mixture you just made. Search for “cream” and select sour cream. Clear the search, add vanilla and choose Done. Select × to remove a link. For step 5, link both step 1 (crust) and step 4 (filling).",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/flow-picker.webp"),
+                        size: (1402, 690),
+                        caption: "Step 3 uses the mixture from step 2, sour cream and vanilla. The cream cheese is already in the mixture.",
+                    },
+                ],
+            },
+            Task {
+                id: "read-flow",
+                title: "Read the flow diagram",
+                body: "In the recipe preview or on the published recipe, open Visual flow under Method. Read from left to right, scrolling sideways if needed. Select a step to highlight its inputs and see the full instruction below. For cooking times, follow the written instructions.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/flow-diagram.webp"),
+                        size: (1398, 1420),
+                        caption: "Selecting step 5 highlights the crust from step 1 and the filling from step 4.",
+                    },
+                ],
+            },
+            Task {
+                id: "cook-with-inputs",
+                title: "Follow scaled inputs in cooking mode",
+                body: "On your phone, change the servings from 8 to 9 and tap Start cooking. Tap Next step twice to reach step 3. Look under Inputs for the earlier mixture and the updated quantities. Open Ingredients below it for the full checklist.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/flow-cooking.webp"),
+                        size: (780, 1280),
+                        caption: "Changing from 8 to 9 servings scales the sour cream from 180 g to 202.5 g and the vanilla from 10 g to 11.25 g.",
+                    },
+                ],
+            },
+        ],
+    },
+    Chapter {
         id: "images",
         group: "Create and develop",
         title: "Add and edit photos",

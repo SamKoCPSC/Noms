@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::components::base::{EditedRecipeImage, SharedModal};
-use crate::types::{RecipeDraftView, RecipeEditorState, RecipeImage, RecipeStep};
+use crate::types::{RecipeDraftView, RecipeEditorState, RecipeImage, RecipeIngredient, RecipeStep};
 
 use super::draft_merge::{MergeChoice, MergeChoices, MergePlan, RecipeField};
 use super::draft_save::{
@@ -178,6 +178,14 @@ fn MergeReviewDialog(
 ) -> Element {
     let current = review();
     let plan = current.as_ref().map(Review::plan);
+    let choices_complete = current
+        .as_ref()
+        .zip(plan.as_ref())
+        .is_some_and(|(review, plan)| {
+            plan.changes
+                .iter()
+                .all(|change| review.choices[change.field as usize].is_some())
+        });
     let resolved = current
         .as_ref()
         .zip(plan.as_ref())
@@ -219,7 +227,13 @@ fn MergeReviewDialog(
                             }
                         }
                     }
-                    if current.is_some() && !resolved { p { role: "status", "Choose a version for every conflicting field before saving." } }
+                    if current.is_some() && !resolved {
+                        if choices_complete {
+                            p { role: "status", "A step uses an ingredient missing from this selection. Choose ingredients and steps from the same version." }
+                        } else {
+                            p { role: "status", "Choose a version for every conflicting field before saving." }
+                        }
+                    }
                     div { class: "draft-merge-actions",
                         button { id: "draft-merge-back", r#type: "button", class: "btn btn-secondary touch-target", disabled: pending(), onclick: move |_| on_close.call(()), "Keep editing" }
                         button { r#type: "button", class: "btn btn-primary touch-target", disabled: pending() || !resolved || changed_locally || !ready, onclick: on_save, "Save merged draft" }
@@ -240,7 +254,7 @@ fn FieldContent(field: RecipeField, editor: RecipeEditorState) -> Element {
         return rsx! { PhotoList { photos: editor.images } };
     }
     if field == RecipeField::Instructions {
-        return rsx! { StepList { steps: editor.instructions } };
+        return rsx! { StepList { steps: editor.instructions, ingredients: editor.ingredients } };
     }
     let text = match field {
         RecipeField::Title => editor.title,
@@ -305,17 +319,38 @@ fn PhotoList(photos: Vec<RecipeImage>) -> Element {
 }
 
 #[component]
-fn StepList(steps: Vec<RecipeStep>) -> Element {
+fn StepList(steps: Vec<RecipeStep>, ingredients: Vec<RecipeIngredient>) -> Element {
+    // Resolve against this side of the conflict, including earlier branches.
+    let ordered = crate::recipe_flow::numbered_steps(&steps);
     rsx! {
-        if steps.is_empty() { em { "No steps" } }
-        else { ol { class: "draft-merge-steps", for step in steps { li { p { "{step.text}" } if !step.photos.is_empty() { PhotoList { photos: step.photos } } if !step.sub_steps.is_empty() { StepList { steps: step.sub_steps } } } } } }
+        if steps.is_empty() {
+            em { "No steps" }
+        } else {
+            ol { class: "draft-merge-steps", list_style: "none", padding_left: "0",
+                for item in &ordered {
+                    li { margin_left: "{item.depth * 12}px",
+                        p { strong { "{item.label}. " } "{item.step.text}" }
+                        if !item.step.inputs.is_empty() {
+                            strong { "Inputs" }
+                            ul {
+                                for input in &item.step.inputs {
+                                    li { {crate::recipe_flow::comparison_input_label(input, &ingredients, &ordered)} }
+                                }
+                            }
+                        }
+                        if !item.step.photos.is_empty() {
+                            PhotoList { photos: item.step.photos.clone() }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::types::RecipeIngredient;
 
     fn example_review() -> Review {
         let base = RecipeEditorState {
@@ -402,6 +437,63 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn instructions_with_only_link_changes_show_the_correct_inputs_on_each_side() {
+        use crate::types::StepInput;
+        let mut dom = VirtualDom::new(|| {
+            let review = use_signal(|| {
+                let mut fixture = example_review();
+                let mut base = fixture.base;
+                let child = RecipeStep {
+                    text: "Chop.".into(),
+                    ..Default::default()
+                };
+                let chopped = StepInput::step(child.id);
+                base.editor.instructions = vec![
+                    RecipeStep {
+                        text: "Prepare.".into(),
+                        sub_steps: vec![child],
+                        ..Default::default()
+                    },
+                    RecipeStep {
+                        text: "Stir in.".into(),
+                        inputs: vec![chopped],
+                        ..Default::default()
+                    },
+                ];
+                let mut yours = base.editor.clone();
+                fixture.saved.editor = base.editor.clone();
+                yours.instructions[1]
+                    .inputs
+                    .push(StepInput::ingredient(base.editor.ingredients[0].id));
+                fixture.saved.editor.instructions[1]
+                    .inputs
+                    .push(StepInput::ingredient(base.editor.ingredients[1].id));
+                Some(Review::new(base, yours, fixture.saved))
+            });
+            let pending = use_signal(|| false);
+            let feedback = use_signal(|| None);
+            rsx! {
+                MergeReviewDialog { review, pending, feedback, changed_locally: false, ready: true,
+                    on_close: move |_| {}, on_save: move |_| {} }
+            }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (_, choices) = html.split_once("Your changes").unwrap();
+        let (yours, saved) = choices.split_once("Saved changes").unwrap();
+        for (choice, expected, other) in [
+            (yours, "2 cup tomatoes", "fresh basil"),
+            (saved, "1 tbsp fresh basil", "tomatoes"),
+        ] {
+            assert!(choice.contains("Stir in."));
+            assert!(choice.contains("Step 1-a · Chop."));
+            assert!(choice.contains(expected));
+            assert!(!choice.contains(other));
+        }
+        assert!(html.contains("Choose a version for every conflicting field"));
     }
 
     #[test]

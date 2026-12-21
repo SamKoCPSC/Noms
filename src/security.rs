@@ -393,6 +393,7 @@ pub fn validate_recipe_editor(
         if step_count > MAX_RECIPE_STEPS
             || depth > MAX_RECIPE_STEP_DEPTH
             || image_count > MAX_RECIPE_IMAGES
+            || step.inputs.iter().any(|input|matches!(input.allocation(),Some(crate::types::Allocation::Amount{value}) if !chars_within(value, MAX_INGREDIENT_AMOUNT_CHARS)))
             || !chars_within(&step.text, MAX_RECIPE_STEP_TEXT_CHARS)
             || step_count
                 .saturating_add(steps.len())
@@ -412,6 +413,10 @@ pub fn validate_recipe_editor(
         );
     }
 
+    if !crate::recipe_flow::valid_inputs(&editor.ingredients, &editor.instructions) {
+        return Err(SecurityLimitError::InvalidRecipePayload);
+    }
+
     if !matches!(
         editor.visibility.as_str(),
         "private" | "unlisted" | "public"
@@ -428,6 +433,7 @@ pub fn validate_recipe_editor(
                 .all(|ingredient| ingredient.name.trim().is_empty())
             || editor.instructions.is_empty()
             || !has_instruction
+            || crate::portions::publish_error(&editor.ingredients, &editor.instructions).is_some()
             || editor.prep_time_minutes.is_some_and(|value| value < 0)
             || editor.cook_time_minutes.is_some_and(|value| value < 0)
             || editor.servings.is_some_and(|value| value <= 0))
@@ -952,12 +958,43 @@ mod tests {
             .push(RecipeIngredient::default());
         assert!(validate_recipe_editor(&editor, RecipeValidationMode::Draft).is_err());
         editor = valid.clone();
-        editor.ingredients[0].substitutes =
-            vec![valid.ingredients[0].substitutes[0].clone(); MAX_INGREDIENT_SUBSTITUTES];
+        editor.ingredients[0].substitutes = (0..MAX_INGREDIENT_SUBSTITUTES)
+            .map(|_| RecipeIngredient {
+                id: Default::default(),
+                ..valid.ingredients[0].substitutes[0].clone()
+            })
+            .collect();
         assert!(validate_recipe_editor(&editor, RecipeValidationMode::Publish).is_ok());
         editor.ingredients[0]
             .substitutes
             .push(RecipeIngredient::default());
+        assert!(validate_recipe_editor(&editor, RecipeValidationMode::Draft).is_err());
+    }
+
+    #[test]
+    fn recipe_divided_ingredients_allow_drafts_but_guard_publication() {
+        use crate::types::{Allocation, StepInput};
+        let mut editor = valid_editor();
+        let id = editor.ingredients[0].id;
+        for amount in ["", "2", "1/0", "0", "1/2", "1"] {
+            editor.instructions[0].inputs = vec![StepInput::Ingredient {
+                id,
+                allocation: Some(Allocation::Amount {
+                    value: amount.into(),
+                }),
+            }];
+            assert!(validate_recipe_editor(&editor, RecipeValidationMode::Draft).is_ok());
+            assert_eq!(
+                validate_recipe_editor(&editor, RecipeValidationMode::Publish).is_ok(),
+                matches!(amount, "1/2" | "1")
+            );
+        }
+        editor.instructions[0].inputs = vec![StepInput::Ingredient {
+            id,
+            allocation: Some(Allocation::Amount {
+                value: "9".repeat(MAX_INGREDIENT_AMOUNT_CHARS + 1),
+            }),
+        }];
         assert!(validate_recipe_editor(&editor, RecipeValidationMode::Draft).is_err());
     }
 
@@ -977,6 +1014,7 @@ mod tests {
                 text: "Simmer".to_string(),
                 sub_steps: Vec::new(),
                 photos: Vec::new(),
+                ..Default::default()
             }],
             equipment: vec![RecipeEquipment {
                 name: "pot".to_string(),
@@ -1002,12 +1040,14 @@ mod tests {
             text: "leaf".to_string(),
             sub_steps: Vec::new(),
             photos: Vec::new(),
+            ..Default::default()
         };
         for _ in 1..depth {
             current = RecipeStep {
                 text: "branch".to_string(),
                 sub_steps: vec![current],
                 photos: Vec::new(),
+                ..Default::default()
             };
         }
         vec![current]
@@ -1099,6 +1139,7 @@ mod tests {
                 text: "stir".to_string(),
                 sub_steps: Vec::new(),
                 photos: Vec::new(),
+                ..Default::default()
             })
             .collect();
         assert!(validate_recipe_editor(&editor, RecipeValidationMode::Draft).is_err());

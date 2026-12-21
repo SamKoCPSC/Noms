@@ -7,7 +7,7 @@ export function createExploreOutline(renderer, camera, signal) {
   const mask = new THREE.Scene();
   mask.background = new THREE.Color(0);
   const size = new THREE.Vector2();
-  const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const target = new THREE.WebGLRenderTarget(1, 1);
   const step = new THREE.Vector2();
   const lower = [], upper = [];
   const material = new THREE.ShaderMaterial({
@@ -15,8 +15,15 @@ export function createExploreOutline(renderer, camera, signal) {
     uniforms: { lower: { value: lower }, upper: { value: upper }, count: { value: 0 } },
     vertexShader: `
       varying vec3 world;
+      #include <skinning_pars_vertex>
       void main() {
-        world = (modelMatrix * vec4(position, 1.)).xyz;
+        vec3 transformed = position;
+        #include <skinbase_vertex>
+        #include <skinning_vertex>
+        #ifdef USE_INSTANCING
+          transformed = (instanceMatrix * vec4(transformed, 1.)).xyz;
+        #endif
+        world = (modelMatrix * vec4(transformed, 1.)).xyz;
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: `
@@ -33,6 +40,17 @@ export function createExploreOutline(renderer, camera, signal) {
         gl_FragColor = vec4(1.);
       }`,
   });
+  // Render furniture into the same depth buffer so hidden feet and wings
+  // don't show through the worktop when the visitor aims at a mascot.
+  const occluder = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    vertexShader: material.vertexShader,
+    fragmentShader: 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }',
+  });
+  function clearMask() {
+    for (const mesh of mask.children) if (mesh.isInstancedMesh) mesh.dispose();
+    mask.clear();
+  }
   const overlay = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false,
     uniforms: { mask: { value: target.texture }, pixel: { value: step } },
@@ -60,20 +78,23 @@ export function createExploreOutline(renderer, camera, signal) {
   }));
   overlay.frustumCulled = false;
   signal.addEventListener('abort', () => {
+    clearMask();
+    occluder.dispose();
     target.dispose();
     material.dispose();
     overlay.material.dispose();
     overlay.geometry.dispose();
   }, { once: true });
 
-  let previous;
+  let previous, sources;
   return focus => {
     if (focus !== previous) {
-      mask.clear();
-      for (const source of focus.meshes) {
-        const proxy = new THREE.Mesh(source.geometry, material);
+      clearMask();
+      sources = focus.meshes.concat(focus.occluders ?? []);
+      for (const [i, source] of sources.entries()) {
+        const proxy = source.clone(false);
+        proxy.material = i < focus.meshes.length ? material : occluder;
         proxy.matrixAutoUpdate = false;
-        proxy.matrix.copy(source.matrixWorld);
         mask.add(proxy);
       }
       const regions = focus.regions ?? [];
@@ -83,6 +104,15 @@ export function createExploreOutline(renderer, camera, signal) {
         upper[i] = regions[i]?.max ?? new THREE.Vector3();
       }
       previous = focus;
+    }
+    // A focused mascot keeps moving and changing expressions between picks.
+    for (let i = 0; i < sources.length; i++) {
+      const source = sources[i], proxy = mask.children[i];
+      proxy.matrix.copy(source.matrixWorld);
+      proxy.visible = true;
+      for (let part = source; part; part = part.parent) {
+        if (!part.visible) { proxy.visible = false; break; }
+      }
     }
     renderer.getSize(size);
     const scale = Math.min(1, 1440 / Math.max(size.x, size.y));

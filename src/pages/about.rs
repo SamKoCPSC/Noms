@@ -390,9 +390,17 @@ fn LoadingPenguini() -> Element {
     }
 }
 
+const STOCK_POT_REACTIONS: Asset = asset!("/assets/about/stock-pot", AssetOptions::folder());
 const UNMELTED_REACTIONS: Asset = asset!("/assets/about/unmelted", AssetOptions::folder());
 const CHILLI_JAM_REACTIONS: Asset = asset!("/assets/about/chilli-jam", AssetOptions::folder());
 const LAMB_SAUCE: Asset = asset!("/assets/about/lamb-sauce.mp3");
+const CAT_PET: Asset = asset!("/assets/about/oiia-pet.mp3");
+const GRANDMOTHER_WHEELS: Asset = asset!("/assets/about/grandmother-wheels.mp3");
+const KNITTED_SLEEVE: Asset = asset!("/assets/about/knitted-sleeve.mp3");
+const SAUSAGE_IN_A_HOLE: Asset = asset!("/assets/about/sausage-in-a-hole.mp3");
+const ONYO: Asset = asset!("/assets/about/onyo.mp3");
+const MY_NAME_IS_NINO: Asset = asset!("/assets/about/my-name-is-nino.mp3");
+const EGG_STORM: Asset = asset!("/assets/about/egg-storm.mp3");
 const CAT_SONG: Asset = asset!("/assets/about/oiia-spinning-cat.mp3");
 const VILLAGE_BRIDGE: Asset = asset!(
     "/assets/about-three-village.js",
@@ -409,8 +417,19 @@ const _: &[u8] = include_bytes!("../../assets/about/village/unmelted.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/chilli-jam.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/stock-pot.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/sauce.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/ham-cheese.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/french-alliums.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/ninos.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/apricot-villa.glb");
 const _: &str = include_str!("../../assets/about/village/collision.json");
-const _: &[u8] = include_bytes!("../../assets/about/village/tabby.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/oiia-cat.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/falling-bread.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/penguini.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/waddle-on.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/cattatouille.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/pandacotta.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/terrimisu.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/owlfredo.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/kitchen.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/library.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/bedroom.glb");
@@ -425,11 +444,22 @@ const _: &[u8] = include_bytes!("../../assets/about/village/riverside-campsite.g
 const _: &[u8] = include_bytes!("../../assets/about/village/garden.glb");
 
 const VILLAGE_PREVIEWS: Asset = asset!("/assets/about/village/preview", AssetOptions::folder());
-const VILLAGE_TABBY: Asset = asset!("/assets/about/village/tabby.glb");
+const VILLAGE_PENGUINI: Asset = asset!("/assets/about/village/penguini.glb");
+const VILLAGE_WADDLE_ON: Asset = asset!("/assets/about/village/waddle-on.glb");
+const VILLAGE_CATTATOUILLE: Asset = asset!("/assets/about/village/cattatouille.glb");
+const VILLAGE_PANDACOTTA: Asset = asset!("/assets/about/village/pandacotta.glb");
+const VILLAGE_TERRIMISU: Asset = asset!("/assets/about/village/terrimisu.glb");
+const VILLAGE_OWLFREDO: Asset = asset!("/assets/about/village/owlfredo.glb");
+const VILLAGE_OIIA_CAT: Asset = asset!("/assets/about/village/oiia-cat.glb");
+const VILLAGE_FALLING_BREAD: Asset = asset!("/assets/about/village/falling-bread.glb");
 const VILLAGE_UNMELTED: Asset = asset!("/assets/about/village/unmelted.glb");
 const VILLAGE_CHILLI_JAM: Asset = asset!("/assets/about/village/chilli-jam.glb");
 const VILLAGE_STOCK_POT: Asset = asset!("/assets/about/village/stock-pot.glb");
 const VILLAGE_SAUCE: Asset = asset!("/assets/about/village/sauce.glb");
+const VILLAGE_HAM_CHEESE: Asset = asset!("/assets/about/village/ham-cheese.glb");
+const VILLAGE_FRENCH_ALLIUMS: Asset = asset!("/assets/about/village/french-alliums.glb");
+const VILLAGE_NINOS: Asset = asset!("/assets/about/village/ninos.glb");
+const VILLAGE_APRICOT_VILLA: Asset = asset!("/assets/about/village/apricot-villa.glb");
 const VILLAGE_EXTERIORS: Asset = asset!("/assets/about/village/exteriors.glb");
 const VILLAGE_WORLD: Asset = asset!("/assets/about/village/world.glb");
 const VILLAGE_KITCHEN: Asset = asset!("/assets/about/village/kitchen.glb");
@@ -449,6 +479,7 @@ const TOUR_MUSIC_PLAYER: Asset = asset!(
     "/assets/about-tour-music.js",
     JsAssetOptions::new().with_minify(false)
 );
+const MEMORIAL_MUSIC: Asset = asset!("/assets/about/music/echoes-of-home-memorial.mp3");
 const TOUR_TRACKS: [(&str, &str, Asset); 3] = [
     (
         "Amberlight",
@@ -472,6 +503,7 @@ fn TourMusic() -> Element {
     rsx! {
         document::Script { r#type: "module", src: TOUR_MUSIC_PLAYER }
         noms-tour-soundtrack {
+            "data-memorial-music": MEMORIAL_MUSIC,
             audio { preload: "none" }
             button { class: "village-view-toggle tour-music-play", r#type: "button", "Play music" }
             button { class: "village-view-toggle tour-music-credits", r#type: "button",
@@ -505,13 +537,32 @@ pub fn About() -> Element {
       div{id:"about-tour",class:"about-tour is-reader","data-kitchen-url":KITCHEN_MODEL,"data-kitchen-laptop-url":KITCHEN_LAPTOP,"data-kitchen-cookbook-url":KITCHEN_COOKBOOK,"data-kitchen-surface-color-url":KITCHEN_SURFACE_COLOR,"data-kitchen-surface-normal-url":KITCHEN_SURFACE_NORMAL,
        "data-village-previews-url":VILLAGE_PREVIEWS,
        "data-lamb-sauce-url":LAMB_SAUCE,
+       "data-grandmother-wheels-url":GRANDMOTHER_WHEELS,
+       "data-knitted-sleeve-url":KNITTED_SLEEVE,
+       "data-sausage-in-a-hole-url":SAUSAGE_IN_A_HOLE,
+       "data-onyo-url":ONYO,
+       "data-my-name-is-nino-url":MY_NAME_IS_NINO,
+       "data-egg-storm-url":EGG_STORM,
        "data-chilli-jam-reactions":CHILLI_JAM_REACTIONS,
+       "data-stock-pot-reactions":STOCK_POT_REACTIONS,
        "data-unmelted-reactions":UNMELTED_REACTIONS,
        "data-village-unmelted-url":VILLAGE_UNMELTED,
        "data-village-chilli-jam-url":VILLAGE_CHILLI_JAM,
        "data-village-stock-pot-url":VILLAGE_STOCK_POT,
        "data-village-sauce-url":VILLAGE_SAUCE,
-       "data-cat-song-url":CAT_SONG,"data-village-tabby-url":VILLAGE_TABBY,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-exteriors-url":VILLAGE_EXTERIORS,"data-village-bridge-url":VILLAGE_BRIDGE,
+       "data-village-ham-cheese-url":VILLAGE_HAM_CHEESE,
+       "data-village-french-alliums-url":VILLAGE_FRENCH_ALLIUMS,
+       "data-village-ninos-url":VILLAGE_NINOS,
+       "data-village-apricot-villa-url":VILLAGE_APRICOT_VILLA,
+       "data-village-cattatouille-url":VILLAGE_CATTATOUILLE,
+       "data-village-pandacotta-url":VILLAGE_PANDACOTTA,
+       "data-village-terrimisu-url":VILLAGE_TERRIMISU,
+       "data-village-owlfredo-url":VILLAGE_OWLFREDO,
+       "data-village-waddle-on-url":VILLAGE_WADDLE_ON,
+       "data-cat-pet-url":CAT_PET,
+       "data-village-oiia-cat-url":VILLAGE_OIIA_CAT,
+       "data-village-falling-bread-url":VILLAGE_FALLING_BREAD,
+       "data-cat-song-url":CAT_SONG,"data-village-penguini-url":VILLAGE_PENGUINI,"data-village-layout-url":VILLAGE_LAYOUT,"data-village-collision-url":VILLAGE_COLLISION,"data-village-world-url":VILLAGE_WORLD,"data-village-exteriors-url":VILLAGE_EXTERIORS,"data-village-bridge-url":VILLAGE_BRIDGE,
     "data-village-kitchen-url":VILLAGE_KITCHEN,
     "data-village-library-url":VILLAGE_LIBRARY,
     "data-village-bedroom-url":VILLAGE_BEDROOM,

@@ -12,6 +12,7 @@ pub use collection_visibility::*;
 pub use edited_recipe_image::*;
 pub use empty_state::*;
 pub use feedback::{FeedbackToast, TooltipAction};
+pub use help_dialog::HelpDialog;
 pub use image_editor_modal::*;
 pub use image_upload::*;
 pub use input::*;
@@ -43,6 +44,7 @@ mod collection_visibility;
 mod edited_recipe_image;
 mod empty_state;
 mod feedback;
+mod help_dialog;
 mod image_editor_modal;
 mod image_upload;
 #[cfg(target_arch = "wasm32")]
@@ -67,6 +69,8 @@ pub(crate) use modal_lifecycle::browser::set_form_modals_suspended;
 mod modal_lifecycle_tests;
 #[cfg(target_arch = "wasm32")]
 mod overlay_dom;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use overlay_dom::Listener as DomListener;
 #[cfg(any(target_arch = "wasm32", test))]
 mod overlay_logic;
 #[cfg(test)]

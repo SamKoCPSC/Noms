@@ -55,7 +55,10 @@ test('streamed models retain the full village, materials and texture detail', as
         for (const name of ['Unmelted · Cottage shell', 'Unmelted · Back door',
           'Chilli Jam · Shopfront', 'Chilli Jam · Windows · window glass', 'Stock Pot · Shopfront',
           'The Sauce · Frontage', 'The Sauce · Entrance and floor', 'The Sauce · Dining walls',
-          'The Sauce · Red kitchen', 'The Sauce · Blue kitchen', 'The Sauce · Roof']) {
+          'The Sauce · Red kitchen', 'The Sauce · Blue kitchen', 'The Sauce · Roof',
+          'Ham & Cheese · Shell', 'Ham & Cheese · Bicycle front', 'Ham & Cheese · Bicycle rear',
+          'Ham & Cheese · Bicycle', 'French Alliums · Shell', 'Nino’s · Shell',
+          'Apricot Villa · Exterior', 'Apricot Villa · Shell', 'Apricot Villa · Limestone walk']) {
           assert(outdoor.includes(name), name);
         }
         const expected = {
@@ -64,6 +67,11 @@ test('streamed models retain the full village, materials and texture detail', as
           'stock-pot': ['Stock Pot · Island', 'Stock Pot · Interior lettering', 'Stock Pot · Pantry'],
           sauce: ['The Sauce · Dining furniture', 'The Sauce · Pass', 'The Sauce · House sauce',
             'The Sauce · Printed labels', 'The Sauce · Cookware'],
+          'ham-cheese': ['Ham & Cheese · Interior', 'Ham & Cheese · Ham', 'Ham & Cheese · Diced ham'],
+          'french-alliums': ['French Alliums · Interior', 'French Alliums · Onion'],
+          ninos: ['Nino’s · Interior', 'Nino’s · Photos', 'Nino’s · Bell'],
+          'apricot-villa': ['Apricot Villa · Interior', 'Apricot Villa · Plate', 'Apricot Villa · Eggs',
+            'Apricot Villa · Tray 0', 'Apricot Villa · Tray 1', 'Apricot Villa · Tray 2'],
         };
         for (const [id, interior] of interiors) {
           const meshes = names(geometry(interior.getRoot()));
@@ -90,10 +98,11 @@ async function checkPacked(master, packed, receipt) {
   assert.deepEqual(geometry(runtime), geometry(source));
   // Even a surviving mesh can lose individual strokes on a jar, packet or sign.
   const labels = root => root.listMeshes().filter(m =>
-    /^(Chilli Jam|Stock Pot|The Sauce) · .*lettering$/i.test(m.getName()) || m.getName() === 'The Sauce · Printed labels');
+    /^(Chilli Jam|Stock Pot|The Sauce|Ham & Cheese|French Alliums|Nino’s|Apricot Villa) · .*lettering$/i.test(m.getName()) || m.getName() === 'The Sauce · Printed labels');
   const strokes = root => labels(root).map(m => m.listPrimitives().map(p => p.getIndices().getCount()));
   if (receipt.id === 'world') {
-    for (const name of ['Chilli Jam · Lettering', 'Stock Pot · Lettering', 'Stock Pot · Wayfinder lettering', 'The Sauce · Lettering']) {
+    for (const name of ['Chilli Jam · Lettering', 'Stock Pot · Lettering', 'Stock Pot · Wayfinder lettering', 'The Sauce · Lettering',
+      'Ham & Cheese · Lettering', 'French Alliums · Lettering', 'Nino’s · Lettering', 'Apricot Villa · Lettering']) {
       assert(labels(source).some(m => m.getName() === name), name);
     }
   }
@@ -139,4 +148,23 @@ test('preview assets keep their detailed model placements and size savings', asy
     }
   }
   assert(backgroundBytes < detailedBackgroundBytes / 2);
+});
+
+test('the tabby ships with pose labels and a lightweight chorus sharing its coat', async () => {
+  const root = (await io.read(dir + '/oiia-cat.glb')).getRoot();
+  const lead = root.getDefaultScene().listChildren().find(node => node.getName() === 'Tabby')
+    .getMesh().listPrimitives()[0];
+  const chorus = root.listScenes().find(scene => scene.getName() === 'Chorus');
+  const dancer = chorus.listChildren().find(node => node.getName() === 'Dancer')
+    .getMesh().listPrimitives()[0];
+  assert.equal(lead.getAttribute('_PART').getCount(), lead.getAttribute('POSITION').getCount());
+  assert.deepEqual(new Set(lead.getAttribute('_PART').getArray()), new Set([0, 1, 2, 3, 4]));
+  // A bright cream patch wrapping past byte range used to leave cyan flecks.
+  const coat = lead.getAttribute('COLOR_0').getArray();
+  for (let i = 0; i < coat.length; i += 3) {
+    assert.ok(coat[i + 1] - coat[i] < 80, 'unexpected green cast on tabby');
+  }
+  assert.equal(dancer.getMaterial(), lead.getMaterial());
+  assert.ok(dancer.getIndices().getCount() > 0);
+  assert.ok(dancer.getIndices().getCount() < lead.getIndices().getCount() / 8);
 });

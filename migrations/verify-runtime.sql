@@ -11,6 +11,12 @@ BEGIN
        OR NOT has_table_privilege(current_user, 'public.recipes', 'INSERT')
        OR NOT has_table_privilege(current_user, 'public.recipes', 'UPDATE')
        OR NOT has_table_privilege(current_user, 'public.recipes', 'DELETE')
+       OR EXISTS (
+           SELECT FROM unnest(ARRAY['public.vocabulary_icons', 'public.vocabulary_ingredient_icons',
+                                    'public.vocabulary_equipment_icons']) AS icons(relation_name)
+           WHERE NOT has_table_privilege(current_user, relation_name, 'SELECT')
+              OR has_table_privilege(current_user, relation_name, 'INSERT,UPDATE,DELETE,TRUNCATE')
+       )
        OR has_table_privilege(current_user, 'public.vocabulary_entries', 'INSERT,UPDATE,DELETE,TRUNCATE')
     THEN
         RAISE EXCEPTION 'unexpected application privileges; check database preparation';

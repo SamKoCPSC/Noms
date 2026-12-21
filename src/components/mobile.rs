@@ -89,9 +89,10 @@ pub fn route_heading(route: &Route) -> Option<(&'static str, Route)> {
 
 fn selected_tab(route: &Route) -> &'static str {
     match route {
-        Route::Dashboard {} | Route::CollectionList {} | Route::CollectionDetail { .. } => {
-            "Library"
-        }
+        Route::Dashboard {}
+        | Route::StickerBook {}
+        | Route::CollectionList {}
+        | Route::CollectionDetail { .. } => "Library",
         Route::Pantry {}
         | Route::PantryNew {}
         | Route::PantryDetail { .. }

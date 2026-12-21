@@ -209,6 +209,7 @@ grant_runtime_access
 echo 'Checking maintained vocabulary...'
 DATABASE_URL="$migration_database_url" /usr/local/app/seed-vocabulary \
     --if-changed \
+    --icons /usr/local/app/data/vocabulary/icons \
     --file /usr/local/app/data/vocabulary/ingredients.json \
     --sources /usr/local/app/data/vocabulary/sources.json
 

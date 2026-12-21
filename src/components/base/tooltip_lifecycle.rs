@@ -116,6 +116,8 @@ pub(super) fn mount_tooltip(id: &str) {
             (&tooltip.tip, "mouseleave", TooltipEvent::Leave),
             (&tooltip.button, "focus", TooltipEvent::Focus),
             (&tooltip.button, "blur", TooltipEvent::Blur),
+            // An activated button may open a dialog that needs Escape.
+            (&tooltip.button, "click", TooltipEvent::Escape),
         ] {
             listeners.push(listen(&tooltip, target, name, false, move |tooltip, _| {
                 tooltip.update(event)

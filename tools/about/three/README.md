@@ -38,11 +38,49 @@ and lands 0.37 seconds after its peak.
 Use the mouse, a touch drag or the arrow keys to look. Escape releases the mouse
 and stops movement. Resume tour eases back to the saved pose over 1.2 seconds.
 
+In Explore, pet the tabby on the limestone east of the Test Kitchen with F
+or a tap. The first two spins use the same short vocal at its original speed.
+See `assets/about/THIRD_PARTY_LICENSES.txt` for the clip source and edits.
+Let each spin finish before petting it again. The third pet plays
+the 30-second OIIA recording. The audio clock drives the lead, chorus and
+stage effects. Reduced motion keeps the sound and skips the animation.
+
+The rear lights fan out, the wings cross in pairs and a chase runs around the
+perch. All 28 spotlights share three instanced draws for the cones, fixtures
+and glow. Each lamp uses the same transform for its barrel and beam.
+
+The two outer spotlights tint the low fog and the taller jets. The first
+jets fire on the downbeat at 3.535 seconds. Wisps linger into the next bar,
+with a stronger burst at the pyramid.
+Both layers use one instanced draw and a small noise texture generated on
+the third pet. Leaving Explore releases it along with the lights.
+
+To check the follow spots, step back from the perch before the third pet.
+Watch the takeoff around 10 seconds, the pyramid at 15 seconds and the giant
+cat at 26 seconds. The beams should follow the chest through the roll, even
+when viewed from behind. The glow fades on landing. The sparks and spin
+ribbons sample earlier poses from the music clock so a dropped frame or seek
+does not leave a streak across the village.
+
+Edit `assets/models/oiia-cat/oiia-cat.blend` in Blender 4.3. The five mesh
+objects use the packed guard-hair texture and the active `Coat` color
+attribute. Keep their integer `pose_part` properties and the original
+stance on the sloping stone. The body is 0, ears 1, eyes 2, muzzle and
+whiskers 3, and tail 4. The pose code uses these labels and the model's
+metre-scale coordinates to animate the cat.
+
+Run `node tools/about/village/build-oiia-cat.mjs` from the repository root
+to update `assets/about/village/oiia-cat.glb`. The exporter batches the
+lead into one mesh with per-vertex `_PART` labels. The Chorus scene contains
+a simplified copy shared by all 18 dancers. The pet reactions, choreography,
+music and effects run in Three.js. Test with
+`node --test tools/about/three/village-oiia-cat.test.mjs`.
+
 The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
 
 The loading curtain waits for the detailed outdoor world, the detailed Test
-Kitchen, and previews of all eleven other stops. Together they total 31.1 MB of
+Kitchen, and previews of all eleven other stops. Together they total 32.4 MB of
 model files before HTTP compression. Up to three models load concurrently. A
 direct chapter link loads its destination in detail and skips that room's preview.
 If a preview cannot load, the curtain waits for its detailed model. If both fail,
@@ -58,8 +96,9 @@ batches. During travel, preview upgrades get occasional GPU time, and a
 destination with no visible model takes priority. Reading mode pauses
 preparation. Leaving the tour cancels outstanding work and releases both tiers.
 
-The Unmelted Cottage, Chilli Jam Kitchen, [Stock Pot Exchange](../../../assets/models/stock-pot-exchange/README.md)
-and [The Sauce](../../../assets/models/lamb-sauce-restaurant/README.md) are part of the outdoor world. Each has a fine collision grid for steps, doorways
+The Unmelted Cottage, Chilli Jam Kitchen, [Stock Pot Exchange](../../../assets/models/stock-pot-exchange/README.md),
+[The Sauce](../../../assets/models/lamb-sauce-restaurant/README.md) and the
+[three Explore kitchens](../../../assets/models/explore-studies/README.md) are part of the outdoor world. Each has a fine collision grid for steps, doorways
 and narrow kitchen aisles. Eye height eases back to 1.65 m on approach.
 The 12 guided chapters share the same world. Walls, entrances, exterior signs
 and collision are ready at startup. The [app packer](../village/explore-interiors.mjs)
@@ -81,8 +120,131 @@ registers a hit test and a playback callback. The hit test returns a stable targ
 with action text, meshes and optional world-space regions. `explore-outline.js`
 uses those regions to outline just the selected prop within a shared mesh.
 
-The 13 detailed tour GLBs in `assets/about/village/` total 50.1 MB. The four
-interiors add 4.6 MB in the background, even on guided-only visits. All models
+### Penguini at Bluebell footbridge
+
+In Explore, walk east from Simmer Street to the middle of the wooden bridge
+and look down toward the bench on the south bank. Penguini fishes for
+3–6 seconds between randomly chosen routines. All nine play once each
+before the next shuffle, without consecutive repeats across rounds.
+Penguini faces the pool during these routines. His gaze follows the line
+or butterfly, and the heart and notes drift forward in the riverbank's
+local coordinates. Only the wave uses the visitor's bearing.
+
+Tap or click Penguini to have him turn toward you, wave, and resume fishing.
+With mouse capture, aim the crosshair at him. If a routine is playing, he
+finishes it first. Extra taps never queue multiple waves. Walking 26 m away
+or leaving Explore clears any pending greeting and resets the shuffle.
+
+The lightweight skinned model loads within 32 m in Explore. The fishing
+controller requests extra frames only while the pool is in view nearby.
+It uses the existing head, expression and flipper controls. To regenerate the
+village model after updating the original Penguini GLB, run
+`node tools/about/village/build-mascots.mjs`. For changes to the choreography
+in `penguini-fishing.js`, run `npm run about:three:build`.
+
+### Cattatouille at the farmers’ market
+
+In Explore, face the farmers’ market from the path and look left of the
+steps. Cattatouille waters the bed, pulls a carrot, chases a butterfly,
+sniffs a tomato, wrestles with a turnip, shakes off dirt, stretches, jumps
+at a worm and naps. Tap her for a wave with perked ears and a tail wiggle.
+
+### Waddle on in the campsite grove
+
+From the riverside campsite steps, head west across the grass for about
+20 metres. Look just beyond the pink tree, between the tree and the
+nearby house. Tap the snowy island or aim at it and press F
+to pay respects. Nearby mascots pause as snow falls over the Club Penguin
+tribute and the two Penguini mourners bow. With music enabled, a nine-second
+excerpt of Scott Buckley’s “Echoes of Home” fades out as daylight returns.
+The playlist then resumes where it paused. The music button controls both
+the tribute and the playlist.
+
+Walking more than ten metres away, hiding the tab or leaving Explore ends
+the tribute early. Reduced motion keeps the fade and a small nod, without the
+snowfall or candle flicker.
+
+Edit the memorial in `assets/models/waddle-on/waddle-on.blend` (Blender 4.3).
+The master includes both posed Penguini figures, the miniature island,
+flowers, candles, plinth and plaque. The sign and shadow images are packed.
+The camera and lights in the studio collection are for Blender previews.
+
+Keep the `Plaque` and `Island` groups for highlighting, the `Head_L` and
+`Head_R` pivots with their `Eye_LL`, `Eye_LR`, `Eye_RL` and `Eye_RR` children
+for bowing, and each `Flame_` marker parented to its candle. The flippers
+are posed meshes. Three.js animates the pivots, candlelight and snow.
+
+From the repo root, run `node tools/about/village/build-waddle-on.mjs` to
+export and compress `assets/about/village/waddle-on.glb`. Set `BLENDER` if
+the Blender executable is outside PATH. Blender 4.3 may warn about multiple
+texture inputs on ContactShadow. The color and alpha share one packed image.
+Run `node --test tools/about/three/village-waddle-on.test.mjs` after exporting.
+
+### Pandacotta at the bakery
+
+In Explore, follow the storefront to the left of the bakery steps. Pandacotta
+kneads and rolls dough, tosses it, occasionally catches it on his hat, sneezes
+into the flour, pipes icing, sneaks a cookie, watches the dough rise and naps
+against the bench. Tap him for a wave that shakes flour off his paw.
+
+### Falling bread at Rise & Noms
+
+Look for a maple table with teal legs beside the path outside Rise & Noms.
+In Explore, tap the upright slice or aim at it and press F. The slice wobbles
+and lands with a bass-heavy thud after 4.3 seconds. Once it settles, press F
+again without moving your aim, tap the prompt, or tap the fallen slice to
+put it back up. Reduced motion skips the wobble and fall.
+
+Edit `assets/models/falling-bread/falling-bread.blend` in Blender 4.3.
+The table and slice share one file. Keep the `MapleTable` group and the
+`SlicePivot` at the lower front edge of the slice. Rotating the pivot 90°
+about X lays the bread flat. Leave it upright for export. The table's
+position relative to the pivot determines the landing space. If changing
+the tabletop dimensions, update the collision footprint in
+`village-falling-bread.js` as well.
+
+Run `node tools/about/village/build-falling-bread.mjs` from the repository
+root to update `assets/about/village/falling-bread.glb`, then
+`node --test tools/about/three/village-falling-bread.test.mjs`. Explore
+loads the GLB on approach. Three.js fits the shadow to the lawn and runs
+the fall, thud and reset. Both exports use `BLENDER` if set, or `blender`
+on PATH. Studio preview lights and cameras stay in the Blender files.
+
+### Terrimisu at the garden cookout
+
+In Explore, approach the garden from camp and look to the left of the steps.
+Terrimisu flips a burger, jumps to catch a high toss, turns a vegetable skewer,
+shakes seasoning, adds sauce, sniffs the food, fans away smoke, sneaks a bite
+and dances. Tap him to see him step back from the grill, turn to face you,
+wink and wave with his tail wagging.
+
+### Owlfredo at the library
+
+In Explore, face the library entrance and look to the right of the steps,
+beneath the flower boxes. Owlfredo turns a cookbook page, adjusts his glasses,
+pencils in notes, drinks tea, dozes off, wrestles with windblown pages,
+watches a butterfly land on his beak, has a bright idea and flaps for joy.
+Tap him to see him step back, turn toward you, wink and wave a wing.
+
+### Maintaining the mascots
+
+All five use `village-mascot.js` for shuffling, queued greetings, hit testing
+and Explore visibility. Each has its own state. Aim and press F, click or tap
+to wave. Only the wave turns toward the visitor. A single frame loop updates
+all visible mascots before rendering. The bench, planter, grill and desk block
+walking without blocking taps.
+
+Regenerate the five village GLBs from the brand assets with
+`node tools/about/village/build-mascots.mjs`. The props and choreography
+live in `garden-props.js`, `cattatouille-garden.js`, `bakery-props.js`,
+`pandacotta-baking.js`, `grill-props.js`, `terrimisu-grill.js`,
+`reading-props.js`, `owlfredo-reading.js` and `penguini-fishing.js`. Rebuild with
+`npm run about:three:build` and run `node --test tools/about/three/*.test.mjs`.
+
+### Village assets
+
+The 13 detailed tour GLBs in `assets/about/village/` total 50.8 MB. The seven
+interiors add 5.6 MB in the background, even on guided-only visits. All models
 retain full-resolution baked textures, ground tile boundaries and physical
 glass materials. The editable
 models and full-detail daylight bakes live in `assets/models/`. Those bakes

@@ -208,7 +208,7 @@ fn how_to_uses_stable_anchor_ids_for_every_documented_workflow() {
     ] {
         assert!(ids.contains(legacy), "Missing old bookmark {legacy}");
     }
-    assert_eq!(CHAPTERS.len(), 16);
+    assert_eq!(CHAPTERS.len(), 17);
 }
 
 #[test]

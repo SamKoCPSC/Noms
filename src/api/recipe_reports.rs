@@ -611,7 +611,9 @@ mod tests {
         let (owner, reviewer, restorer) = (users[0], users[1], users[2]);
         let (recipe, updated_at): (Uuid, DateTime<Utc>) = sqlx::query_as(
             r#"INSERT INTO recipes(user_id,title,visibility,ingredients,instructions)
-             VALUES($1,'Bean soup','public','[{"name":"beans","amount":"1","unit":"cup"}]','[{"text":"Cook"}]')
+             VALUES($1,'Bean soup','public',
+                    jsonb_build_array(jsonb_build_object('id',gen_random_uuid(),'name','beans','amount','1','unit','cup')),
+                    jsonb_build_array(jsonb_build_object('id',gen_random_uuid(),'text','Cook')))
              RETURNING id,updated_at"#,
         ).bind(owner).fetch_one(&pool).await.unwrap();
         let original = db::get_recipe_by_id_public(&pool, recipe)

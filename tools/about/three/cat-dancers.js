@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { burstSpin, recordingBeat } from './cat-choreography.js';
+import { burstSpin, danceBeat } from './cat-choreography.js';
 
 const tau = Math.PI * 2;
 const smooth = THREE.MathUtils.smootherstep;
@@ -9,7 +9,7 @@ const pairs = [
 ];
 const ringSize = 8;
 
-export function createCatDancers(scene, lead, home) {
+export function createCatDancers(scene, lead, home, geometry = lead.geometry) {
   // Choose each flight once per performance. Sampling the song clock keeps curves
   // continuous even when the frame rate drops or the browser seeks in the audio.
   const flyers = Array.from({ length: 6 }, (_, i) => ({
@@ -21,7 +21,7 @@ export function createCatDancers(scene, lead, home) {
     phase: Math.random() * tau,
     height: 1.4 + Math.random() * 1.6
   }));
-  const dancers = new THREE.InstancedMesh(lead.geometry, lead.material, pairs.length * 2 + ringSize + flyers.length);
+  const dancers = new THREE.InstancedMesh(geometry, lead.material, pairs.length * 2 + ringSize + flyers.length);
   dancers.name = 'Dancing tabbies';
   dancers.position.copy(home);
   dancers.count = 0;
@@ -30,14 +30,47 @@ export function createCatDancers(scene, lead, home) {
   scene.add(dancers);
   const pose = new THREE.Object3D();
   const leadOffset = new THREE.Vector3();
+  const target = new THREE.Vector3();
+  const axis = new THREE.Vector3(0, 1, 0);
+  let beat, pyramid, helix, returnHome;
   function addPose() {
+    const i = dancers.count;
+    if (pyramid && i < 14) {
+      // Fourteen dancers in descending rows leave the apex for the lead.
+      const row = i < 5 ? 0 : i < 9 ? 1 : i < 12 ? 2 : 3;
+      const column = i - [0, 5, 9, 12][row];
+      target.set(1.65, 0.04 + row * 0.69, (column - 2 + row / 2) * 1.02);
+      pose.position.lerp(target, pyramid);
+      pose.rotation.set(0, -1.48 + (1 - pyramid) * burstSpin(beat, 1), 0);
+    }
+    if (helix) {
+      // Two spiralling rows spread into a tilted planetary ring on the final drop.
+      const orbit = smooth(beat, 53, 56);
+      const angle = i * Math.PI + Math.floor(i / 2) * tau / 9 + beat * tau / 8;
+      const radius = 1.85 + 0.8 * orbit;
+      const height = THREE.MathUtils.lerp(0.1 + 0.19 * i, 1.8 + 1.38 * Math.cos(angle + 0.5), orbit);
+      target.set(1.45 + radius * Math.cos(angle), height, radius * Math.sin(angle));
+      pose.position.lerp(target, helix);
+    }
+    // Keep the chorus small when the lead inflates. Wind everybody into its chest.
+    pose.scale.clampScalar(0, 0.78);
+    if (returnHome) {
+      target.copy(leadOffset);
+      target.y += 0.35;
+      pose.position.sub(target).applyAxisAngle(axis, returnHome * tau).multiplyScalar(1 - returnHome).add(target);
+      pose.scale.multiplyScalar(1 - returnHome);
+    }
     pose.updateMatrix();
     dancers.setMatrixAt(dancers.count++, pose.matrix);
   }
   return {
+    mesh: dancers,
     update(elapsed, duration) {
-      const beat = recordingBeat(elapsed);
-      const landing = smooth(duration - elapsed, 1, 4);
+      beat = danceBeat(elapsed);
+      const landing = smooth(duration - elapsed, 0.8, 1.15);
+      pyramid = smooth(beat, 24, 28) * (1 - smooth(beat, 32, 35));
+      helix = Math.max(smooth(beat, 16, 20) * (1 - smooth(beat, 21, 24)), smooth(beat, 48, 52));
+      returnHome = 1 - smooth(duration - elapsed, 0.8, 2.8);
       leadOffset.subVectors(lead.position, home);
       dancers.count = 0;
       for (const { beat: cue, depth, height, width } of pairs) {
@@ -59,7 +92,9 @@ export function createCatDancers(scene, lead, home) {
         if (!size) continue;
         const angle = (i + 0.5) * tau / ringSize;
         const step = beat + i * 0.25;
-        const bounce = Math.sin(Math.PI * step) ** 2;
+        const wave = THREE.MathUtils.euclideanModulo(beat - i * 0.5, 4);
+        const rise = wave < 1.6 ? Math.sin(Math.PI * wave / 1.6) ** 2 : 0;
+        const bounce = Math.sin(Math.PI * step) ** 2 + 3.6 * rise;
         pose.position.set(2.15 * Math.cos(angle), -0.08 + 0.22 * bounce, 2.15 * Math.sin(angle));
         pose.rotation.set(0, -Math.PI / 2 - angle + burstSpin(step, 1), 0.12 * Math.sin(Math.PI * step));
         pose.scale.setScalar(0.77 * size);

@@ -116,6 +116,18 @@ pub(super) fn CollectionJsonImport(on_imported: EventHandler<()>) -> Element {
     let mut result = use_signal(|| None::<CollectionImportResult>);
     let mut pending = use_signal(|| false);
     let mut error = use_signal(|| None::<String>);
+    // Wait for the modal to close so it cannot obscure the award or trap
+    // keyboard focus away from the sticker book link.
+    let mut close = move || {
+        if pending() {
+            return;
+        }
+        #[cfg(target_arch = "wasm32")]
+        if let Some(imported) = result.write().take() {
+            crate::achievement_client::published(imported.owner_id, &imported.newly_unlocked);
+        }
+        open.set(false);
+    };
     rsx! {
         button { r#type: "button", class: "btn btn-secondary touch-target", disabled: !ready() || pending(),
             onmounted: move |_| ready.set(true),
@@ -125,7 +137,7 @@ pub(super) fn CollectionJsonImport(on_imported: EventHandler<()>) -> Element {
         if open() {
             crate::components::base::SharedModal {
                 aria_labelledby: "collection-import-title", focus_selector: "#collection-json-file", pending: pending(),
-                on_dismiss: move |_| { if !pending() { open.set(false); } },
+                on_dismiss: move |_| close(),
                 div { class: "modal-card", max_width: "620px", display: "flex", flex_direction: "column", gap: "var(--space-md)",
                     onclick: move |event| event.stop_propagation(),
                     h2 { id: "collection-import-title", "Import collection JSON" }
@@ -142,11 +154,11 @@ pub(super) fn CollectionJsonImport(on_imported: EventHandler<()>) -> Element {
                             h3 { "Some recipe images need attention" }
                             p { "Recipe text is saved in the collection. Open these edit drafts to retry images, upload replacements or leave them out, then save your changes." }
                             ul { for review in imported.image_reviews {
-                                li { Link { to: crate::Route::RecipeDraftEdit { id: review.draft_id.to_string() }, "{review.title}: review {review.image_count} ", if review.image_count == 1 { "image" } else { "images" } } }
+                                li { Link { onclick: move |_| close(), to: crate::Route::RecipeDraftEdit { id: review.draft_id.to_string() }, "{review.title}: review {review.image_count} ", if review.image_count == 1 { "image" } else { "images" } } }
                             } }
                         }
-                        Link { class: "btn btn-primary touch-target", to: crate::Route::CollectionDetail { id: imported.collection_id.to_string() }, "Open imported collection" }
-                        button { r#type: "button", class: "btn btn-secondary touch-target", onclick: move |_| open.set(false), "Close" }
+                        Link { onclick: move |_| close(), class: "btn btn-primary touch-target", to: crate::Route::CollectionDetail { id: imported.collection_id.to_string() }, "Open imported collection" }
+                        button { r#type: "button", class: "btn btn-secondary touch-target", onclick: move |_| close(), "Close" }
                     } else {
                         p { "Choose a Noms collection JSON file (up to 8 MiB). Import creates a new private collection tree and new private saved recipes. Existing recipes and collections are kept. Nothing is shared publicly." }
                         p { "Recipe images are reused when accessible. Missing images remain reviewable in edit drafts. Collection covers require access as their uploader; unavailable covers can be uploaded again in Edit collection." }

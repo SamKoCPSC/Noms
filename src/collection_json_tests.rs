@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 fn snapshot() -> CollectionSnapshot {
-    let recipe = crate::types::Recipe {
+    let mut recipe = crate::types::Recipe {
         id: Uuid::new_v4(),
         user_id: Uuid::new_v4(),
         title: "Soup & bread 🥣".into(),
@@ -26,7 +26,9 @@ fn snapshot() -> CollectionSnapshot {
                 text: "Stir".into(),
                 photos: vec![],
                 sub_steps: vec![],
+                ..Default::default()
             }],
+            ..Default::default()
         }],
         equipment: vec![],
         images: vec![],
@@ -38,6 +40,11 @@ fn snapshot() -> CollectionSnapshot {
         visibility_after_restore: None,
         engagement: None,
     };
+    let first = &mut recipe.instructions[0];
+    first.inputs = vec![crate::types::StepInput::ingredient(
+        recipe.ingredients[0].id,
+    )];
+    first.sub_steps[0].inputs = vec![crate::types::StepInput::step(first.id)];
     let file: crate::recipe_json::RecipeFile = serde_json::from_str(
         &crate::recipe_json::export_recipe(&recipe, vec!["Soup".into(), "Quick".into()]).unwrap(),
     )
@@ -85,6 +92,17 @@ fn collection_json_roundtrip_preserves_tree_shared_membership_and_canonical_reci
     assert_eq!(parsed.recipes.len(), 1);
     assert_eq!(parsed.recipes[0].1.visibility, "private");
     assert_eq!(parsed.recipes[0].1.ingredients[0].amount, "½");
+    let editor = &parsed.recipes[0].1;
+    assert_eq!(
+        editor.instructions[0].inputs,
+        vec![crate::types::StepInput::ingredient(
+            editor.ingredients[0].id
+        )]
+    );
+    assert_eq!(
+        editor.instructions[0].sub_steps[0].inputs,
+        vec![crate::types::StepInput::step(editor.instructions[0].id)]
+    );
     assert_eq!(
         parsed.recipes[0].1.instructions[0].sub_steps[0].text,
         "Stir"
@@ -109,6 +127,14 @@ fn collection_json_checksums_cover_metadata_membership_and_nested_recipe_content
     let mut file: CollectionFile = serde_json::from_str(&text).unwrap();
     file.version = 99;
     assert!(parse(&serde_json::to_string(&file).unwrap()).is_err());
+}
+
+#[test]
+fn collection_rejects_older_embedded_recipe_formats() {
+    let mut value = serde_json::to_value(snapshot()).unwrap();
+    value["recipes"][0]["version"] = json!(3);
+    value["recipes"][0]["snapshot_schema"] = json!("noms.recipe.snapshot.v3");
+    assert!(parse(&encode(value)).unwrap_err().contains("not supported"));
 }
 
 #[test]

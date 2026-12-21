@@ -168,7 +168,7 @@ Noms exports portable recipe snapshots rather than complete database backups. Or
 
 ### Canonical Noms recipe snapshot
 
-`noms.recipe.snapshot.v3` is the current interchange contract. JSON preserves image references, edits, nested photos and authored text/numeric fields. Import reuses accessible images and stores unresolved references in private draft recovery metadata for retry, re-upload or omission. The optional ZIP provides stored files for manual replacement. Original v1/reference and image-free v2/none files remain importable. See the [current contract](../spikes/NOMS-016-json-portability-v3.md).
+`noms.recipe.snapshot.v4` is the current interchange contract. JSON preserves image references, edits, nested photos and authored text/numeric fields. Import reuses accessible images and stores unresolved references in private draft recovery metadata for retry, re-upload or omission. The optional ZIP provides stored files for manual replacement. Imports require v4 with IDs for all ingredients, substitutes and steps. See the [current contract](../spikes/NOMS-016-json-portability-v4.md).
 
 The canonical snapshot must distinguish three field states:
 
@@ -213,13 +213,13 @@ Re-import behavior is:
 
 The snapshot digest identifies the exact logical content independently of whitespace, object-key order, export time, output filename, renderer, or image-packaging choice. Noms must:
 
-1. Build the complete `noms.recipe.snapshot.v2` text-content value with explicit null and empty fields.
+1. Build the `noms.recipe.snapshot.v4` value with its required fields, recipe-local IDs and any linked inputs.
 2. Normalize set-like fields such as tags by applying the schema's documented deduplication and ordering rules; preserve order for ingredients, instructions, equipment, images, and every other order-sensitive array.
 3. Canonicalize the snapshot using the JSON Canonicalization Scheme (JCS) from [RFC 8785](https://www.rfc-editor.org/info/rfc8785/).
 4. Encode the canonical representation as UTF-8.
 5. Calculate SHA-256 and record the algorithm, canonicalization method, snapshot-schema identifier, and digest value.
 
-The digest input excludes the portable ID, export-envelope metadata, export timestamp, generator version, collection membership, lineage edges, archive paths, and the choice to package or omit image bytes. Images are excluded from the v2 JSON snapshot and its digest. The optional ZIP carries saved image files separately; these are manually reattached after import. A future snapshot-schema change must use a new schema identifier so old and new digest meanings cannot be confused.
+The digest input excludes the portable ID, export-envelope metadata, export timestamp, generator version, collection membership, lineage edges, archive paths, and the choice to package or omit image bytes. The digest includes image references and edits. The optional ZIP carries saved image files separately for manual recovery. A future snapshot-schema change must use a new schema identifier so old and new digest meanings cannot be confused.
 
 ### Export formats and phases
 
@@ -249,7 +249,7 @@ A lineage archive contains one current or explicitly selected snapshot per inclu
 
 ### Image references and optional downloads (revised user decision, 2026-10-17)
 
-Recipe JSON preserves image URLs and edit metadata. Import checks managed storage after permission validation and asks the browser to check external HTTPS display images. Accessible images are reused; unresolved references remain in a private draft review panel with retry and omission controls. Users can upload replacements manually. Storage 404s are distinguished from temporary/access failures; no arbitrary URL fetching is added to the server. See the [v3 contract](../spikes/NOMS-016-json-portability-v3.md).
+Recipe JSON preserves image URLs and edit metadata. Import checks managed storage after permission validation and asks the browser to check external HTTPS display images. Accessible images are reused; unresolved references remain in a private draft review panel with retry and omission controls. Users can upload replacements manually. Storage 404s are distinguished from temporary/access failures; no arbitrary URL fetching is added to the server. See the [v4 contract](../spikes/NOMS-016-json-portability-v4.md).
 
 The optional **Download saved images too** ZIP contains the same reference-preserving JSON, saved full-size WebP files and recovery instructions. External image bytes are not downloaded, and crops/adjustments are not baked in. The ZIP retains recipe view authorization, a 32 MiB total limit, 10 MiB per-image limit, 60-second deadline and bounded concurrency. Missing images may fail the ZIP without affecting JSON-only export.
 
@@ -510,7 +510,7 @@ Verification after workspace recovery: 101 focused native tests passed (15 JSON 
 
 ### Collection JSON round trips — 2026-10-20
 
-Collection owners can export a bounded collection subtree with canonical v3 saved-recipe snapshots, then import it as a new private tree with new private saved recipe copies. Nested/empty collections, sibling and recipe order, and shared recipe membership are preserved. A file-check preview precedes import; existing names are resolved with an imported-copy suffix. Unavailable recipe images remain reviewable in private edit drafts, and unavailable collection covers produce explicit warnings. The import is atomic across collections, recipes, versions, tags, memberships and image-review drafts. See the [collection JSON v1 contract and verification](../spikes/NOMS-016-collection-json-v1.md). Single-recipe draft import and the [standalone HTML reading copy](../spikes/NOMS-016-html-export.md) remain available.
+Collection owners can export a bounded collection subtree with canonical v4 saved-recipe snapshots, then import it as a new private tree with new private saved recipe copies. Nested/empty collections, sibling and recipe order, and shared recipe membership are preserved. A file-check preview precedes import; existing names are resolved with an imported-copy suffix. Unavailable recipe images remain reviewable in private edit drafts, and unavailable collection covers produce explicit warnings. The import is atomic across collections, recipes, versions, tags, memberships and image-review drafts. See the [collection JSON v1 contract and verification](../spikes/NOMS-016-collection-json-v1.md). Single-recipe draft import and the [standalone HTML reading copy](../spikes/NOMS-016-html-export.md) remain available.
 
 
 ### Collection HTML layouts — 2026-10-20

@@ -8,12 +8,19 @@ const bucket = (x,z) => `${x},${z}`;
 const sameVertex = (a,b) => a.every((v,i) => Math.abs(v-b[i]) <= tolerance);
 
 export async function loadGrassFaces() {
+ const receipt = JSON.parse(await readFile('assets/models/terraced-village/daylight/source/world-bake.json'));
+ const removed = receipt.excluded_groundcover?.grass ?? 0;
+ return loadMeadowFaces(({name,indices}) =>
+   name.startsWith('Folded meadow grass ') ? indices : [], removed);
+}
+
+export async function loadMeadowFaces(select, removed = 0) {
  const source = 'assets/models/terraced-village/daylight/source/vegetation.json.gz';
  const {meshes} = JSON.parse(gunzipSync(await readFile(source)));
  const buckets = new Map();
  let count = 0, matched = 0;
- for (const {name,vertices,indices} of meshes) {
-  if (!name.startsWith('Folded meadow grass ')) continue;
+ for (const mesh of meshes) {
+  const {vertices} = mesh, indices = select(mesh);
   for (let i=0; i<indices.length; i+=3) {
    const points = indices.slice(i,i+3).map(index => vertices[index]);
    const x = (points[0][0]+points[1][0]+points[2][0])/3;
@@ -49,8 +56,8 @@ export async function loadGrassFaces() {
   return false;
  }
  function verify() {
-  if (!count || matched!==count) throw Error(`Matched ${matched} of ${count} authored grass faces in the village GLB`);
-  console.log('Excluded meadow grass faces:',matched);
+  if (!count || matched !== count - removed) throw Error(`Matched ${matched} of ${count - removed} expected meadow faces in the village GLB`);
+  console.log('Excluded meadow faces:',matched);
  }
  return {take,verify};
 }

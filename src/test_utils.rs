@@ -511,6 +511,14 @@ pub async fn apply_test_schema(pool: &PgPool) {
 
     let schema = include_str!("../migrations/schema.sql");
     let start = schema
+        .find("CREATE TABLE IF NOT EXISTS achievement_events")
+        .unwrap();
+    let end = schema.find("-- Display names").unwrap();
+    sqlx::raw_sql(&schema[start..end])
+        .execute(pool)
+        .await
+        .expect("failed to create achievement tables");
+    let start = schema
         .find("-- NOMS-017: maintained")
         .expect("vocabulary schema marker");
     sqlx::raw_sql(&schema[start..])
@@ -591,6 +599,7 @@ pub(crate) fn test_recipe_snapshot(title: &str) -> crate::db::diff::RecipeSnapsh
             text: "Test instruction".to_string(),
             sub_steps: Vec::new(),
             photos: Vec::new(),
+            ..Default::default()
         }],
         equipment: Vec::new(),
         images: Vec::new(),
@@ -806,7 +815,8 @@ mod search_integration_tests {
     }
 
     async fn recipe_matches(pool: &PgPool, recipe_id: Uuid, predicate: &str, text: &str) -> bool {
-        let query = format!("SELECT EXISTS (SELECT 1 FROM recipes WHERE id = $2 AND {predicate})");
+        let query =
+            format!("SELECT EXISTS (SELECT 1 FROM recipes r WHERE id = $2 AND {predicate})");
         sqlx::query_scalar::<_, bool>(&query)
             .bind(text)
             .bind(recipe_id)
@@ -1041,7 +1051,7 @@ mod search_integration_tests {
         assert!(exact_username_exists);
 
         let ingredients = serde_json::json!([
-            {"name": "saffron", "notes": "golden thread"}
+            {"name": "saffron", "text_after": "golden thread", "notes": "hidden metadata"}
         ]);
         let instructions = serde_json::json!([{
             "text": "Toast the arborio rice gently",
@@ -1089,9 +1099,10 @@ mod search_integration_tests {
             'alias=recipe_description_partial')) @@@ pdb.match_conjunction($1)";
         let recipe_title_phrase =
             "(title::pdb.simple('alias=recipe_title_words')) @@@ pdb.phrase($1)";
-        let recipe_ingredients_words = "(jsonb_path_query_array(ingredients, \
-            'strict $.** ? (@.type() == \"string\")')::pdb.simple(\
-            'alias=recipe_ingredients_words')) @@@ pdb.match_conjunction($1)";
+        let recipe_ingredients_words = format!(
+            "{} @@@ pdb.match_conjunction($1)",
+            crate::db::INGREDIENTS_WORDS
+        );
         let recipe_instructions_words = "(jsonb_path_query_array(instructions, \
             'strict $.**.text')::pdb.simple('alias=recipe_instructions_words')) \
             @@@ pdb.match_conjunction($1)";
@@ -1102,7 +1113,8 @@ mod search_integration_tests {
         assert!(recipe_matches(&pool, recipe_id, recipe_description_partial, "ream").await);
         assert!(recipe_matches(&pool, recipe_id, recipe_title_phrase, "solar saffron").await);
         assert!(!recipe_matches(&pool, recipe_id, recipe_title_phrase, "saffron solar").await);
-        assert!(recipe_matches(&pool, recipe_id, recipe_ingredients_words, "golden").await);
+        assert!(recipe_matches(&pool, recipe_id, &recipe_ingredients_words, "golden").await);
+        assert!(!recipe_matches(&pool, recipe_id, &recipe_ingredients_words, "hidden").await);
         assert!(recipe_matches(&pool, recipe_id, recipe_instructions_words, "parmesan").await);
         assert!(
             !recipe_matches(
@@ -1532,10 +1544,10 @@ mod search_integration_tests {
                 prep_time: Some(10),
                 cook_time: Some(20),
                 servings: Some(2),
-                ingredients: serde_json::json!([{"amount":"1","unit":"tsp","name":"cardamom"}]),
+                ingredients: serde_json::json!([{"id":Uuid::new_v4(),"amount":"1","unit":"tsp","name":"cardamom"}]),
                 instructions: serde_json::json!([{
-                    "text":"Toast gently",
-                    "sub_steps":[{"text":"Fold in parmesan","sub_steps":[],"photos":[]}],
+                    "id":Uuid::new_v4(), "text":"Toast gently",
+                    "sub_steps":[{"id":Uuid::new_v4(),"text":"Fold in parmesan","sub_steps":[],"photos":[]}],
                     "photos":[{"url":"secret-photo-metadata","edits":[]}]
                 }]),
                 created_at: now - Duration::days(2),
@@ -1578,7 +1590,7 @@ mod search_integration_tests {
                 prep_time: Some(20),
                 cook_time: Some(20),
                 servings: Some(4),
-                ingredients: serde_json::json!([{"amount":"1","unit":"cup","name":"quasar"}]),
+                ingredients: serde_json::json!([{"id":Uuid::new_v4(),"amount":"1","unit":"cup","name":"quasar"}]),
                 instructions: serde_json::json!([]),
                 created_at: now,
                 updated_at: now,
@@ -1697,6 +1709,82 @@ mod search_integration_tests {
             .execute(&pool)
             .await
             .expect("failed to clean up text fixtures");
+        pool.close().await;
+    }
+
+    #[tokio::test]
+    #[ignore = "requires SEARCH_TEST_DATABASE_URL backed by the pinned ParadeDB image"]
+    async fn search_integration_ingredient_filters_match_authored_text_only() {
+        let pool = setup_search_test_db().await;
+        let owner_id = Uuid::new_v4();
+        let suffix = uid();
+        insert_search_user(&pool, owner_id, &suffix, "water").await;
+        let tag = format!("ingredient-{suffix}");
+        let now = Utc::now();
+        insert_search_recipe(
+            &pool,
+            RecipeFixture {
+                id: Uuid::new_v4(),
+                owner_id,
+                title: "Water",
+                description: "",
+                visibility: "private",
+                prep_time: None,
+                cook_time: None,
+                servings: None,
+                ingredients: serde_json::json!([{
+                    "id":"6631c923-beef-49cc-ad6f-3410c1357952",
+                    "name":"water", "amount":"2", "unit":"cups", "text_before":"cold",
+                    "substitutes":[{
+                        "id":"6631c923-cafe-49cc-ad6f-3410c1357952",
+                        "name":"milk", "amount":"500", "unit":"ml", "text_after":"chilled"
+                    }]
+                }]),
+                instructions: serde_json::json!([]),
+                created_at: now,
+                updated_at: now,
+                tags: vec![tag.clone()],
+            },
+        )
+        .await;
+
+        for (include, exclude, expected) in [
+            ("beef", None, 0),
+            ("cafe", None, 0),
+            ("cold water cups", Some("beef"), 1),
+            ("milk chilled 500 ml", Some("cafe"), 1),
+            ("water", Some("milk"), 0),
+        ] {
+            let response = crate::db::search_recipes(
+                &pool,
+                owner_id,
+                &RecipeSearchRequest {
+                    advanced: Some(AdvancedRecipeSearchCriteria {
+                        ingredients: AdvancedTextField {
+                            include: Some(criterion(include, TextMatchMode::AllTerms)),
+                            exclude: exclude
+                                .into_iter()
+                                .map(|text| criterion(text, TextMatchMode::AnyTerm))
+                                .collect(),
+                        },
+                        ..Default::default()
+                    }),
+                    tags_all: vec![tag.clone()],
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                response.total_count, expected,
+                "{include}, excluding {exclude:?}"
+            );
+        }
+        sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(owner_id)
+            .execute(&pool)
+            .await
+            .unwrap();
         pool.close().await;
     }
 

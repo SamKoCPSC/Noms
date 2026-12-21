@@ -8,6 +8,8 @@ use tower::ServiceExt;
 
 fn router(pool: sqlx::PgPool, actor: Option<uuid::Uuid>) -> Router {
     let router = Router::new()
+        .route("/api/vocabulary/icons/{catalog}/{ids}", get(icons))
+        .layer(Extension(pool.clone()))
         .route(MANIFEST_PATH, get(manifest))
         .route("/api/vocabulary/ingredients/{version}", get(catalog))
         .layer(Extension(IndexService::new(pool)));
@@ -29,6 +31,7 @@ async fn anonymous_downloads_fail_before_accessing_database_even_with_conditiona
     let app = router(pool, None);
     for url in [
         MANIFEST_PATH.to_string(),
+        format!("/api/vocabulary/icons/ingredient/{}", uuid::Uuid::nil()),
         format!("/api/vocabulary/ingredients/{}.json", "0".repeat(64)),
     ] {
         let r = app
@@ -185,4 +188,77 @@ async fn downloads_are_compressed_versioned_conditional_and_refresh_after_seed_c
         index.search("new browser cache identity")[0].id,
         seed.entries[0].id
     );
+}
+
+#[tokio::test]
+async fn icon_batches_are_bounded_and_respect_catalog_identity() {
+    let (_db, pool) = crate::test_utils::setup_test_db().await;
+    let app = router(pool.clone(), Some(uuid::Uuid::new_v4()));
+    let id = uuid::Uuid::new_v4();
+    let absent = uuid::Uuid::new_v4();
+    let svg = include_str!("../../data/vocabulary/icons/tomato.svg");
+    sqlx::query("INSERT INTO vocabulary_icons (id,svg,digest) VALUES ('tomato',$1,encode(sha256(convert_to($1,'UTF8')),'hex'))")
+        .bind(svg).execute(&pool).await.unwrap();
+    sqlx::query("INSERT INTO vocabulary_entries (id,dimension,locale,label,normalized_label,description,status,definition)
+        VALUES ($1,'ingredient','en','tomato','tomato','','active','{}')").bind(id).execute(&pool).await.unwrap();
+    sqlx::query("INSERT INTO vocabulary_ingredient_icons VALUES ($1,'tomato')")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let fetch = |suffix: String| {
+        app.clone().oneshot(
+            request(&format!("/api/vocabulary/icons/{suffix}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+    };
+    let too_many = (0..9)
+        .map(|_| uuid::Uuid::new_v4().to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    for invalid in [
+        format!("ingredient/{too_many}"),
+        format!("equipment/{id},{id}"),
+        format!("units/{id}"),
+        "ingredient/invalid".into(),
+    ] {
+        assert_eq!(
+            fetch(invalid).await.unwrap().status(),
+            StatusCode::BAD_REQUEST
+        );
+    }
+    let rows = |suffix: String| {
+        let result = fetch(suffix);
+        async move {
+            let r = result.await.unwrap();
+            assert_eq!(r.status(), StatusCode::OK);
+            assert_eq!(r.headers()[header::CACHE_CONTROL], "private, no-store");
+            serde_json::from_slice::<Vec<noms::vocabulary::SuggestionIcon>>(
+                &to_bytes(r.into_body(), 65536).await.unwrap(),
+            )
+            .unwrap()
+        }
+    };
+    let found = rows(format!("ingredient/{absent},{id}")).await;
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].entry_id, id);
+    assert_eq!(found[0].svg, svg);
+    assert!(rows(format!("equipment/{id}")).await.is_empty());
+    sqlx::query("INSERT INTO vocabulary_equipment_icons VALUES ($1,'tomato')")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        rows(format!("equipment/{id}")).await[0].digest,
+        found[0].digest
+    );
+    sqlx::query("UPDATE vocabulary_entries SET status='retired' WHERE id=$1")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(rows(format!("ingredient/{id}")).await.is_empty());
 }

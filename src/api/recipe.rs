@@ -413,7 +413,7 @@ pub async fn publish_recipe_draft(
     expected_account_id: Option<uuid::Uuid>,
     draft_id: String,
     notes: Option<String>,
-) -> Result<crate::types::Recipe, ServerFnError> {
+) -> Result<crate::types::PublishedRecipe, ServerFnError> {
     let user_id = crate::auth::account_binding::require_form_account(expected_account_id).await?;
     crate::security::enforce_user_request_budget(user_id, crate::security::RequestClass::Mutation)
         .map_err(|_| ServerFnError::new("Mutation rate limit exceeded"))?;
@@ -450,7 +450,7 @@ pub async fn publish_recipe_draft(
         &payload.content.images,
         &payload.content.instructions,
     )?;
-    bounded_database_operation(crate::db::publish_recipe_draft(
+    bounded_database_operation(crate::db::publish_recipe_draft_with_unlocks(
         &pool,
         draft_id,
         user_id,
@@ -1999,7 +1999,9 @@ mod media_ownership_tests {
                 text: "child".to_string(),
                 photos: vec![victim_avatar],
                 sub_steps: Vec::new(),
+                ..Default::default()
             }],
+            ..Default::default()
         }];
 
         assert!(validate_recipe_media_references(&storage, &[victim_recipe], &[]).is_err());
@@ -2089,7 +2091,9 @@ mod media_ownership_tests {
                     None,
                 )],
                 sub_steps: Vec::new(),
+                ..Default::default()
             }],
+            ..Default::default()
         }];
 
         let result = update_recipe_for_user(

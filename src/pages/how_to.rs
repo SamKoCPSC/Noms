@@ -175,6 +175,7 @@ pub fn HowTo() -> Element {
                             ol {
                                 li { a { href: "/recipes/new", "Open New recipe" } " and sign in when prompted." }
                                 li { a { href: "#ingredient-rows", "Add your ingredients" } " and instructions. Wait for the draft to save." }
+                                li { a { href: "#link-inputs", "Link inputs to steps" } " if you’d like Noms to draw a visual flow." }
                                 li { a { href: "#publish", "Review and publish" } " when ready, or return to the draft from Dashboard." }
                             }
                         }

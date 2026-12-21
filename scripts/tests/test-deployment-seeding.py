@@ -55,6 +55,7 @@ class DeploymentSeeding(unittest.TestCase):
         seed, server = events[-2:]
         self.assertTrue(seed['deployment_database'])
         self.assertIn('--if-changed', seed['args'])
+        self.assertIn('--icons', seed['args'])
         self.assertIn('--file', seed['args'])
         self.assertIn('--sources', seed['args'])
         self.assertTrue(server['runtime_database'])

@@ -136,24 +136,37 @@ pub fn parse_amount(s: &str) -> Option<f64> {
 
 // ── Formatting ───────────────────────────────────────────────────────────────
 
-/// Format a numeric value as a decimal string truncated to 2 decimal places.
-/// Zero or near-zero returns empty string. Negative values use absolute value.
+fn round_to_hundredths(value: f64) -> f64 {
+    let cents = value * 100.0;
+    if cents >= 1.0 / f64::EPSILON {
+        return value;
+    }
+    // Account for binary noise just below a decimal half-way boundary.
+    (cents + cents * f64::EPSILON).round() / 100.0
+}
+
+/// Round to hundredths, retaining three significant digits below a tenth.
 pub fn format_amount(value: f64) -> String {
     let value = value.abs();
-    if value <= 0.0 {
+    if value == 0.0 || !value.is_finite() {
         return String::new();
     }
-
-    // Truncate to 2 decimal places
-    let truncated = (value * 100.0).floor() / 100.0;
-    if truncated <= 0.0 {
-        return String::new();
+    if value >= 0.1 {
+        return round_to_hundredths(value).to_string();
     }
+    let precision = 2 + (-value.log10().floor()) as usize;
+    format!("{value:.precision$}")
+        .trim_end_matches('0')
+        .trim_end_matches('.')
+        .to_string()
+}
 
-    // Format with up to 2 decimal places, stripping trailing zeros
-    let s = format!("{:.2}", truncated);
-    let s = s.trim_end_matches('0').trim_end_matches('.');
-    s.to_string()
+/// Only replace an authored amount when a numeric conversion is needed.
+pub fn scaled_amount(amount: &str, multiplier: f64) -> Option<String> {
+    if multiplier == 1.0 {
+        return None;
+    }
+    parse_amount(amount).map(|value| format_amount(value * multiplier))
 }
 
 // ── ScaleCalculator ──────────────────────────────────────────────────────────
@@ -225,39 +238,34 @@ impl ScaleCalculator {
 
     /// Return ingredients with scaled amounts.
     ///
-    /// If mode is None, returns originals with formatted amounts and scaled=false.
+    /// Preserve the exact input at 1×, including fractions and small decimals.
     pub fn scaled_ingredients(&self) -> Vec<ScaledIngredient> {
         let m = self.multiplier();
-        let is_scaling = m != 1.0;
-
         self.original_ingredients
             .iter()
             .map(|ing| {
-                if let Some(orig_val) = parse_amount(&ing.amount) {
-                    let scaled_val = orig_val * m;
-                    ScaledIngredient {
-                        amount: format_amount(scaled_val),
-                        unit: ing.unit.clone(),
-                        name: ing.name.clone(),
-                        scaled: is_scaling,
-                    }
-                } else {
-                    // Non-numeric amount — keep original display
-                    ScaledIngredient {
-                        amount: ing.amount.clone(),
-                        unit: ing.unit.clone(),
-                        name: ing.name.clone(),
-                        scaled: false,
-                    }
+                let amount = scaled_amount(&ing.amount, m);
+                ScaledIngredient {
+                    scaled: amount.is_some(),
+                    amount: amount.unwrap_or_else(|| ing.amount.clone()),
+                    unit: ing.unit.clone(),
+                    name: ing.name.clone(),
                 }
             })
             .collect()
     }
 
-    /// Return scaled servings (rounded), or None if original is None.
-    pub fn scaled_servings(&self) -> Option<i32> {
-        self.original_servings
-            .map(|s| (s as f64 * self.multiplier()).round() as i32)
+    /// Step from the displayed whole count while keeping fractional batches intact.
+    pub fn scaled_servings(&self) -> Option<f64> {
+        self.original_servings.map(|base| {
+            let servings = f64::from(base) * self.multiplier();
+            let displayed = round_to_hundredths(servings);
+            if displayed > 0.0 && displayed.fract() == 0.0 {
+                displayed
+            } else {
+                servings
+            }
+        })
     }
 
     /// Return original prep time (does not scale with recipe size).
@@ -341,7 +349,7 @@ mod tests {
         assert_eq!(format_amount(0.5), "0.5");
         assert_eq!(format_amount(0.25), "0.25");
         assert_eq!(format_amount(0.333), "0.33");
-        assert_eq!(format_amount(0.667), "0.66");
+        assert_eq!(format_amount(0.667), "0.67");
     }
 
     #[test]
@@ -351,11 +359,11 @@ mod tests {
     }
 
     #[test]
-    fn format_truncation() {
-        assert_eq!(format_amount(0.125), "0.12");
-        assert_eq!(format_amount(0.375), "0.37");
-        assert_eq!(format_amount(0.625), "0.62");
-        assert_eq!(format_amount(0.875), "0.87");
+    fn format_rounds_half_up() {
+        assert_eq!(format_amount(0.125), "0.13");
+        assert_eq!(format_amount(0.375), "0.38");
+        assert_eq!(format_amount(0.625), "0.63");
+        assert_eq!(format_amount(0.875), "0.88");
     }
 
     #[test]
@@ -365,15 +373,15 @@ mod tests {
     }
 
     #[test]
-    fn format_truncation_not_rounding() {
-        assert_eq!(format_amount(3.339), "3.33");
-        assert_eq!(format_amount(1.875), "1.87");
+    fn format_rounds_to_nearest_hundredth() {
+        assert_eq!(format_amount(3.339), "3.34");
+        assert_eq!(format_amount(1.875), "1.88");
     }
 
     #[test]
     fn format_small_values() {
-        assert_eq!(format_amount(0.009), ""); // truncates to 0.00
-        assert_eq!(format_amount(0.015), "0.01");
+        assert_eq!(format_amount(0.009), "0.009");
+        assert_eq!(format_amount(0.015), "0.015");
     }
 
     // ── ScaleCalculator tests ──────────────────────────────────────────
@@ -399,10 +407,47 @@ mod tests {
     }
 
     #[test]
+    fn serving_changes_preserve_hundredths_and_tiny_amounts() {
+        let mut rows = test_ingredients();
+        rows[0].amount = "0.29".into();
+        rows[1].amount = "0.005".into();
+        let mut calc = ScaleCalculator::new(rows, Some(4), None, None);
+        calc.set_multiplier(2.0);
+        assert_eq!(calc.scaled_ingredients()[0].amount, "0.58");
+        calc.set_multiplier(0.75);
+        assert_eq!(calc.scaled_ingredients()[1].amount, "0.00375");
+    }
+
+    #[test]
     fn calculator_initializes_with_none_mode() {
         let calc = ScaleCalculator::new(test_ingredients(), Some(4), Some(15), Some(30));
         assert!(*calc.mode() == ScaleMode::None);
         assert_eq!(calc.multiplier(), 1.0);
+    }
+
+    #[test]
+    fn authored_amounts_survive_initial_load_and_return_to_one() {
+        let amounts = ["0.29", "0.005", "1/8"];
+        let mut rows = test_ingredients();
+        for (row, amount) in rows.iter_mut().zip(amounts) {
+            row.amount = amount.into();
+        }
+        let mut calc = ScaleCalculator::new(rows, Some(4), None, None);
+        let check = |calc: &ScaleCalculator| {
+            for (item, amount) in calc.scaled_ingredients().iter().zip(amounts) {
+                assert_eq!(item.amount, amount);
+                assert!(!item.scaled);
+                assert_eq!(scaled_amount(amount, calc.multiplier()), None);
+            }
+        };
+        check(&calc);
+        calc.set_multiplier(2.0);
+        assert_eq!(calc.scaled_ingredients()[2].amount, "0.25");
+        calc.set_multiplier(1.0);
+        check(&calc);
+        calc.set_multiplier(3.0);
+        calc.reset();
+        check(&calc);
     }
 
     #[test]
@@ -419,7 +464,7 @@ mod tests {
         assert_eq!(scaled[2].amount, "pinch");
         assert_eq!(scaled[2].scaled, false);
 
-        assert_eq!(calc.scaled_servings(), Some(8));
+        assert_eq!(calc.scaled_servings(), Some(8.0));
         // Prep/cook times do not scale
         assert_eq!(calc.scaled_prep_time(), Some(15));
         assert_eq!(calc.scaled_cook_time(), Some(30));
@@ -433,7 +478,7 @@ mod tests {
 
         assert_eq!(scaled[0].amount, "1");
         assert_eq!(scaled[1].amount, "0.25");
-        assert_eq!(calc.scaled_servings(), Some(2));
+        assert_eq!(calc.scaled_servings(), Some(2.0));
     }
 
     #[test]
@@ -454,7 +499,7 @@ mod tests {
         // Original flour is "2", target is "1" → multiplier = 0.5
         calc.set_target_ingredient(0, 1.0);
         assert_eq!(calc.multiplier(), 0.5);
-        assert_eq!(calc.scaled_servings(), Some(2));
+        assert_eq!(calc.scaled_servings(), Some(2.0));
     }
 
     #[test]
@@ -477,11 +522,39 @@ mod tests {
     }
 
     #[test]
-    fn time_and_servings_round_correctly() {
+    fn one_serving_scales_with_presets_and_target_amounts() {
+        let mut rows = test_ingredients();
+        rows[0].amount = "400".into();
+        let mut calc = ScaleCalculator::new(rows, Some(1), None, None);
+        calc.set_multiplier(0.5);
+        assert_eq!(calc.scaled_servings(), Some(0.5));
+        calc.set_target_ingredient(0, 100.0);
+        assert_eq!(calc.scaled_servings(), Some(0.25));
+        calc.reset();
+        assert_eq!(calc.scaled_servings(), Some(1.0));
+    }
+
+    #[test]
+    fn stepper_uses_displayed_whole_servings_without_changing_target_amounts() {
+        let mut rows = test_ingredients();
+        rows[0].amount = "400".into();
+        let mut calc = ScaleCalculator::new(rows, Some(3), None, None);
+        for (target, expected) in [(133.0, 1.0), (266.0, 2.0), (267.0, 2.0)] {
+            calc.set_target_ingredient(0, target);
+            assert_eq!(calc.scaled_servings(), Some(expected));
+            assert_eq!(calc.scaled_ingredients()[0].amount, target.to_string());
+        }
+
+        // A tiny batch must not snap to zero.
+        calc.set_target_ingredient(0, 0.5);
+        assert_eq!(calc.scaled_servings(), Some(0.00375));
+    }
+
+    #[test]
+    fn fractional_servings_do_not_change_cooking_times() {
         let mut calc = ScaleCalculator::new(test_ingredients(), Some(3), Some(10), Some(20));
         calc.set_multiplier(1.5);
-        assert_eq!(calc.scaled_servings(), Some(5)); // 3 * 1.5 = 4.5 → 5 (round)
-                                                     // Prep/cook times do not scale
+        assert_eq!(calc.scaled_servings(), Some(4.5));
         assert_eq!(calc.scaled_prep_time(), Some(10));
         assert_eq!(calc.scaled_cook_time(), Some(20));
     }

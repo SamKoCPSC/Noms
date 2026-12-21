@@ -10,6 +10,7 @@ import { mergeDocuments, prune, reorder, unpartition, weldPrimitive } from '@glt
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { addTreeMeshes } from '../trees/grow.mjs';
 import { treePlantings } from '../trees/plantings.mjs';
+import { clearGroundcover } from './clear-groundcover.mjs';
 
 const base = 'assets/models/terraced-village/daylight';
 const world = join(base, 'models/world.glb'),
@@ -62,14 +63,17 @@ try {
       .listMeshes()
       .flatMap((m) => m.listPrimitives())
       .reduce((sum, p) => sum + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0);
-  const bakedTriangles = count(terrain);
-  if (bakedTriangles !== (receipt.baked_terrain_triangles ?? receipt.triangles))
+  const cachedTriangles = count(terrain);
+  if (cachedTriangles !== (receipt.baked_terrain_triangles ?? receipt.triangles))
     throw Error('Terrain bake triangle count changed');
 
-  // The Exchange bake emits individual triangle corners for hard shading seams.
+  const excluded = await clearGroundcover(root, receipt.excluded_groundcover);
+  const bakedTriangles = count(terrain);
+
+  // The shop bakes emit individual triangle corners for hard shading seams.
   // Share identical corners before storing the full-resolution world.
   for (const mesh of scenery.getRoot().listMeshes()) {
-    if (!mesh.getName().startsWith('Stock Pot · ')) continue;
+    if (!/^(Stock Pot|Ham & Cheese|French Alliums|Nino’s|Apricot Villa) · /.test(mesh.getName())) continue;
     for (const primitive of mesh.listPrimitives()) weldPrimitive(primitive, { overwrite: true });
   }
   await scenery.transform(prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }));
@@ -92,6 +96,7 @@ try {
   const bytes = await readFile(output);
   Object.assign(receipt, {
     baked_terrain_triangles: bakedTriangles,
+    excluded_groundcover: excluded,
     triangles,
     glb_bytes: bytes.length,
     packed_sha256: createHash('sha256').update(bytes).digest('hex')

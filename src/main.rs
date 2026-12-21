@@ -5,6 +5,10 @@ use manganis::CssAssetOptions;
 
 use noms::vocabulary;
 
+#[cfg(target_arch = "wasm32")]
+mod achievement_client;
+#[cfg(any(test, target_arch = "wasm32"))]
+mod achievement_journal;
 mod api;
 mod auth;
 mod collection_json;
@@ -18,6 +22,8 @@ mod grocery;
 mod middleware;
 mod pages;
 mod pantry;
+mod portions;
+mod recipe_flow;
 mod recipe_html;
 mod recipe_json;
 mod routing;
@@ -41,13 +47,14 @@ mod worker;
 use auth::context::build_context_from_fullstack;
 use components::{AppLayout, ErrorFallback, KitchenLayout};
 use pages::{
-    About, AdminCommentThread, AdminComments, AdminHistory, AdminHome, AdminRecipes, AdminUser,
-    AdminUserThread, AdminUsers, CollectionDetail, CollectionEdit, CollectionList, CollectionNew,
-    CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromPantry, GroceryListNew,
-    GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue, NotFound, Pantry,
-    PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew,
-    RecipeReportCase, RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search,
-    SettingsAccounts, SettingsProfile, Terms, UserProfile, UserReportCase, UserReportQueue,
+    About, AdminArtwork, AdminCommentThread, AdminComments, AdminHistory, AdminHome, AdminRecipes,
+    AdminUser, AdminUserThread, AdminUsers, CollectionDetail, CollectionEdit, CollectionList,
+    CollectionNew, CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromPantry,
+    GroceryListNew, GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue,
+    NotFound, Pantry, PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit,
+    RecipeImport, RecipeNew, RecipeReportCase, RecipeReportQueue, RecipeVersionDetail,
+    RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile, StickerBook, Terms, UserProfile,
+    UserReportCase, UserReportQueue,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -70,6 +77,8 @@ enum GeneratedRoute {
         Login {},
         #[route("/admin")]
         AdminHome {},
+        #[route("/admin/artwork")]
+        AdminArtwork {},
         #[route("/admin/history?:..query")]
         AdminHistory { query: crate::search_url::SearchRouteQuery },
         #[route("/admin/comments?:..query")]
@@ -98,6 +107,8 @@ enum GeneratedRoute {
         UserReportCase { id: i64, resolved: Option<bool>, page: Option<u32> },
         #[route("/dashboard")]
         Dashboard {},
+        #[route("/dashboard/stickers")]
+        StickerBook {},
         #[route("/recipes/new")]
         RecipeNew {},
         #[route("/recipes/import")]
@@ -308,6 +319,10 @@ async fn build_application_router() -> axum::Router {
 fn build_dioxus_router(pool: sqlx::PgPool, storage_client: storage::StorageClient) -> axum::Router {
     let application_routes = axum::Router::new()
         .route(
+            "/api/vocabulary/icons/{catalog}/{ids}",
+            axum::routing::get(api::vocabulary_index::icons),
+        )
+        .route(
             "/api/vocabulary/ingredients/version.json",
             axum::routing::get(api::vocabulary_index::manifest),
         )
@@ -436,6 +451,7 @@ mod server_tests {
         let app = production_dioxus_router(pool).await;
         for path in [
             "/admin",
+            "/admin/artwork",
             "/admin/history?moderator=baker",
             "/admin/users?q=baker",
             "/admin/recipes?q=loaf",
@@ -682,6 +698,9 @@ fn App() -> Element {
     let initial_auth_context = use_server_cached(build_context_from_fullstack);
     let auth_context = use_signal(move || initial_auth_context);
     provide_context(auth_context);
+    #[cfg(target_arch = "wasm32")]
+    achievement_client::use_achievements(auth_context);
+    pages::use_dashboard_entry();
 
     rsx! {
         // Document head

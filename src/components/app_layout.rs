@@ -26,6 +26,7 @@ pub fn AppLayout() -> Element {
             }
             Footer {}
             crate::components::mobile::MobileNavigation {}
+            crate::pages::achievement_toast::AchievementToasts {}
         }
     }
 }

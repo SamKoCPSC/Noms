@@ -33,8 +33,8 @@ BEGIN
         VALUES (fixture_recipe, fixture_owner, fixture_title,
             'Synthetic local recipe-action acceptance. Not a real recipe.',
             'Private synthetic fixture; do not publish.',
-            '[{"amount":"2","unit":"cups","name":"water"}]'::jsonb,
-            '[{"text":"Synthetic second-version method.","sub_steps":[]}]'::jsonb,
+            '[{"id":"00000000-0000-4000-8000-000000000001","amount":"2","unit":"cups","name":"water"}]'::jsonb,
+            '[{"id":"00000000-0000-4000-8000-000000000101","text":"Synthetic second-version method.","sub_steps":[]}]'::jsonb,
             'private');
     END IF;
     SELECT jsonb_build_object('title', title, 'description', description,
@@ -48,7 +48,7 @@ BEGIN
         VALUES (md5(fixture_namespace || ' version ' || ordinal)::uuid,
             fixture_recipe, ordinal,
             CASE WHEN ordinal = 1 THEN jsonb_set(fixture_snapshot, '{instructions}',
-                '[{"text":"Synthetic first-version method.","sub_steps":[]}]'::jsonb)
+                '[{"id":"00000000-0000-4000-8000-000000000101","text":"Synthetic first-version method.","sub_steps":[]}]'::jsonb)
                 ELSE fixture_snapshot END,
             'Synthetic local recipe-action version ' || ordinal)
         ON CONFLICT (recipe_id, version_number) DO NOTHING;

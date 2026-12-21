@@ -82,7 +82,7 @@ fn RecipeDiscussion(recipe: Uuid) -> Element {
     let posting = access.read();
     let can_reply = auth.is_authenticated && matches!(posting.as_ref(), Some(Ok(None)));
     rsx! {
-        section { class: "neumo-card recipe-discussion", aria_label: "Recipe discussion",
+        section { id: "recipe-discussion", class: "neumo-card recipe-discussion", aria_label: "Recipe discussion",
             header { class: "discussion-heading",
                 div { class: "brand-title",
                     PageIcon { kind: PageIconKind::Editor, compact: true }

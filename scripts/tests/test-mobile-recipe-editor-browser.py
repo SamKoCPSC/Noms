@@ -8,6 +8,8 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from editor_layout import check_ingredient_layout
+
 VIEWPORT = """(() => {
   const viewport = new EventTarget();
   let height = null, offset = 0;
@@ -125,8 +127,21 @@ async def main(args):
             await expect(toolbar.get_by_role('button')).to_have_count(button_count)
             assert (await toolbar.bounding_box())['height'] <= 64
             await expect(toolbar).to_have_css('box-shadow', 'none')
+            await expect(toolbar.get_by_role('button', name='Draft actions', exact=True)).to_be_visible()
             for button in await toolbar.get_by_role('button').all():
-                assert '\n' not in (await button.inner_text()).strip()
+                # Measure rendered text, excluding the visually hidden menu name.
+                assert await button.evaluate("""el => {
+                    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                    const lines = [];
+                    while (walker.nextNode()) {
+                        const node = walker.currentNode;
+                        if (!node.textContent.trim() || node.parentElement.closest('.sr-only')) continue;
+                        const range = document.createRange();
+                        range.selectNodeContents(node);
+                        lines.push(...range.getClientRects());
+                    }
+                    return lines.length > 0 && lines.every(r => Math.abs(r.top - lines[0].top) < 2);
+                }""")
                 await expect(button).to_have_css('box-shadow', 'none')
                 assert 'system-ui' in await button.evaluate('el=>getComputedStyle(el).fontFamily')
 
@@ -137,20 +152,12 @@ async def main(args):
             for prefix in ['Ingredient 1', 'Ingredient 1 substitution 1']:
                 field = page.get_by_label(prefix + ' name', exact=True)
                 basic = field.locator('xpath=ancestor::div[contains(@class,"recipe-ingredient-basic")]')
-                field_box, basic_box = await field.bounding_box(), await basic.bounding_box()
-                assert abs(field_box['width'] - basic_box['width']) <= 1, (width, prefix)
-                quantity = [await basic.get_by_label(prefix + ' ' + part, exact=True).bounding_box() for part in ['amount', 'unit', 'optional']]
-                centers = [box['y'] + box['height']/2 for box in quantity]
-                assert max(centers) - min(centers) <= 8
-                modifier = await basic.get_by_role('button', name=prefix + ' modifiers', exact=True).bounding_box()
-                assert modifier['y'] >= max(box['y'] + box['height'] for box in quantity)
-                remove = await basic.get_by_role('button', name='Remove ' + prefix, exact=True).bounding_box()
-                assert remove['y'] + remove['height'] <= field_box['y']
+                await check_ingredient_layout(page, basic, prefix, width)
             assert (await sections.bounding_box())['height'] <= 52
             tab_boxes = [await link.bounding_box() for link in await sections.get_by_role('link').all()]
             assert max(box['y'] for box in tab_boxes) - min(box['y'] for box in tab_boxes) <= 1
             assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            await check_toolbar(3)
+            await check_toolbar(4)
             timing = page.locator('.recipe-editor__timing')
             timing_boxes = [await timing.get_by_role('spinbutton', name=label, exact=True).bounding_box()
                             for label in ['Prep time in minutes', 'Cook time in minutes', 'Servings']]
@@ -249,12 +256,32 @@ async def main(args):
         await sections.get_by_role('link', name='Ingredients', exact=False).click()
         await page.screenshot(path=str(args.output / 'editor-mobile.png'))
 
+        await sections.get_by_role('link', name='Method', exact=False).click()
+        for index, step in enumerate(['Make sauce', 'Prepare vegetables', 'Dice onions'], 1):
+            await page.get_by_role('button', name='+ Add Step', exact=True).click()
+            await page.get_by_label(f'Method step {index}', exact=True).fill(step)
+
+        async def step_action(index, action):
+            await page.get_by_role('button', name=f'Step {index} actions', exact=True).click()
+            await page.get_by_role('menuitem', name=action, exact=True).click()
+
+        for index in [2, 3, 3]:
+            await step_action(index, 'Indent step')
+        grips = page.locator('.recipe-editor__step-row .editor-grip')
+        positions = 'nodes => nodes.map(node => node.getBoundingClientRect().left)'
+        first, second, third = await grips.evaluate_all(positions)
+        assert second - first >= 8 and third - second >= 8, (first, second, third)
+        await step_action(3, 'Outdent step')
+        assert await grips.evaluate_all(positions) == [first, second, second]
+        checks.append('mobile step numbers visibly reflect indentation and outdenting')
+
         await page.set_viewport_size({'width': 1440, 'height': 1000})
         await keyboard(False)
         await expect(page.locator('.recipe-editor__actions')).to_have_css('position', 'static')
-        await expect(page.get_by_role('button', name='Publish Changes', exact=True)).to_be_visible()
+        await expect(page.get_by_role('button', name='Review & publish', exact=True)).to_be_visible()
         await sections.get_by_role('link', name='Notes', exact=False).click()
         await expect(page.locator('#recipe-notes')).to_be_focused()
+        await expect(sections.get_by_role('link', name='Notes', exact=False)).to_have_attribute('aria-current', 'location')
         await sections.get_by_role('link', name='Basics', exact=False).click()
         await expect(page.locator('#recipe-basics')).to_be_focused()
         await page.screenshot(path=str(args.output / 'basics-desktop.png'))

@@ -33,8 +33,8 @@ BEGIN
         VALUES (fixture_id, fixture_owner, fixture_title,
             'Expendable synthetic recipe for final Delete acceptance. No real content.',
             'Delete only after explicit action-time confirmation.',
-            '[{"amount":"1","unit":"cup","name":"water"}]'::jsonb,
-            '[{"text":"Synthetic test step.","sub_steps":[]}]'::jsonb, 'private');
+            '[{"id":"00000000-0000-4000-8000-000000000001","amount":"1","unit":"cup","name":"water"}]'::jsonb,
+            '[{"id":"00000000-0000-4000-8000-000000000101","text":"Synthetic test step.","sub_steps":[]}]'::jsonb, 'private');
     END IF;
     -- This fixture must not be linked into other acceptance work before deletion.
     IF EXISTS (SELECT 1 FROM collection_recipes WHERE recipe_id = fixture_id)

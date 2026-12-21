@@ -83,6 +83,8 @@ pub struct CollectionImportResult {
     pub recipe_count: usize,
     pub warnings: Vec<String>,
     pub image_reviews: Vec<CollectionImageReview>,
+    #[serde(default)]
+    pub newly_unlocked: Vec<String>,
 }
 
 #[cfg(feature = "server")]
@@ -311,10 +313,8 @@ mod server {
                 crate::security::RecipeValidationMode::Publish,
             )
             .map_err(|_| "Collection recipes must contain valid saved-recipe content.")?;
-            if file.version != 3 || !ids.insert(file.portable_id.clone()) {
-                return Err(
-                    "A collection must contain unique canonical v3 recipe snapshots.".into(),
-                );
+            if !ids.insert(file.portable_id.clone()) {
+                return Err("A collection must contain unique canonical recipe snapshots.".into());
             }
             let mut steps = editor.instructions.iter().collect::<Vec<_>>();
             images += editor.images.len();

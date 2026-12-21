@@ -162,6 +162,52 @@ async def check_explore(page, out, progress):
     assert await button.inner_text()=='Explore village'
     print('PASS first-person movement and return to fractional tour pose',flush=True)
 
+async def check_unlock_dismissal(page):
+    explore = page.locator('#village-look-toggle')
+    canvas = page.locator('#story-three-canvas')
+    async def height():
+        return await canvas.evaluate('e => JSON.parse(e.dataset.cameraEye)[1]')
+
+    await explore.click()
+    await page.evaluate('step(1)')
+    await page.evaluate('step(1,1201)')
+    ground = await height()
+    for key in ('Space', 'Enter'):
+        if key == 'Enter':
+            # Earn the second sticker without leaving Explore.
+            await page.evaluate("""() => {
+                for (const name of ['penguini','cattatouille','owlfredo','terrimisu','pandacotta'])
+                    window.dispatchEvent(new CustomEvent('noms:discovery', {detail: 'village.wave.' + name}))
+            }""")
+        await page.locator('.unlock-close').focus(timeout=3000)
+        if key == 'Space':
+            await page.keyboard.press('Shift+Tab')
+            assert await page.locator('.unlock-copy a').evaluate("""async link => {
+                await Promise.all(link.closest('.unlock-toast').getAnimations().map(a => a.finished))
+                const style = getComputedStyle(link)
+                const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+                const rect = link.getBoundingClientRect()
+                const title = link.closest('.unlock-copy').querySelector('strong')
+                return link.matches(':focus-visible') && style.outlineStyle !== 'none'
+                    && rect.height >= 44 && rect.top - ring > title.getBoundingClientRect().bottom
+            }""")
+            await page.keyboard.press('Tab')
+        await page.keyboard.press(key)
+        await page.evaluate('step(3,50)')
+        assert await page.locator('.unlock-toast').count() == 0, key
+        assert await page.locator('#about-tour[data-walking]').count() == 1
+        assert await height() == ground, key
+
+    # Once focus leaves the notification, Space should jump again.
+    await page.keyboard.press('Space')
+    await page.evaluate('step(3,50)')
+    assert await height() > ground
+    await page.evaluate('step(18,50)')
+    await explore.click()
+    await page.evaluate('step(1)')
+    await page.evaluate('step(1,1201)')
+    print('PASS notification keyboard dismissal and Explore jump', flush=True)
+
 async def check_soundtrack(page):
     music = page.locator('noms-tour-soundtrack')
     audio = music.locator('audio')
@@ -351,7 +397,7 @@ async def main(url,out):
         assert await canvas.get_attribute('data-resident-models') == '12'
         for attr in ['data-village-world-url', 'data-village-kitchen-url']:
             assert requests.count(urljoin(page.url, await root.get_attribute(attr))) == 1, attr
-        for building in ['stock-pot', 'sauce']:
+        for building in ['stock-pot', 'sauce', 'ham-cheese', 'french-alliums', 'ninos', 'apricot-villa']:
             interior_url = await root.get_attribute(f'data-village-{building}-url')
             assert interior_url and urljoin(page.url, interior_url) not in requests, f'{building} loaded during opening'
         assert not any('/assets/about/' in u and '.glb' in u and '/village/' not in u for u in requests),'Legacy scenes fetched'
@@ -379,6 +425,7 @@ async def main(url,out):
         assert math.dist(await eye(),first['eye'])<1e-5
         assert await page.locator('#about-tour').get_attribute('data-camera-moving')=='false'
         print('PASS opening approach and first-stop landing',flush=True)
+        await check_unlock_dismissal(page)
         await check_soundtrack(page)
         await check_kitchen_collision(page)
         await check_explore(page,out,.55)

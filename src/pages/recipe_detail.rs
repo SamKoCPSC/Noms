@@ -7,6 +7,8 @@
 //! falls back to authenticated `get_recipe` for private/unlisted recipes.
 
 use crate::components::base::{PageIcon, PageIconKind};
+use crate::portions::{ingredient_splits, IngredientSplits};
+use crate::recipe_flow::{build_step_label, input_label, numbered_steps};
 use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use std::collections::VecDeque;
@@ -29,9 +31,10 @@ use crate::types::{
     RecipeLineageNode, RecipeLineageView, RecipeStep, RecipeVersionChange, RecipeVersionComparison,
     RecipeVersionSummary, RecipeVersionSummaryPage, RecipeVersionView,
 };
+use crate::utils::recipe_scaler::format_amount;
 #[cfg(any(target_arch = "wasm32", test))]
 use crate::utils::recipe_scaler::{
-    format_amount, parse_amount, IngredientRef, ScaleCalculator, ScaleMode, ScaledIngredient,
+    parse_amount, IngredientRef, ScaleCalculator, ScaleMode, ScaledIngredient,
 };
 
 const LINEAGE_DESCENDANT_DISPLAY_DEPTH: usize = 8;
@@ -75,6 +78,82 @@ impl RecipeReadKind {
         match self {
             Self::History => "Retry history",
             Self::Lineage => "Retry lineage",
+        }
+    }
+}
+
+#[component]
+pub(super) fn DraftPreview(
+    title: String,
+    description: String,
+    images: Vec<crate::types::RecipeImage>,
+    ingredients: Vec<RecipeIngredient>,
+    steps: Vec<RecipeStep>,
+    equipment: Vec<RecipeEquipment>,
+    notes: String,
+    prep: String,
+    cook: String,
+    servings: String,
+    pending: usize,
+    onclose: EventHandler<()>,
+) -> Element {
+    let session = use_signal(CookingAmounts::default);
+    let ingredients: Vec<_> = ingredients
+        .into_iter()
+        .filter(|item| !item.name.trim().is_empty())
+        .collect();
+    let equipment: Vec<_> = equipment
+        .into_iter()
+        .filter(|item| !item.name.trim().is_empty())
+        .collect();
+    let prep = prep.parse::<i32>().ok().filter(|v| *v > 0);
+    let cook = cook.parse::<i32>().ok().filter(|v| *v > 0);
+    let servings = servings.parse::<i32>().ok().filter(|v| *v > 0);
+    rsx! {
+        document::Link { rel: "stylesheet", href: asset!("/assets/recipe-detail.css") }
+        SharedModal {
+            aria_labelledby: "preview-label", focus_selector: "#preview-back", on_dismiss: onclose,
+            div { class: "editor-preview", onclick: move |event| event.stop_propagation(),
+                div { class: "editor-preview-nav",
+                    strong { id: "preview-label", "Draft preview" }
+                    button { class: "btn btn-secondary", id: "preview-back", r#type: "button", onclick: move |_| onclose.call(()), "Back to editing" }
+                }
+                div { class: "recipe-detail container", id: "recipe-detail-content",
+                    if pending > 0 { p { "Pending photos will appear after upload." } }
+                    header { class: "recipe-hero",
+                        if !images.is_empty() { RecipeAlbumPhoto { images, title: title.clone() } }
+                        div { class: "recipe-overview",
+                            h1 { if title.trim().is_empty() { "Untitled recipe" } else { "{title}" } }
+                            if !description.is_empty() { p { class: "recipe-detail__description", "{description}" } }
+                            {recipe_facts(prep, cook, servings, session)}
+                        }
+                    }
+                    div { class: "recipe-workspace",
+                        if !ingredients.is_empty() || !equipment.is_empty() {
+                            Card {
+                                if !ingredients.is_empty() {
+                                    h2 { class: "recipe-detail__section-title", "Ingredients" }
+                                    {render_recipe_scaler(session, false,ingredient_splits(&ingredients, &steps), &ingredients, prep, cook, servings)}
+                                }
+                                {render_equipment(&equipment)}
+                            }
+                        }
+                        if !steps.is_empty() {
+                            Card {
+                                h2 { class: "recipe-detail__section-title", "Method" }
+                                MethodFlow { steps: steps.clone(), ingredients: ingredients.clone(), session }
+                                {written_method(&steps, &ingredients, session.read().multiplier)}
+                            }
+                        }
+                    }
+                    if !notes.trim().is_empty() {
+                        Card {
+                            h2 { class: "recipe-detail__section-title", "Recipe notes" }
+                            p { class: "recipe-detail__commentary", "{notes}" }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -603,6 +682,14 @@ mod layout_tests {
     use dioxus::prelude::*;
 
     #[test]
+    fn serving_labels_preserve_fractional_batches_and_singular() {
+        assert_eq!(super::serving_label(0.25), "0.25 servings");
+        assert_eq!(super::serving_label(0.5), "0.5 servings");
+        assert_eq!(super::serving_label(1.0), "1 serving");
+        assert_eq!(super::serving_label(2.0), "2 servings");
+    }
+
+    #[test]
     fn expanded_scalers_have_unique_associated_labels_and_distinct_apply_actions() {
         use dioxus::html::{SerializedHtmlEventConverter, SerializedMouseData};
         use std::rc::Rc;
@@ -615,9 +702,11 @@ mod layout_tests {
                 name: "water".into(),
                 ..Default::default()
             }];
+            let first = use_signal(super::CookingAmounts::default);
+            let second = use_signal(super::CookingAmounts::default);
             rsx! {
-                super::RecipeScaler { ingredients: ingredients.clone() }
-                super::RecipeScaler { ingredients }
+                super::RecipeScaler { ingredients: ingredients.clone(), session: first }
+                super::RecipeScaler { ingredients, session: second }
             }
         });
         let mutations = dom.rebuild_to_vec();
@@ -1200,48 +1289,121 @@ mod layout_tests {
 
 // ── Recursive Step Rendering ─────────────────────────────────────────────────
 
-/// Roman numeral for a given 1-based index (up to 10).
-fn roman_numeral(n: usize) -> String {
-    match n {
-        1 => "i".to_string(),
-        2 => "ii".to_string(),
-        3 => "iii".to_string(),
-        4 => "iv".to_string(),
-        5 => "v".to_string(),
-        6 => "vi".to_string(),
-        7 => "vii".to_string(),
-        8 => "viii".to_string(),
-        9 => "ix".to_string(),
-        10 => "x".to_string(),
-        _ => n.to_string(),
-    }
+#[component]
+fn MethodFlow(
+    steps: Vec<RecipeStep>,
+    ingredients: Vec<RecipeIngredient>,
+    session: Signal<CookingAmounts>,
+) -> Element {
+    let multiplier = session.read().multiplier;
+    rsx! { FlowDiagram { steps, ingredients, multiplier } }
 }
 
-/// Build a hierarchical step label.
-/// Level 0: "1.", "2."
-/// Level 1: "1a.", "1b."
-/// Level 2+: "1a-i.", "1a-ii."
-fn build_step_label(path: &[usize]) -> String {
-    if path.is_empty() {
-        return String::new();
+/// The same selectable grid powers the method view and embedded examples.
+#[component]
+pub(super) fn FlowDiagram(
+    steps: Vec<RecipeStep>,
+    ingredients: Vec<RecipeIngredient>,
+    #[props(default = 1.0)] multiplier: f64,
+    #[props(default)] inline: bool,
+    #[props(default)] initial_step: usize,
+) -> Element {
+    use crate::types::StepInput;
+    let mut selected = use_signal(|| initial_step);
+    let grid = crate::recipe_flow::layout(&ingredients, &steps);
+    if grid.is_empty() {
+        return rsx! {};
     }
-    let mut parts: Vec<String> = Vec::new();
-    for (i, &idx) in path.iter().enumerate() {
-        let zero_idx = idx; // 0-based index from the parent's sub_steps vec
-        match i {
-            0 => parts.push(format!("{}", zero_idx + 1)),
-            1 => parts.push(format!("{}", ((b'a' as usize) + zero_idx) as u8 as char)),
-            _ => parts.push(roman_numeral(zero_idx + 1)),
+    let ordered = numbered_steps(&steps);
+    let portions = crate::portions::display_amounts(&ingredients, &ordered, multiplier);
+    let source_label = |input: &StepInput, consumer: Option<crate::types::RecipeNodeId>| {
+        let amount = consumer.and_then(|step| portions.get(&(step, input.id())));
+        input_label(
+            input,
+            &ingredients,
+            &ordered,
+            multiplier,
+            amount.map(String::as_str),
+        )
+    };
+    let current = selected().min(ordered.len() - 1);
+    let active = ordered[current].step;
+    let progress = ordered[current].progress(current, ordered.len());
+    let diagram = rsx! {
+        document::Stylesheet { href: asset!("/assets/recipe-flow.css") }
+        div { class:"flow-scroll", tabindex:"0", role:"region", aria_label:"Recipe input diagram",
+            div { class:"flow-grid",
+                for cell in grid {
+                    {
+                        let style=format!("grid-row: {} / span {}; grid-column: {} / span {}",cell.row,cell.span,cell.column,cell.columns);
+                        let related = match cell.input {
+                            StepInput::Ingredient{..} => cell.consumer==Some(active.id),
+                            StepInput::Step{..} => active.inputs.contains(&cell.input),
+                        };
+                        match cell.input {
+                            StepInput::Ingredient{..} => rsx! {
+                                div { class:"flow-food", style:"{style}", "data-related": "{related}",
+                                    {source_label(&cell.input,cell.consumer)}
+                                }
+                            },
+                            StepInput::Step{id} => {
+                                let position=ordered.iter().position(|item| item.step.id == id).unwrap();
+                                let text = &ordered[position].step.text;
+                                let number = &ordered[position].label;
+                                rsx!{
+                                    button { r#type:"button", style:"{style}", class:"flow-step", aria_pressed:current==position,
+                                        "data-related": "{related}", onclick:move |_| selected.set(position),
+                                        strong { if cell.reference {"See "} "Step {number}" }
+                                        if !cell.reference {span { "{text}" }}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        div {class:"flow-focus", aria_live:"polite",
+            strong {"{progress}"}
+            p {"{active.text}"}
+            for input in &active.inputs {
+                span {class: "flow-source", "data-step": matches!(input, StepInput::Step{..}).to_string(), {source_label(input,Some(active.id))}}
+            }
+            for photo in active.display_photos() {
+                EditedRecipeImage { image: photo, class:"recipe-step-photo", loading:"lazy", fallback_fit:"cover".to_string(), alt:"Step photo".to_string(), on_error:move |_| {} }
+            }
+        }
+    };
+    if inline {
+        return diagram;
+    }
+    rsx! {
+        details { class: "method-flow",
+            summary { "Visual flow" }
+            p { class: "flow-help", "Read from left to right. Select a step for details. Repeated inputs refer to the same preparation." }
+            {diagram}
         }
     }
-    format!("{}.", parts.join("-"))
 }
 
-/// Recursive component that renders a `RecipeStep` and its nested sub-steps
-/// with hierarchical numbering.
-#[component]
-fn StepNode(step: RecipeStep, path: Vec<usize>, level: usize) -> Element {
-    let label = build_step_label(&path);
+fn written_method(
+    steps: &[RecipeStep],
+    ingredients: &[RecipeIngredient],
+    multiplier: f64,
+) -> Element {
+    let portions = crate::portions::labels(ingredients, steps, multiplier);
+    rsx! {
+        ol { class: "recipe-detail__steps-list",
+            for (index,step) in steps.iter().enumerate() {
+                {step_node(step,vec![index],&portions)}
+            }
+        }
+    }
+}
+
+fn step_node(step: &RecipeStep, path: Vec<usize>, portions: &crate::portions::Labels) -> Element {
+    let level = path.len() - 1;
+    let label = format!("{}.", build_step_label(&path));
     let indent = if level == 0 {
         0.0
     } else {
@@ -1256,9 +1418,15 @@ fn StepNode(step: RecipeStep, path: Vec<usize>, level: usize) -> Element {
             font_size: "14px",
             color: "var(--text-primary)",
             line_height: "1.6",
-            strong { font_weight: "600", margin_right: "var(--space-xs)", "{label}" }
-            "{step.text}"
+            label { class: "method-step",
+                input { r#type: "checkbox", aria_label: "Complete step {label}" }
+                strong { aria_hidden: "true", "{label}" }
+                span { "{step.text}" }
+            }
 
+            if let Some(portion)=portions.get(&step.id) {
+                div { class:"step-portions", "{portion}" }
+            }
             if !photos.is_empty() {
                 div {
                     display: "grid",
@@ -1285,7 +1453,7 @@ fn StepNode(step: RecipeStep, path: Vec<usize>, level: usize) -> Element {
                     margin_top: "var(--space-xs)",
                     list_style: "none",
                     for (idx, sub) in step.sub_steps.iter().enumerate() {
-                        StepNode { step: sub.clone(), path: [path.clone(), vec![idx]].concat(), level: level + 1 }
+                        {step_node(sub,[path.clone(),vec![idx]].concat(),portions)}
                     }
                 }
             }
@@ -1295,6 +1463,22 @@ fn StepNode(step: RecipeStep, path: Vec<usize>, level: usize) -> Element {
 
 // ── Recipe Scaler Component (CP12) ───────────────────────────────────────────
 
+#[derive(Clone, Default, PartialEq)]
+struct CookingAmounts {
+    multiplier: f64,
+    servings: Option<f64>,
+    amounts: Vec<String>,
+}
+
+fn serving_label(servings: f64) -> String {
+    let amount = format_amount(servings);
+    if amount == "1" {
+        "1 serving".into()
+    } else {
+        format!("{amount} servings")
+    }
+}
+
 /// Collapsible recipe scaling widget.
 ///
 /// Supports two modes:
@@ -1303,6 +1487,9 @@ fn StepNode(step: RecipeStep, path: Vec<usize>, level: usize) -> Element {
 #[cfg(any(target_arch = "wasm32", test))]
 #[component]
 fn RecipeScaler(
+    session: Signal<CookingAmounts>,
+    #[props(default)] historical: bool,
+    #[props(default)] divided: IngredientSplits,
     ingredients: Vec<RecipeIngredient>,
     prep_time_minutes: Option<i32>,
     cook_time_minutes: Option<i32>,
@@ -1384,8 +1571,29 @@ fn RecipeScaler(
     };
 
     // Scaled ingredients — use ScaleCalculator's method (handles non-numeric correctly)
-    let scaled_ingredients: Vec<ScaledIngredient> = calculator.read().scaled_ingredients();
+    let mut scaled_ingredients: Vec<ScaledIngredient> = calculator.read().scaled_ingredients();
+    for (item, row) in scaled_ingredients.iter_mut().zip(&ingredients) {
+        if let Some(scale) = divided
+            .get(&row.id)
+            .and_then(|split| split.display_scale(current_multiplier))
+        {
+            item.amount = scale.format(scale.units);
+        }
+    }
     let scaled_servings = calculator.read().scaled_servings();
+    // The mobile checklist must use the same quantities as the desktop scaler.
+    let cooking = CookingAmounts {
+        multiplier: current_multiplier,
+        servings: scaled_servings,
+        amounts: scaled_ingredients
+            .iter()
+            .map(|item| item.amount.clone())
+            .collect(),
+    };
+    use_effect(use_reactive(&cooking, move |value| {
+        let mut session = session;
+        session.set(value);
+    }));
     let scaled_prep = calculator.read().scaled_prep_time();
     let scaled_cook = calculator.read().scaled_cook_time();
     let show_scaled = (current_multiplier - 1.0).abs() > 0.001;
@@ -1393,49 +1601,56 @@ fn RecipeScaler(
     // Pre-computed option labels for target ingredient select
     let option_labels: Vec<String> = refs
         .iter()
-        .map(|r| {
-            let amt = parse_amount(&r.amount).unwrap_or(0.0);
-            format!("- {} ({})", r.name, format_amount(amt))
-        })
+        .map(|r| format!("- {} ({})", r.name, r.amount))
         .collect();
 
     rsx! {
         div { class: "recipe-scaler",
-            div { class: "mobile-only mobile-scaling",
+            div { class: if historical { "mobile-only mobile-scaling" } else { "session-checklist" },
                 div { class: "mobile-scaling-heading",
-                    if let Some(base) = servings.filter(|value| *value > 0) {
+                    if let (Some(base), Some(count)) = (servings.filter(|value| *value > 0), scaled_servings) {
                         span { "Servings" }
                         div { class: "mobile-servings-stepper", role: "group", aria_label: "Scale servings",
-                            button { r#type: "button", class: "touch-target", aria_label: "Decrease servings", disabled: scaled_servings.unwrap_or(base) <= 1,
-                                onclick: move |_| { let desired = (calculator.read().scaled_servings().unwrap_or(base) - 1).max(1); calculator.with_mut(|value| value.set_multiplier(f64::from(desired) / f64::from(base))); }, "−" }
-                            strong { aria_live: "polite", "{scaled_servings.unwrap_or(base)}" }
-                            button { r#type: "button", class: "touch-target", aria_label: "Increase servings", disabled: scaled_servings.unwrap_or(base) >= 100,
-                                onclick: move |_| { let desired = (calculator.read().scaled_servings().unwrap_or(base) + 1).min(100); calculator.with_mut(|value| value.set_multiplier(f64::from(desired) / f64::from(base))); }, "+" }
+                            button { r#type: "button", class: "touch-target", aria_label: "Decrease servings", disabled: count <= 1.0,
+                                onclick: move |_| {
+                                    let desired = count.ceil() - 1.0;
+                                    calculator.with_mut(|calc| calc.set_multiplier(desired / f64::from(base)));
+                                }, "−" }
+                            strong { aria_live: "polite", {format_amount(count)} }
+                            button { r#type: "button", class: "touch-target", aria_label: "Increase servings", disabled: count >= 100.0,
+                                onclick: move |_| {
+                                    let desired = count.floor() + 1.0;
+                                    calculator.with_mut(|calc| calc.set_multiplier(desired / f64::from(base)));
+                                }, "+" }
                         }
-                    } else { span { "Ingredients · ×{current_multiplier:.1}" } }
+                    } else { span { "Ingredients · ×" {format_amount(current_multiplier)} } }
                 }
-                p { class: "recipe-editor__hint", "Adjustments are for this cooking session; the saved recipe stays the same." }
+                if show_scaled {
+                    p { class: "recipe-editor__hint", "Scaled for this session only" }
+                }
                 ul { class: "recipe-detail__list",
                     for (index, ingredient) in scaled_ingredients.iter().enumerate() {
                         li { class: "recipe-detail__list-item",
-                            super::recipe_ingredient_editor::RecipeIngredientLine { ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, control_id: "{scaler_id}-check-{index}" }
+                            super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ingredients[index].id),ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, align_quantity: !historical, control_id: "{scaler_id}-check-{index}" }
                         }
                     }
                 }
             }
             // Toggle button
             button {
-                class: "recipe-scaler__toggle",
+                class: "recipe-scaler__toggle", aria_expanded: is_expanded(),
                 onclick: move |_| is_expanded.set(!is_expanded()),
-                if is_expanded() {
-                    "▼"
-                } else {
-                    "▶"
+                svg {
+                    width: "16", height: "16", view_box: "0 0 16 16", "aria-hidden": "true",
+                    path {
+                        d: "M6 3l5 5-5 5", fill: "none", stroke: "currentColor",
+                        stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                    }
                 }
-                " Scale Recipe"
+                "Scale Recipe"
                 span {
                     class: "recipe-scaler__badge",
-                    "×{current_multiplier:.1}"
+                    "×" {format_amount(current_multiplier)}
                 }
             }
 
@@ -1546,7 +1761,7 @@ fn RecipeScaler(
                             color: "var(--text-secondary)",
 
                             if let Some(s) = scaled_servings {
-                                span { "🍽 {s} servings" }
+                                span { "🍽 " {serving_label(s)} }
                             }
                             if let Some(p) = scaled_prep {
                                 span { "⏱ Prep: {p} min" }
@@ -1557,8 +1772,8 @@ fn RecipeScaler(
                         }
                     }
 
-                    // Scaled ingredients
-                    if show_scaled {
+                    // Historical snapshots keep their separate comparison list.
+                    if show_scaled && historical {
                         div {
                             margin_top: "var(--space-md)",
                             h3 {
@@ -1579,7 +1794,7 @@ fn RecipeScaler(
                                         padding: "var(--space-xs) var(--space-sm)",
                                         font_size: "14px",
                                         color: "var(--text-primary)",
-                                        super::recipe_ingredient_editor::RecipeIngredientLine { ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, checkable: false }
+                                        super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ingredients[index].id),ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, checkable: false }
                                     }
                                 }
                             }
@@ -1602,6 +1817,9 @@ fn RecipeScaler(
 
 /// Render the RecipeScaler widget on WASM; empty element on server.
 fn render_recipe_scaler(
+    #[allow(unused_variables)] session: Signal<CookingAmounts>,
+    #[allow(unused_variables)] historical: bool,
+    #[allow(unused_variables)] divided: IngredientSplits,
     ingredients: &[RecipeIngredient],
     #[allow(unused_variables)] prep_time_minutes: Option<i32>,
     #[allow(unused_variables)] cook_time_minutes: Option<i32>,
@@ -1614,6 +1832,8 @@ fn render_recipe_scaler(
     {
         rsx! {
             RecipeScaler {
+                session,
+                historical,divided,
                 ingredients: ingredients.to_vec(),
                 prep_time_minutes,
                 cook_time_minutes,
@@ -2072,10 +2292,10 @@ fn ForkLineage(lineage: RecipeLineageView) -> Element {
 
     rsx! {
         Card {
-            section {
+            details {
                 class: "recipe-lineage",
                 aria_labelledby: "fork-lineage-title",
-                div { class: "recipe-lineage__header",
+                summary { class: "recipe-lineage__header",
                     div {
                         h2 {
                             id: "fork-lineage-title",
@@ -2263,6 +2483,9 @@ fn RecipeDetailContents(id: String) -> Element {
         let descendant_depth = LINEAGE_DESCENDANT_DISPLAY_DEPTH as i32;
         async move { get_recipe_lineage(recipe_id, Some(descendant_depth)).await }
     });
+    let mut exporting = use_signal(|| false);
+    let mut cooking = use_signal(|| false);
+    let session = use_signal(CookingAmounts::default);
     let mut fork_error = use_signal(|| Option::<String>::None);
     let mut restoring_version = use_signal(|| Option::<i32>::None);
     let mut restore_error = use_signal(|| Option::<(i32, String)>::None);
@@ -2559,6 +2782,7 @@ fn RecipeDetailContents(id: String) -> Element {
         };
     };
 
+    let divided = ingredient_splits(&recipe.ingredients, &recipe.instructions);
     let relative_time = format_relative_time(recipe.created_at);
     let fork_sign_in_url = fork_sign_in_url(&recipe.id.to_string());
 
@@ -2571,24 +2795,31 @@ fn RecipeDetailContents(id: String) -> Element {
                     let _ = event.data.set_focus(true).await;
                 }
             },
-            MobileRecipeReader { recipe_id: recipe.id.to_string(), title: recipe.title.clone(), ingredients: recipe.ingredients.clone(), steps: recipe.instructions.clone() }
-            RecipeAlbumPhoto { images: recipe.images.clone(), title: recipe.title.clone() }
-            // ── CARD: Header + Overview (all in one card) ────────────────
-            Card {
-                PageHeader {
-                    title: "{recipe.title}",
-                    action: Some(rsx! {
-                            div {
-                                display: "flex",
-                                flex_wrap: "wrap",
-                                gap: "var(--space-sm)",
+            if exporting() {
+                super::recipe_json_controls::RecipeJsonExport { recipe_id: recipe.id.to_string(), open: exporting }
+            }
+            CookingReader { open: cooking, session, recipe_id: recipe.id.to_string(), title: recipe.title.clone(), ingredients: recipe.ingredients.clone(), steps: recipe.instructions.clone() }
+            header { class: "recipe-hero",
+                if !recipe.images.is_empty() {
+                    RecipeAlbumPhoto { images: recipe.images.clone(), title: recipe.title.clone() }
+                }
+                div { class: "recipe-overview",
+                    h1 { "{recipe.title}" }
+                    if let Some(desc) = recipe.description.as_ref().filter(|d| !d.is_empty()) {
+                        p { class: "recipe-detail__description", "{desc}" }
+                    }
+                    {recipe_facts(recipe.prep_time_minutes, recipe.cook_time_minutes, recipe.servings, session)}
+                    div { class: "recipe-tools",
+                                if !recipe.instructions.is_empty() {
+                                    button { r#type: "button", class: "btn btn-primary cook-start", onclick: move |_| cooking.set(true), "Start cooking" }
+                                }
                                 if is_owner {
                                     Link {
                                         to: crate::Route::RecipeEdit { id: recipe.id.to_string() },
                                         class: "btn btn-primary touch-target",
                                         "Edit recipe"
                                     }
-                                    a { href: "#recipe-history", class: "btn btn-secondary touch-target", "History" }
+
                                 }
                                 if auth.is_authenticated {
                                     AddToCollectionDropdown {
@@ -2597,8 +2828,15 @@ fn RecipeDetailContents(id: String) -> Element {
                                         recipe_title: recipe.title.clone(),
                                     }
                                 }
-                                super::recipe_json_controls::RecipeJsonExport { recipe_id: recipe.id.to_string() }
                                 ActionMenu {
+                                  button {
+                                      r#type: "button", class: "account-menu-item", role: "menuitem", tabindex: "-1",
+                                      onclick: move |_| exporting.set(true),
+                                      "Export recipe"
+                                  }
+                                  if is_owner {
+                                      a { href: "#recipe-history-title", class: "account-menu-item", role: "menuitem", tabindex: "-1", "History" }
+                                  }
                                   Link {
                                     to: crate::Route::RecipeVersionGraph { id: recipe.id.to_string() },
                                     class: "account-menu-item", role: "menuitem", tabindex: "-1",
@@ -2629,9 +2867,7 @@ fn RecipeDetailContents(id: String) -> Element {
                                     }
                                 }
                                 }
-                            }
-                        }),
-                }
+                    }
 
                 if let Some(source) = &attribution {
                     div {
@@ -2671,17 +2907,7 @@ fn RecipeDetailContents(id: String) -> Element {
                     if let Some(current) = versions.iter().find(|version| version.is_current) {
                         span { class: "recipe-album__badge", "v{current.version_number} · Current" }
                     }
-                    if let Some(prepare) = recipe.prep_time_minutes {
-                        span { class: "recipe-detail__meta-item", "⏱ Prep: {prepare} min" }
-                    }
-                    if let Some(cook) = recipe.cook_time_minutes {
-                        span { class: "recipe-detail__meta-item", "🔥 Cook: {cook} min" }
-                    }
-                    if let Some(serv) = recipe.servings {
-                        span { class: "recipe-detail__meta-item", "🍽 Servings: {serv}" }
-                    }
                 }
-
                 if is_owner {
                     div {
                         class: "recipe-detail__visibility-control neumo-inset",
@@ -2733,13 +2959,6 @@ fn RecipeDetailContents(id: String) -> Element {
                     }
                 }
 
-                // Description
-                if let Some(desc) = &recipe.description {
-                    if !desc.is_empty() {
-                        p { class: "recipe-detail__description", "{desc}" }
-                    }
-                }
-
                 // Author line
                 div { class: "recipe-detail__author-line",
                     if let Some(username) = &owner_username {
@@ -2756,6 +2975,13 @@ fn RecipeDetailContents(id: String) -> Element {
                 }
             }
 
+            }
+            nav { class: "recipe-jumps", aria_label: "Recipe sections",
+                if !recipe.ingredients.is_empty() { a { href: "#recipe-ingredients", "Ingredients" } }
+                if !recipe.instructions.is_empty() { a { href: "#recipe-method", "Method" } }
+                if recipe.commentary.as_ref().is_some_and(|s| !s.is_empty()) { a { href: "#recipe-notes", "Notes" } }
+                if recipe.visibility == "public" { a { href: "#recipe-discussion", "Discussion" } }
+            }
             // ── Delete error (NOT in a card — transient UI element) ──────
             if is_owner && delete_confirmation_open() {
                 RecipeDeletionDialog {
@@ -2775,42 +3001,38 @@ fn RecipeDetailContents(id: String) -> Element {
                 }
             }
 
-            // ── CARD 4: Equipment (conditional) ──────────────────────────
-            if !recipe.equipment.is_empty() {
-                Card {
-                    {render_equipment(&recipe.equipment)}
-                }
-            }
-
-            // ── CARD 5: Ingredients + Scaler (conditional) ───────────────
-            if !recipe.ingredients.is_empty() {
-                Card {
-                    div { class: "recipe-detail__ingredients-section",
-                        h2 { class: "recipe-detail__section-title", "Ingredients" }
-                        super::recipe_pantry::RecipePantryCheck {
-                            recipe_id: recipe.id,
-                            ingredients: recipe.ingredients.clone(),
-                        }
-                        ul { class: "recipe-detail__list",
-                            for ing in &recipe.ingredients {
-                                li { class: "recipe-detail__list-item",
-                                    super::recipe_ingredient_editor::RecipeIngredientLine { ingredient: ing.clone() }
+            if !recipe.ingredients.is_empty() || !recipe.equipment.is_empty() || !recipe.instructions.is_empty() {
+                div { class: "recipe-workspace",
+                    if !recipe.ingredients.is_empty() || !recipe.equipment.is_empty() {
+                        Card {
+                            if !recipe.ingredients.is_empty() {
+                                div { class: "recipe-detail__ingredients-section",
+                                    h2 { id: "recipe-ingredients", class: "recipe-detail__section-title", "Ingredients" }
+                                    super::recipe_pantry::RecipePantryCheck {
+                                        recipe_id: recipe.id,
+                                        ingredients: recipe.ingredients.clone(),
+                                    }
+                                    ul { class: "recipe-detail__list",
+                                        for ing in &recipe.ingredients {
+                                            li { class: "recipe-detail__list-item",
+                                                super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ing.id),ingredient: ing.clone() }
+                                            }
+                                        }
+                                    }
                                 }
+                                {render_recipe_scaler(session, false,divided.clone(), &recipe.ingredients, recipe.prep_time_minutes, recipe.cook_time_minutes, recipe.servings)}
                             }
+                            {render_equipment(&recipe.equipment)}
                         }
                     }
-                    {render_recipe_scaler(&recipe.ingredients, recipe.prep_time_minutes, recipe.cook_time_minutes, recipe.servings)}
-                }
-            }
 
-            // ── CARD 6: Steps (conditional) ──────────────────────────────
-            if !recipe.instructions.is_empty() {
-                Card {
-                    div { class: "recipe-detail__steps-section",
-                        h2 { class: "recipe-detail__section-title", "Method" }
-                        ol { class: "recipe-detail__steps-list",
-                            for (idx, step) in recipe.instructions.iter().enumerate() {
-                                StepNode { step: step.clone(), path: vec![idx], level: 0 }
+                    // ── CARD 6: Steps (conditional) ──────────────────────────────
+                    if !recipe.instructions.is_empty() {
+                        Card {
+                            div { class: "recipe-detail__steps-section",
+                                h2 { id: "recipe-method", class: "recipe-detail__section-title", "Method" }
+                                MethodFlow { steps: recipe.instructions.clone(), ingredients: recipe.ingredients.clone(), session }
+                                {written_method(&recipe.instructions, &recipe.ingredients, session.read().multiplier)}
                             }
                         }
                     }
@@ -2821,7 +3043,7 @@ fn RecipeDetailContents(id: String) -> Element {
             if let Some(comm) = &recipe.commentary {
                 if !comm.is_empty() {
                     Card {
-                        h2 { class: "recipe-detail__section-title", "Recipe notes" }
+                        h2 { id: "recipe-notes", class: "recipe-detail__section-title", "Recipe notes" }
                         p { class: "recipe-detail__commentary", "{comm}" }
                     }
                 }
@@ -2855,8 +3077,9 @@ fn RecipeDetailContents(id: String) -> Element {
             }
 
             if is_owner {
-                section { class: "recipe-album__history neumo-card", id: "recipe-history", aria_label: "Version history",
-                    div { class: "brand-title", PageIcon { kind: PageIconKind::History, compact: true } h2 { "Version history" } }
+                details { class: "recipe-album__history neumo-card", id: "recipe-history",
+                    summary { class: "brand-title", PageIcon { kind: PageIconKind::History, compact: true } h2 { "Version history" } }
+                    div { id: "recipe-history-title" }
                     p { class: "recipe-album__history-intro", "Published snapshots from this recipe’s story. Restoring creates a new version; existing history stays." }
                     RecipeReadFeedback {
                         kind: RecipeReadKind::History, pending: versions_pending, failed: versions_failed,
@@ -3225,6 +3448,7 @@ pub fn RecipeVersionDetail(id: String, version_number: i32) -> Element {
 
 #[component]
 fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
+    let session = use_signal(CookingAmounts::default);
     let recipe_id = id.clone();
     let mut version_resource = use_resource(move || {
         let recipe_id = recipe_id.clone();
@@ -3269,6 +3493,7 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
         );
     };
     let editor = &detail.editor;
+    let divided = ingredient_splits(&editor.ingredients, &editor.instructions);
     let version_numbers = (1..=detail.current_version_number)
         .rev()
         .collect::<Vec<_>>();
@@ -3368,12 +3593,14 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
                         ul { class: "recipe-detail__list",
                             for ingredient in &editor.ingredients {
                                 li { class: "recipe-detail__list-item",
-                                    super::recipe_ingredient_editor::RecipeIngredientLine { ingredient: ingredient.clone() }
+                                    super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ingredient.id),ingredient: ingredient.clone() }
                                 }
                             }
                         }
                     }
                     {render_recipe_scaler(
+                        session,
+                        true,divided.clone(),
                         &editor.ingredients,
                         editor.prep_time_minutes,
                         editor.cook_time_minutes,
@@ -3386,11 +3613,8 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
                 Card {
                     div { class: "recipe-detail__steps-section",
                         h2 { class: "recipe-detail__section-title", "Method" }
-                        ol { class: "recipe-detail__steps-list",
-                            for (index, step) in editor.instructions.iter().enumerate() {
-                                StepNode { step: step.clone(), path: vec![index], level: 0 }
-                            }
-                        }
+                        MethodFlow { steps: editor.instructions.clone(), ingredients: editor.ingredients.clone(), session }
+                        {written_method(&editor.instructions, &editor.ingredients, session.read().multiplier)}
                     }
                 }
             }
@@ -3537,20 +3761,66 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
     }
 }
 
+fn recipe_facts(
+    prep: Option<i32>,
+    cook: Option<i32>,
+    servings: Option<i32>,
+    session: Signal<CookingAmounts>,
+) -> Element {
+    rsx! {
+        div { class: "recipe-facts",
+            if let Some(prep) = prep { RecipeFact { label: "Prep", value: "{prep} min", icon: "M9 2h6M12 2v3M19 5l2 2M12 9v4l3 2M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0" } }
+            if let Some(cook) = cook { RecipeFact { label: "Cook", value: "{cook} min", icon: "M5 10h14v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2 13h3m14 0h3M4 7h16M10 4h4" } }
+            if let (Some(prep),Some(cook)) = (prep,cook) {
+                RecipeFact { label: "Total", value: "{i64::from(prep) + i64::from(cook)} min", icon: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2" }
+            }
+            if let Some(servings) = servings {
+                RecipeFact { label: "Servings", value: format_amount(session.read().servings.unwrap_or(f64::from(servings))), icon: "M3 12h18a9 9 0 0 1-18 0M7 8V5m5 3V3m5 5V5" }
+            }
+        }
+    }
+}
+
+#[component]
+fn RecipeFact(label: &'static str, value: String, icon: &'static str) -> Element {
+    rsx! {
+        div {
+            svg { width: "20", height: "20", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "1.7", stroke_linecap: "round", stroke_linejoin: "round", "aria-hidden": "true",
+                path { d: icon }
+            }
+            span { "{label}" }
+            strong { "{value}" }
+        }
+    }
+}
+
 /// Session-only cooking presentation, driven by the current published content.
 #[component]
-fn MobileRecipeReader(
+fn CookingReader(
     recipe_id: String,
+    open: Signal<bool>,
+    session: Signal<CookingAmounts>,
     title: String,
     ingredients: Vec<RecipeIngredient>,
     steps: Vec<RecipeStep>,
 ) -> Element {
-    let mut open = use_signal(|| false);
+    let mut open = open;
     let mut current = use_signal(|| 0usize);
     let auth = crate::auth::context::use_auth();
-    let mut flat = Vec::new();
-    flatten_cooking_steps(&steps, &mut flat);
-    let count = flat.len();
+    let ordered = numbered_steps(&steps);
+    let divided = ingredient_splits(&ingredients, &steps);
+    let multiplier = session.read().multiplier;
+    let portions = if open() {
+        crate::portions::display_amounts(&ingredients, &ordered, multiplier)
+    } else {
+        Default::default()
+    };
+    let count = ordered.len();
+    let position = current().min(count.saturating_sub(1));
+    let mut close = move || {
+        current.set(0);
+        open.set(false);
+    };
     rsx! {
         div { class: "mobile-recipe-bar",
             if auth.is_authenticated { AddToCollectionDropdown { recipe_id: recipe_id.clone(), recipe_title: title.clone() } }
@@ -3558,32 +3828,52 @@ fn MobileRecipeReader(
             if count > 0 { button { r#type: "button", class: "btn btn-primary touch-target", onclick: move |_| { current.set(0); open.set(true); }, "Start cooking" } }
         }
         if open() && count > 0 {
-            SharedModal { aria_labelledby: "mobile-cooking-title", focus_selector: "#mobile-cooking-close", on_dismiss: move |_| open.set(false),
+            SharedModal { aria_labelledby: "mobile-cooking-title", focus_selector: "#mobile-cooking-close", on_dismiss: move |_| close(),
                 section { class: "mobile-cooking", onclick: move |event| event.stop_propagation(),
-                    header { class: "mobile-cooking-header", h2 { id: "mobile-cooking-title", "{title}" } button { id: "mobile-cooking-close", r#type: "button", class: "btn btn-secondary touch-target", onclick: move |_| open.set(false), "Close" } }
-                    p { class: "mobile-cooking-progress", aria_live: "polite", "STEP {current() + 1} OF {count}" }
-                    div { class: "mobile-cooking-step", "{flat[current().min(count - 1)].text}" }
-                    if !flat[current().min(count - 1)].photos.is_empty() {
-                        div { class: "mobile-cooking-photos", for image in &flat[current().min(count - 1)].photos { MobileCookingPhoto { image: image.clone() } } }
+                    header { class: "mobile-cooking-header", h2 { id: "mobile-cooking-title", "{title}" } button { id: "mobile-cooking-close", r#type: "button", class: "btn btn-secondary touch-target", onclick: move |_| close(), "Close" } }
+                    p { class: "mobile-cooking-progress", aria_live: "polite", {ordered[position].progress(position, count)} }
+                    if !ordered[position].step.inputs.is_empty() {
+                        div { class:"flow-sources",
+                            strong {"Inputs"}
+                            for input in &ordered[position].step.inputs {
+                                span {class:"flow-source",
+                                    {
+                                        let amount = portions.get(&(ordered[position].step.id, input.id()));
+                                        input_label(input, &ingredients, &ordered, multiplier, amount.map(String::as_str))
+                                    }
+                                }
+                            }
+                        }
                     }
-                    details { class: "neumo-card", summary { "Ingredients · original quantities" }
-                        for ingredient in &ingredients { super::recipe_ingredient_editor::RecipeIngredientLine { ingredient: ingredient.clone() } }
+                    div { class: "mobile-cooking-step", "{ordered[position].step.text}" }
+                    if !ordered[position].step.photos.is_empty() {
+                        div { class: "mobile-cooking-photos", for image in &ordered[position].step.photos { MobileCookingPhoto { image: image.clone() } } }
+                    }
+                    if !ingredients.is_empty() {
+                        details { class: "neumo-card",
+                            summary {
+                                "Ingredients"
+                                if let Some(servings) = session.read().servings { " · " {serving_label(servings)} }
+                                else if !session.read().amounts.is_empty() { " · ×" {format_amount(session.read().multiplier)} }
+                            }
+                            for (index, ingredient) in ingredients.iter().enumerate() {
+                                super::recipe_ingredient_editor::RecipeIngredientLine {
+                                    ingredient: ingredient.clone(),
+                                    divided:divided.contains_key(&ingredient.id),align_quantity: true,
+                                    amount: session.read().amounts.get(index).cloned(),
+                                    multiplier: session.read().multiplier,
+                                }
+                            }
+                        }
                     }
                     div { class: "mobile-recipe-bar",
                         button { r#type: "button", class: "btn btn-secondary touch-target", disabled: current() == 0, onclick: move |_| { let index = current(); current.set(index.saturating_sub(1)); }, "Previous" }
                         if current() + 1 < count { button { r#type: "button", class: "btn btn-primary touch-target", onclick: move |_| { let index = current(); current.set((index + 1).min(count - 1)); }, "Next step" } }
-                        else { button { r#type: "button", class: "btn btn-primary touch-target", onclick: move |_| open.set(false), "Finish cooking" } }
+                        else { button { r#type: "button", class: "btn btn-primary touch-target", onclick: move |_| close(), "Finish cooking" } }
                     }
                 }
             }
         }
-    }
-}
-
-fn flatten_cooking_steps(steps: &[RecipeStep], output: &mut Vec<RecipeStep>) {
-    for step in steps {
-        output.push(step.clone());
-        flatten_cooking_steps(&step.sub_steps, output);
     }
 }
 

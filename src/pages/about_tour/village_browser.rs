@@ -357,7 +357,7 @@ pub fn start() -> Result<(), JsValue> {
             .target()
             .and_then(|t| t.dyn_into::<Element>().ok())
             .and_then(|e| {
-                e.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], nav, noms-tour-soundtrack")
+                e.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], nav, noms-tour-soundtrack, .unlock-toast")
                     .ok()
                     .flatten()
             })
@@ -505,9 +505,20 @@ fn maybe_load(state: &StateRef) {
                 "chilli-jam": url("data-village-chilli-jam-url"),
                 "stock-pot": url("data-village-stock-pot-url"),
                 "sauce": url("data-village-sauce-url"),
+                "ham-cheese": url("data-village-ham-cheese-url"),
+                "french-alliums": url("data-village-french-alliums-url"),
+                "ninos": url("data-village-ninos-url"),
+                "apricot-villa": url("data-village-apricot-villa-url"),
             },
             "previews": previews,
-            "tabby": url("data-village-tabby-url"),
+            "oiia-cat": url("data-village-oiia-cat-url"),
+            "falling-bread": url("data-village-falling-bread-url"),
+            "penguini": url("data-village-penguini-url"),
+            "waddle-on": url("data-village-waddle-on-url"),
+            "cattatouille": url("data-village-cattatouille-url"),
+            "pandacotta": url("data-village-pandacotta-url"),
+            "terrimisu": url("data-village-terrimisu-url"),
+            "owlfredo": url("data-village-owlfredo-url"),
             "models": models,
             "initialStop": s.active,
         });

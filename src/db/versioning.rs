@@ -13,6 +13,7 @@ use crate::security::{
     RecipeValidationMode, MAX_ACTIVE_DRAFTS_PER_USER, MAX_FORK_MESSAGE_CHARS,
     MAX_VERSIONS_PER_RECIPE, MAX_VERSIONS_PER_USER, MAX_VERSION_NOTE_CHARS,
 };
+use crate::types::PublishedRecipe;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, sqlx::FromRow)]
 pub struct RecipeVersion {
@@ -280,6 +281,19 @@ fn recipe_steps_decoded_heap_bytes(
 ) -> Result<(), DbError> {
     for step in steps {
         checked_decoded_heap_add(total, step.text.capacity(), label)?;
+        for input in &step.inputs {
+            if let Some(crate::types::Allocation::Amount { value }) = input.allocation() {
+                checked_decoded_heap_add(total, value.capacity(), label)?;
+            }
+        }
+        checked_decoded_heap_add(
+            total,
+            step.inputs
+                .capacity()
+                .checked_mul(std::mem::size_of::<crate::types::StepInput>())
+                .ok_or(DbError::ResourceLimitExceeded(label))?,
+            label,
+        )?;
         checked_decoded_heap_add(
             total,
             step.sub_steps
@@ -397,6 +411,34 @@ fn recipe_snapshot_decoded_heap_bytes(snapshot: &RecipeSnapshot) -> Result<usize
     Ok(total)
 }
 
+// Keep history summaries consistent with comparison_diff without allocating
+// a JSON diff for every version in a graph. References still compare by target.
+fn same_ingredients(
+    a: &[crate::types::RecipeIngredient],
+    b: &[crate::types::RecipeIngredient],
+) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(a, b)| {
+            a.name == b.name
+                && a.amount == b.amount
+                && a.unit == b.unit
+                && a.optional == b.optional
+                && a.text_before == b.text_before
+                && a.text_after == b.text_after
+                && same_ingredients(&a.substitutes, &b.substitutes)
+        })
+}
+
+fn same_steps(a: &[crate::types::RecipeStep], b: &[crate::types::RecipeStep]) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(a, b)| {
+            a.text == b.text
+                && a.inputs == b.inputs
+                && a.photos == b.photos
+                && same_steps(&a.sub_steps, &b.sub_steps)
+        })
+}
+
 fn bounded_snapshot_change_summary(older: &RecipeSnapshot, newer: &RecipeSnapshot) -> String {
     let mut fields = Vec::with_capacity(11);
     if older.title != newer.title {
@@ -417,10 +459,10 @@ fn bounded_snapshot_change_summary(older: &RecipeSnapshot, newer: &RecipeSnapsho
     if older.servings != newer.servings {
         fields.push("servings");
     }
-    if older.ingredients != newer.ingredients {
+    if !same_ingredients(&older.ingredients, &newer.ingredients) {
         fields.push("ingredients");
     }
-    if older.instructions != newer.instructions {
+    if !same_steps(&older.instructions, &newer.instructions) {
         fields.push("instructions");
     }
     if older.equipment != newer.equipment {
@@ -2954,7 +2996,7 @@ pub async fn compare_recipe_versions(
     let to = get_recipe_version(pool, recipe_id, to_version_number)
         .await?
         .decoded_snapshot()?;
-    compute_diff(&from, &to)
+    super::diff::comparison_diff(&from, &to)
 }
 
 /// Compare immutable snapshots without assuming they belong to the same recipe.
@@ -2969,7 +3011,7 @@ pub async fn compare_recipe_version_snapshots(
     let to_snapshot = get_recipe_version(pool, to.recipe_id, to.version_number)
         .await?
         .decoded_snapshot()?;
-    compute_diff(&from_snapshot, &to_snapshot)
+    super::diff::comparison_diff(&from_snapshot, &to_snapshot)
 }
 
 fn resource_limit_as_i64(limit: usize) -> i64 {
@@ -3433,7 +3475,7 @@ pub async fn create_published_recipe(
     validate_snapshot_for_publish(&snapshot, visibility)?;
     let mut transaction = pool.begin().await.map_err(DbError::Query)?;
     lock_resource_owner(&mut transaction, user_id).await?;
-    let recipe = insert_recipe_from_snapshot(
+    let PublishedRecipe { recipe, .. } = insert_recipe_from_snapshot(
         &mut transaction,
         user_id,
         &snapshot,
@@ -3453,7 +3495,7 @@ async fn insert_recipe_from_snapshot(
     snapshot: &RecipeSnapshot,
     visibility: &str,
     authority: super::MediaAttachAuthority,
-) -> Result<Recipe, DbError> {
+) -> Result<PublishedRecipe, DbError> {
     let recipe = super::insert_recipe(
         &mut **transaction,
         user_id,
@@ -3480,7 +3522,19 @@ async fn insert_recipe_from_snapshot(
         authority,
     )
     .await?;
-    super::get_recipe_by_id_and_owner(&mut **transaction, recipe.id, user_id).await
+    let update = super::achievements::record(
+        transaction,
+        user_id,
+        noms::achievements::Metric::RecipesCreated,
+        recipe.id,
+    )
+    .await
+    .map_err(DbError::Query)?;
+    let recipe = super::get_recipe_by_id_and_owner(&mut **transaction, recipe.id, user_id).await?;
+    Ok(PublishedRecipe {
+        recipe,
+        newly_unlocked: update.newly_unlocked,
+    })
 }
 
 async fn update_recipe_from_snapshot(
@@ -3521,15 +3575,32 @@ async fn update_recipe_from_snapshot(
     super::get_recipe_by_id_and_owner(&mut **transaction, recipe_id, user_id).await
 }
 
+#[cfg(test)]
 pub async fn publish_recipe_draft(
     pool: &PgPool,
     draft_id: Uuid,
     user_id: Uuid,
     notes: Option<&str>,
 ) -> Result<Recipe, DbError> {
+    Ok(
+        publish_recipe_draft_with_unlocks(pool, draft_id, user_id, notes)
+            .await?
+            .recipe,
+    )
+}
+
+pub async fn publish_recipe_draft_with_unlocks(
+    pool: &PgPool,
+    draft_id: Uuid,
+    user_id: Uuid,
+    notes: Option<&str>,
+) -> Result<PublishedRecipe, DbError> {
     let draft = get_recipe_draft(pool, draft_id, user_id).await?;
     match draft.recipe_id {
-        Some(recipe_id) => publish_existing_draft(pool, draft_id, recipe_id, user_id, notes).await,
+        Some(recipe_id) => Ok(PublishedRecipe {
+            recipe: publish_existing_draft(pool, draft_id, recipe_id, user_id, notes).await?,
+            newly_unlocked: Vec::new(),
+        }),
         None => publish_new_draft(pool, draft_id, user_id, notes).await,
     }
 }
@@ -3557,7 +3628,7 @@ async fn publish_new_draft(
     draft_id: Uuid,
     user_id: Uuid,
     notes: Option<&str>,
-) -> Result<Recipe, DbError> {
+) -> Result<PublishedRecipe, DbError> {
     let mut transaction = pool.begin().await.map_err(DbError::Query)?;
     lock_resource_owner(&mut transaction, user_id).await?;
     let draft = locked_draft(&mut transaction, draft_id, user_id).await?;
@@ -3570,7 +3641,7 @@ async fn publish_new_draft(
         DbError::InvalidRecipeSnapshot("initial visibility is required".to_string())
     })?;
     validate_snapshot_for_publish(&snapshot, visibility)?;
-    let recipe = insert_recipe_from_snapshot(
+    let publication = insert_recipe_from_snapshot(
         &mut transaction,
         user_id,
         &snapshot,
@@ -3578,6 +3649,7 @@ async fn publish_new_draft(
         super::MediaAttachAuthority::Draft(draft_id),
     )
     .await?;
+    let recipe = &publication.recipe;
     insert_recipe_version(&mut transaction, recipe.id, user_id, 1, &snapshot, notes).await?;
     super::insert_recipe_tags(&mut transaction, recipe.id, &snapshot.tags).await?;
 
@@ -3666,7 +3738,7 @@ async fn publish_new_draft(
         .await
         .map_err(DbError::Query)?;
     transaction.commit().await.map_err(DbError::Query)?;
-    Ok(recipe)
+    Ok(publication)
 }
 
 async fn publish_existing_draft(
@@ -4811,6 +4883,7 @@ mod tests {
                     text: "Cook".into(),
                     sub_steps: vec![],
                     photos: vec![],
+                    ..Default::default()
                 }],
                 equipment: vec![crate::types::RecipeEquipment { name: "Pot".into() }],
                 images: vec![],
@@ -4856,7 +4929,8 @@ mod tests {
     async fn publishing_new_draft_creates_recipe_v1_tags_and_deletes_draft() {
         let (_db, pool) = test_utils::setup_test_db().await;
         let user = owner(&pool, "newdraft").await;
-        let draft = create_new_recipe_draft(&pool, user.id, &snapshot("First", "public"))
+        let initial = snapshot("First", "public");
+        let draft = create_new_recipe_draft(&pool, user.id, &initial)
             .await
             .unwrap();
 
@@ -4874,10 +4948,7 @@ mod tests {
         let versions = get_recipe_versions(&pool, published.id).await.unwrap();
         assert_eq!(versions.len(), 1);
         assert_eq!(versions[0].version_number, 1);
-        assert_eq!(
-            versions[0].snapshot,
-            snapshot_to_json(&snapshot("First", "public")).unwrap()
-        );
+        assert_eq!(versions[0].snapshot, snapshot_to_json(&initial).unwrap());
         assert_eq!(
             crate::db::get_recipe_tags(&pool, published.id)
                 .await
@@ -4953,21 +5024,17 @@ mod tests {
     async fn publishing_existing_draft_creates_exactly_one_next_full_version() {
         let (_db, pool) = test_utils::setup_test_db().await;
         let user = owner(&pool, "existing").await;
-        let published = create_published_recipe(&pool, user.id, &snapshot("V1", "private"), None)
+        let first = snapshot("V1", "private");
+        let second = snapshot("V2", "public");
+        let published = create_published_recipe(&pool, user.id, &first, None)
             .await
             .unwrap();
         let draft = create_edit_draft(&pool, published.id, user.id)
             .await
             .unwrap();
-        update_recipe_draft(
-            &pool,
-            draft.id,
-            user.id,
-            draft.revision,
-            &snapshot("V2", "public"),
-        )
-        .await
-        .unwrap();
+        update_recipe_draft(&pool, draft.id, user.id, draft.revision, &second)
+            .await
+            .unwrap();
 
         let result = publish_recipe_draft(&pool, draft.id, user.id, Some("Published update"))
             .await
@@ -4981,14 +5048,8 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![2, 1]
         );
-        assert_eq!(
-            versions[0].snapshot,
-            snapshot_to_json(&snapshot("V2", "public")).unwrap()
-        );
-        assert_eq!(
-            versions[1].snapshot,
-            snapshot_to_json(&snapshot("V1", "private")).unwrap()
-        );
+        assert_eq!(versions[0].snapshot, snapshot_to_json(&second).unwrap());
+        assert_eq!(versions[1].snapshot, snapshot_to_json(&first).unwrap());
     }
 
     #[tokio::test]
@@ -5566,6 +5627,24 @@ mod tests {
     }
 
     #[test]
+    fn history_summary_ignores_recreated_rows_but_keeps_links_and_visible_edits() {
+        let older = snapshot("Soup", "public").content;
+        let mut newer = snapshot("Soup", "public").content;
+        assert_eq!(
+            bounded_snapshot_change_summary(&older, &newer),
+            "No content changes"
+        );
+        newer.ingredients[0].amount = "2".into();
+        newer.instructions[0]
+            .inputs
+            .push(crate::types::StepInput::ingredient(newer.ingredients[0].id));
+        assert_eq!(
+            bounded_snapshot_change_summary(&older, &newer),
+            "Updated ingredients and instructions"
+        );
+    }
+
+    #[test]
     fn bounded_snapshot_change_summary_matches_the_full_diff_summary() {
         let older = snapshot("Old title", "public").content;
         let mut newer = older.clone();
@@ -6046,10 +6125,9 @@ mod tests {
         let other = owner(&pool, "popularity-other").await;
         let mut original = snapshot("Popularity", "public");
         original.content.ingredients[0].vocabulary_id = Some(a);
-        original
-            .content
-            .ingredients
-            .push(original.content.ingredients[0].clone());
+        let mut duplicate = original.content.ingredients[0].clone();
+        duplicate.id = Default::default();
+        original.content.ingredients.push(duplicate);
         let draft = create_new_recipe_draft(&pool, user.id, &original)
             .await
             .unwrap();
@@ -6168,6 +6246,13 @@ mod tests {
         let (_db, pool) = test_utils::setup_test_db().await;
         let user = owner(&pool, "vocabulary-history").await;
         let mut original = snapshot("Vocabulary recipe", "public");
+        let ingredient = original.content.ingredients[0].id;
+        original.content.instructions[0].inputs = vec![crate::types::StepInput::Ingredient {
+            id: ingredient,
+            allocation: Some(crate::types::Allocation::Amount {
+                value: "1/2".into(),
+            }),
+        }];
         let id = Uuid::new_v4();
         original.content.ingredients[0].name = "chickpea".into();
         original.content.ingredients[0].vocabulary_id = Some(id);
@@ -6212,7 +6297,12 @@ mod tests {
             fork.decoded_snapshot().unwrap().content.ingredients,
             original.content.ingredients
         );
+        assert_eq!(
+            fork.decoded_snapshot().unwrap().content.instructions,
+            original.content.instructions
+        );
         let mut edited = original.content.clone();
+        edited.instructions[0].inputs.clear();
         edited.ingredients[0].optional = false;
         edited.ingredients[0].substitutes.clear();
         edited.ingredients[0].text_before.clear();
@@ -6225,6 +6315,7 @@ mod tests {
         let restored = restore_recipe_version(&pool, published.id, user.id, 1, 2)
             .await
             .unwrap();
+        assert_eq!(restored.instructions, original.content.instructions);
         assert_eq!(restored.ingredients, original.content.ingredients);
         assert_eq!(restored.ingredients[0].name, "chickpea");
         assert_eq!(restored.ingredients[0].vocabulary_id, Some(id));

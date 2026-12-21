@@ -52,8 +52,8 @@ BEGIN
             VALUES (fixture_recipe_id, fixture_owner, fixture_title,
                 'Synthetic local public-profile acceptance data. Not a real recipe.',
                 'Test fixture only.', ordinal, 10, 2,
-                '[{"amount":"2","unit":"cups","name":"water"}]'::jsonb,
-                '[{"text":"Synthetic test method.","sub_steps":[]}]'::jsonb,
+                '[{"id":"00000000-0000-4000-8000-000000000001","amount":"2","unit":"cups","name":"water"}]'::jsonb,
+                '[{"id":"00000000-0000-4000-8000-000000000101","text":"Synthetic test method.","sub_steps":[]}]'::jsonb,
                 fixture_visibility,
                 '2026-09-30 01:00:00+00'::timestamptz + ordinal * interval '1 minute',
                 '2026-09-30 01:00:00+00'::timestamptz + ordinal * interval '1 minute');

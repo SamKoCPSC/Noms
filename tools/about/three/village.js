@@ -13,9 +13,20 @@ import {createPerimeter} from '../village/perimeter.js';
 import {createCollisionMap} from './village-collision.js';
 import { createExploreControls } from './explore-tap.js';
 import { createExploreOutline } from './explore-outline.js';
-import { createVillageCat } from './village-cat.js';
+
+import { createMascotClock } from './village-mascot.js';
+import { readingNook, createReading, withDeskCollision } from './owlfredo-reading.js';
+import { cookout, createGrilling, withGrillCollision } from './terrimisu-grill.js';
+import { bakery, createBaking, withBakeryCollision } from './pandacotta-baking.js';
+import { garden, createGardening, withGardenCollision } from './cattatouille-garden.js';
+import { bank, createFishing } from './penguini-fishing.js';
+import { vigil, createWaddleOn, withWaddleOnCollision } from './village-waddle-on.js';
+import { breadTable, withBreadTableCollision, createFallingBread } from './village-falling-bread.js';
+import { createVillageCat } from './village-oiia-cat.js';
 import { createUnmeltedInteraction } from './village-unmelted.js';
 import { createChilliJamInteraction } from './village-chilli-jam.js';
+import { createStockPotInteraction } from './village-stock-pot.js';
+import { createKitchenInteraction } from './village-kitchens.js';
 import { createSauceInteraction } from './village-sauce.js';
 import { createVillageExteriors } from './village-exteriors.js';
 import { createInteriorStream } from './village-interiors.js';
@@ -44,7 +55,7 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let exteriors,firstPerson,cat,sauce,chilliJam,unmelted,solids,currentWalk,stream;
+ let exteriors,firstPerson,cat,sauce,chilliJam,unmelted,stockPot,solids,currentWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
@@ -89,7 +100,7 @@ export function createVillage(canvas,catalog) {
      if (roots.delete(root)) disposeRoot(root);
      throw error;
    }
-   if (slot === 'exteriors') return root;
+   if (slot === 'exteriors' || slot === 'mascot') return root;
    // Interiors have no story slot. Their stream controls visibility.
    if (slot === null) {
      root.visible = false;
@@ -121,6 +132,7 @@ export function createVillage(canvas,catalog) {
    }
    await loadModel(slot, slot === 'world' ? catalog.world : catalog.models[slot]);
  }
+ const kitchens = [];
  const interiors = createInteriorStream(catalog.interiors,
    async (url, background, id) => {
      const root = await loadModel(null, url, { streamed: true, background });
@@ -131,25 +143,46 @@ export function createVillage(canvas,catalog) {
      } else if (id === 'chilli-jam' && !disposed) {
        chilliJam = createChilliJamInteraction([visible.get('world'), root], camera, controls, lifetime.signal);
        chilliJam?.update(currentWalk);
+     } else if (id === 'stock-pot' && !disposed) {
+       stockPot = createStockPotInteraction([visible.get('world'), root], camera, controls, lifetime.signal, render);
+       stockPot?.update(currentWalk);
      } else if (id === 'unmelted' && !disposed) {
        unmelted = createUnmeltedInteraction([visible.get('world'), root], camera, controls, lifetime.signal,
          render);
        unmelted?.update(currentWalk);
+     } else if (!disposed) {
+       const reaction = createKitchenInteraction(id, [visible.get('world'), root], camera, controls,
+         lifetime.signal, render);
+       if (reaction) {
+         kitchens.push(reaction);
+         reaction.update(currentWalk);
+       }
      }
-     controls.refresh(false);
+     root.updateMatrixWorld();
      return root;
    },
-   render);
+   () => {
+     // The stream marks the room visible only after load resolves. Recheck a
+     // stationary visitor's crosshair then, even if they haven't moved.
+     controls.refresh(false);
+     render();
+   });
  let loadingCat=false, catLoadFailed=false;
  async function loadCat(){
    loadingCat=true;
    try {
-     const bytes=await fetchAsset(catalog.tabby);
-     const gltf=await loader.parseAsync(bytes,new URL('.',new URL(catalog.tabby,document.baseURI)).href);
-     if(disposed){disposeRoot(gltf.scene);return;}
+     const bytes=await fetchAsset(catalog['oiia-cat']);
+     const gltf=await loader.parseAsync(bytes,new URL('.',new URL(catalog['oiia-cat'],document.baseURI)).href);
      const mesh=gltf.scene.getObjectByName('Tabby');
-     if(!mesh?.isMesh){disposeRoot(gltf.scene);throw Error('Missing tabby mesh');}
-     cat=createVillageCat(scene,camera,controls,solids,render,sky,mesh);
+     const dancer=gltf.scenes.find(s=>s.name==='Chorus')?.getObjectByName('Dancer');
+     if(disposed || !mesh?.isMesh || !mesh.geometry.hasAttribute('_part')){
+       // The chorus and soloist share their material and texture.
+       dancer?.geometry.dispose();
+       disposeRoot(gltf.scene);
+       if(disposed)return;
+       throw Error('Missing tabby mesh or pose data');
+     }
+     cat=createVillageCat(scene,camera,controls,solids,render,sky,mesh,dancer?.geometry);
      cat.update(currentWalk);
      controls.refresh(false);
      if(mesh.visible) render();
@@ -159,6 +192,63 @@ export function createVillage(canvas,catalog) {
      loadingCat=false;
    }
  }
+ function updateInteractions(walk) {
+   currentWalk = walk;
+   for (const update of mascots) update(walk);
+   cat?.update(walk);
+   sauce?.update(walk);
+   chilliJam?.update(walk);
+   unmelted?.update(walk);
+   stockPot?.update(walk);
+   for (const kitchen of kitchens) kitchen.update(walk);
+   controls.refresh(false);
+ }
+
+ function renderMascots() {
+   controls.refresh(false);
+   render();
+ }
+ const mascotClock=createMascotClock(renderMascots);
+ function nearbyMascot(name,position,create) {
+   let activity, loading=false, retry=null;
+   lifetime.signal.addEventListener('abort',()=>clearTimeout(retry),{once:true});
+   async function load() {
+     loading=true;
+     try {
+       const model = await loadModel('mascot',catalog[name],{background:true});
+       if (disposed) return;
+       activity = create(model,camera,controls,lifetime.signal,mascotClock,solids);
+       roots.delete(model);
+       roots.add(activity.group);
+       scene.add(activity.group);
+       activity.update(currentWalk);
+       if (activity.group.visible) renderMascots();
+     } catch (error) {
+       if (disposed) return;
+       console.warn(name+' could not load',error);
+       // A stationary visitor may never trigger another camera draw.
+       if (!activity) retry=setTimeout(()=>{
+         retry=null;
+         update(currentWalk);
+       },15000);
+     } finally {
+       loading=false;
+     }
+   }
+   function update(walk) {
+     if (catalog[name] && walk?.length && !activity && !loading &&
+         camera.position.distanceTo(position)<32 && retry===null) void load();
+     activity?.update(walk);
+   }
+   return update;
+ }
+ const mascots = [nearbyMascot('penguini',bank,createFishing),
+                  nearbyMascot('waddle-on',vigil,createWaddleOn),
+                  nearbyMascot('falling-bread',breadTable,(...args)=>createFallingBread(layout.walk,...args)),
+                  nearbyMascot('cattatouille',garden,createGardening),
+                  nearbyMascot('pandacotta',bakery,createBaking),
+                  nearbyMascot('terrimisu',cookout,createGrilling),
+                  nearbyMascot('owlfredo',readingNook,createReading)];
  const walkingTurn = createWalkingTurn();
  const previousView = new THREE.Matrix4();
  const api={
@@ -171,14 +261,9 @@ export function createVillage(canvas,catalog) {
    firstPerson(camera,walk);
    exteriors.update(progress, openingDistance, walk?.[0] ?? 0);
    const nearbyInterior = interiors.update(camera.position, Boolean(walk?.length));
-   currentWalk=walk;
    if(!walk?.length) catLoadFailed=false;
-   else if(catalog.tabby && !cat && !loadingCat && !catLoadFailed) void loadCat();
-   cat?.update(walk);
-   sauce?.update(walk);
-   chilliJam?.update(walk);
-   unmelted?.update(walk);
-   controls.refresh(false);
+   else if(catalog['oiia-cat'] && !cat && !loadingCat && !catLoadFailed) void loadCat();
+   updateInteractions(walk);
    const calls = render();
    const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
    const waiting=detail && !visible.has(detail.index) ? detail : null;
@@ -196,7 +281,7 @@ export function createVillage(canvas,catalog) {
   },
   pauseStreaming(){
    controls.cancel();
-   controls.refresh(false);
+   updateInteractions(null);
    stream?.pause();interiors.pause();preparation.pause();
   },
   dispose(){if(disposed)return;disposed=true;stream?.pause();interiors.pause();lifetime.abort();preparation.dispose();cat?.dispose();controllers.forEach(c=>c.abort());roots.forEach(disposeRoot);roots.clear();visible.clear();previews.clear();disposeRoot(sky);environment?.dispose();shelfReflection.dispose();renderer.dispose();canvas.dataset.ready='false';}
@@ -214,7 +299,14 @@ export function createVillage(canvas,catalog) {
    exteriors=createVillageExteriors(layout,createCollisionMap(collision),shells);
    scene.add(exteriors.root);
    solids=exteriors;
-   firstPerson=createFirstPersonCamera(layout,perimeter,solids);
+   let walkingMap=solids;
+   if (catalog['falling-bread']) walkingMap=withBreadTableCollision(walkingMap);
+   if (catalog['waddle-on']) walkingMap=withWaddleOnCollision(walkingMap);
+   if (catalog.cattatouille) walkingMap=withGardenCollision(walkingMap);
+   if (catalog.pandacotta) walkingMap=withBakeryCollision(walkingMap);
+   if (catalog.owlfredo) walkingMap=withDeskCollision(walkingMap);
+   if (catalog.terrimisu) walkingMap=withGrillCollision(walkingMap);
+   firstPerson=createFirstPersonCamera(layout,perimeter,walkingMap);
    const settings=layout.lighting;renderer.toneMappingExposure=2**settings.exposure;
    scene.add(new THREE.HemisphereLight(new THREE.Color(...settings.sky_color),'#869956',settings.sky_strength));
    const sun=new THREE.DirectionalLight(new THREE.Color(...settings.sun_color),settings.sun_energy);sun.position.fromArray(settings.sun_direction_y_up);scene.add(sun);

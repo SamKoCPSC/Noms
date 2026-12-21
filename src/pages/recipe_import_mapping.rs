@@ -178,6 +178,7 @@ fn map_step(value: &Value, depth: usize) -> Result<RecipeStep, String> {
             .map(|child| map_step(child, depth + 1))
             .collect::<Result<_, _>>()?,
         photos: Vec::new(),
+        ..Default::default()
     })
 }
 

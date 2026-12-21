@@ -2,12 +2,12 @@
   {
     "id": "world",
     "source": "assets/models/terraced-village/daylight/models/world.glb",
-    "source_sha256": "7cd9c0204654c37fbdc43eeb1a08c654227d4af4d826b01ed5accfa77b4c06d4",
-    "original_bytes": 75869772,
-    "original_triangles": 2148182,
-    "runtime_bytes": 16097500,
-    "runtime_triangles": 1115370,
-    "sha256": "d36f0d52af28ed7a07b86dc8413ec79622b8b6a47d29341c5c43e2276f3b1e18",
+    "source_sha256": "a587e4fbd1f6b8915bbd891be141fac7f5faf8bb54d28d43ebfbae8c6b45e9c9",
+    "original_bytes": 88359764,
+    "original_triangles": 2319646,
+    "runtime_bytes": 17304608,
+    "runtime_triangles": 1191674,
+    "sha256": "7f416e28cf6a5098b036230aac937e2183acb0c81528a6a5d527ef7cebbe621f",
     "interiors": {
       "unmelted": {
         "original_triangles": 102240,
@@ -32,6 +32,30 @@
         "runtime_bytes": 1009876,
         "runtime_triangles": 96477,
         "sha256": "b358b40ca217901dc5e591be824fbb35d7b318d56d608055790028825635cb18"
+      },
+      "ham-cheese": {
+        "original_triangles": 131897,
+        "runtime_bytes": 371788,
+        "runtime_triangles": 39697,
+        "sha256": "676fc78294f3d1115fd40dbc6a1eca02c7a1559a26db56b8ed6ead6c5e8ee170"
+      },
+      "french-alliums": {
+        "original_triangles": 44984,
+        "runtime_bytes": 270280,
+        "runtime_triangles": 32338,
+        "sha256": "18d9bdc849bbdc7beee7d90a9c232a8187285f5e60d206d1c4f8a7f1cb6c7169"
+      },
+      "ninos": {
+        "original_triangles": 69167,
+        "runtime_bytes": 332276,
+        "runtime_triangles": 30756,
+        "sha256": "0acd042fa30c0b89be432d5083f5b93e4bee4c583ceec5b9194884368c052c0f"
+      },
+      "apricot-villa": {
+        "original_triangles": 90813,
+        "runtime_bytes": 628364,
+        "runtime_triangles": 63303,
+        "sha256": "5ff3302d804d9f921d53f7784c5b8568968f2038b3af77abc09c6cb5d31829db"
       }
     }
   },

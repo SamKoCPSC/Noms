@@ -3,28 +3,16 @@ use dioxus::html::FileData;
 use dioxus::prelude::*;
 
 #[component]
-pub(super) fn RecipeJsonExport(recipe_id: String) -> Element {
-    let mut ready = use_signal(|| false);
-    let mut open = use_signal(|| false);
+pub(super) fn RecipeJsonExport(recipe_id: String, open: Signal<bool>) -> Element {
+    let mut open = open;
     let mut format = use_signal(|| "json");
     let mut with_images = use_signal(|| false);
     let mut html_images = use_signal(|| true);
     let mut prepared = use_signal(|| None::<std::rc::Rc<crate::recipe_html::HtmlExport>>);
     let mut pending = use_signal(|| false);
     let mut error = use_signal(|| None::<String>);
-    use_effect(use_reactive((&recipe_id,), move |_| {
-        open.set(false);
-        prepared.set(None);
-        error.set(None);
-    }));
     rsx! {
         document::Stylesheet { href: asset!("/assets/recipe-export-dialog.css") }
-        button {
-            r#type: "button", class: "btn btn-secondary touch-target", disabled: !ready(),
-            onmounted: move |_| ready.set(true),
-            onclick: move |_| { error.set(None); prepared.set(None); open.set(true); },
-            "Export recipe"
-        }
         if open() {
             crate::components::base::SharedModal {
                 aria_labelledby: "recipe-export-title", focus_selector: "[data-export-download]",

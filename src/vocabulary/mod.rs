@@ -3,11 +3,23 @@ use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 
+#[cfg(feature = "server")]
+pub mod icons;
 pub mod index;
 #[cfg(feature = "server")]
 pub mod index_store;
 #[cfg(feature = "server")]
 pub mod store;
+
+/// A decorative image shared by one or more maintained vocabulary entries.
+#[derive(Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "server", derive(sqlx::FromRow))]
+pub struct SuggestionIcon {
+    pub entry_id: Uuid,
+    pub icon_id: String,
+    pub digest: String,
+    pub svg: String,
+}
 
 pub const MAX_TEXT: usize = 200;
 pub const SUGGESTION_LIMIT: i64 = 8;
