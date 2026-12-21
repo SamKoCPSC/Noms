@@ -22,3 +22,7 @@ Open `gallery.html` for the responsive comparison gallery. It supports selecting
 `make.py` builds the storefronts and `styles.py` defines the ten variations. `studio.py` provides shared Blender geometry, materials, and render setup. With Blender 4.3 and the Noms workspace's Python environment available, run `make.py -- <number>` from this directory to render one concept.
 
 These are concept assets only. They are not placed in the world master or connected to Explore mode yet.
+
+## Interactive pizza demo
+
+Open `interactive-pizza-demo.html` in a WebGL 2 browser, choose **Pizza**, and press **F** (or tap **Slice pizza**) to hear the supplied audio and watch the 512-cut sequence. The cut grooves follow the wheel, the cutter accelerates into the final shout, and the pizza breaks into crumbs. This self-contained Three.js preview embeds its model and audio. It is a demo asset, separate from the Blender scenes above.
