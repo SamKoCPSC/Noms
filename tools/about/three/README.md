@@ -62,9 +62,19 @@ when viewed from behind. The glow fades on landing. The sparks and spin
 ribbons sample earlier poses from the music clock so a dropped frame or seek
 does not leave a streak across the village.
 
-Run `node tools/about/village/tabby/build.mjs` after editing the model.
-Its default scene contains the lead with per-vertex pose labels. The Chorus
-scene contains one simplified mesh shared by the 18 dancers.
+Edit `assets/models/oiia-cat/oiia-cat.blend` in Blender 4.3. The five mesh
+objects use the packed guard-hair texture and the active `Coat` color
+attribute. Keep their integer `pose_part` properties and the original
+stance on the sloping stone. The body is 0, ears 1, eyes 2, muzzle and
+whiskers 3, and tail 4. The pose code uses these labels and the model's
+metre-scale coordinates to animate the cat.
+
+Run `node tools/about/village/build-oiia-cat.mjs` from the repository root
+to update `assets/about/village/oiia-cat.glb`. The exporter batches the
+lead into one mesh with per-vertex `_PART` labels. The Chorus scene contains
+a simplified copy shared by all 18 dancers. The pet reactions, choreography,
+music and effects run in Three.js. Test with
+`node --test tools/about/three/village-oiia-cat.test.mjs`.
 
 The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
@@ -139,6 +149,37 @@ steps. Cattatouille waters the bed, pulls a carrot, chases a butterfly,
 sniffs a tomato, wrestles with a turnip, shakes off dirt, stretches, jumps
 at a worm and naps. Tap her for a wave with perked ears and a tail wiggle.
 
+### Waddle on in the campsite grove
+
+From the riverside campsite steps, head west across the grass for about
+20 metres. Look just beyond the pink tree, between the tree and the
+nearby house. Tap the snowy island or aim at it and press F
+to pay respects. Nearby mascots pause as snow falls over the Club Penguin
+tribute and the two Penguini mourners bow. With music enabled, a nine-second
+excerpt of Scott Buckley’s “Echoes of Home” fades out as daylight returns.
+The playlist then resumes where it paused. The music button controls both
+the tribute and the playlist.
+
+Walking more than ten metres away, hiding the tab or leaving Explore ends
+the tribute early. Reduced motion keeps the fade and a small nod, without the
+snowfall or candle flicker.
+
+Edit the memorial in `assets/models/waddle-on/waddle-on.blend` (Blender 4.3).
+The master includes both posed Penguini figures, the miniature island,
+flowers, candles, plinth and plaque. The sign and shadow images are packed.
+The camera and lights in the studio collection are for Blender previews.
+
+Keep the `Plaque` and `Island` groups for highlighting, the `Head_L` and
+`Head_R` pivots with their `Eye_LL`, `Eye_LR`, `Eye_RL` and `Eye_RR` children
+for bowing, and each `Flame_` marker parented to its candle. The flippers
+are posed meshes. Three.js animates the pivots, candlelight and snow.
+
+From the repo root, run `node tools/about/village/build-waddle-on.mjs` to
+export and compress `assets/about/village/waddle-on.glb`. Set `BLENDER` if
+the Blender executable is outside PATH. Blender 4.3 may warn about multiple
+texture inputs on ContactShadow. The color and alpha share one packed image.
+Run `node --test tools/about/three/village-waddle-on.test.mjs` after exporting.
+
 ### Pandacotta at the bakery
 
 In Explore, follow the storefront to the left of the bakery steps. Pandacotta
@@ -153,6 +194,21 @@ In Explore, tap the upright slice or aim at it and press F. The slice wobbles
 and lands with a bass-heavy thud after 4.3 seconds. Once it settles, press F
 again without moving your aim, tap the prompt, or tap the fallen slice to
 put it back up. Reduced motion skips the wobble and fall.
+
+Edit `assets/models/falling-bread/falling-bread.blend` in Blender 4.3.
+The table and slice share one file. Keep the `MapleTable` group and the
+`SlicePivot` at the lower front edge of the slice. Rotating the pivot 90°
+about X lays the bread flat. Leave it upright for export. The table's
+position relative to the pivot determines the landing space. If changing
+the tabletop dimensions, update the collision footprint in
+`village-falling-bread.js` as well.
+
+Run `node tools/about/village/build-falling-bread.mjs` from the repository
+root to update `assets/about/village/falling-bread.glb`, then
+`node --test tools/about/three/village-falling-bread.test.mjs`. Explore
+loads the GLB on approach. Three.js fits the shadow to the lawn and runs
+the fall, thud and reset. Both exports use `BLENDER` if set, or `blender`
+on PATH. Studio preview lights and cameras stay in the Blender files.
 
 ### Terrimisu at the garden cookout
 

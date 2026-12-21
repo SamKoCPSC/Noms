@@ -278,6 +278,7 @@
 .flow-sources strong { display:block; }
 @media screen { .method-flow[open] + .recipe-detail__steps-list { display:none; } }
 @media print { .method-flow { display:none; } }
+.step-portions { color:var(--text-secondary); font-size:14px; font-weight:700; margin:4px 0 8px 28px; overflow-wrap:anywhere; }
 
 /* Cooking attempts share the recipe's discussion and its existing thread actions. */
 .recipe-detail > .recipe-discussion { width: 100%; max-width: 1050px; justify-self: center; }

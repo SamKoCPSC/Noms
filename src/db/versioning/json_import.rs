@@ -86,6 +86,7 @@ pub async fn create_collection_json_import(
     }
     let mut recipe_ids = HashMap::new();
     let mut image_reviews = vec![];
+    let mut newly_unlocked = Vec::new();
     for mut item in prepared {
         let source = apply_checked(
             &mut tx,
@@ -98,7 +99,7 @@ pub async fn create_collection_json_import(
         .await?;
         let snapshot = normalized_snapshot(&item.payload.content);
         validate_snapshot_for_publish(&snapshot, "private")?;
-        let recipe = insert_recipe_from_snapshot(
+        let publication = insert_recipe_from_snapshot(
             &mut tx,
             user,
             &snapshot,
@@ -109,6 +110,8 @@ pub async fn create_collection_json_import(
             },
         )
         .await?;
+        newly_unlocked.extend(publication.newly_unlocked);
+        let recipe = publication.recipe;
         insert_recipe_version(&mut tx, recipe.id, user, 1, &snapshot, None).await?;
         super::super::insert_recipe_tags(&mut tx, recipe.id, &snapshot.tags).await?;
         if !item.review.images.is_empty() {
@@ -198,6 +201,7 @@ pub async fn create_collection_json_import(
         recipe_count: recipe_ids.len(),
         warnings,
         image_reviews,
+        newly_unlocked,
     };
     tx.commit().await.map_err(DbError::Query)?;
     Ok(result)

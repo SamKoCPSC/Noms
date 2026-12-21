@@ -151,7 +151,7 @@ test('preview assets keep their detailed model placements and size savings', asy
 });
 
 test('the tabby ships with pose labels and a lightweight chorus sharing its coat', async () => {
-  const root = (await io.read(dir + '/tabby.glb')).getRoot();
+  const root = (await io.read(dir + '/oiia-cat.glb')).getRoot();
   const lead = root.getDefaultScene().listChildren().find(node => node.getName() === 'Tabby')
     .getMesh().listPrimitives()[0];
   const chorus = root.listScenes().find(scene => scene.getName() === 'Chorus');

@@ -33,6 +33,7 @@ pub fn CollectionList() -> Element {
                     Link { to: Route::Dashboard {}, "Recipes" }
                     Link { to: Route::CollectionList {}, aria_current: "page", "Collections" }
                     Link { to: Route::Dashboard {}, "Drafts" }
+                    Link { to: Route::StickerBook {}, "Stickers" }
                 }
                 div { class: "collections-toolbar",
                     label { class: "collections-filter",

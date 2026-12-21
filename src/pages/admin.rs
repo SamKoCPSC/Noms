@@ -25,6 +25,7 @@ fn admin_section(route: &Route) -> &'static str {
             "Users"
         }
         Route::UserReportQueue { .. } | Route::UserReportCase { .. } => "User reports",
+        Route::AdminArtwork {} => "Artwork",
         Route::AdminHistory { .. } => "Moderation history",
         Route::AdminRecipes { .. } => "Recipes",
         Route::AdminComments { .. } | Route::AdminCommentThread { .. } => "Comments",
@@ -73,6 +74,11 @@ fn AdminNavigation(route: Route) -> Element {
             PageIconKind::Collections,
         ),
         (None, Directory::Comments.route("", 0), PageIconKind::Search),
+        (
+            Some("Library"),
+            Route::AdminArtwork {},
+            PageIconKind::Explore,
+        ),
     ];
     rsx! {
         nav { class: "admin-navigation", aria_label: "Admin sections",

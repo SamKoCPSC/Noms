@@ -41,10 +41,10 @@ fn snapshot() -> CollectionSnapshot {
         engagement: None,
     };
     let first = &mut recipe.instructions[0];
-    first.inputs = vec![crate::types::StepInput::Ingredient(
+    first.inputs = vec![crate::types::StepInput::ingredient(
         recipe.ingredients[0].id,
     )];
-    first.sub_steps[0].inputs = vec![crate::types::StepInput::Step(first.id)];
+    first.sub_steps[0].inputs = vec![crate::types::StepInput::step(first.id)];
     let file: crate::recipe_json::RecipeFile = serde_json::from_str(
         &crate::recipe_json::export_recipe(&recipe, vec!["Soup".into(), "Quick".into()]).unwrap(),
     )
@@ -95,13 +95,13 @@ fn collection_json_roundtrip_preserves_tree_shared_membership_and_canonical_reci
     let editor = &parsed.recipes[0].1;
     assert_eq!(
         editor.instructions[0].inputs,
-        vec![crate::types::StepInput::Ingredient(
+        vec![crate::types::StepInput::ingredient(
             editor.ingredients[0].id
         )]
     );
     assert_eq!(
         editor.instructions[0].sub_steps[0].inputs,
-        vec![crate::types::StepInput::Step(editor.instructions[0].id)]
+        vec![crate::types::StepInput::step(editor.instructions[0].id)]
     );
     assert_eq!(
         parsed.recipes[0].1.instructions[0].sub_steps[0].text,
