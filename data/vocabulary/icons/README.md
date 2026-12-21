@@ -35,3 +35,15 @@ Try `garbanzo bean` for chickpea and `skillet` for frying pan. Searching for
 `spatula` also exercises mixed coverage. The four named spatulas and turner
 have illustrations, while cake lifter matches through its alias and keeps
 its text label alone.
+
+## Kitchen supplies and tools
+
+The [second contact sheet](../../../roadmap/assets/NOMS-034/kitchen-supplies-and-tools.png)
+groups all 16 related supplies and 24 tools. Each card shows the SVG at
+100 px and at 32 and 24 px on light and dark backgrounds. The 40 new SVGs
+total 24,082 bytes, or 13,028 bytes gzipped individually at level 9. The
+largest is the 817-byte muffin pan.
+
+Search for `paper` to compare parchment, wax paper, butcher paper and paper
+towels. Try `tin foil` for aluminium foil and `cling film` for plastic wrap.
+The `bag` results mix illustrated supplies, a piping bag and text-only tools.
