@@ -21,9 +21,8 @@ import { bakery, createBaking, withBakeryCollision } from './pandacotta-baking.j
 import { garden, createGardening, withGardenCollision } from './cattatouille-garden.js';
 import { bank, createFishing } from './penguini-fishing.js';
 import { vigil, createWaddleOn, withWaddleOnCollision } from './village-waddle-on.js';
-import { breadTable, withBreadTableCollision } from './bread-table.js';
-import { createFallingBread } from './village-bread.js';
-import { createVillageCat } from './village-cat.js';
+import { breadTable, withBreadTableCollision, createFallingBread } from './village-falling-bread.js';
+import { createVillageCat } from './village-oiia-cat.js';
 import { createUnmeltedInteraction } from './village-unmelted.js';
 import { createChilliJamInteraction } from './village-chilli-jam.js';
 import { createStockPotInteraction } from './village-stock-pot.js';
@@ -56,7 +55,7 @@ export function createVillage(canvas,catalog) {
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  function disposeRoot(root){const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&!v.isRenderTargetTexture)textures.add(v);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>{t.source?.data?.close?.();t.dispose();});materials.forEach(m=>m.dispose());}
- let exteriors,firstPerson,bread,cat,sauce,chilliJam,unmelted,stockPot,solids,currentWalk,stream;
+ let exteriors,firstPerson,cat,sauce,chilliJam,unmelted,stockPot,solids,currentWalk,stream;
  const entry=catalog.initialStop ?? 0;
  const preparation = createRoomPreparation(renderer);
  const lifetime = new AbortController();
@@ -172,8 +171,8 @@ export function createVillage(canvas,catalog) {
  async function loadCat(){
    loadingCat=true;
    try {
-     const bytes=await fetchAsset(catalog.tabby);
-     const gltf=await loader.parseAsync(bytes,new URL('.',new URL(catalog.tabby,document.baseURI)).href);
+     const bytes=await fetchAsset(catalog['oiia-cat']);
+     const gltf=await loader.parseAsync(bytes,new URL('.',new URL(catalog['oiia-cat'],document.baseURI)).href);
      const mesh=gltf.scene.getObjectByName('Tabby');
      const dancer=gltf.scenes.find(s=>s.name==='Chorus')?.getObjectByName('Dancer');
      if(disposed || !mesh?.isMesh || !mesh.geometry.hasAttribute('_part')){
@@ -196,12 +195,6 @@ export function createVillage(canvas,catalog) {
  function updateInteractions(walk) {
    currentWalk = walk;
    for (const update of mascots) update(walk);
-   if (!bread && walk?.length && camera.position.distanceTo(breadTable)<32) {
-     bread=createFallingBread(layout.walk,camera,controls,lifetime.signal,mascotClock,solids);
-     roots.add(bread.group);
-     scene.add(bread.group);
-   }
-   bread?.update(walk);
    cat?.update(walk);
    sauce?.update(walk);
    chilliJam?.update(walk);
@@ -251,6 +244,7 @@ export function createVillage(canvas,catalog) {
  }
  const mascots = [nearbyMascot('penguini',bank,createFishing),
                   nearbyMascot('waddle-on',vigil,createWaddleOn),
+                  nearbyMascot('falling-bread',breadTable,(...args)=>createFallingBread(layout.walk,...args)),
                   nearbyMascot('cattatouille',garden,createGardening),
                   nearbyMascot('pandacotta',bakery,createBaking),
                   nearbyMascot('terrimisu',cookout,createGrilling),
@@ -268,7 +262,7 @@ export function createVillage(canvas,catalog) {
    exteriors.update(progress, openingDistance, walk?.[0] ?? 0);
    const nearbyInterior = interiors.update(camera.position, Boolean(walk?.length));
    if(!walk?.length) catLoadFailed=false;
-   else if(catalog.tabby && !cat && !loadingCat && !catLoadFailed) void loadCat();
+   else if(catalog['oiia-cat'] && !cat && !loadingCat && !catLoadFailed) void loadCat();
    updateInteractions(walk);
    const calls = render();
    const detail=stream.update(progress,backwards,walk?.length ? camera.position : null);
@@ -305,7 +299,8 @@ export function createVillage(canvas,catalog) {
    exteriors=createVillageExteriors(layout,createCollisionMap(collision),shells);
    scene.add(exteriors.root);
    solids=exteriors;
-   let walkingMap=withBreadTableCollision(solids);
+   let walkingMap=solids;
+   if (catalog['falling-bread']) walkingMap=withBreadTableCollision(walkingMap);
    if (catalog['waddle-on']) walkingMap=withWaddleOnCollision(walkingMap);
    if (catalog.cattatouille) walkingMap=withGardenCollision(walkingMap);
    if (catalog.pandacotta) walkingMap=withBakeryCollision(walkingMap);

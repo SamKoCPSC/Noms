@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { makeTabby } from '../village/tabby/model.mjs';
+import { loadScene } from './explore-tap-fixture.mjs';
 import { createExploreControls } from './explore-tap.js';
 import { danceToRecording } from './cat-choreography.js';
 import { createCatPartyLights } from './cat-party-lights.js';
 import { restingPose } from './cat-pose.js';
-import { createVillageCat } from './village-cat.js';
+import { createVillageCat } from './village-oiia-cat.js';
 
 test('the tabby tracks, blinks and twitches before its first show and washes afterward', () => {
   const direction = new THREE.Vector3(0.4, 0.2, 1).normalize();
@@ -114,7 +114,10 @@ test('the airborne lighting follows the rolling cat and resamples cleanly after 
   assert.equal(scene.children.length, 0);
 });
 
-test('nearby taps unlock the song on the third interaction and restore the tour afterward', (t) => {
+test('nearby taps unlock the song on the third interaction and restore the tour afterward', async (t) => {
+  const model = (await loadScene('oiia-cat')).getObjectByName('Tabby');
+  // The geometry fixture skips image decoding. Provide a disposable coat for teardown.
+  model.material.map = new THREE.Texture();
   t.mock.method(performance, 'now', () => 1000);
   const surface = new EventTarget(),
     doc = new EventTarget(),
@@ -196,7 +199,7 @@ test('nearby taps unlock the song on the third interaction and restore the tour 
       draws++;
     },
     sky,
-    makeTabby()
+    model
   );
 
   const cat = scene.getObjectByName('Tabby'),

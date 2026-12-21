@@ -62,9 +62,19 @@ when viewed from behind. The glow fades on landing. The sparks and spin
 ribbons sample earlier poses from the music clock so a dropped frame or seek
 does not leave a streak across the village.
 
-Run `node tools/about/village/tabby/build.mjs` after editing the model.
-Its default scene contains the lead with per-vertex pose labels. The Chorus
-scene contains one simplified mesh shared by the 18 dancers.
+Edit `assets/models/oiia-cat/oiia-cat.blend` in Blender 4.3. The five mesh
+objects use the packed guard-hair texture and the active `Coat` color
+attribute. Keep their integer `pose_part` properties and the original
+stance on the sloping stone. The body is 0, ears 1, eyes 2, muzzle and
+whiskers 3, and tail 4. The pose code uses these labels and the model's
+metre-scale coordinates to animate the cat.
+
+Run `node tools/about/village/build-oiia-cat.mjs` from the repository root
+to update `assets/about/village/oiia-cat.glb`. The exporter batches the
+lead into one mesh with per-vertex `_PART` labels. The Chorus scene contains
+a simplified copy shared by all 18 dancers. The pet reactions, choreography,
+music and effects run in Three.js. Test with
+`node --test tools/about/three/village-oiia-cat.test.mjs`.
 
 The opening approach takes 4.8 seconds.
 Direct links and browser history retain the story destinations.
@@ -184,6 +194,21 @@ In Explore, tap the upright slice or aim at it and press F. The slice wobbles
 and lands with a bass-heavy thud after 4.3 seconds. Once it settles, press F
 again without moving your aim, tap the prompt, or tap the fallen slice to
 put it back up. Reduced motion skips the wobble and fall.
+
+Edit `assets/models/falling-bread/falling-bread.blend` in Blender 4.3.
+The table and slice share one file. Keep the `MapleTable` group and the
+`SlicePivot` at the lower front edge of the slice. Rotating the pivot 90°
+about X lays the bread flat. Leave it upright for export. The table's
+position relative to the pivot determines the landing space. If changing
+the tabletop dimensions, update the collision footprint in
+`village-falling-bread.js` as well.
+
+Run `node tools/about/village/build-falling-bread.mjs` from the repository
+root to update `assets/about/village/falling-bread.glb`, then
+`node --test tools/about/three/village-falling-bread.test.mjs`. Explore
+loads the GLB on approach. Three.js fits the shadow to the lawn and runs
+the fall, thud and reset. Both exports use `BLENDER` if set, or `blender`
+on PATH. Studio preview lights and cameras stay in the Blender files.
 
 ### Terrimisu at the garden cookout
 
