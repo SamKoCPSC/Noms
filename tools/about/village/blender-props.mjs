@@ -20,6 +20,11 @@ export async function readMaster(id,{extras=false}={}) {
       '--background','--factory-startup',`assets/models/${id}/${id}.blend`,
       '--python-exit-code','1','--python-expr',
       `import bpy, sys
+# Evaluate hidden action collections too, or Blender can export stale transforms.
+for collection in bpy.data.collections:
+    if collection.name.startswith("Action props"):
+        collection.hide_viewport = False
+bpy.context.view_layer.update()
 bpy.ops.export_scene.gltf(filepath=sys.argv[-1], export_animations=False,
     export_cameras=False, export_lights=False, export_format='GLB',
     export_extras=${extras ? 'True' : 'False'}, export_vertex_color='ACTIVE', export_all_vertex_colors=False)`, '--',source,

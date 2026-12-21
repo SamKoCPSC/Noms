@@ -5,6 +5,7 @@ rebuild sources. Multi-scene collections also include an offline gallery.
 
 | Collection | Scenes | Preview |
 | --- | --- | --- |
+| [Explore mascot stations](../../tools/about/three/README.md#maintaining-the-mascots) | Bakery, garden, grill, reading desk and fishing tackle | [Editing and export guide](../../tools/about/three/README.md#maintaining-the-mascots) |
 | [The Sauce](lamb-sauce-restaurant/README.md) | Explore restaurant in the village master, south of Supper Lane | [Street view](lamb-sauce-restaurant/previews/explore-lane.png) · [Dining room](lamb-sauce-restaurant/previews/explore-dining.png) |
 | [Chilli Jam Kitchen](chilli-jam-kitchen/README.md) | Explore cookshop in the village master, east of Market Mews | [Street view](chilli-jam-kitchen/previews/explore-approach.png) · [Kitchen](chilli-jam-kitchen/previews/explore-inside.png) |
 | [The Unmelted Cottage](grilled-cheese-cottage/README.md) | Furnished Explore cottage in the village master, just off Sourdough Rise | [Street view](grilled-cheese-cottage/previews/street.png) · [Floor plan](grilled-cheese-cottage/previews/floor-plan.png) |

@@ -234,12 +234,37 @@ to wave. Only the wave turns toward the visitor. A single frame loop updates
 all visible mascots before rendering. The bench, planter, grill and desk block
 walking without blocking taps.
 
-Regenerate the five village GLBs from the brand assets with
-`node tools/about/village/build-mascots.mjs`. The props and choreography
-live in `garden-props.js`, `cattatouille-garden.js`, `bakery-props.js`,
-`pandacotta-baking.js`, `grill-props.js`, `terrimisu-grill.js`,
-`reading-props.js`, `owlfredo-reading.js` and `penguini-fishing.js`. Rebuild with
-`npm run about:three:build` and run `node --test tools/about/three/*.test.mjs`.
+Each station has an editable Blender 4.3 master for its furniture, food,
+tools and moving props. The characters keep their existing rigged brand
+sources. The exporter combines each pair into one nearby Explore download.
+
+| Activity | Prop master | Moving parts |
+| --- | --- | --- |
+| Pandacotta baking | [pandacotta-bakery.blend](../../../assets/models/pandacotta-bakery/pandacotta-bakery.blend) | Pin, dough, piping bag, cupcake, icing and cookie bite |
+| Terrimisu grilling | [terrimisu-grill.blend](../../../assets/models/terrimisu-grill/terrimisu-grill.blend) | Turner, patty, skewer, sausage, shaker and sauce |
+| Cattatouille gardening | [cattatouille-garden.blend](../../../assets/models/cattatouille-garden/cattatouille-garden.blend) | Watering can, vegetables, butterfly and worm |
+| Owlfredo reading | [owlfredo-reading.blend](../../../assets/models/owlfredo-reading/owlfredo-reading.blend) | Spectacles, book, hinged page, pencil, tea and reactions |
+| Penguini fishing | [penguini-fishing.blend](../../../assets/models/penguini-fishing/penguini-fishing.blend) | Bamboo rod, line, float, catches, lily pad and reactions |
+
+Open the master in Blender and enable **Action props** in the Outliner
+to edit items that only appear during a routine. Keep all geometry under
+the `Station` empty. Its origin is the mascot's standing point. The named
+empties are animation pivots. Keep their names, axes, parent relationships
+and units. The spectacles and lily pad use head-local coordinates.
+
+Use solid Principled base colors. The exporter packs them into vertex
+colors, batches siblings, and compresses the result. Keep the pink icing
+as one tube with its scale applied. Its UVs run along the spiral in U
+and around each equal-sized ring in V. They determine both the reveal
+order and the nozzle's path. Three.js handles choreography, contact
+shadows, particles and changing liquid effects. If changing furniture
+dimensions, update the matching collision footprint in the activity code.
+
+From the repository root, run `node tools/about/village/build-mascots.mjs`
+with Blender on PATH or set `BLENDER` to its executable. Check in the five
+GLBs under `assets/about/village/` alongside their masters. For changes to
+the animation code run `npm run about:three:build`. Test the exported models
+and the interactions with `node --test tools/about/three/*.test.mjs`.
 
 ### Village assets
 
