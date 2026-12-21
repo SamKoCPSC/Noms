@@ -51,11 +51,12 @@ similar items even when small details disappear.
 - [x] Illustrate all 16 supplies and 24 more [kitchen tools](../assets/NOMS-034/kitchen-supplies-and-tools.png).
 - [x] Illustrate 33 [cutting and carving tools](../assets/NOMS-034/cutting-and-carving.png).
 - [x] Illustrate 57 [hand utensils and prep tools](../assets/NOMS-034/hand-utensils-and-prep.png).
+- [x] Illustrate 21 [bowls, strainers and measuring tools](../assets/NOMS-034/bowls-and-measuring.png).
 - [ ] Expand coverage across the catalog and reuse artwork throughout Noms.
 
-The [manifest](../../data/vocabulary/icons/manifest.json) now maps 170 distinct
-designs to 25 ingredients, 129 equipment entries and 16 related supplies.
-The remaining 298 equipment entries include 21 bowls, strainers and measuring tools.
+The [manifest](../../data/vocabulary/icons/manifest.json) now maps 191 distinct
+designs to 25 ingredients, 150 equipment entries and 16 related supplies.
+The remaining 277 equipment entries include 42 cookware items.
 
 See the [implementation plan](../implementation-plans/NOMS-034-vocabulary-illustrations.md)
 for sequencing, ownership of artwork and checks for each phase.

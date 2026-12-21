@@ -71,3 +71,12 @@ Search for `grater` to compare the box, rasp, nutmeg and rotary cheese graters.
 Try `lemon squeezer` for the citrus press and `disher` for the portion scoop.
 The spider strainer uses concentric rings and the mesh skimmer uses a crosshatch
 to distinguish their baskets at small sizes.
+
+## Bowls, strainers and measuring tools
+
+The [fifth contact sheet](../../../roadmap/assets/NOMS-034/bowls-and-measuring.png)
+covers 21 tools. Their SVGs total 12,819 bytes, or 6,845 bytes gzipped
+individually at level 9. The largest is the 866-byte fine-mesh sieve.
+
+Search for `thermometer` to compare the six different instruments.
+Try `tamis` for the drum sieve and `measuring pitcher` for the measuring jug.

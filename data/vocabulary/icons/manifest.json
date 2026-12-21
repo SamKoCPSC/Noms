@@ -105,6 +105,13 @@
     ]
   },
   {
+    "icon": "brix-refractometer",
+    "ingredients": [],
+    "equipment": [
+      "c79b1292-9a39-410b-92eb-914356def58f"
+    ]
+  },
+  {
     "icon": "broccoli",
     "ingredients": [
       "fbe77ffc-c0e2-464c-a502-68c13560e45f"
@@ -137,6 +144,13 @@
     "ingredients": [],
     "equipment": [
       "47503e00-36dc-4630-af97-b0f5e338d17b"
+    ]
+  },
+  {
+    "icon": "candy-thermometer",
+    "ingredients": [],
+    "equipment": [
+      "6204b2a0-8e97-4c4d-8200-3b11fae847b6"
     ]
   },
   {
@@ -238,6 +252,13 @@
     ]
   },
   {
+    "icon": "chinois",
+    "ingredients": [],
+    "equipment": [
+      "7e186382-3c0c-49bb-996e-b0ea211471c8"
+    ]
+  },
+  {
     "icon": "cinnamon-sticks",
     "ingredients": [
       "a808458f-3c7f-416a-a447-99064d6fc7dd"
@@ -277,6 +298,13 @@
     "ingredients": [],
     "equipment": [
       "80953c73-5318-4e8c-8b04-71fc7d2aa788"
+    ]
+  },
+  {
+    "icon": "colander",
+    "ingredients": [],
+    "equipment": [
+      "5efbc65a-df91-4887-850d-fb4a163bbc1b"
     ]
   },
   {
@@ -350,6 +378,13 @@
     ]
   },
   {
+    "icon": "drum-sieve",
+    "ingredients": [],
+    "equipment": [
+      "da740e83-9626-45cd-b85e-ca7466a44d2a"
+    ]
+  },
+  {
     "icon": "egg",
     "ingredients": [
       "20033852-0503-4f94-8d7d-cb1fb5212439"
@@ -382,6 +417,13 @@
     "ingredients": [],
     "equipment": [
       "5531ad0d-067b-43c0-92c7-43aff252359c"
+    ]
+  },
+  {
+    "icon": "fine-mesh-sieve",
+    "ingredients": [],
+    "equipment": [
+      "a64274dd-1f78-4d38-a623-ab51f2447029"
     ]
   },
   {
@@ -420,10 +462,24 @@
     ]
   },
   {
+    "icon": "flour-sifter",
+    "ingredients": [],
+    "equipment": [
+      "c29ab02e-3bce-4136-ab0b-6020e023a9d6"
+    ]
+  },
+  {
     "icon": "food-mill",
     "ingredients": [],
     "equipment": [
       "e8acb2b9-ee98-44a3-9e25-16555cf9a684"
+    ]
+  },
+  {
+    "icon": "food-ph-meter",
+    "ingredients": [],
+    "equipment": [
+      "27c680c5-c930-4507-9d7b-2d981793454e"
     ]
   },
   {
@@ -511,6 +567,13 @@
     ]
   },
   {
+    "icon": "heatproof-bowl",
+    "ingredients": [],
+    "equipment": [
+      "62046324-f3fc-4edf-b8f8-7936da7fd2bf"
+    ]
+  },
+  {
     "icon": "herb-scissors",
     "ingredients": [],
     "equipment": [
@@ -532,10 +595,31 @@
     ]
   },
   {
+    "icon": "infrared-thermometer",
+    "ingredients": [],
+    "equipment": [
+      "a6a0a249-d0a6-416a-baa6-338b7f2ff11b"
+    ]
+  },
+  {
+    "icon": "instant-read-thermometer",
+    "ingredients": [],
+    "equipment": [
+      "b0f23b5f-108f-4e3a-9963-dcfc21ad9ee2"
+    ]
+  },
+  {
     "icon": "jar-opener",
     "ingredients": [],
     "equipment": [
       "7fbd5636-7835-44c6-99fb-4407fa391ef0"
+    ]
+  },
+  {
+    "icon": "jelly-straining-stand",
+    "ingredients": [],
+    "equipment": [
+      "01aa7b02-ae38-41ef-ae7a-bcd1cb6a245e"
     ]
   },
   {
@@ -609,6 +693,13 @@
     ]
   },
   {
+    "icon": "leave-in-probe-thermometer",
+    "ingredients": [],
+    "equipment": [
+      "b89d4347-e3ec-41e8-b387-ca00fc915a05"
+    ]
+  },
+  {
     "icon": "lemon",
     "ingredients": [
       "58cb4927-bcf3-4d5e-a4b1-9957a3fa1826"
@@ -648,6 +739,13 @@
     "ingredients": [],
     "equipment": [
       "34bdd531-0da5-4de9-a122-460f5dc1e662"
+    ]
+  },
+  {
+    "icon": "measuring-jug",
+    "ingredients": [],
+    "equipment": [
+      "faa977a7-84ff-4be0-8774-6ece27194fad"
     ]
   },
   {
@@ -735,6 +833,13 @@
     ]
   },
   {
+    "icon": "nut-milk-bag",
+    "ingredients": [],
+    "equipment": [
+      "72d72357-0064-4326-9d4a-4a8a79e2f892"
+    ]
+  },
+  {
     "icon": "nutcracker",
     "ingredients": [],
     "equipment": [
@@ -784,6 +889,13 @@
     ]
   },
   {
+    "icon": "oven-thermometer",
+    "ingredients": [],
+    "equipment": [
+      "7d77bc64-7fe9-418e-adc1-51610f7985c1"
+    ]
+  },
+  {
     "icon": "oyster-knife",
     "ingredients": [],
     "equipment": [
@@ -816,6 +928,13 @@
     "ingredients": [],
     "equipment": [
       "a8ad775e-cadb-46cb-82eb-42a99e2623b8"
+    ]
+  },
+  {
+    "icon": "pastry-ruler",
+    "ingredients": [],
+    "equipment": [
+      "da7f5cf2-e1d7-4c25-be7b-56094e013828"
     ]
   },
   {
@@ -917,6 +1036,13 @@
     ]
   },
   {
+    "icon": "precision-scale",
+    "ingredients": [],
+    "equipment": [
+      "6262c073-5070-4832-a12f-687bae199966"
+    ]
+  },
+  {
     "icon": "rasp-grater",
     "ingredients": [],
     "equipment": [
@@ -929,6 +1055,13 @@
       "c5a30ddf-b3c6-4082-9c04-7bb0bf12757c"
     ],
     "equipment": []
+  },
+  {
+    "icon": "refrigerator-thermometer",
+    "ingredients": [],
+    "equipment": [
+      "398a53cc-c507-4903-aa5a-10c6efd042ac"
+    ]
   },
   {
     "icon": "roasting-bag",
@@ -956,6 +1089,13 @@
     "ingredients": [],
     "equipment": [
       "55645a9a-86cb-44fa-bb61-17343777ec06"
+    ]
+  },
+  {
+    "icon": "salad-spinner",
+    "ingredients": [],
+    "equipment": [
+      "5e9c4b88-db49-4b41-b948-385ab67dd509"
     ]
   },
   {
@@ -1124,6 +1264,13 @@
     "ingredients": [],
     "equipment": [
       "c5784c93-15e3-4150-bba9-4673b3319128"
+    ]
+  },
+  {
+    "icon": "vegetable-brush",
+    "ingredients": [],
+    "equipment": [
+      "22608ea9-feba-4a07-86c7-2ec102ccc189"
     ]
   },
   {
