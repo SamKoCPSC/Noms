@@ -33,8 +33,10 @@ impl Walk {
                 }
                 None
             }
-            "Space" => {
-                if down && !key.repeat() && self.blend == 1. && self.jump_elapsed.is_none() {
+            // Jump is a press-only action. Leave keyup to the browser so a
+            // focused button can complete its native Space activation.
+            "Space" if down => {
+                if !key.repeat() && self.blend == 1. && self.jump_elapsed.is_none() {
                     self.jump_elapsed = Some(0.);
                 }
                 None

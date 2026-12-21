@@ -52,7 +52,7 @@
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    margin-block: -5px -12px;
+    margin-block: 5px -8px;
     color: var(--gold);
     font: 800 14px/1.3 var(--font-body);
     text-decoration: none;
@@ -74,7 +74,7 @@
     cursor: pointer;
 }
 .unlock-close:hover { background: #ffedbc20; color: white; }
-.unlock-toast :focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.unlock-host .unlock-toast :is(a, button):focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .unlock-close svg, .unlock-check svg {
     width: 18px;
     height: 18px;

@@ -357,7 +357,7 @@ pub fn start() -> Result<(), JsValue> {
             .target()
             .and_then(|t| t.dyn_into::<Element>().ok())
             .and_then(|e| {
-                e.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], nav, noms-tour-soundtrack")
+                e.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], nav, noms-tour-soundtrack, .unlock-toast")
                     .ok()
                     .flatten()
             })

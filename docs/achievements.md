@@ -75,10 +75,13 @@ grow after each unlock, so previous recipes count toward every tier.
 
 Guests keep a first-discovery time for each key in local storage. A session
 copy covers unavailable storage until the page closes. On sign-in the browser
-moves guest discoveries to the signed-in account's pending queue. A successful
-sync removes acknowledged keys. Failed requests retry on another discovery,
-a reconnect or the next sign-in for that account. Only IDs are sent. Account
-unlock dates use the database clock at the time of the award.
+moves guest discoveries to the signed-in account's pending queue and marks
+their origin until the server acknowledges them. This prevents a retry from
+replaying guest celebrations, even when the same batch includes new signed-in
+discoveries. A successful sync removes acknowledged keys. Failed requests
+retry on another discovery, a sticker book refresh, a reconnect or the next
+sign-in for that account. Only IDs are sent. Account unlock dates use the
+database clock at the time of the award.
 
 Call `sync_achievements(Some(account_id), discoveries)` with up to 64 keys.
 An empty list refreshes the private snapshot. The expected account must match

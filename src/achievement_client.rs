@@ -2,7 +2,7 @@
 //! Signed-in retries stay bound to the account that made the discovery.
 use crate::{
     achievement_journal::{
-        account, use_account_sync, Storage, SyncStatus, SyncTrigger, UnlockQueue,
+        account, discovery_ids, use_account_sync, Storage, SyncStatus, SyncTrigger, UnlockQueue,
     },
     auth::context::AuthContext,
 };
@@ -68,7 +68,7 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
                     for batch in trigger.batches(&pending) {
                         let Ok(update) = crate::api::achievements::sync_achievements(
                             Some(owner),
-                            batch.to_vec(),
+                            discovery_ids(batch),
                         )
                         .await
                         else {
@@ -78,8 +78,8 @@ pub fn use_achievements(auth: Signal<AuthContext>) {
                             tracing::warn!("Achievement sync pending until the next discovery, reconnect or sign-in");
                             break;
                         };
-                        for key in batch {
-                            storage.borrow_mut().remove(Some(owner), key);
+                        for entry in batch {
+                            storage.borrow_mut().remove(Some(owner), entry.key);
                         }
                         if account(auth) == Some(owner) {
                             notifications.write().synced(
