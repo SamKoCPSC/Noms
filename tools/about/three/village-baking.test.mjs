@@ -32,7 +32,9 @@ test('nine baking activities run once each and return the whole station to rest'
     return JSON.stringify(result);
   }
   const idle=snapshot(undefined,0,0);
-  assert.ok(group.children.some(p=>p.isInstancedMesh && p.count>50),'bench and decorations');
+  const bench=group.getObjectByName('Pastry bench');
+  assert.equal(bench.children.length,1,'batch bench and decorations into one draw');
+  assert.ok(bench.children[0].geometry.index.count>15000);
   let now=0;
   for (let i=0;i<9;i++) {
     assert.equal(reactions.sample(now).action,undefined);
@@ -159,4 +161,31 @@ test('two visible mascots request a single frame and draw together',t=>{
   assert.deepEqual(calls,['a','b','b']);
   clock.stop(b);
   assert.equal(next,null);
+});
+
+test('the icing grows from the cupcake to the moving nozzle',async()=>{
+  const {group,pose}=await bakingScene();
+  const frosting=group.getObjectByName('Pink icing');
+  const cake=group.getObjectByName('Cupcake');
+  const bag=group.getObjectByName('Piping bag');
+  const mesh=frosting.children[0], geometry=mesh.geometry;
+  const point=new THREE.Vector3();
+  let previous=0;
+  for (const t of [1.85,2.1,2.7,3.2,3.6]) {
+    pose(t,'decorate',t);
+    group.updateMatrixWorld(true);
+    const {count}=geometry.drawRange;
+    assert.ok(frosting.visible && count>previous && count<=geometry.index.count);
+    previous=count;
+    // The exposed end of the tube should track the tip throughout piping,
+    // even after the GLB has been compressed and its vertices reordered.
+    for (let i=count-3;i<count;i++) {
+      point.fromBufferAttribute(geometry.attributes.position,geometry.index.getX(i));
+      mesh.localToWorld(point);
+      assert.ok(point.distanceTo(bag.getWorldPosition(new THREE.Vector3()))<.065);
+      assert.ok(cake.worldToLocal(point).y>.14);
+    }
+  }
+  pose(0);
+  assert.ok(!frosting.visible);
 });

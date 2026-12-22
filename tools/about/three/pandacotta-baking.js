@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {createMascot,mascotReactions,withMascotFootprint} from './village-mascot.js';
-import {boardY,makeBakeryProps} from './bakery-props.js';
+import {attachStation} from './mascot-station.js';
+
+const boardY = .65;
 
 // On the grass left of the bakery steps, facing the junction.
 export const bakery=new THREE.Vector3(-14.45,.112,16.47);
@@ -86,6 +88,7 @@ function expressions(model,head) {
 
 export function makeBakingScene(model) {
   const group=new THREE.Group();
+  const prop = attachStation(model,group);
   group.name='Pandacotta at the bakery';
   group.position.copy(bakery);
   group.rotation.y=stationYaw;
@@ -101,7 +104,13 @@ export function makeBakingScene(model) {
   model.traverse(p=>{if(p.isMesh) p.material.toneMapped=false;});
   model.scale.setScalar(.57);
   group.add(model);
-  const {dough,pin,cake,bag,spiral,frosting,cookie,wedge,puff}=makeBakeryProps(group);
+  const dough = prop('Brioche dough'), pin = prop('Rolling pin');
+  const cake = prop('Cupcake'), bag = prop('Piping bag');
+  const cookie = prop('Chocolate chip cookie'), wedge = prop('Cookie bite');
+  const frosting = prop('Pink icing');
+  const icingMesh = frosting.children[0].geometry;
+  const spiral = frosting.userData.path.map(point => new THREE.Vector3(...point));
+  const puff = flourPuff(group);
   const left=new THREE.Vector3(),right=new THREE.Vector3(),target=new THREE.Vector3();
   const flourOrigin=new THREE.Vector3(),hatTop=new THREE.Vector3();
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,28),
@@ -238,7 +247,7 @@ export function makeBakingScene(model) {
     bag.rotation.z=.52-.42*pipe;
     frosting.visible=progress>0 && t<5.33;
     frosting.scale.setScalar(1-smoothstep(t,4.89,5.33));
-    frosting.geometry.setDrawRange(0,Math.round(progress*64)*8*6);
+    icingMesh.setDrawRange(0,Math.round(index)*icingMesh.index.count/(spiral.length-1));
     if (action==='decorate') {
       right.lerp(target.set(0,.18,0).applyQuaternion(bag.quaternion).add(bag.position),range(t,0,.64,4.83,5.4));
       left.lerp(target.set(.157,.814,.489),pipe);
@@ -286,4 +295,33 @@ export function createBaking(model,camera,controls,signal,clock,collision,random
     name:'Pandacotta',
     ...makeBakingScene(model),model,height:1.12,reactions:mascotReactions(bakingDurations,random)
   },camera,controls,signal,clock,collision);
+}
+
+function flourPuff(group) {
+  const ball = new THREE.SphereGeometry(1,10,6);
+  const flour=new THREE.InstancedMesh(ball,new THREE.MeshBasicMaterial({
+    color:0xfff6da,transparent:true,opacity:.7,depthWrite:false
+  }),36);
+  flour.name='Flour puff';
+  group.add(flour);
+  const dust=new THREE.Object3D();
+  function puff(origin,age,size) {
+    flour.visible=age>0 && age<1;
+    if (!flour.visible) return;
+    flour.material.opacity=.8*(1-age*age);
+    const spread=size*age*(2-age);
+    for (let i=0;i<flour.count;i++) {
+      const a=2.4*i,r=(i%9+1)/9;
+      dust.position.copy(origin);
+      dust.position.x+=spread*r*Math.sin(a);
+      dust.position.y+=spread*(.48+r*Math.cos(a))-.23*age*age;
+      dust.position.z+=spread*(.42+.37*Math.sin(i*7));
+      dust.scale.setScalar(size*(.018+.024*(i%4))*(1+.6*age));
+      dust.updateMatrix();
+      flour.setMatrixAt(i,dust.matrix);
+    }
+    flour.instanceMatrix.needsUpdate=true;
+    flour.computeBoundingSphere();
+  }
+  return puff;
 }

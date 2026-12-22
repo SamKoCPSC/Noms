@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {createMascot, mascotReactions, withMascotFootprint} from './village-mascot.js';
-import {makeGardenProps} from './garden-props.js';
+import {attachStation} from './mascot-station.js';
 
 // The grass beside the farmers' market steps, facing the path.
 export const garden = new THREE.Vector3(7,.164,11.8);
@@ -54,6 +54,7 @@ function pawControl(arm,side,group) {
 
 export function makeGardenScene(model) {
   const group = new THREE.Group();
+  const prop = attachStation(model,group);
   group.name = 'Cattatouille at the farmers’ market';
   group.position.copy(garden);
   group.rotation.y = gardenYaw;
@@ -89,7 +90,12 @@ export function makeGardenScene(model) {
   shadow.rotation.x=-PI/2;
   shadow.position.y=.006;
   group.add(shadow);
-  const {can,drops,carrot,turnip,fruit,butterfly,wings,worm,segments,dirt} = makeGardenProps(group);
+  const can = prop('Watering can'), carrot = prop('Giant carrot');
+  const turnip = prop('Stubborn turnip'), fruit = prop('Ripe tomato');
+  const butterfly = prop('Garden butterfly'), wings = [prop('Wing 0'),prop('Wing 1')];
+  const worm = prop('Worm'), segments = Array.from({length:9},(_,i)=>prop('Segment '+i));
+  const drops = spray(group,18,0x47ceff,.014,.032,.014);
+  const dirt = spray(group,10,0x744228,.027,.022,.018);
   const grip=new THREE.Vector3(), spout=new THREE.Vector3();
   const reach=new THREE.Vector3();
 
@@ -233,4 +239,15 @@ export function createGardening(model,camera,controls,signal,clock,collision,ran
     name:'Cattatouille',
     ...makeGardenScene(model),model,height:1,reactions:mascotReactions(gardenDurations,random)
   },camera,controls,signal,clock,collision);
+}
+
+function spray(group,count,color,x,y,z) {
+  const geometry = new THREE.SphereGeometry(1,8,6);
+  const material = new THREE.MeshStandardMaterial({color,roughness:.72,toneMapped:false});
+  return Array.from({length:count},()=>{
+    const particle = new THREE.Mesh(geometry,material);
+    particle.scale.set(x,y,z);
+    group.add(particle);
+    return particle;
+  });
 }

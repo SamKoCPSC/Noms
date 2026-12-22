@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {createMascot,mascotReactions,withMascotFootprint} from './village-mascot.js';
-import {makeGrillProps,grateY} from './grill-props.js';
+import {attachStation} from './mascot-station.js';
+
+const grateY = .75;
 
 // The level grass left of the garden steps, facing the path from camp.
 export const cookout=new THREE.Vector3(-13.8,1.513,-82.65);
@@ -79,6 +81,7 @@ function pawControl(group,joint,axis) {
 
 export function makeGrillScene(model) {
   const group=new THREE.Group();
+  const prop = attachStation(model,group);
   group.name='Terrimisu at the garden cookout';
   group.position.copy(cookout);
   group.rotation.y=grillYaw;
@@ -101,7 +104,10 @@ export function makeGrillScene(model) {
   shadow.scale.set(.944,.865,1);
   shadow.position.set(0,.006,.75);
   group.add(shadow);
-  const {spatula,patty,kebab,sausage,shaker,sauce,stream,glaze,particles}=makeGrillProps(group);
+  const spatula = prop('Slotted turner'), patty = prop('Grilled patty');
+  const kebab = prop('Vegetable skewer'), sausage = prop('Sausage');
+  const shaker = prop('Seasoning shaker'), sauce = prop('Barbecue sauce');
+  const {stream,glaze,particles} = grillEffects(group);
   const gripL=new THREE.Vector3(),gripR=new THREE.Vector3(),target=new THREE.Vector3();
   const spout=new THREE.Vector3();
   const seat=feet[0].position.y;
@@ -246,4 +252,52 @@ export function createGrilling(model,camera,controls,signal,clock,collision,rand
     name:'Terrimisu',
     ...makeGrillScene(model),model,height:1.1,reactions:mascotReactions(grillDurations,random)
   },camera,controls,signal,clock,collision);
+}
+
+function grillEffects(group) {
+  const sphere = new THREE.SphereGeometry(1,10,6);
+  const cube = new THREE.BoxGeometry();
+  const sauce = new THREE.MeshStandardMaterial({color:0xab2411,roughness:.68,toneMapped:false});
+  const stream = new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,12),sauce);
+  const glaze = Array.from({length:20},()=>{
+    const dot = new THREE.Mesh(sphere,sauce);
+    dot.scale.set(.022,.012,.024);
+    return dot;
+  });
+  group.add(stream,...glaze);
+  const smoke=new THREE.InstancedMesh(sphere,new THREE.MeshBasicMaterial({
+    color:0xfff7e6,transparent:true,depthWrite:false
+  }),12);
+  smoke.name='Grill smoke';
+  const salt=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({color:0xffefba}),24);
+  salt.name='Seasoning';
+  group.add(smoke,salt);
+  const dot=new THREE.Object3D();
+  function particles(time,cloud,sprinkle,spout) {
+    smoke.material.opacity=.095+.31*cloud;
+    for (let i=0;i<smoke.count;i++) {
+      const u=(time*.67+i/12)%1;
+      dot.position.set(.359*Math.sin(i*7)+.094*Math.sin(u*5+i),.82+u*(.67+.58*cloud),1.12-.48*u*cloud);
+      dot.scale.setScalar((.061+.139*cloud)*Math.sin(Math.PI*u));
+      dot.updateMatrix();
+      smoke.setMatrixAt(i,dot.matrix);
+    }
+    smoke.instanceMatrix.needsUpdate=true;
+    smoke.computeBoundingSphere();
+    salt.visible=sprinkle>.05;
+    if (!salt.visible) return;
+    for (let i=0;i<salt.count;i++) {
+      const u=(time*2.8+.37*i)%1;
+      dot.position.copy(spout);
+      dot.position.x+=.12*u*Math.sin(i*7);
+      dot.position.y=THREE.MathUtils.lerp(spout.y,.849,u*u);
+      dot.position.z+=u*(.132+.082*Math.cos(i));
+      dot.scale.setScalar(.019*sprinkle);
+      dot.updateMatrix();
+      salt.setMatrixAt(i,dot.matrix);
+    }
+    salt.instanceMatrix.needsUpdate=true;
+    salt.computeBoundingSphere();
+  }
+  return {stream,glaze,particles};
 }

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {createMascot,mascotReactions,withMascotFootprint} from './village-mascot.js';
-import {desktop,makeReadingProps,pageWidth} from './reading-props.js';
+import {attachStation} from './mascot-station.js';
+
+const desktop = .626, pageWidth = .369;
 
 // Grass between the library window boxes and the curved path.
 export const readingNook=new THREE.Vector3(-39,.199,8.34);
@@ -63,6 +65,7 @@ function wingControl(group,joint,axis) {
 
 export function makeReadingScene(model) {
   const group=new THREE.Group();
+  const prop = attachStation(model,group);
   group.name='Owlfredo at the village library';
   group.position.copy(readingNook);
   group.rotation.y=deskYaw;
@@ -79,7 +82,17 @@ export function makeReadingScene(model) {
   model.traverse(p=>{if(p.isMesh) p.material.toneMapped=false;});
   model.scale.setScalar(.612);
   group.add(model);
-  const {page,edge,mug,pencil,notes,glasses,butterfly,wings,idea}=makeReadingProps(group,head);
+  const page = prop('Turning page'), edge = prop('Page edge');
+  const mug = prop('Tea cup'), pencil = prop('Recipe pencil'), notes = prop('Pencil marks');
+  const glasses = prop('Round spectacles'), idea = prop('Bright idea');
+  const butterfly = prop('Blue butterfly'), wings = [prop('Wing 0'),prop('Wing 1')];
+  head.add(glasses);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,32),
+    new THREE.MeshBasicMaterial({color:0x32251d,transparent:true,opacity:.3,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;
+  shadow.scale.set(1.18,.91,1);
+  shadow.position.set(0,.006,.458);
+  group.add(shadow);
   const l=new THREE.Vector3(),r=new THREE.Vector3(),point=new THREE.Vector3();
   const lip=new THREE.Vector3(),perch=new THREE.Vector3();
   function local(node,target,x,y,z) {
