@@ -1,13 +1,14 @@
 # NOMS-019 · Visual recipe flow
 
-**In progress** · 2026-12-15 · [Roadmap](../README.md)
+**In progress** · 2026-12-20 · [Roadmap](../README.md)
 
 ## The cooking problem
 
-A cheesecake has two preparations. Cracker crumbs and butter become a crust.
-Cream cheese and sugar become a filling, then sour cream, vanilla and eggs
-join it. A reader should see exactly where the filling meets the crust, even
-when the written method describes the two preparations several steps apart.
+A cheesecake has two preparations. Cracker crumbs, butter and some of the sugar
+become a crust. Cream cheese and the remaining sugar become a filling, then
+sour cream, vanilla and eggs join it. A reader should see where the
+filling meets the crust, even when the method describes the two preparations
+several steps apart.
 
 The author writes a normal method and selects **+ Add input** on a step.
 Each step produces one implicit result. Its text describes that result in
@@ -57,6 +58,23 @@ An example step consumes the result of an earlier step and an ingredient.
 - Recipe search indexes authored ingredient and substitute fields. UUIDs in
   ingredient and step references must never match search terms.
 
+## Divided ingredients
+
+[PR #220](https://github.com/SamKoCPSC/Noms/pull/220) added optional portions
+to ingredient inputs. Enter the ingredient once. Each linked step can take
+a fixed positive amount in the ingredient’s unit. One step can take the
+remaining amount automatically. The checklist and shopping list still use
+the recipe total.
+
+When a split is active, each linked step needs a portion before publishing.
+A partial split can leave some of the ingredient unused. Fixed portions
+cannot exceed the total, and a remaining portion must be positive. The
+editor shows the amount left or the excess. Removing a split keeps the links.
+
+The written method, diagram and mobile cooking view use the same scaled
+portions. Rounding accounts for any unassigned amount without adding it to
+a step. The illustrated walkthrough starts at `/how-to#divided-ingredients`.
+
 ## Rendering prototype
 
 1. Flatten the method in reading order. Find steps whose results are never
@@ -66,7 +84,8 @@ An example step consumes the result of an earlier step and an ingredient.
    column after its furthest input and spans the rows of all its branches.
    Shorter branches stretch horizontally to meet their consuming step.
 3. A repeated result points back to its step instead of duplicating a subtree.
-   Reusing an ingredient does not allocate or divide its quantity.
+   Linking an ingredient more than once leaves its quantity unchanged until
+   the author divides it. Each divided input shows its own portion.
 4. Cells are HTML buttons in a scrollable CSS grid. Selecting a step exposes
    the complete instruction, photos and current scaled inputs. Keep the
    numbered method for printing and for anyone who prefers reading a list.
@@ -88,23 +107,31 @@ that opened it and preserves the current input search.
 
 ## Cheesecake walkthrough
 
-Create an eight-serving recipe with the seven ingredients below. Add these
-inputs in order. A step number refers to the preparation made in that step.
+Create an eight-serving recipe with the seven ingredients below. Enter
+sugar once at 200 g. Add these inputs in order. A step number refers to the
+preparation made in that step.
 
 | Step | Instruction | Inputs |
 | --- | --- | --- |
-| 1 | Press the buttered crumbs into the pan. | 180 g cracker crumbs, 75 g butter |
-| 2 | Beat together until smooth. | 900 g cream cheese, 200 g sugar |
+| 1 | Mix the crumbs, butter and sugar. Press into the pan. | 180 g cracker crumbs, 75 g butter, 40 g sugar |
+| 2 | Beat the cream cheese and sugar until smooth. | 900 g cream cheese, remaining 160 g sugar |
 | 3 | Blend in the sour cream and vanilla. | Step 2, 180 g sour cream, 10 g vanilla |
 | 4 | Beat in the eggs one at a time. | Step 3, 200 g eggs |
 | 5 | Pour the filling over the crust. | Step 4, step 1 |
 | 6 | Bake at 160°C for 60 minutes. | Step 5 |
 
-Reload the saved draft and check that the 12 inputs remain. Publish the
+With sugar linked to both steps, choose **Split evenly across 2 steps** in
+the step 1 input picker. Change step 1 to 40 g. Under **Ingredients**, open
+**Edit split** for sugar and choose **Use remaining** for step 2. Verify the
+40 g and 160 g portions, then choose **Done**.
+
+Reload the saved draft and check that the 13 inputs remain. Publish the
 recipe and open **Visual flow** under **Method**. The crust and filling should
 meet at step 5. Selecting step 3 should highlight step 2, sour cream and
-vanilla. Change the serving count to nine. The diagram and step 3 in cooking
-mode should both show 202.5 g sour cream and 11.25 g vanilla.
+vanilla. Change the serving count to nine. Verify 45 g sugar in step 1,
+180 g sugar in step 2 and a single 225 g sugar entry in the checklist.
+The diagram and step 3 in cooking mode should both show 202.5 g sour cream
+and 11.25 g vanilla.
 
 ## Delivery and acceptance
 
@@ -117,6 +144,6 @@ mode should both show 202.5 g sour cream and 11.25 g vanilla.
 | 5. Cooking | Show only the current step’s linked inputs alongside the existing full checklist. Check navigation and serving changes on mobile. |
 | 6. Release | Verify fork and version restore, keyboard and screen reader use, dark theme, print, 320 px phones, real device scrolling and performance. Add illustrated How-to guidance. |
 
-Timers, divided ingredient amounts, scheduling, attention levels, equipment
-constraints and a serve-at timeline are future work. Horizontal distance in
-this diagram indicates dependency order and carries no time estimate.
+Timers, scheduling, attention levels, equipment constraints and a serve-at
+timeline are future work. Horizontal distance in this diagram indicates
+dependency order and carries no time estimate.

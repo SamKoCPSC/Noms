@@ -198,18 +198,54 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "visual-flow",
         group: "Create and develop",
         title: "Visual recipe flow",
-        intro: "See how the crust and filling come together in a vanilla cheesecake.",
+        intro: "Follow a cheesecake from crust to filling, including how to split the sugar between steps.",
         icon: PageIconKind::HowTo,
         tasks: &[
             Task {
                 id: "link-inputs",
                 title: "Link ingredients to a step",
-                body: "An input is an ingredient or the result of an earlier step. In the recipe editor, find Method and choose + Add input below an instruction. For step 2, select cream cheese and sugar, then choose Done. Inputs are optional. Noms uses the links you add to draw the diagram automatically.",
+                body: "An input is an ingredient or the result of an earlier step. Under Method, choose + Add input below step 1, select cracker crumbs, butter and sugar, then choose Done. For step 2, select cream cheese and the same sugar. These links are optional. Noms uses them to draw the diagram automatically.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-ingredients.webp"),
                         size: (1402, 318),
-                        caption: "Step 2 shows which two ingredients to beat together.",
+                        caption: "Step 2 uses cream cheese and sugar to make the filling.",
+                    },
+                ],
+            },
+            Task {
+                id: "divided-ingredients",
+                title: "Divide one ingredient between steps",
+                body: "Divided ingredients need a positive number or fraction for the total. Enter sugar once under Ingredients with 200 as the amount and g as the unit. With sugar linked to both steps, choose + Add input under step 1, search for sugar and select Split evenly across 2 steps. Each step starts with 100 g.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/flow-divide.webp"),
+                        size: (1402, 676),
+                        caption: "The step 1 input picker filtered to Sugar shows Split evenly across 2 steps. Screen readers announce that button as “Divide Sugar”. If you see “+ Divide amount”, link sugar to the second step first.",
+                    },
+                ],
+            },
+            Task {
+                id: "adjust-portion",
+                title: "Set a smaller portion for the crust",
+                body: "Change the amount for step 1 from 100 to 40. Enter a number or fraction in the ingredient’s unit. Step 2 still has 100 g, so the bar shows 60 g left. Choose Done. You can leave some unused or give the rest to the filling.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/flow-portion.webp"),
+                        size: (1402, 870),
+                        caption: "The crust uses 40 g and the filling has 100 g so far. Together they account for 140 of the 200 g.",
+                    },
+                ],
+            },
+            Task {
+                id: "edit-split",
+                title: "Use the remaining sugar in the filling",
+                body: "Under Ingredients, choose Edit split for sugar. Select Use remaining for step 2, then Done. The filling gets 160 g and adjusts automatically if you change the total or the crust portion. Only one step can use the remainder. If you’re over the total, reduce a portion before publishing.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/flow-breakdown.webp"),
+                        size: (1402, 994),
+                        caption: "Fully allocated means the 40 g for the crust and 160 g for the filling add up to 200 g. Remove split keeps the links and clears the portions.",
                     },
                 ],
             },
@@ -220,7 +256,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-picker.webp"),
-                        size: (1402, 690),
+                        size: (1402, 876),
                         caption: "Step 3 uses the mixture from step 2, sour cream and vanilla. The cream cheese is already in the mixture.",
                     },
                 ],
@@ -232,15 +268,27 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-diagram.webp"),
-                        size: (1398, 1420),
+                        size: (1398, 1562),
                         caption: "Selecting step 5 highlights the crust from step 1 and the filling from step 4.",
                     },
                 ],
             },
             Task {
+                id: "scaled-portions",
+                title: "Check scaled portions in cooking mode",
+                body: "On your phone, change the servings from 8 to 9 and tap Start cooking. Step 1 now uses 45 g of sugar. Tap Next step to see 180 g for the filling. Open Ingredients to see how much sugar to measure for the whole recipe.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/flow-scaled-sugar.webp"),
+                        size: (780, 1688),
+                        caption: "Step 2 calls for 180 g of sugar. The checklist includes the crust’s 45 g too, for a total of 225 g.",
+                    },
+                ],
+            },
+            Task {
                 id: "cook-with-inputs",
-                title: "Follow scaled inputs in cooking mode",
-                body: "On your phone, change the servings from 8 to 9 and tap Start cooking. Tap Next step twice to reach step 3. Look under Inputs for the earlier mixture and the updated quantities. Open Ingredients below it for the full checklist.",
+                title: "Follow the mixture into the next step",
+                body: "Close the Ingredients checklist and tap Next step to reach step 3. Look under Inputs for the mixture from step 2 and the updated quantities of sour cream and vanilla.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-cooking.webp"),

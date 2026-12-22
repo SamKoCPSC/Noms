@@ -203,6 +203,24 @@ fn how_to_uses_stable_anchor_ids_for_every_documented_workflow() {
 }
 
 #[test]
+fn how_to_search_matches_divided_ingredient_copy_and_captions() {
+    let ids = |query| -> Vec<&'static str> {
+        super::how_to::search_tasks(query)
+            .into_iter()
+            .map(|(_, task)| task.id)
+            .collect()
+    };
+    assert_eq!(ids("0.75"), vec!["servings"]);
+    assert_eq!(ids("divided ingredients"), vec!["divided-ingredients"]);
+    assert_eq!(ids("divide amount"), vec!["divided-ingredients"]);
+    assert_eq!(ids("divide sugar"), vec!["divided-ingredients"]);
+    assert_eq!(ids("use remaining"), vec!["edit-split"]);
+    assert_eq!(ids("remove split"), vec!["edit-split"]);
+    assert_eq!(ids("fully allocated"), vec!["edit-split"]);
+    assert!(ids("unmatchable").is_empty());
+}
+
+#[test]
 fn public_page_copy_does_not_claim_unshipped_full_search() {
     let marketing_copy = include_str!("../../docs/design/NOMS-013/page-copy.md");
     let production_copy = [
