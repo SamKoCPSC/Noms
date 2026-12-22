@@ -58,12 +58,14 @@ similar items even when small details disappear.
 - [x] Illustrate [36 specialty tools](../assets/NOMS-034/specialty-tools.png).
 - [x] Illustrate [31 drink preparation tools](../assets/NOMS-034/drinks.png).
 - [x] Illustrate [33 preserving and grilling tools](../assets/NOMS-034/preserving-and-grilling.png).
-- [ ] Expand coverage across the catalog and reuse artwork throughout Noms.
+- [x] Integrate 13,472 non-provisional ingredient illustrations into the manifest.
+- [ ] Review the 14 remaining provisional ingredients in `/admin/artwork` and reuse artwork throughout Noms.
 
-The [manifest](../../data/vocabulary/icons/manifest.json) now maps 468 distinct
-designs to all 427 equipment entries, all 16 related supplies and 25 of
-13,511 active ingredients. Review new ingredient designs and potential
-equivalents in batches before adding them to the manifest.
+The [manifest](../../data/vocabulary/icons/manifest.json) now maps 13,940
+distinct designs to all 427 equipment entries, all 16 related supplies and
+13,497 of 13,511 active ingredients (99.9%). Fourteen provisional/unresolved
+entries remain unmapped so they surface under the **Missing** filter in the
+[artwork library](../../docs/admin-artwork.md) for follow-up.
 
 See the [implementation plan](../implementation-plans/NOMS-034-vocabulary-illustrations.md)
 for sequencing, ownership of artwork and checks for each phase.

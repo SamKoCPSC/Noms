@@ -32,9 +32,8 @@ individually at level 9. The largest is 828 bytes. These measurements exclude
 the manifest and API response overhead.
 
 Try `garbanzo bean` for chickpea and `skillet` for frying pan. Searching for
-`spatula` also exercises mixed coverage. The four named spatulas and turner
-have illustrations, while cake lifter matches through its alias and keeps
-its text label alone.
+`spatula` returns the four named spatulas, turner and cake lifter (which
+originally remained text-only during the pilot and now has its own icon).
 
 ## Kitchen supplies and tools
 
@@ -46,7 +45,8 @@ largest is the 817-byte muffin pan.
 
 Search for `paper` to compare parchment, wax paper, butcher paper and paper
 towels. Try `tin foil` for aluminium foil and `cling film` for plastic wrap.
-The `bag` results mix illustrated supplies, a piping bag and text-only tools.
+The `bag` results show the illustrated supplies alongside the piping bag and
+remaining kitchen tools.
 
 ## Cutting and carving tools
 
@@ -107,3 +107,16 @@ individually at level 9. The largest is the 1,386-byte ravioli mold.
 Search for `grinder` to compare the coffee grinder, meat grinder, pepper mill,
 spice grinder and wet grinder. Try `kettle` to compare the electric, gooseneck
 and stovetop kettles with the fish kettle.
+
+## Ingredient illustrations
+
+An additional 13,472 Cozy Sticker ingredient SVGs are stored by canonical
+ingredient UUID (`<uuid>.svg`) alongside the 25 slug-named pilot ingredients,
+bringing active ingredient coverage to 13,497 of 13,511 entries (99.9%).
+These 13,472 SVGs total 11,037,723 bytes, or 5,248,825 bytes gzipped
+individually at level 9. The largest is the 1,989-byte vegetable fat shake
+(`d263533a-eccd-4536-b5e1-6a9b5c1e1756.svg`).
+
+Fourteen provisional/unresolved ingredient entries are intentionally left
+unmapped so they surface under the **Missing** filter in `/admin/artwork`
+for targeted review and follow-up.
