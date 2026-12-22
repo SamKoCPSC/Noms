@@ -77,11 +77,11 @@ def capture_flow(base, owner_state):
         flow.locator(".flow-step").filter(has_text="Step 5").click()
         page.mouse.move(0, 0)
         expect(flow.locator(".flow-focus")).to_contain_text("Step 1")
+        expect(flow.locator(".flow-food").filter(has_text="40 g Sugar")).to_have_count(1)
+        expect(flow.locator(".flow-food").filter(has_text="160 g Sugar")).to_have_count(1)
         page.evaluate("document.fonts.ready")
         save(flow, "flow-diagram")
 
-        expect(flow.locator(".flow-food").filter(has_text="40 g Sugar")).to_have_count(1)
-        expect(flow.locator(".flow-food").filter(has_text="160 g Sugar")).to_have_count(1)
         page.set_viewport_size({"width": 390, "height": 640})
         page.get_by_role("button", name="Increase servings", exact=True).click()
         page.get_by_role("button", name="Start cooking", exact=True).click()

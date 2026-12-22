@@ -39,22 +39,34 @@ struct Shot {
     caption: &'static str,
 }
 
+pub(super) fn search_tasks(query: &str) -> Vec<(&'static Chapter, &'static Task)> {
+    let term = query.trim().to_lowercase();
+    let words: Vec<_> = term.split_whitespace().collect();
+    if words.is_empty() {
+        return Vec::new();
+    }
+    let mut matches = Vec::new();
+    for chapter in CHAPTERS {
+        for task in chapter.tasks {
+            let mut text = format!("{} {} {}", chapter.title, task.title, task.body);
+            for shot in task.shots {
+                text.push(' ');
+                text.push_str(shot.caption);
+            }
+            let text = text.to_lowercase();
+            if words.iter().all(|word| text.contains(word)) {
+                matches.push((chapter, task));
+            }
+        }
+    }
+    matches
+}
+
 #[component]
 fn GuideSearch() -> Element {
     let mut query = use_signal(String::new);
     let term = query().trim().to_lowercase();
-    let words: Vec<_> = term.split_whitespace().collect();
-    let mut matches = Vec::new();
-    if !words.is_empty() {
-        for chapter in CHAPTERS {
-            for task in chapter.tasks {
-                let text = format!("{} {} {}", chapter.title, task.title, task.body).to_lowercase();
-                if words.iter().all(|word| text.contains(word)) {
-                    matches.push((chapter, task));
-                }
-            }
-        }
-    }
+    let matches = search_tasks(&term);
     let count = matches.len();
     rsx! {
         div { class: "guide-search",

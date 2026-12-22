@@ -221,7 +221,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                     Shot {
                         image: asset!("/assets/how-to/flow-divide.webp"),
                         size: (1402, 676),
-                        caption: "Screen readers announce the button below Sugar as “Divide Sugar”. If you see “+ Divide amount”, link sugar to the second step first.",
+                        caption: "The step 1 input picker filtered to Sugar shows Split evenly across 2 steps. Screen readers announce that button as “Divide Sugar”. If you see “+ Divide amount”, link sugar to the second step first.",
                     },
                 ],
             },
