@@ -33,6 +33,7 @@ pub fn Footer() -> Element {
             }
             div { class: "footer-bottom container",
                 p { "© 2026 Noms" }
+                Link { to: Route::Terms {}, "Terms & usage guidelines" }
             }
         }
     }

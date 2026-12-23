@@ -53,7 +53,7 @@ use pages::{
     GroceryListNew, GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue,
     NotFound, Pantry, PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit,
     RecipeImport, RecipeNew, RecipeReportCase, RecipeReportQueue, RecipeVersionDetail,
-    RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile, StickerBook, UserProfile,
+    RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile, StickerBook, Terms, UserProfile,
     UserReportCase, UserReportQueue,
 };
 
@@ -71,6 +71,8 @@ enum GeneratedRoute {
         About {},
         #[route("/how-to")]
         HowTo {},
+        #[route("/terms")]
+        Terms {},
         #[route("/login")]
         Login {},
         #[route("/admin")]
@@ -734,5 +736,6 @@ mod marketing_route_tests {
         assert_eq!(Route::Home {}.to_string(), "/");
         assert_eq!(Route::About {}.to_string(), "/about");
         assert_eq!(Route::HowTo {}.to_string(), "/how-to");
+        assert_eq!(Route::Terms {}.to_string(), "/terms");
     }
 }

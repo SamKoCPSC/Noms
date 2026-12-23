@@ -2,7 +2,7 @@ use super::how_to::CHAPTERS;
 use dioxus::prelude::*;
 
 #[component]
-fn LandingTestRoot(signed_in: bool) -> Element {
+fn MarketingTestRoot(signed_in: bool, path: &'static str) -> Element {
     let auth = use_signal(move || crate::auth::context::AuthContext {
         is_authenticated: signed_in,
         ..Default::default()
@@ -10,10 +10,19 @@ fn LandingTestRoot(signed_in: bool) -> Element {
     use_context_provider(|| auth);
     rsx! {
         dioxus::router::components::HistoryProvider {
-            history: |_| std::rc::Rc::new(dioxus::history::MemoryHistory::with_initial_path("/")) as std::rc::Rc<dyn History>,
+            history: move |_| std::rc::Rc::new(dioxus::history::MemoryHistory::with_initial_path(path)) as std::rc::Rc<dyn History>,
             Router::<crate::Route> {}
         }
     }
+}
+
+fn render_page(path: &'static str, signed_in: bool) -> String {
+    let mut dom = VirtualDom::new_with_props(
+        MarketingTestRoot,
+        MarketingTestRootProps { signed_in, path },
+    );
+    dom.rebuild_in_place();
+    dioxus_ssr::render(&dom)
 }
 
 #[test]
@@ -238,10 +247,7 @@ fn public_page_copy_does_not_claim_unshipped_full_search() {
 #[test]
 fn landing_preserves_public_exploration_and_authenticated_creation() {
     for signed_in in [false, true] {
-        let mut dom =
-            VirtualDom::new_with_props(LandingTestRoot, LandingTestRootProps { signed_in });
-        dom.rebuild_in_place();
-        let html = dioxus_ssr::render(&dom);
+        let html = render_page("/", signed_in);
         let (welcome, tagline) = html
             .split_once("<h1 id=\"home-title\">")
             .unwrap()
@@ -448,5 +454,44 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(html.contains("loading=\"lazy\""));
         assert!(!html.contains("<iframe"));
         assert!(!html.contains("Maya Chen"));
+    }
+}
+
+#[test]
+fn terms_are_public_and_linked_from_the_footer_and_mobile_account() {
+    for signed_in in [false, true] {
+        let html = render_page("/terms", signed_in);
+        assert!(html.contains("Draft for review"));
+        assert!(html.contains("Not in effect"));
+        assert!(html.contains("Terms of Service"));
+        assert!(html.contains("Usage Guidelines"));
+        assert!(html.contains("Moderators can see your username"));
+        assert!(html
+            .split_once("<footer")
+            .unwrap()
+            .1
+            .contains(r#"href="/terms""#));
+        let article = html
+            .split_once(r#"class="terms-page""#)
+            .unwrap()
+            .1
+            .split_once("</article>")
+            .unwrap()
+            .0;
+        assert!(article.contains(r##"href="#guidelines""##));
+        assert!(article.contains(r##"href="#terms""##));
+        for link in article.split(r##"href="#"##).skip(1) {
+            let id = link.split('"').next().unwrap();
+            assert_eq!(article.matches(&format!("id=\"{id}\"")).count(), 1, "{id}");
+        }
+        let mobile = render_page("/you", signed_in);
+        let account = mobile
+            .split_once("<main")
+            .unwrap()
+            .1
+            .split_once("</main>")
+            .unwrap()
+            .0;
+        assert!(account.contains(r#"href="/terms""#));
     }
 }

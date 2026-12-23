@@ -15,6 +15,7 @@ pub fn focused_route(route: &Route) -> bool {
             | Route::Login {}
             | Route::About {}
             | Route::HowTo {}
+            | Route::Terms {}
             | Route::GroceryListNew {}
             | Route::GroceryListFromPantry { .. }
             | Route::PantryNew {}
@@ -50,6 +51,7 @@ pub fn route_heading(route: &Route) -> Option<(&'static str, Route)> {
         Route::Login {} => Some(("Sign in", Route::Home {})),
         Route::About {} => Some(("About Noms", Route::MobileYou {})),
         Route::HowTo {} => Some(("How to use Noms", Route::MobileYou {})),
+        Route::Terms {} => Some(("Terms & guidelines", Route::MobileYou {})),
         Route::PantryNew {} => Some(("New pantry", Route::Pantry {})),
         Route::PantryDetail { .. } => Some(("Pantry", Route::Pantry {})),
         Route::GroceryListNew {} | Route::GroceryListFromPantry { .. } => {
@@ -201,6 +203,7 @@ pub fn MobileYou() -> Element {
                 button { class: "mobile-hub-row", r#type: "button", role: "switch", aria_checked: theme.is_dark(), onclick: move |_| theme.toggle(), NavigationArtwork { kind: Some(PageIconKind::Settings) } div { strong { "Dark appearance" } small { if theme.is_dark() { "On" } else { "Off" } } } span { aria_hidden: "true", if theme.is_dark() { "☾" } else { "☼" } } }
                 for (label, detail, kind, destination) in [
                     ("How to use Noms", "Create, organize, and evolve recipes", PageIconKind::HowTo, Route::HowTo {}), ("About Noms", "Good recipes deserve a home", PageIconKind::About, Route::About {}),
+                    ("Terms & usage guidelines", "Sharing, safety, and community standards", PageIconKind::Editor, Route::Terms {}),
                 ] { Link { to: destination, class: "mobile-hub-row", NavigationArtwork { kind: Some(kind) } div { strong { "{label}" } small { "{detail}" } } span { aria_hidden: "true", "›" } } }
                 Link { to: Route::Home {}, class: "mobile-hub-row", NavigationArtwork { kind: Some(PageIconKind::Introduction) } div { strong { "Introduction" } small { "The public welcome page" } } span { aria_hidden: "true", "›" } }
             }
