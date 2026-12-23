@@ -398,7 +398,21 @@ def rooftop(x,y,z):
 def style1():
     body('b7634c',navy,navy,'brick',3.711)
     flat(0,0,7.194,7.42,3.724,navy,cherry)
-    B(0,3.676,3.885,7.155,7.365,.085,"677483")
+    # Recessed roof deck with clean parapet rim, brick oven chimney, and skylight.
+    B(0,3.676,3.86,7.155,7.365,.07,"5b656e")
+    for x in [-3.54,3.54]:
+        B(x,3.68,3.95,.18,7.38,.16,navy,.016)
+        B(x,3.68,4.04,.22,7.42,.045,ivory,.008)
+    for y in [.08,7.28]:
+        B(0,y,3.95,6.88,.18,.16,navy,.016)
+        B(0,y,4.04,6.84,.22,.045,ivory,.008)
+    chimney(1.75,4.95,5.08,'b7634c',ivory)
+    # Framed roof skylight for interest from elevated village overview angles.
+    B(-1.25,3.75,3.97,2.25,1.52,.18,navy,.022)
+    B(-1.25,3.75,4.06,2.08,1.35,.045,glass,.008)
+    for u in [-.68,0,.68]:
+        B(-1.25+u,3.75,4.078,.065,1.34,.045,ivory,.008)
+    B(-1.25,3.75,4.075,2.08,.065,.04,ivory,.008)
     for z,k in [(3.464,cherry),(3.526,white)]:
         B(0,-.075,z,7.275,.101,.058,k)
         B(3.624,3.633,z,.114,7.474,.061,k)
@@ -406,11 +420,14 @@ def style1():
     awning(-1.467,-.105,2.661,4.21,.786,cherry,True,.244)
     awning(2.636,-.105,2.661,1.776,.785,cherry,True,.244)
     canopy(1.34,-.164,2.57,cherry,lit,1.154)
-    rooftop(.814,4.51,3.832)
-    scooter(-2.49,-1.829);pot(3.316,-.552,1,navy);menu(2.517,-1.298,navy)
+    for x in [.44,1.86]:
+        B(x,-.19,1.82,.11,.20,.05,brass,.008)
+        O(x,-.27,1.94,.075,lit,1,1.32)
+    scooter(-2.22,-1.829);pot(-3.62,-1.05,.96,navy);pot(3.316,-.552,1,navy);menu(2.517,-1.298,navy)
 
-    B(3.641,4.306,2.365,.108,3.348,1.398,navy)
-    label('PIZZA',3.716,4.306,2.387,2.866,lit,'ExtraBoldItalic',.795,pi/2)
+    B(3.628,4.306,2.365,.095,3.46,1.51,white,.035)
+    B(3.668,4.306,2.365,.075,3.348,1.398,navy,.025)
+    label('PIZZA',3.726,4.306,2.387,2.866,lit,'ExtraBoldItalic',.795,pi/2)
 def render(i):
     global lit,fonts,leaves,glass,flowercol
     setup(i)
@@ -422,7 +439,7 @@ def render(i):
     sc.camera.location=(7.704,-20.793,8.298)
     sc.camera.rotation_euler=(Vector((.24,1.484,2.148))-sc.camera.location).to_track_quat('-Z','Y').to_euler()
     sc.camera.data.ortho_scale=12.65
-    if i in [3,5,6,7,10]:
+    if i in [3,4,5,6,7,10]:
         sc.camera.location.z+=.567;sc.camera.data.ortho_scale=13.58
     if i in [3,10]:
         sc.camera.location.z+=.45;sc.camera.data.ortho_scale=14.07
@@ -437,5 +454,5 @@ def render(i):
         bpy.ops.file.pack_all()
         bpy.ops.wm.save_as_mainfile(filepath=str(here/'models'/f'{i:02d}.blend'),compress=True)
     bpy.ops.render.render(write_still=True)
-exec(open('styles.py').read())
+exec((here/'styles.py').read_text())
 render(int(args[0]))

@@ -6,7 +6,7 @@ Open `gallery.html` for the responsive comparison gallery. It supports selecting
 
 ## Concepts
 
-1. **Pickup Classic** — red brick, navy signage, striped awnings, and a delivery scooter.
+1. **Pickup Classic** — red brick, navy signage, striped awnings, a brick oven chimney, roof skylight, and a delivery scooter.
 2. **Red Roof Special** — a bright red roof, checkerboard trim, and a sidewalk picnic table.
 3. **Main Street Pizzeria** — a two-story brick facade with green awnings and flower boxes.
 4. **Slice Orbit** — a turquoise roadside diner with a starburst and vertical pizza sign.

@@ -1,4 +1,4 @@
-"""Shared metre-scale primitives for the three standalone layout studies."""
+"""Shared metre-scale primitives for the standalone pizza shop exterior studies."""
 
 from functools import lru_cache
 from math import cos, pi, sin, tau

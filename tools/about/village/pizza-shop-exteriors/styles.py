@@ -71,19 +71,19 @@ def style4():
         B(0,3.014,z,8.107,9.06,h,c,.087)
         for x in [-3.986,3.986]:D(x,-1.398,z,.209,h-.006,c)
     for k in [-1,1]:
-        bar((k*3.151,-.682,0),(k*3.636,-1.222,2.563),.136,aqua)
-        bar((k*3.151,-.682,0),(k*2.791,-1.222,2.563),.091,tomato)
+        bar((k*3.68,-.62,0),(k*3.92,-1.32,2.563),.136,aqua)
+        bar((k*3.68,-.62,0),(k*3.48,-1.32,2.563),.091,tomato)
     for j in range(25):O(-3.78+j*.311,-1.542,2.733,.045,lit)
     panel([(-3.591,-.284,2.968),(1.834,-.284,3.201),(2.273,-.284,4.331),(-3.779,-.284,4.103)],navy,.216)
     label('JUST ONE MORE',-.898,-.417,3.826,3.672,ivory,'ExtraBoldItalic',.262)
     label('SLICE',-.88,-.417,3.458,2.317,glow('ffd849',1.8),'ExtraBoldItalic',.394)
     for k in [-1,1]:
         for j in range(3):B(-.886+k*1.769,-.421,3.341+j*.094,.78+j*.1,.039,.039,aqua)
-    B(2.738,-.363,3.915,1.12,.307,3.11,tomato,.158)
-    for j,c in enumerate('PIZZA'):label(c,2.738,-.54,4.975-j*.549,.462,lit,'ExtraBoldItalic',.437)
-    star(1.896,-.573,5.317,ochre,.721);front(1.896,-.641,5.317,.164,lit)
+    B(2.738,-.363,4.6,1.12,.307,3.18,tomato,.158)
+    for j,c in enumerate('PIZZA'):label(c,2.738,-.54,5.67-j*.53,.462,lit,'ExtraBoldItalic',.437)
+    star(1.896,-.573,5.8,ochre,.721);front(1.896,-.641,5.8,.164,lit)
     cafe(-1.731,-1.953,tomato)
-    scooter(3.13,-1.722,aqua)
+    scooter(2.65,-1.85,aqua)
     rooftop(-2.06,4.343,3.386)
 def style5():
     ink='553429';cream='ffe3ab'
@@ -147,9 +147,9 @@ def style7():
         h=1.17-.19*(x+3.15)
         if h>.1:B(x,-.107,3.372+h/2,.683,.059,h,'6090a4')
     for y in [2.79,4.171,5.555,6.893]:B(3.639,y,1.739,.168,.149,3.481,'141e24')
-    sign(2.996,ochre,'172229','172229','ExtraBoldItalic',-.281,4.061,False,-1.655,.673)
+    sign(2.996,ochre,'172229','172229','ExtraBoldItalic',-.281,3.68,False,-1.78,.673)
     canopy(4.377,-.145,2.568,coal,ochre,-1.51,1.169)
-    for x in [-3.457,.343]:bar((x,-.142,3),(x,-1.35,2.58),.045,gray)
+    for x in [-3.48,.22]:bar((x,-.142,2.18),(x,-1.05,2.52),.045,gray)
     # Yellow entry portal and numbered dispatch tower.
     for x in [.391,1.918]:
         B(x,-.49,1.382,.164,.915,2.764,ochre)
@@ -169,11 +169,11 @@ def style8():
     body(plaster,green,'b45331','plain',3.663)
     hip(0,0,7.38,7.426,3.725,1.285,terr,'ad462c',.323)
     chimney(2.611,2.568,4.969,plaster,terr)
-    # Stucco arches over the open sidewalk gallery.
-    for x in [-3.58,-1.59,.40,1.948,3.496]:
+    # Stucco arches over the open sidewalk gallery, aligned clear of window signage.
+    for x in [-3.58,-1.90,.35,1.95,3.55]:
         B(x,-1.064,1.024,.207,.305,2.049,plaster)
         for z in [.193,1.923]:B(x,-1.064,z,.317,.42,.151,ivory)
-    for l,r in [(-3.58,-1.59),(-1.59,.4),(.4,1.948),(1.948,3.496)]:
+    for l,r in [(-3.58,-1.90),(-1.90,.35),(.35,1.95),(1.95,3.55)]:
         x=(r+l)/2;w=(r-l)/2
         pts=[(x+w*cos(j*pi/24),-1.065,1.998+.643*sin(j*pi/24)) for j in range(25)]
         panel(pts+[(l,-1.065,2.748),(r,-1.065,2.748)],plaster,.237)
@@ -184,13 +184,13 @@ def style8():
         R((x,-1.343,2.733),(x,-.082,2.908),.083,pick([terr,'d76b32','ad4124']))
     B(0,-.398,2.792,7.534,1.645,.103,wood)
     sign(3.291,green,ivory,ivory,'serif',-.244,6.218,False,h=.754)
-    for x in [-3.681,3.986]:
-        pot(x,-1.566,1.16)
-        R((x,-1.557,.557),(x,-1.557,1.595),.053,wood)
-        rock(x,-1.557,1.544,.527,'558031',1.215)
+    for x,y in [(-3.75,-1.45),(4.35,-1.10)]:
+        pot(x,y,1.16)
+        R((x,y+.009,.557),(x,y+.009,1.595),.053,wood)
+        rock(x,y+.009,1.544,.527,'558031',1.215)
         for j in range(11):
-            a=j*2.4;O(x+.491*cos(a),-1.557+.49*sin(a),1.539+.223*sin(4*a),.078,'ffba19')
-    cafe(-1.613,-2.1,green)
+            a=j*2.4;O(x+.491*cos(a),y+.009+.49*sin(a),1.539+.223*sin(4*a),.078,'ffba19')
+    cafe(-1.12,-2.05,green)
     menu(2.951,-1.82,terr)
     for y in [2.897,3.918,4.939]:
 
