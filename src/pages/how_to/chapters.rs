@@ -6,19 +6,19 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "sign-in",
         group: "First steps",
         title: "Find your way around",
-        intro: "Start with the parts of Noms you can explore today.",
+        intro: "A quick tour of what you can try right away.",
         icon: PageIconKind::Home,
         tasks: &[
             Task {
                 id: "browse-as-guest",
                 title: "Browse without an account",
-                body: "Open Explore to read public recipes. You can scale ingredients and follow a recipe on your phone before signing in.",
+                body: "You don’t need an account to look around. Head to **Explore** to read public recipes, scale ingredients to your batch size, and use mobile cooking mode right away.",
                 shots: &[],
             },
             Task {
                 id: "sign-in-provider",
-                title: "Sign in to keep your work",
-                body: "Choose Sign in and continue with Google or GitHub. Return to the recipe you were viewing, or open Dashboard to start your own.",
+                title: "Sign in to save your work",
+                body: "Click **Sign in** and continue with Google or GitHub. You’ll land right back on the recipe you were reading, or you can head to **Dashboard** to start your own.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/sign-in.webp"),
@@ -29,14 +29,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "navigate",
-                title: "Find Home, Dashboard, and Kitchen",
-                body: "Community Home shows what other cooks are sharing. Dashboard holds your own recipes and drafts. Open Kitchen for pantries and grocery lists.",
+                title: "Home, Dashboard, and Kitchen",
+                body: "**Community Home** shows what other cooks are sharing, **Dashboard** holds your own recipes and drafts, and **Kitchen** is where your pantries and grocery lists live.",
                 shots: &[],
             },
             Task {
                 id: "mobile-menu",
                 title: "Get around on a phone",
-                body: "Use the navigation menu for more destinations. Open your account area for your profile and settings. Tap a recipe title to read it.",
+                body: "Open the navigation menu to jump between pages, or open your profile menu for settings.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/mobile-browse.webp"),
@@ -51,13 +51,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "explore",
         group: "First steps",
         title: "Find recipes and cooks",
-        intro: "Start with an idea, an ingredient, or a cook you know.",
+        intro: "Search by dish, ingredient, or a cook you like following.",
         icon: PageIconKind::Search,
         tasks: &[
             Task {
                 id: "explore-recipes",
                 title: "Browse Explore",
-                body: "Open Explore for public recipes. Enter words from a title or description, then open a result. Use Load more to keep browsing.",
+                body: "Open **Explore** to see public recipes from the community. Type a dish name or ingredient to narrow things down, and use **Load more** to keep scrolling.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/discover.webp"),
@@ -68,26 +68,26 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "search-suggestions",
-                title: "Use title suggestions",
-                body: "Start typing a recipe name in the search field. Select a suggested title to open the recipe, or submit your words to see the search results.",
+                title: "Use search suggestions",
+                body: "Start typing in the search bar to see matching recipe titles right away. Click a suggestion to jump straight to that recipe, or press Enter to see all results.",
                 shots: &[],
             },
             Task {
                 id: "search-scopes",
-                title: "Filter and sort a search",
-                body: "Choose Recipes, Collections, or Cooks on Search. Use the filters and sort options offered for that result type. Clear a filter to broaden the results.",
+                title: "Filter and sort results",
+                body: "On the **Search** page, switch between **Recipes**, **Collections**, and **Cooks**. Use the filters and sort menu to narrow down the list, and clear any filter to widen it again.",
                 shots: &[],
             },
             Task {
                 id: "search-library",
-                title: "Find your own private items",
-                body: "Sign in with the account that owns the item and search for its name. Your private and unlisted recipes and collections can appear alongside public results.",
+                title: "Search your own private items",
+                body: "When you’re signed in, searching also turns up your own private and unlisted recipes and collections alongside public ones.",
                 shots: &[],
             },
             Task {
                 id: "visit-cook",
-                title: "Explore a cook’s profile",
-                body: "Select the creator’s name on a recipe. Open a public recipe or collection from their profile to see more of their cooking.",
+                title: "Visit a cook’s profile",
+                body: "Click a creator’s name on any recipe to open their profile and browse their other public recipes and collections.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cook-profile.webp"),
@@ -102,13 +102,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "dashboard",
         group: "First steps",
         title: "Use your recipe dashboard",
-        intro: "Pick up a draft or return to a recipe you’ve published.",
+        intro: "Jump back into a draft or open a recipe you’ve already published.",
         icon: PageIconKind::Dashboard,
         tasks: &[
             Task {
                 id: "library",
-                title: "Find your recipes",
-                body: "Open Dashboard and look in Your library. Switch between the available views to browse by thumbnail or scan recipe names.",
+                title: "Browse your recipes",
+                body: "Open **Dashboard** and head to **Your library**. You can switch between card thumbnails and a compact list depending on how you like to scan your recipes.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/library.webp"),
@@ -119,20 +119,20 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "find-draft",
-                title: "Resume an unfinished recipe",
-                body: "Look under Continue editing on Dashboard. Open the draft to return to the editor with the last saved ingredients and steps.",
+                title: "Pick up an unfinished draft",
+                body: "Check **Continue editing** on your Dashboard to reopen a draft right where you left off, with your latest ingredients and steps intact.",
                 shots: &[],
             },
             Task {
                 id: "unpublished-edits",
-                title: "Find unpublished changes",
-                body: "Open the working draft from Dashboard to continue editing. Visitors to the published recipe see the previous version until you publish your changes.",
+                title: "Find unpublished edits",
+                body: "Reopen the working draft from **Dashboard** whenever you’re ready to keep tweaking. Anyone visiting the published recipe still sees the previous version until you publish.",
                 shots: &[],
             },
             Task {
                 id: "library-collection",
                 title: "Open a collection",
-                body: "Use Collections in the dashboard navigation. Choose a collection to open its recipes or browse its subcollections.",
+                body: "Click **Collections** in the dashboard sidebar to browse your recipe collections and any nested subcollections.",
                 shots: &[],
             },
         ],
@@ -147,13 +147,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "start-draft",
                 title: "Start a private draft",
-                body: "Choose New recipe and name your dish. Make an edit and wait for the save status before leaving. Return to the draft from Dashboard.",
+                body: "Click **New recipe** and give your dish a name. Once you make an edit, Noms autosaves it as a private draft you can come back to anytime from **Dashboard**.",
                 shots: &[],
             },
             Task {
                 id: "recipe-basics",
-                title: "Add the recipe basics",
-                body: "Enter a description, the number of servings, and prep and cook times. Use the original batch size so the scaler has a useful starting point.",
+                title: "Fill in the basics",
+                body: "Add a short description, serving count, and prep and cook times. Use the batch size you actually cook so scaling starts from an honest baseline.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/editor.webp"),
@@ -164,26 +164,26 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "ingredient-rows",
-                title: "Enter ingredients and quantities",
-                body: "Add one ingredient per row. For the cookie dough, enter 200 as the amount, g as the unit, and butter as the ingredient. A numeric amount lets a cook scale it later.",
+                title: "Add ingredients and amounts",
+                body: "Enter one ingredient per row — for example, 200, g, and butter for cookie dough. Using a number for the amount lets cooks scale the recipe later.",
                 shots: &[],
             },
             Task {
                 id: "autocomplete",
-                title: "Use ingredient, unit, and equipment suggestions",
-                body: "Type a few letters in the corresponding field. Choose the matching suggestion or finish entering your own wording. Check both the unit and the ingredient before continuing.",
+                title: "Use suggestions for ingredients, units, and equipment",
+                body: "Start typing and pick a matching suggestion, or finish typing your own wording. It’s worth glancing at both the unit and ingredient name before moving on.",
                 shots: &[],
             },
             Task {
                 id: "ingredient-options",
-                title: "Add preparation notes, optional ingredients, and substitutes",
-                body: "Open the ingredient’s extra options. Describe preparation there, mark extras as optional, and enter alternatives where a swap works. Optional ingredients are treated separately in pantry checks.",
+                title: "Add prep notes, optional items, and substitutes",
+                body: "Open an ingredient’s extra options to note prep (like “melted” or “finely chopped”), mark an ingredient as optional, or list good swaps. Pantry checks treat optional ingredients separately so a missing garnish doesn’t hide a recipe you can cook.",
                 shots: &[],
             },
             Task {
                 id: "method",
                 title: "Write steps, list equipment, and add tags",
-                body: "Put each action in a separate instruction so it reads well in cooking mode. Add equipment such as a saucepan, then tags that describe the dish. Review the order before publishing.",
+                body: "Keep each step focused on one clear action so it’s easy to follow in cooking mode. Add any equipment you’ll need (like a saucepan) and a few tags to help organize or discover the dish.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/mobile-edit.webp"),
@@ -198,13 +198,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "visual-flow",
         group: "Create and develop",
         title: "Visual recipe flow",
-        intro: "Follow a cheesecake from crust to filling, including how to split the sugar between steps.",
+        intro: "Follow a vanilla cheesecake from crust to filling, including how to split the sugar across two steps.",
         icon: PageIconKind::HowTo,
         tasks: &[
             Task {
                 id: "link-inputs",
                 title: "Link ingredients to a step",
-                body: "An input is an ingredient or the result of an earlier step. Under Method, choose + Add input below step 1, select cracker crumbs, butter and sugar, then choose Done. For step 2, select cream cheese and the same sugar. These links are optional. Noms uses them to draw the diagram automatically.",
+                body: "An input is an ingredient or the result of an earlier step. Under **Method**, click **+ Add input** below step 1, check cracker crumbs, butter, and sugar, then click **Done**. For step 2, select cream cheese and that same sugar. Links are completely optional — when you add them, Noms draws the flow diagram for you.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-ingredients.webp"),
@@ -216,7 +216,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "divided-ingredients",
                 title: "Divide one ingredient between steps",
-                body: "Divided ingredients need a positive number or fraction for the total. Enter sugar once under Ingredients with 200 as the amount and g as the unit. With sugar linked to both steps, choose + Add input under step 1, search for sugar and select Split evenly across 2 steps. Each step starts with 100 g.",
+                body: "Divided ingredients need a positive number or fraction for the total. Enter sugar once under **Ingredients** as 200 g. Once sugar is linked to both steps, open **+ Add input** under step 1, search for “sugar”, and click **Split evenly across 2 steps**. Each step starts with 100 g.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-divide.webp"),
@@ -228,7 +228,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "adjust-portion",
                 title: "Set a smaller portion for the crust",
-                body: "Change the amount for step 1 from 100 to 40. Enter a number or fraction in the ingredient’s unit. Step 2 still has 100 g, so the bar shows 60 g left. Choose Done. You can leave some unused or give the rest to the filling.",
+                body: "Change step 1’s amount from 100 to 40 (you can type any number or fraction in the ingredient’s unit). Step 2 still has 100 g, so the bar shows **60 g left**. Click **Done** — you can leave part of an ingredient unassigned or send the rest to the filling.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-portion.webp"),
@@ -240,7 +240,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "edit-split",
                 title: "Use the remaining sugar in the filling",
-                body: "Under Ingredients, choose Edit split for sugar. Select Use remaining for step 2, then Done. The filling gets 160 g and adjusts automatically if you change the total or the crust portion. Only one step can use the remainder. If you’re over the total, reduce a portion before publishing.",
+                body: "Under **Ingredients**, open **Edit split** for sugar, click **Use remaining** on step 2, and click **Done**. The filling now gets 160 g and recalculates automatically if you ever change the total or the crust portion. Only one step can take the remainder, and if your portions add up to more than the total, you’ll need to trim one before publishing.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-breakdown.webp"),
@@ -252,7 +252,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "link-earlier-steps",
                 title: "Use the result of an earlier step",
-                body: "For step 3, choose + Add input and select Step 2 to use the mixture you just made. Search for “cream” and select sour cream. Clear the search, add vanilla and choose Done. Select × to remove a link. For step 5, link both step 1 (crust) and step 4 (filling).",
+                body: "Under step 3, click **+ Add input** and check **Step 2** to bring in the mixture you just beat together. Search for “cream”, check sour cream, clear the search to add vanilla, and click **Done**. Click **×** on any chip to unlink it. For step 5, link both **Step 1** (the crust) and **Step 4** (the filling).",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-picker.webp"),
@@ -264,7 +264,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "read-flow",
                 title: "Read the flow diagram",
-                body: "In the recipe preview or on the published recipe, open Visual flow under Method. Read from left to right, scrolling sideways if needed. Select a step to highlight its inputs and see the full instruction below. For cooking times, follow the written instructions.",
+                body: "In the recipe preview or on the published recipe, open **Visual flow** under **Method**. Read left to right, scrolling sideways on smaller screens. Click any step to highlight what feeds into it and read the full instruction below. For cooking times, follow the written instructions.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-diagram.webp"),
@@ -276,7 +276,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "scaled-portions",
                 title: "Check scaled portions in cooking mode",
-                body: "On your phone, change the servings from 8 to 9 and tap Start cooking. Step 1 now uses 45 g of sugar. Tap Next step to see 180 g for the filling. Open Ingredients to see how much sugar to measure for the whole recipe.",
+                body: "On your phone, bump servings from 8 to 9 and tap **Start cooking**. Step 1 now calls for 45 g of sugar, and tapping **Next step** shows 180 g for the filling. Open **Ingredients** to check the full 225 g total to measure up front.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-scaled-sugar.webp"),
@@ -288,7 +288,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "cook-with-inputs",
                 title: "Follow the mixture into the next step",
-                body: "Close the Ingredients checklist and tap Next step to reach step 3. Look under Inputs for the mixture from step 2 and the updated quantities of sour cream and vanilla.",
+                body: "Close the **Ingredients** checklist and tap **Next step** to reach step 3. Under **Inputs**, you’ll see the mixture from step 2 alongside the scaled sour cream and vanilla.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-cooking.webp"),
@@ -303,25 +303,25 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "images",
         group: "Create and develop",
         title: "Add and edit photos",
-        intro: "Use a finished-dish photo for the recipe and close-ups for tricky steps.",
+        intro: "Show off the finished dish at the top and add close-ups for the tricky steps.",
         icon: PageIconKind::Editor,
         tasks: &[
             Task {
                 id: "recipe-photo",
                 title: "Add recipe photos",
-                body: "In the editor’s photo area, choose or drop an image. Review its preview before saving. Use the recipe photo area for the finished dish.",
+                body: "Drop or pick a photo in the editor’s main photo area for your finished dish, and glance at the preview before saving.",
                 shots: &[],
             },
             Task {
                 id: "step-photo",
                 title: "Attach a photo to a step",
-                body: "Find the instruction you want to illustrate and use its photo control. For brown butter, attach a photo of the golden milk solids directly to the browning step.",
+                body: "Add a photo directly on any step where a visual cue helps — like showing the toasted milk solids when browning butter.",
                 shots: &[],
             },
             Task {
                 id: "adjust-photo",
                 title: "Crop, rotate, and adjust",
-                body: "Open the image editor from the photo preview. Set the crop, correct the rotation, and adjust the image. Apply the edits and check the preview.",
+                body: "Open the image editor from any photo preview to crop, straighten, or tweak brightness and color, then apply your changes.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/image-editor.webp"),
@@ -332,8 +332,8 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "recover-photo",
-                title: "Replace a photo or recover a failed upload",
-                body: "Remove the unwanted image and select its replacement. Wait for processing. If an upload fails, retry or remove that photo before publishing.",
+                title: "Replace a photo or retry a failed upload",
+                body: "Remove the old image and pick a replacement. If an upload fails, retry it or remove the broken photo before publishing.",
                 shots: &[],
             },
         ],
@@ -342,25 +342,25 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "visibility",
         group: "Create and develop",
         title: "Publish and share a recipe",
-        intro: "Choose exactly who can open the recipe.",
+        intro: "Decide who gets to see your recipe — just you, anyone with the link, or everyone.",
         icon: PageIconKind::Explore,
         tasks: &[
             Task {
                 id: "publish",
                 title: "Review and publish a draft",
-                body: "Check the title, ingredient amounts, and step order. Choose the audience and select Publish Recipe. On mobile, review the summary before confirming.",
+                body: "Give your title, amounts, and step order a quick once-over, pick who can see it, and click **Publish Recipe**. On mobile, you’ll see a quick summary before confirming.",
                 shots: &[],
             },
             Task {
                 id: "audience",
-                title: "Choose Private, Unlisted, or Public",
-                body: "Private is for you alone. Unlisted lets anyone with the link read the recipe. Public also makes it discoverable in places such as Explore and your profile.",
+                title: "Private, Unlisted, or Public",
+                body: "**Private** is just for you. **Unlisted** lets anyone with the link read it without listing it publicly. **Public** also shares it on **Explore** and your profile.",
                 shots: &[],
             },
             Task {
                 id: "share-link",
                 title: "Share a recipe link",
-                body: "Publish as Unlisted or Public, then copy the recipe page address. Open that link in a signed-out window to see the reader’s view.",
+                body: "Publish as **Unlisted** or **Public**, then copy the URL from your browser. Open it in a private window if you want to double-check what visitors see.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cook-profile.webp"),
@@ -371,13 +371,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "change-audience",
-                title: "Change visibility after publication",
-                body: "Open the recipe as its owner. Choose the new audience under Recipe visibility and select Save visibility. Changing to Private prevents other cooks from opening an old shared link.",
+                title: "Change visibility later",
+                body: "Open your recipe, pick a new setting under **Recipe visibility**, and click **Save visibility**. Switching back to **Private** immediately locks out any old shared links.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/visibility.webp"),
                         size: (720, 116),
-                        caption: "The owner’s audience selector and Save visibility action.",
+                        caption: "Change who can view a recipe anytime under Recipe visibility.",
                     },
                 ],
             },
@@ -387,19 +387,19 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "versions",
         group: "Create and develop",
         title: "Revise and compare versions",
-        intro: "Keep a record of what changed from one batch to the next.",
+        intro: "Keep a clear trail of what changed from one batch to the next.",
         icon: PageIconKind::History,
         tasks: &[
             Task {
                 id: "edit",
                 title: "Edit a published recipe",
-                body: "Open a recipe you own and choose Edit. Your edits autosave to a private working draft. Use Publish Changes to update the recipe readers see, or Discard Draft to keep the published version.",
+                body: "Open your recipe and click **Edit**. Everything autosaves to a private draft, so you can experiment freely — click **Publish Changes** when you’re happy with the update, or **Discard Draft** to go back to the published version.",
                 shots: &[],
             },
             Task {
                 id: "history-snapshot",
                 title: "Read an earlier version",
-                body: "Find Version history on your recipe. Open a numbered entry to read its ingredients, method, and notes as published at that point.",
+                body: "Scroll to **Version history** on your recipe and click any numbered version to see the exact ingredients, method, and notes from that batch.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/history.webp"),
@@ -411,7 +411,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "compare",
                 title: "Compare two versions",
-                body: "Open a saved version and look at the comparison with the current or original recipe. Use Compare any two versions to pick the pair you want to study.",
+                body: "Open a saved version to see what changed compared to the current or original recipe, or use **Compare any two versions** to put any two batches side by side.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/compare.webp"),
@@ -422,13 +422,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "restore",
-                title: "Restore an earlier recipe",
-                body: "Find the version that worked and use its restore action. Check Version history afterward. The restored recipe becomes a new current version, and the intervening entries remain available.",
+                title: "Restore an earlier version",
+                body: "Found a batch that turned out better? Open it in **Version history** and click **Restore**. Noms creates a new current version from it without erasing any of the versions in between.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/restore.webp"),
                         size: (1608, 317),
-                        caption: "The earlier snapshot and its Restore action.",
+                        caption: "Open any earlier batch and click Restore to make it current again.",
                     },
                     Shot {
                         image: asset!("/assets/how-to/restored.webp"),
@@ -440,13 +440,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "merge-draft",
                 title: "Resolve edits from two tabs or devices",
-                body: "If Noms opens a merge review, read both values for each conflicting field. Choose what to keep in each one, then select Save merged draft and review the result.",
+                body: "If you edited the same draft in two places and Noms opens a merge review, pick which version to keep for each conflicting field, then click **Save merged draft**.",
                 shots: &[],
             },
             Task {
                 id: "delete-recipe",
                 title: "Delete a recipe",
-                body: "Check the title on the recipe you own, use its delete action, and review the confirmation. Export a copy first if you want to keep the recipe.",
+                body: "Open your recipe, click **Delete recipe**, and confirm. Export a copy first if you might want it back later.",
                 shots: &[],
             },
         ],
@@ -455,25 +455,25 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "fork",
         group: "Create and develop",
         title: "Make your own variation",
-        intro: "Give your experiment its own draft while keeping a link to its source.",
+        intro: "Spin off your own twist on a recipe while keeping credit to the original.",
         icon: PageIconKind::History,
         tasks: &[
             Task {
                 id: "fork-draft",
                 title: "Fork a recipe",
-                body: "Open the starting recipe and select Fork. Sign in if prompted. Noms opens a private draft where you can change the ingredients and method.",
+                body: "Open a recipe you want to build on and click **Fork** (sign in if asked). Noms copies it into your own private draft so you can change ingredients and steps freely.",
                 shots: &[],
             },
             Task {
                 id: "publish-fork",
                 title: "Publish your variation",
-                body: "Give the fork a distinct name, describe what you changed, choose its visibility, and publish. Your edits belong to the new recipe.",
+                body: "Give your spin-off its own title, note what you changed, pick its visibility, and publish. Your edits stay on your copy and never touch the original.",
                 shots: &[],
             },
             Task {
                 id: "lineage",
                 title: "Trace a recipe’s origins",
-                body: "Look for the original cook and recipe in the fork attribution. Open Fork lineage or the version graph to follow ancestors, descendants, and their published versions.",
+                body: "Check the fork attribution on a recipe to see who inspired it, or open **Fork lineage** (or the version graph) to explore parent recipes, spin-offs, and their versions.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/lineage.webp"),
@@ -488,19 +488,19 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "cook",
         group: "Cook and organize",
         title: "Cook from a recipe",
-        intro: "Move from the ingredient list to one instruction at a time.",
+        intro: "Go from prepping ingredients to following one clear step at a time.",
         icon: PageIconKind::Kitchen,
         tasks: &[
             Task {
                 id: "read-recipe",
                 title: "Get ready to cook",
-                body: "Open a recipe and read its yield, ingredients, equipment, and method before starting. Check the serving count before measuring.",
+                body: "Open a recipe to check the servings, ingredients, equipment, and steps before you heat up the stove.",
                 shots: &[],
             },
             Task {
                 id: "checklist",
-                title: "Check ingredients as you prep",
-                body: "On the mobile recipe view, tap an ingredient’s checklist control once you have measured it. Tap again to clear it.",
+                title: "Check off ingredients as you prep",
+                body: "On mobile, tap an ingredient’s checkbox once you’ve measured it — tap it again to uncheck.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/ingredient-checklist.webp"),
@@ -512,7 +512,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "cooking-mode",
                 title: "Follow one step at a time",
-                body: "Open cooking mode on your phone. Read the current instruction and its photo when available, then advance. Go back a step whenever you need to check a detail.",
+                body: "Tap **Start cooking** on your phone to focus on a single instruction (and its step photo, if it has one). Move forward or jump back a step whenever you need to double-check something.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/cook-1.webp"),
@@ -527,13 +527,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "scale",
         group: "Cook and organize",
         title: "Scale a recipe",
-        intro: "Try making Penguini’s cookies with the butter you have.",
+        intro: "Scale a batch up, down, or to fit the exact amount of butter you have on hand.",
         icon: PageIconKind::Kitchen,
         tasks: &[
             Task {
                 id: "multiply",
                 title: "Double or halve a batch",
-                body: "Open Scale Recipe. Choose a preset, or enter a Multiplier and select Apply. Use 2 for a double batch and 0.5 for a half batch.",
+                body: "Open **Scale Recipe**, pick a preset, or type a **Multiplier** (2 for double, 0.5 for half) and click **Apply**.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cookie-ingredients.webp"),
@@ -545,7 +545,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "servings",
                 title: "Scale to a serving count",
-                body: "On a phone, use the serving controls to change the yield. To use a multiplier, divide the servings you want by the original serving count. For 9 cookies from a batch of 12, enter 0.75.",
+                body: "On your phone, use the serving buttons to change the yield directly. With a multiplier, divide what you want by the original yield — for 9 cookies out of a 12-cookie batch, enter 0.75.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/servings.webp"),
@@ -557,7 +557,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "butter-target",
                 title: "Scale to the amount of butter you have",
-                body: "Open Scale Recipe and choose butter under Or scale by target ingredient. Enter 150 for a recipe that calls for 200 g, then select Apply beside the amount. Use the same unit as the original ingredient.",
+                body: "Open **Scale Recipe**, pick butter under **Or scale by target ingredient**, enter 150 (for a recipe that calls for 200 g), and click **Apply**. Stick to the recipe’s unit for that ingredient.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cookie-target.webp"),
@@ -568,8 +568,8 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "scaled-results",
-                title: "Read the results and reset",
-                body: "Look under Scaled Ingredients. In the cookie example, 300 g flour becomes 225 g. Review the recalculated servings and any displayed times. Select Reset to original to return to the published quantities.",
+                title: "Read the scaled list and reset",
+                body: "Check **Scaled Ingredients** — in the cookie example, 300 g of flour drops to 225 g, and the servings update to match. Click **Reset to original** whenever you want the published amounts back.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cookie-scaled.webp"),
@@ -584,13 +584,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "collections",
         group: "Cook and organize",
         title: "Organize collections",
-        intro: "Keep recipes together by occasion, season, or project.",
+        intro: "Group recipes by weeknight favorites, baking projects, or holidays.",
         icon: PageIconKind::Collections,
         tasks: &[
             Task {
                 id: "new-collection",
-                title: "Create a collection and choose a cover",
-                body: "Open Collections and select New Collection. Give it a distinct name, choose visibility, and optionally add a description and cover image.",
+                title: "Create a collection",
+                body: "Open **Collections** and click **New Collection**. Give it a name, pick who can see it, and add a description or cover image if you’d like.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/collections.webp"),
@@ -601,32 +601,32 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "add-collection",
-                title: "File a recipe in one or more collections",
-                body: "On the recipe, choose Add to Collection. Select the destinations you want. Open a destination to check the recipe appears there.",
+                title: "Add a recipe to collections",
+                body: "On any recipe, click **Add to Collection** and check the collections you want it in. A recipe can belong to as many collections as you like.",
                 shots: &[],
             },
             Task {
                 id: "nest",
-                title: "Build and rearrange subcollections",
-                body: "Open the parent collection and create a subcollection inside it. Use the collection’s move and reorder controls to change its place or the order of its contents.",
+                title: "Create and rearrange subcollections",
+                body: "Open a parent collection to add subcollections inside it, and use the move and reorder controls whenever you want to reorganize your hierarchy.",
                 shots: &[],
             },
             Task {
                 id: "remove-membership",
-                title: "Remove or reorder a recipe",
-                body: "Open the collection and use its recipe controls to reorder recipes or remove a recipe from this collection. Removing it from a collection leaves the recipe intact.",
+                title: "Reorder or remove a recipe",
+                body: "Inside a collection, you can change the recipe order or remove a recipe from that collection. Removing it only takes it off the shelf — the recipe itself stays safe.",
                 shots: &[],
             },
             Task {
                 id: "share-collection",
                 title: "Share a collection",
-                body: "Set an audience on the collection and share its address. Check each recipe’s visibility too. A public collection cannot grant a visitor access to a private recipe.",
+                body: "Set the collection’s visibility to **Unlisted** or **Public** and copy its link. Double-check the recipes inside, too — a public collection won’t expose your private recipes to visitors.",
                 shots: &[],
             },
             Task {
                 id: "delete-collection",
                 title: "Delete a collection",
-                body: "Read the confirmation carefully. Deleting a parent removes its nested collections and memberships. The recipes themselves remain.",
+                body: "Deleting a parent collection removes its subcollections and removes the recipes from those collections, while keeping all the recipes themselves intact.",
                 shots: &[],
             },
         ],
@@ -635,19 +635,19 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "pantry",
         group: "Cook and organize",
         title: "Manage your pantry",
-        intro: "See what you have before deciding what to cook.",
+        intro: "Keep tabs on what’s in your cupboards before deciding what to cook.",
         icon: PageIconKind::Kitchen,
         tasks: &[
             Task {
                 id: "new-pantry",
                 title: "Create and switch pantries",
-                body: "Open Kitchen, select Pantry, and create a named pantry. Keep separate pantries for different kitchens and switch to the one you want before updating stock.",
+                body: "Open **Kitchen**, head to **Pantry**, and create a pantry. If you cook in more than one place (like home and a cabin), you can keep separate pantries and switch between them.",
                 shots: &[],
             },
             Task {
                 id: "stock",
                 title: "Add, update, or remove ingredients",
-                body: "Open the pantry and enter an ingredient, quantity, and unit. Use the matching suggestion when available. Edit the row as quantities change or remove an item you no longer have.",
+                body: "Add what you have along with its quantity and unit, picking from suggestions when they pop up. Update amounts as you use things up, or remove anything you’ve run out of.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/pantry.webp"),
@@ -659,13 +659,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "pantry-check",
                 title: "Check what a recipe needs",
-                body: "Open a recipe while signed in and run its pantry check against the intended pantry. Read the matched and missing ingredients before starting a shopping list.",
+                body: "Open any recipe while signed in and run a pantry check against the pantry you’re cooking from. You’ll see what you already have and what’s missing before making a shopping list.",
                 shots: &[],
             },
             Task {
                 id: "cookable",
-                title: "Find recipes you can make",
-                body: "Open a pantry’s recipe matches. Distinguish recipes with every ingredient present from those missing only optional extras. Check amounts in your kitchen before cooking.",
+                title: "Find recipes you can make right now",
+                body: "Open a pantry to browse matching recipes. Noms separates dishes where you have every ingredient from ones that are only missing optional extras.",
                 shots: &[],
             },
         ],
@@ -674,36 +674,36 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "groceries",
         group: "Cook and organize",
         title: "Build and use grocery lists",
-        intro: "Take the missing ingredients from the kitchen to the store.",
+        intro: "Take your missing ingredients straight from the kitchen to the store.",
         icon: PageIconKind::Kitchen,
         tasks: &[
             Task {
                 id: "new-list",
                 title: "Start a grocery list",
-                body: "Open Kitchen, choose Grocery lists, and create a named list. Add ingredients, units, and quantities. Select the correct list before adding more items.",
+                body: "Open **Kitchen**, go to **Grocery lists**, and create a new list. Add ingredients with their quantities and units whenever something comes to mind.",
                 shots: &[],
             },
             Task {
                 id: "missing-list",
-                title: "Shop for missing ingredients",
-                body: "Check a recipe against a pantry and create a grocery list from the missing items. Review the proposed quantities and whether to include optional ingredients.",
+                title: "Build a list from missing ingredients",
+                body: "After checking a recipe against your pantry, turn the missing items straight into a grocery list. You can tweak the suggested amounts and decide whether to include optional ingredients.",
                 shots: &[],
             },
             Task {
                 id: "shop",
-                title: "Edit and check off purchases",
-                body: "Open the list at the store. Adjust an item’s amount if your plans change and check off each purchase as it goes into your basket.",
+                title: "Edit and check off items at the store",
+                body: "Pull up your list while shopping to tweak amounts on the fly and check things off as they land in your basket.",
                 shots: &[],
             },
             Task {
                 id: "put-away",
-                title: "Move purchases to a pantry",
-                body: "Select Add purchased to pantry on your grocery list. Choose the pantry, review the checked groceries, and choose whether to keep them on the list. Confirm and check the pantry.",
+                title: "Move groceries into your pantry",
+                body: "When you get home, click **Add purchased to pantry**, pick the pantry, and review the checked items. Choose whether to clear them off the list or keep them there, then confirm.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/grocery-list.webp"),
                         size: (944, 590),
-                        caption: "The grocery checklist includes an action for putting purchases away.",
+                        caption: "Check off items as you shop, then move purchased groceries straight into a pantry.",
                     },
                 ],
             },
@@ -713,31 +713,31 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "discussion",
         group: "Share and manage",
         title: "Join a recipe discussion",
-        intro: "Ask a question where the cook and other readers can answer.",
+        intro: "Ask a question or share a tip where the cook and other readers can chime in.",
         icon: PageIconKind::Home,
         tasks: &[
             Task {
                 id: "like",
                 title: "Like a recipe or comment",
-                body: "Sign in and open a public recipe. Use the like control on the recipe or on a particular comment. Select it again to remove your like.",
+                body: "Sign in, open a public recipe, and click the like button on the recipe or any comment — click it again to undo.",
                 shots: &[],
             },
             Task {
                 id: "comment",
                 title: "Ask a question or leave a note",
-                body: "Find Discussion on the recipe, enter your question or cooking note, then select Publish. Mention the ingredient or step you tried so other cooks have context.",
+                body: "Scroll to **Discussion** on the recipe, write your question or cooking note, and click **Publish**. Mentioning the ingredient or step you tried helps other cooks follow along.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/discussions-mobile.webp"),
                         size: (740, 3094),
-                        caption: "The same discussion on a phone.",
+                        caption: "Reading and posting in a recipe discussion on a phone.",
                     },
                 ],
             },
             Task {
                 id: "reply",
-                title: "Reply and follow a nested thread",
-                body: "Choose Reply on the specific comment you’re answering. Use Show replies to unfold each level and follow the conversation in context.",
+                title: "Reply in a thread",
+                body: "Click **Reply** on the comment you’re answering. Use **Show replies** to expand nested threads and read the conversation in context.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/discussions.webp"),
@@ -749,7 +749,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "edit-comment",
                 title: "Edit, delete, or report a comment",
-                body: "Use Edit on your own comment and choose Save changes, or use its Delete action. To report someone else’s comment, choose Report, enter the reason, and submit it.",
+                body: "Click **Edit** on your own comment and **Save changes**, or click **Delete** to remove it. To flag someone else’s comment, click **Report**, add a short reason, and submit.",
                 shots: &[],
             },
         ],
@@ -758,13 +758,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "portability",
         group: "Share and manage",
         title: "Import and export",
-        intro: "Bring recipes into Noms or take a readable copy into the kitchen.",
+        intro: "Bring recipes into Noms or export a readable copy you can keep offline.",
         icon: PageIconKind::Import,
         tasks: &[
             Task {
                 id: "paste-recipe",
                 title: "Import a copied recipe",
-                body: "Open Import recipe and choose the source under Recipe website. Copy the recipe from the source page and paste it into the form. Select Import recipe to create a private draft and open it in the editor. If the ingredients are unclear, try importing from the site’s print view.",
+                body: "Open **Import recipe**, pick the site under **Recipe website**, paste the copied recipe into the form, and click **Import recipe**. Noms turns it into a private draft in the editor. If ingredients come through messy, try copying from the site’s print view instead.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/import.webp"),
@@ -776,31 +776,31 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "review-import",
                 title: "Review an imported draft",
-                body: "Check the imported quantities, units, ingredients, and instructions against the original. Review any notes from the import, correct the draft, and choose an audience before publishing.",
+                body: "Give the imported amounts, units, and steps a quick look against the original, read any import notes, fix anything that looks off, and pick a visibility setting before publishing.",
                 shots: &[],
             },
             Task {
                 id: "json-recipe",
-                title: "Transfer a Noms recipe with JSON",
-                body: "In Export recipe, choose JSON for a structured copy. Import that file back into Noms and review the draft. Choose Download saved images too for a ZIP containing JSON and saved image files.",
+                title: "Back up or move a recipe with JSON",
+                body: "Open **Export recipe** and pick **JSON** for a clean copy you can re-import into Noms anytime. Check **Download saved images too** if you want a ZIP with both the JSON file and your photos.",
                 shots: &[],
             },
             Task {
                 id: "missing-images",
                 title: "Recover missing imported images",
-                body: "Noms checks saved image references during import. Reuse available images. If a link is unavailable, leave the photo out or attach the saved image manually from your backup.",
+                body: "When you import a recipe, Noms checks its saved photo links and reuses any it can still reach. If a photo is missing, you can skip it or upload the saved file manually from your backup.",
                 shots: &[],
             },
             Task {
                 id: "json-collection",
-                title: "Transfer a collection and handle name conflicts",
-                body: "Export the collection as JSON and open the collection import preview. Review the nested collections and recipes. Rename conflicting entries in the preview and retry with the same file.",
+                title: "Import a collection and fix name conflicts",
+                body: "Export a collection as **JSON** and open it in the collection import preview to review its recipes and subcollections. If a name is already taken, rename it right in the preview and run the import again.",
                 shots: &[],
             },
             Task {
                 id: "offline",
-                title: "Read or share an offline recipe",
-                body: "Choose HTML in Export recipe. Include saved images for an illustrated copy or leave them out for a smaller file. Review any image omissions and open the download in a browser.",
+                title: "Save an offline copy of a recipe",
+                body: "Pick **HTML** in **Export recipe** to download a page you can open in any browser without internet. Include saved images for an illustrated copy, or leave them out to keep the file small.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/recipe-export.webp"),
@@ -811,8 +811,8 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "cookbook",
-                title: "Export a whole cookbook or individual pages",
-                body: "In the collection’s HTML export, choose a unified document to read everything in one file. Choose Individual documents for a ZIP with an index and a separate HTML page for each recipe.",
+                title: "Export a whole cookbook or separate pages",
+                body: "When exporting a collection as HTML, choose a single document to read everything in one file, or **Individual documents** for a ZIP with an index and one HTML page per recipe.",
                 shots: &[],
             },
         ],
@@ -821,13 +821,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "account",
         group: "Share and manage",
         title: "Manage your account",
-        intro: "Choose how you appear to other cooks and how you sign in.",
+        intro: "Update how you show up to other cooks and manage how you sign in.",
         icon: PageIconKind::Profile,
         tasks: &[
             Task {
                 id: "profile-settings",
-                title: "Change your name, handle, bio, or avatar",
-                body: "Open Profile settings. Edit your public details, choose a photo, and save. If a name is taken, choose a distinct one and retry.",
+                title: "Update your name, handle, bio, or avatar",
+                body: "Open **Profile settings** to edit your public details, upload a photo, and save. If a handle is already taken, try another one.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/settings.webp"),
@@ -838,32 +838,32 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             },
             Task {
                 id: "public-profile",
-                title: "Check what other cooks see",
-                body: "Choose View public profile from settings. Check your displayed name, bio, recipes, and collections. You can also open the profile address while signed out.",
+                title: "See what other cooks see",
+                body: "Click **View public profile** in settings to preview your name, bio, recipes, and collections — or open your profile link in a signed-out window.",
                 shots: &[],
             },
             Task {
                 id: "providers",
                 title: "Link or unlink a sign-in provider",
-                body: "In settings, open Manage accounts. Connect another supported provider and complete its sign-in flow. Keep at least one linked account so you can get back in.",
+                body: "Open **Manage accounts** in settings to connect another sign-in provider. Keep at least one account linked so you don’t lock yourself out.",
                 shots: &[],
             },
             Task {
                 id: "theme",
-                title: "Switch light or dark mode",
-                body: "Open the navigation menu and choose the theme control. The guide and the rest of Noms follow your chosen appearance.",
+                title: "Switch between light and dark mode",
+                body: "Open the navigation menu and click the theme toggle to switch between light and dark mode across Noms.",
                 shots: &[],
             },
             Task {
                 id: "sign-out",
-                title: "End your session",
-                body: "Use Sign Out in the account or navigation menu when you finish on a shared device. Sign back in with a linked provider to reach your drafts again.",
+                title: "Sign out",
+                body: "Click **Sign Out** in the menu when you’re done on a shared device. Your recipes and drafts stay right where you left them until you sign back in.",
                 shots: &[],
             },
             Task {
                 id: "delete-account",
                 title: "Delete your account",
-                body: "In Profile settings, expand the account deletion controls and read what will be removed. Export what you want to keep before completing the confirmations.",
+                body: "Open **Profile settings**, expand the account deletion section, and read what gets removed. Export anything you want to keep before confirming.",
                 shots: &[],
             },
         ],

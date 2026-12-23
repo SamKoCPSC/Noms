@@ -213,6 +213,16 @@ fn how_to_uses_stable_anchor_ids_for_every_documented_workflow() {
 
 #[test]
 fn how_to_search_matches_divided_ingredient_copy_and_captions() {
+    for chapter in CHAPTERS {
+        for task in chapter.tasks {
+            assert_eq!(
+                task.body.matches("**").count() % 2,
+                0,
+                "Unbalanced bold markers in {}",
+                task.id
+            );
+        }
+    }
     let ids = |query| -> Vec<&'static str> {
         super::how_to::search_tasks(query)
             .into_iter()
@@ -226,7 +236,14 @@ fn how_to_search_matches_divided_ingredient_copy_and_captions() {
     assert_eq!(ids("use remaining"), vec!["edit-split"]);
     assert_eq!(ids("remove split"), vec!["edit-split"]);
     assert_eq!(ids("fully allocated"), vec!["edit-split"]);
+    assert!(ids("add to collection").contains(&"add-collection"));
+    assert_eq!(ids("download saved images too"), vec!["json-recipe"]);
     assert!(ids("unmatchable").is_empty());
+
+    let html = dioxus_ssr::render_element(rsx! { super::how_to::HowTo {} });
+    assert!(html.contains("<strong>Scale Recipe</strong>"));
+    assert!(html.contains("<strong>Split evenly across 2 steps</strong>"));
+    assert!(!html.contains("**"));
 }
 
 #[test]
