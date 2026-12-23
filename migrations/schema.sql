@@ -543,7 +543,8 @@ ON kitchen_profiles (owner_id, (lower(btrim(regexp_replace(name, '[[:space:]]+',
 
 
 CREATE TABLE IF NOT EXISTS recipe_comments (
-    is_attempt BOOLEAN NOT NULL DEFAULT false CHECK (NOT is_attempt OR parent_id IS NULL),
+    is_attempt BOOLEAN NOT NULL DEFAULT false
+        CONSTRAINT recipe_comments_attempt_top_level CHECK (NOT is_attempt OR parent_id IS NULL),
     request_id UUID NOT NULL,
     moderation_hidden BOOLEAN NOT NULL DEFAULT false,
     UNIQUE (author_id, request_id),
