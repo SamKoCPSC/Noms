@@ -459,6 +459,8 @@ async fn asset_references(
     sqlx::query_as(
         "SELECT EXISTS(SELECT 1 FROM recipe_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM recipe_version_media_refs WHERE asset_id = $1) \
+          OR EXISTS(SELECT 1 FROM comment_media_refs WHERE asset_id = $1) \
+          OR EXISTS(SELECT 1 FROM comment_case_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM recipe_report_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM recipe_draft_media_refs WHERE asset_id = $1) \
           OR EXISTS(SELECT 1 FROM collection_media_refs WHERE asset_id = $1) \

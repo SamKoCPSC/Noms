@@ -662,7 +662,10 @@ pub(crate) fn recipe_count_columns(recipe: &str) -> String {
         (SELECT count(*) FROM recipe_likes WHERE recipe_id={recipe}.id) END AS likes,
         CASE WHEN {recipe}.visibility='public' THEN
         (SELECT count(*) FROM recipe_comments WHERE recipe_id={recipe}.id
-            AND body IS NOT NULL AND NOT moderation_hidden) END AS comments"
+            AND body IS NOT NULL AND NOT moderation_hidden AND NOT is_attempt) END AS comments,
+        CASE WHEN {recipe}.visibility='public' THEN
+        (SELECT count(*) FROM recipe_comments WHERE recipe_id={recipe}.id
+            AND is_attempt AND body IS NOT NULL AND NOT moderation_hidden) END AS attempts"
     )
 }
 
@@ -675,6 +678,7 @@ fn recipe_counts_from_row(
     Ok(Some(crate::types::RecipeCounts {
         likes,
         comments: row.try_get("comments")?,
+        attempts: row.try_get("attempts")?,
     }))
 }
 

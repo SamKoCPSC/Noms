@@ -52,6 +52,7 @@ pub struct CollectionItem {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct CommentItem {
+    pub photo_urls: Vec<String>,
     pub id: i64,
     pub title: String,
     pub recipe_id: Uuid,
@@ -150,7 +151,9 @@ async fn load_activity(
              ORDER BY c.created_at DESC,c.id LIMIT 21 OFFSET $2")
             .bind(id).bind(offset).fetch_all(pool).await.map_err(db_error)?),
         Section::Comments => Activity::Comments(sqlx::query_as(
-            "SELECT m.id,r.title,m.recipe_id,m.version_number,m.body,m.parent_id,m.moderation_hidden,
+            "SELECT m.id,r.title,m.recipe_id,m.version_number,m.body,
+               ARRAY(SELECT a.full_url FROM comment_media_refs f JOIN media_assets a ON a.id=f.asset_id
+                   WHERE f.comment_id=m.id ORDER BY f.position) AS photo_urls, m.parent_id,m.moderation_hidden,
                     c.case_id, c.case_active, c.reported,m.created_at
              FROM recipe_comments m JOIN recipes r ON r.id=m.recipe_id
              CROSS JOIN LATERAL (SELECT max(c.id) FILTER (WHERE c.queued_at IS NOT NULL) AS case_id,
@@ -166,6 +169,7 @@ async fn load_activity(
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct ThreadEntry {
+    pub photo_urls: Vec<String>,
     pub id: i64,
     pub case_id: Option<i64>,
     pub case_active: bool,
@@ -204,7 +208,9 @@ async fn load_thread(
           SELECT p.id,p.recipe_id,p.parent_id,p.author_id,p.body,p.moderation_hidden,t.depth+1
           FROM recipe_comments p JOIN thread t ON t.parent_id=p.id AND t.recipe_id=p.recipe_id
           WHERE t.depth < $3)
-        SELECT t.id,t.parent_id,u.username,t.body,t.moderation_hidden,c.id AS case_id,
+        SELECT t.id,t.parent_id,u.username,t.body,
+               ARRAY(SELECT a.full_url FROM comment_media_refs f JOIN media_assets a ON a.id=f.asset_id
+                   WHERE f.comment_id=t.id ORDER BY f.position) AS photo_urls, t.moderation_hidden,c.id AS case_id,
                (c.id IS NOT NULL AND c.resolved_at IS NULL) AS case_active FROM thread t
         LEFT JOIN LATERAL (
             SELECT id,resolved_at FROM comment_review_cases

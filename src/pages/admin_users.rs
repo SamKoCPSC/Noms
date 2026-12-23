@@ -305,6 +305,7 @@ pub(super) fn CommentCard(
                 " · {item.created_at.format(\"%b %d, %Y\")}"
             }
             p { "{item.body}" }
+            CommentPhotos { urls: item.photo_urls.clone() }
             if item.moderation_hidden {
                 small { "Hidden from discussion" }
             }
@@ -420,6 +421,7 @@ pub(super) fn Thread(actor: Uuid, id: Option<Uuid>, comment: i64) -> Element {
                             small { "Hidden from discussion" }
                         }
                         p { "{row.body.as_deref().unwrap_or(\"Comment deleted\")}" }
+                        CommentPhotos { urls: row.photo_urls.clone() }
                         if let Some(body) = &row.body {
                             CommentCaseActions { actor, comment: row.id, body: body.clone(),
                                 case_id: row.case_id, active: row.case_active }
@@ -442,5 +444,20 @@ mod tests {
             panic!("expected the directory route");
         };
         assert_eq!(search_params(&query), ("Baker & Co + 10%".into(), 2));
+    }
+}
+
+#[component]
+pub(super) fn CommentPhotos(urls: Vec<String>) -> Element {
+    rsx! {
+        if !urls.is_empty() {
+            div { class: "admin-filters",
+                for (i,url) in urls.iter().enumerate() {
+                    a { href: "{url}", target: "_blank", rel: "noopener noreferrer",
+                        img { src: "{url}", alt: "Attempt photo {i+1}", loading:"lazy", width: "100", height:"84", style: "object-fit:cover;border-radius:10px" }
+                    }
+                }
+            }
+        }
     }
 }

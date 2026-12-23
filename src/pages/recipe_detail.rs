@@ -3057,7 +3057,8 @@ fn RecipeDetailContents(id: String) -> Element {
                 }
             }
             if recipe.visibility == "public" {
-                super::recipe_discussion::RecipeDiscussionScope { key: "{recipe.id}-{auth.current_user_id:?}", recipe: recipe.id }
+                super::recipe_discussion::RecipeDiscussionScope { key: "{recipe.id}-{auth.current_user_id:?}", recipe: recipe.id,
+                    title: recipe.title.clone(), current: versions.iter().find(|v|v.is_current).map(|v|v.version_number) }
             }
 
             if lineage_failed || lineage_pending {

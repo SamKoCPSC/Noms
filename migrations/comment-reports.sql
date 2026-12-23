@@ -39,6 +39,15 @@ CREATE INDEX IF NOT EXISTS idx_comment_review_queue
 CREATE INDEX IF NOT EXISTS idx_comment_review_history
     ON comment_review_cases(comment_id, id DESC);
 
+-- Case evidence survives removal of the comment, including a deleted leaf.
+CREATE TABLE IF NOT EXISTS comment_case_media_refs (
+    case_id BIGINT NOT NULL REFERENCES comment_review_cases(id) ON DELETE CASCADE,
+    position SMALLINT NOT NULL CHECK (position BETWEEN 1 AND 5),
+    asset_id UUID NOT NULL REFERENCES media_assets(id) ON DELETE RESTRICT,
+    PRIMARY KEY (case_id, position)
+);
+CREATE INDEX IF NOT EXISTS idx_comment_case_media_refs_asset ON comment_case_media_refs(asset_id);
+
 -- Opening a case directly preserves the evidence independently of member reports.
 CREATE TABLE IF NOT EXISTS comment_case_openings (
     case_id BIGINT PRIMARY KEY REFERENCES comment_review_cases(id) ON DELETE CASCADE,

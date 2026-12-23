@@ -353,6 +353,10 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
             h3 {"Current comment"}
             if info.hidden {p {"Hidden from the discussion"}}
             p { {info.body.as_deref().unwrap_or("Comment deleted")} }
+            if !info.photo_urls.is_empty() {
+                h3 { "Saved attempt photos" }
+                super::admin_users::CommentPhotos { urls: info.photo_urls.clone() }
+            }
         }
         if let Some(opening) = &detail.opening {
             article { class: "neumo-card admin-card",

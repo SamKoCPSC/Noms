@@ -4,6 +4,11 @@ use uuid::Uuid;
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct Comment {
+    pub recipe_author: bool,
+    pub avatar_url: Option<String>,
+    pub is_attempt: bool,
+    #[cfg_attr(feature = "server", sqlx(json))]
+    pub photos: Vec<AttemptPhoto>,
     pub id: i64,
     pub author_id: Option<Uuid>,
     pub author: Option<String>,
@@ -19,6 +24,8 @@ pub struct Comment {
 #[derive(Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct RecipeEngagement {
+    pub attempts: i64,
+    pub comment_threads: i64,
     pub likes: i64,
     pub liked: bool,
     pub comments: i64,
@@ -39,7 +46,9 @@ async fn read_engagement(
     viewer: Option<Uuid>,
 ) -> Result<RecipeEngagement, ServerFnError> {
     sqlx::query_as(&format!(
-        "SELECT {}, EXISTS(SELECT 1 FROM recipe_likes WHERE recipe_id=r.id AND user_id=$2) AS liked
+        "SELECT {}, (SELECT count(*) FROM recipe_comments c WHERE c.recipe_id=r.id AND parent_id IS NULL
+            AND NOT is_attempt AND body IS NOT NULL AND NOT moderation_hidden) AS comment_threads,
+        EXISTS(SELECT 1 FROM recipe_likes WHERE recipe_id=r.id AND user_id=$2) AS liked
         FROM recipes r WHERE r.id=$1 AND r.visibility='public'",
         crate::db::recipe_count_columns("r")
     ))
@@ -50,19 +59,43 @@ async fn read_engagement(
     .map_err(|_| ServerFnError::new("Could not load recipe engagement"))
 }
 
+pub const MAX_ATTEMPT_PHOTOS: usize = 5;
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AttemptPhoto {
+    pub full: String,
+    pub thumbnail: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum DiscussionFilter {
+    #[default]
+    All,
+    Comments,
+    Attempts,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ThreadQuery {
+    pub filter: DiscussionFilter,
+    pub most_liked: bool,
+    pub after: i64,
+    pub after_likes: i64,
+}
+
 #[server]
 pub async fn thread(
     recipe: Uuid,
     parent: Option<i64>,
-    after: i64,
+    query: ThreadQuery,
 ) -> Result<Vec<Comment>, ServerFnError> {
     crate::security::enforce_request_budget(None, crate::security::RequestClass::PublicDiscovery)
         .map_err(|_| ServerFnError::new("Please try again later"))?;
     let viewer = crate::auth::session::extract_user_id_from_fullstack().await;
-    read_thread(&crate::db::get_pool(), recipe, parent, after, viewer).await
+    thread_page(&crate::db::get_pool(), recipe, parent, query, viewer).await
 }
 
-#[cfg(feature = "server")]
+#[cfg(all(feature = "server", test))]
 pub(super) async fn read_thread(
     pool: &sqlx::PgPool,
     recipe: Uuid,
@@ -70,19 +103,75 @@ pub(super) async fn read_thread(
     after: i64,
     viewer: Option<Uuid>,
 ) -> Result<Vec<Comment>, ServerFnError> {
-    sqlx::query_as::<_, Comment>("SELECT c.id, CASE WHEN NOT c.moderation_hidden THEN c.author_id END AS author_id,
+    thread_page(
+        pool,
+        recipe,
+        parent,
+        ThreadQuery {
+            after,
+            ..Default::default()
+        },
+        viewer,
+    )
+    .await
+}
+
+#[cfg(feature = "server")]
+async fn thread_page(
+    pool: &sqlx::PgPool,
+    recipe: Uuid,
+    parent: Option<i64>,
+    query: ThreadQuery,
+    viewer: Option<Uuid>,
+) -> Result<Vec<Comment>, ServerFnError> {
+    // Filters and ranking apply only to roots. Replies always read in conversation order.
+    let filter = match (parent, query.filter) {
+        (Some(_), _) | (_, DiscussionFilter::All) => None,
+        (_, DiscussionFilter::Comments) => Some(false),
+        (_, DiscussionFilter::Attempts) => Some(true),
+    };
+    let ranked = parent.is_none() && query.most_liked;
+    let avatar = crate::db::managed_avatar_url_projection("u");
+    sqlx::query_as::<_, Comment>(&format!(
+        "WITH page AS (
+           SELECT c.*,r.user_id AS owner_id, (SELECT count(*) FROM recipe_comment_likes l WHERE l.comment_id=c.id
+             AND NOT c.moderation_hidden AND c.body IS NOT NULL) AS like_count
+           FROM recipe_comments c JOIN recipes r ON r.id=c.recipe_id
+           WHERE c.recipe_id=$1 AND r.visibility='public'
+             AND (($2::bigint IS NULL AND c.parent_id IS NULL) OR c.parent_id=$2)
+             AND ($5::boolean IS NULL OR (c.is_attempt=$5 AND NOT c.moderation_hidden AND c.body IS NOT NULL))
+             AND ($3::bigint=0 OR $6 OR CASE WHEN $2 IS NULL THEN c.id<$3 ELSE c.id>$3 END)
+        )
+        SELECT c.id, CASE WHEN NOT c.moderation_hidden THEN c.author_id END AS author_id,
         CASE WHEN NOT c.moderation_hidden THEN u.username END AS author,
+        CASE WHEN NOT c.moderation_hidden AND c.body IS NOT NULL THEN {avatar} END AS avatar_url,
+        NOT c.moderation_hidden AND c.body IS NOT NULL AND COALESCE(c.author_id=c.owner_id,false) AS recipe_author,
         CASE WHEN NOT c.moderation_hidden THEN c.body END AS body,c.moderation_hidden,c.version_number,c.created_at,
-        (SELECT count(*) FROM recipe_comment_likes l WHERE l.comment_id=c.id AND NOT c.moderation_hidden) AS like_count,
+        c.is_attempt AND c.body IS NOT NULL AND NOT c.moderation_hidden AS is_attempt,
+        CASE WHEN c.is_attempt AND c.body IS NOT NULL AND NOT c.moderation_hidden THEN
+          (SELECT COALESCE(jsonb_agg(jsonb_build_object('full',a.full_url,'thumbnail',a.thumbnail_url) ORDER BY f.position),'[]')
+           FROM comment_media_refs f JOIN media_assets a ON a.id=f.asset_id WHERE f.comment_id=c.id)
+          ELSE '[]'::jsonb END AS photos,
+        c.like_count,
         EXISTS(SELECT 1 FROM recipe_comment_likes l WHERE l.comment_id=c.id AND NOT c.moderation_hidden AND l.user_id=$4) AS liked_by_viewer,
         EXISTS(SELECT 1 FROM recipe_comments child WHERE child.recipe_id=c.recipe_id AND child.parent_id=c.id) AS has_replies
-        FROM recipe_comments c JOIN recipes r ON r.id=c.recipe_id LEFT JOIN users u ON u.id=c.author_id
-        WHERE c.recipe_id=$1 AND r.visibility='public' AND c.parent_id IS NOT DISTINCT FROM $2 AND c.id>$3 ORDER BY c.id LIMIT 21")
-        .bind(recipe).bind(parent).bind(after).bind(viewer).fetch_all(pool).await.map_err(|_| ServerFnError::new("Could not load comments"))
+        FROM page c LEFT JOIN users u ON u.id=c.author_id
+        WHERE NOT $6 OR $3=0 OR (c.like_count,c.id)<($7,$3)
+        ORDER BY CASE WHEN $6 THEN c.like_count END DESC,
+                 CASE WHEN $2 IS NULL THEN c.id END DESC, c.id LIMIT 21"))
+        .bind(recipe).bind(parent).bind(query.after).bind(viewer).bind(filter).bind(ranked).bind(query.after_likes)
+        .fetch_all(pool).await.map_err(|_| ServerFnError::new("Could not load comments"))
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub enum Change {
+    // No parent or arbitrary URLs: attempts are always top-level and photos are managed.
+    Attempt {
+        body: String,
+        version: i32,
+        assets: Vec<Uuid>,
+        request_id: Uuid,
+    },
     Publish {
         parent: Option<i64>,
         body: String,
@@ -130,7 +219,7 @@ pub(super) async fn apply(
 ) -> Result<(), ServerFnError> {
     let failure = |_| ServerFnError::new("Comment could not be saved");
     let mut tx = pool.begin().await.map_err(failure)?;
-    if matches!(action, Change::Publish { .. }) {
+    if matches!(action, Change::Publish { .. } | Change::Attempt { .. }) {
         super::commenting_restrictions::require_posting_access(&mut tx, user).await?;
     }
     // Serialize visibility, publication and deletion with changes to this thread.
@@ -148,6 +237,25 @@ pub(super) async fn apply(
         }
     };
     match action {
+        Change::Attempt {
+            body,
+            version,
+            assets,
+            request_id,
+        } => {
+            if assets.len() > MAX_ATTEMPT_PHOTOS {
+                return Err(ServerFnError::new("Use at most five photos"));
+            }
+            // The composite FK checks the chosen version belongs to this recipe.
+            let id: Option<i64> = sqlx::query_scalar(
+                "INSERT INTO recipe_comments(recipe_id,version_number,author_id,body,request_id,is_attempt)
+                 VALUES($1,$2,$3,$4,$5,true) ON CONFLICT (author_id,request_id) DO NOTHING RETURNING id")
+                .bind(recipe).bind(version).bind(user).bind(validate(body)?).bind(request_id)
+                .fetch_optional(&mut *tx).await.map_err(failure)?;
+            if let Some(id) = id {
+                attach_attempt_photos(&mut tx, user, id, &assets).await?;
+            }
+        }
         Change::Publish {
             parent,
             body,
@@ -260,6 +368,11 @@ pub(super) async fn apply(
         Change::Delete { id } => {
             sqlx::query("UPDATE recipe_comments SET body=NULL,author_id=NULL WHERE recipe_id=$1 AND id=$2 AND author_id=$3 RETURNING id")
                 .bind(recipe).bind(id).bind(user).fetch_one(&mut *tx).await.map_err(failure)?;
+            sqlx::query("DELETE FROM comment_media_refs WHERE comment_id=$1")
+                .bind(id)
+                .execute(&mut *tx)
+                .await
+                .map_err(failure)?;
             sqlx::query("DELETE FROM recipe_comment_likes WHERE comment_id=$1")
                 .bind(id)
                 .execute(&mut *tx)
@@ -274,6 +387,45 @@ pub(super) async fn apply(
         }
     }
     tx.commit().await.map_err(failure)
+}
+
+#[cfg(feature = "server")]
+async fn attach_attempt_photos(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    actor: Uuid,
+    id: i64,
+    assets: &[Uuid],
+) -> Result<(), ServerFnError> {
+    if assets.is_empty() {
+        return Ok(());
+    }
+    let failure = |_| ServerFnError::new("Could not attach photos");
+    // Same lock order as recipe uploads. Cleanup can't claim these assets before commit.
+    let locked: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM media_assets WHERE id=ANY($1) AND uploader_id=$2 AND purpose='recipe'
+         AND (lifecycle='retained' OR (lifecycle='uncommitted' AND expires_at>clock_timestamp()))
+         ORDER BY id FOR UPDATE",
+    )
+    .bind(assets)
+    .bind(actor)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(failure)?;
+    if locked.len() != assets.len() {
+        return Err(ServerFnError::new("Photo missing, repeated or unavailable"));
+    }
+    sqlx::query("INSERT INTO comment_media_refs(comment_id,asset_id,position)
+        SELECT $1,asset_id,position FROM unnest($2::uuid[]) WITH ORDINALITY AS photos(asset_id,position)")
+        .bind(id).bind(assets).execute(&mut **tx).await.map_err(failure)?;
+    sqlx::query(
+        "UPDATE media_assets SET lifecycle='retained', retained_at=now()
+        WHERE id=ANY($1) AND lifecycle='uncommitted'",
+    )
+    .bind(assets)
+    .execute(&mut **tx)
+    .await
+    .map_err(failure)?;
+    Ok(())
 }
 
 #[cfg(all(test, feature = "server"))]
@@ -480,7 +632,8 @@ mod tests {
                 counts,
                 Some(crate::types::RecipeCounts {
                     likes: 1,
-                    comments: 2
+                    comments: 2,
+                    attempts: 0
                 })
             );
         }
@@ -569,5 +722,242 @@ mod tests {
         assert!(like_recipe(other, false).await.is_err());
         assert!(set_like(other, reply.id, false).await.is_err());
         assert!(apply(&pool, user, recipe, publish(None)).await.is_err());
+    }
+}
+
+#[cfg(all(test, feature = "server"))]
+mod attempt_tests {
+    use super::*;
+    use crate::db::{claim_media_cleanup, MediaDiscardDecision};
+
+    async fn fixture(pool: &sqlx::PgPool) -> (Uuid, Uuid, Uuid, Vec<Uuid>) {
+        let users:Vec<Uuid>=sqlx::query_scalar(
+            "INSERT INTO users(username,display_name,email) SELECT 'user'||n,'Cook '||n,n||'@example.test' FROM generate_series(1,2) n RETURNING id")
+            .fetch_all(pool).await.unwrap();
+        let recipe=sqlx::query_scalar("INSERT INTO recipes(user_id,title,visibility) VALUES($1,'Cookies','public') RETURNING id")
+            .bind(users[0]).fetch_one(pool).await.unwrap();
+        sqlx::query("INSERT INTO recipe_versions(recipe_id,version_number,snapshot) VALUES($1,1,'{}'),($1,2,'{}')")
+            .bind(recipe).execute(pool).await.unwrap();
+        let assets=sqlx::query_scalar("INSERT INTO media_assets(id,uploader_id,purpose,full_url,thumbnail_url,full_key,thumbnail_key,capability_digest,expires_at)
+            SELECT gen_random_uuid(),$1,'recipe','full'||n,'thumb'||n,'f'||n,'t'||n,gen_random_bytes(32),now()+interval '1 day'
+            FROM generate_series(1,6) n RETURNING id")
+            .bind(users[0]).fetch_all(pool).await.unwrap();
+        (recipe, users[0], users[1], assets)
+    }
+
+    fn attempt(assets: Vec<Uuid>, version: i32) -> Change {
+        Change::Attempt {
+            body: "My batch".into(),
+            version,
+            assets,
+            request_id: Uuid::new_v4(),
+        }
+    }
+
+    #[tokio::test]
+    async fn attempts_enforce_version_access_ownership_and_photo_limits_atomically() {
+        let (_db, pool) = crate::test_utils::setup_test_db().await;
+        let (recipe, cook, other, assets) = fixture(&pool).await;
+        let publish = |user, ids, version| apply(&pool, user, recipe, attempt(ids, version));
+        assert!(publish(cook, vec![], 3).await.is_err());
+        assert!(publish(cook, assets.clone(), 1).await.is_err());
+        assert!(publish(other, vec![assets[0]], 1).await.is_err());
+        assert!(publish(cook, vec![assets[0], assets[0]], 1).await.is_err());
+        sqlx::query("UPDATE media_assets SET expires_at=now()-interval '1 hour' WHERE id=$1")
+            .bind(assets[5])
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(publish(cook, vec![assets[1], assets[5]], 1).await.is_err());
+        assert!(read_thread(&pool, recipe, None, 0, None)
+            .await
+            .unwrap()
+            .is_empty());
+        let change = attempt(assets[..5].to_vec(), 1);
+        apply(&pool, cook, recipe, change.clone()).await.unwrap();
+        apply(&pool, cook, recipe, change).await.unwrap();
+        let rows = read_thread(&pool, recipe, None, 0, None).await.unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].photos.len(), 5);
+        assert_eq!(rows[0].version_number, 1);
+        assert!(sqlx::query("INSERT INTO recipe_comments(recipe_id,author_id,parent_id,body,version_number,request_id,is_attempt) VALUES($1,$2,$3,'Reply',1,gen_random_uuid(),true)")
+            .bind(recipe).bind(cook).bind(rows[0].id).execute(&pool).await.is_err());
+        sqlx::query("INSERT INTO commenting_restrictions(user_id,reason) VALUES($1,'Pause')")
+            .bind(other)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(publish(other, vec![], 1).await.is_err());
+        sqlx::query("UPDATE recipes SET visibility='private' WHERE id=$1")
+            .bind(recipe)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(publish(cook, vec![], 1).await.is_err());
+        assert!(read_thread(&pool, recipe, None, 0, None)
+            .await
+            .unwrap()
+            .is_empty());
+    }
+
+    #[tokio::test]
+    async fn attempt_filters_and_counts_follow_moderation_and_case_photos_survive_deletion() {
+        let (_db, pool) = crate::test_utils::setup_test_db().await;
+        let (recipe, cook, other, assets) = fixture(&pool).await;
+        let gallery = || {
+            thread_page(
+                &pool,
+                recipe,
+                None,
+                ThreadQuery {
+                    filter: DiscussionFilter::Attempts,
+                    ..Default::default()
+                },
+                None,
+            )
+        };
+        apply(&pool, cook, recipe, attempt(vec![assets[2], assets[0]], 1))
+            .await
+            .unwrap();
+        let root = gallery().await.unwrap().remove(0);
+        assert!(root.is_attempt);
+        assert_eq!(root.photos[0].full, "full3");
+        assert_eq!(root.photos[1].thumbnail, "thumb1");
+        let comment = |parent| Change::Publish {
+            parent,
+            body: "How long?".into(),
+            request_id: Uuid::new_v4(),
+        };
+        apply(&pool, other, recipe, comment(None)).await.unwrap();
+        apply(&pool, other, recipe, comment(Some(root.id)))
+            .await
+            .unwrap();
+        let engagement = read_engagement(&pool, recipe, None).await.unwrap();
+        assert_eq!(
+            (
+                engagement.attempts,
+                engagement.comment_threads,
+                engagement.comments
+            ),
+            (1, 1, 2)
+        );
+        assert_eq!(
+            thread_page(
+                &pool,
+                recipe,
+                None,
+                ThreadQuery {
+                    filter: DiscussionFilter::Comments,
+                    ..Default::default()
+                },
+                None
+            )
+            .await
+            .unwrap()
+            .len(),
+            1
+        );
+        assert!(matches!(
+            claim_media_cleanup(&pool, assets[0]).await.unwrap(),
+            MediaDiscardDecision::Retained
+        ));
+        apply(
+            &pool,
+            other,
+            recipe,
+            Change::Report {
+                id: root.id,
+                observed_body: "My batch".into(),
+                reason: "Photo".into(),
+            },
+        )
+        .await
+        .unwrap();
+        sqlx::query("UPDATE recipe_comments SET moderation_hidden=true WHERE id=$1")
+            .bind(root.id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            read_engagement(&pool, recipe, None).await.unwrap().attempts,
+            0
+        );
+        assert!(gallery().await.unwrap().is_empty());
+        let rows = read_thread(&pool, recipe, None, 0, None).await.unwrap();
+        let hidden = rows.iter().find(|c| c.id == root.id).unwrap();
+        assert!(
+            hidden.photos.is_empty()
+                && !hidden.is_attempt
+                && hidden.body.is_none()
+                && hidden.has_replies
+        );
+        sqlx::query("UPDATE recipe_comments SET moderation_hidden=false WHERE id=$1")
+            .bind(root.id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(gallery().await.unwrap()[0].photos, root.photos);
+        apply(&pool, cook, recipe, Change::Delete { id: root.id })
+            .await
+            .unwrap();
+        assert!(gallery().await.unwrap().is_empty());
+        assert_eq!(
+            sqlx::query_scalar::<_, i64>("SELECT count(*) FROM comment_media_refs")
+                .fetch_one(&pool)
+                .await
+                .unwrap(),
+            0
+        );
+        assert!(matches!(
+            claim_media_cleanup(&pool, assets[0]).await.unwrap(),
+            MediaDiscardDecision::Retained
+        ));
+        assert_eq!(
+            sqlx::query_scalar::<_, Uuid>(
+                "SELECT asset_id FROM comment_case_media_refs ORDER BY position"
+            )
+            .fetch_all(&pool)
+            .await
+            .unwrap(),
+            vec![assets[2], assets[0]]
+        );
+    }
+
+    #[tokio::test]
+    async fn ranked_attempt_cursor_breaks_like_ties_and_unreported_photos_can_expire() {
+        let (_db, pool) = crate::test_utils::setup_test_db().await;
+        let (recipe, cook, other, assets) = fixture(&pool).await;
+        apply(&pool, cook, recipe, attempt(vec![assets[0]], 1))
+            .await
+            .unwrap();
+        let id = read_thread(&pool, recipe, None, 0, None).await.unwrap()[0].id;
+        apply(&pool, other, recipe, Change::SetLike { id, liked: true })
+            .await
+            .unwrap();
+        for _ in 0..21 {
+            apply(&pool, cook, recipe, attempt(vec![], 2))
+                .await
+                .unwrap();
+        }
+        let mut query = ThreadQuery {
+            filter: DiscussionFilter::Attempts,
+            most_liked: true,
+            ..Default::default()
+        };
+        let first = thread_page(&pool, recipe, None, query, None).await.unwrap();
+        assert_eq!(first.len(), 21);
+        assert_eq!(first[0].id, id);
+        query.after = first[19].id;
+        query.after_likes = first[19].like_count;
+        let more = thread_page(&pool, recipe, None, query, None).await.unwrap();
+        assert_eq!(more.len(), 2);
+        assert_eq!(first[20].id, more[0].id);
+        apply(&pool, cook, recipe, Change::Delete { id })
+            .await
+            .unwrap();
+        assert!(matches!(
+            claim_media_cleanup(&pool, assets[0]).await.unwrap(),
+            MediaDiscardDecision::Claimed(_)
+        ));
     }
 }
