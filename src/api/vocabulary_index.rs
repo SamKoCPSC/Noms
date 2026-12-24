@@ -21,15 +21,18 @@ fn error(status: StatusCode, text: &'static str) -> Response {
     response
 }
 
-fn authorize(viewer: Option<Extension<AuthUser>>) -> Result<(), (StatusCode, &'static str)> {
-    let Some(Extension(viewer)) = viewer else {
-        return Err((
-            StatusCode::UNAUTHORIZED,
-            "Sign in to download ingredient suggestions.",
-        ));
-    };
-    crate::security::enforce_user_request_budget(
-        viewer.user_id,
+fn authorize(
+    viewer: Option<Extension<AuthUser>>,
+    headers: &HeaderMap,
+) -> Result<(), (StatusCode, &'static str)> {
+    let user_id = viewer.map(|Extension(v)| v.user_id);
+    let anonymous_ip = headers
+        .get(&*crate::middleware::rate_limit::RESOLVED_CLIENT_IP)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.parse::<std::net::IpAddr>().ok());
+    crate::security::enforce_resolved_request_budget(
+        user_id,
+        anonymous_ip,
         crate::security::RequestClass::Autocomplete,
     )
     .map_err(|_| {
@@ -125,7 +128,7 @@ pub(crate) async fn manifest(
     viewer: Option<Extension<AuthUser>>,
     headers: HeaderMap,
 ) -> Response {
-    if let Err((status, message)) = authorize(viewer) {
+    if let Err((status, message)) = authorize(viewer, &headers) {
         return error(status, message);
     }
     match bounded(service.current()).await {
@@ -146,7 +149,7 @@ pub(crate) async fn catalog(
     viewer: Option<Extension<AuthUser>>,
     headers: HeaderMap,
 ) -> Response {
-    if let Err((status, message)) = authorize(viewer) {
+    if let Err((status, message)) = authorize(viewer, &headers) {
         return error(status, message);
     }
     let Some(version) = file.strip_suffix(".json").filter(|v| valid_version(v)) else {
@@ -177,8 +180,9 @@ pub(crate) async fn icons(
     Path((catalog, ids)): Path<(String, String)>,
     Extension(pool): Extension<sqlx::PgPool>,
     viewer: Option<Extension<AuthUser>>,
+    headers: HeaderMap,
 ) -> Response {
-    if let Err((status, message)) = authorize(viewer) {
+    if let Err((status, message)) = authorize(viewer, &headers) {
         return error(status, message);
     }
     let query = match catalog.as_str() {

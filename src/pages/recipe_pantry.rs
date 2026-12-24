@@ -201,6 +201,37 @@ fn PantryCheckResult(check: PantryCheck) -> Element {
         .iter()
         .filter(|row| row.status == IngredientStatus::OptionalMissing)
         .collect();
+    let vocab = crate::components::ingredient_vocabulary::state();
+    let index = vocab.read().index.clone();
+    let missing_ids: Vec<Option<uuid::Uuid>> = missing
+        .iter()
+        .map(|row| {
+            crate::components::vocabulary_icons::resolve_ingredient_id(
+                None,
+                &row.name,
+                index.as_deref(),
+            )
+        })
+        .collect();
+    let optional_ids: Vec<Option<uuid::Uuid>> = optional
+        .iter()
+        .map(|row| {
+            crate::components::vocabulary_icons::resolve_ingredient_id(
+                None,
+                &row.name,
+                index.as_deref(),
+            )
+        })
+        .collect();
+    let icons = crate::components::vocabulary_icons::use_icons(
+        "ingredient",
+        !missing.is_empty() || !optional.is_empty(),
+        missing_ids
+            .iter()
+            .chain(optional_ids.iter())
+            .flatten()
+            .copied(),
+    );
     rsx! {
         div { class: "recipe-pantry__result",
             p { role: "status", class: "recipe-pantry__verdict", "{label}" }
@@ -210,6 +241,9 @@ fn PantryCheckResult(check: PantryCheck) -> Element {
                         li {
                             key: "{index}",
                             class: "recipe-pantry__ingredient",
+                            if let Some(src) = missing_ids.get(index).and_then(|id| id.and_then(|u| icons.get(&u))) {
+                                img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 24, height: 24 }
+                            }
                             strong { "{row.name}" }
                         }
                     }
@@ -221,7 +255,14 @@ fn PantryCheckResult(check: PantryCheck) -> Element {
                 }
                 ul { class: "recipe-pantry__ingredients recipe-pantry__ingredients--optional",
                     for (index, row) in optional.iter().enumerate() {
-                        li { key: "{index}", class: "recipe-pantry__ingredient", strong { "{row.name}" } }
+                        li {
+                            key: "{index}",
+                            class: "recipe-pantry__ingredient",
+                            if let Some(src) = optional_ids.get(index).and_then(|id| id.and_then(|u| icons.get(&u))) {
+                                img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 24, height: 24 }
+                            }
+                            strong { "{row.name}" }
+                        }
                     }
                 }
             }

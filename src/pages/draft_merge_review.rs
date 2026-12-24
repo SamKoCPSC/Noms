@@ -272,27 +272,12 @@ fn FieldContent(field: RecipeField, editor: RecipeEditorState) -> Element {
             .servings
             .map(|value| value.to_string())
             .unwrap_or_default(),
-        RecipeField::Ingredients => editor
-            .ingredients
-            .iter()
-            .map(|row| {
-                let mut line = row.display_line(&row.amount);
-                for substitute in &row.substitutes {
-                    line.push_str(&format!(
-                        "\n  or {}",
-                        substitute.display_line(&substitute.amount)
-                    ));
-                }
-                line
-            })
-            .collect::<Vec<_>>()
-            .join("\n"),
-        RecipeField::Equipment => editor
-            .equipment
-            .iter()
-            .map(|item| item.name.as_str())
-            .collect::<Vec<_>>()
-            .join("\n"),
+        RecipeField::Ingredients => {
+            return rsx! { MergeIngredientList { ingredients: editor.ingredients } };
+        }
+        RecipeField::Equipment => {
+            return rsx! { MergeEquipmentList { equipment: editor.equipment } };
+        }
         RecipeField::Visibility => match editor.visibility.as_str() {
             "public" => "Public",
             "unlisted" => "Unlisted",
@@ -303,6 +288,93 @@ fn FieldContent(field: RecipeField, editor: RecipeEditorState) -> Element {
         RecipeField::Images | RecipeField::Instructions => unreachable!(),
     };
     rsx! { div { class: "draft-merge-value", if text.is_empty() { em { "Empty" } } else { "{text}" } } }
+}
+
+#[component]
+fn MergeIngredientList(ingredients: Vec<crate::types::RecipeIngredient>) -> Element {
+    let vocab = crate::components::ingredient_vocabulary::state();
+    let index = vocab.read().index.clone();
+    let ids: Vec<(Option<uuid::Uuid>, Vec<Option<uuid::Uuid>>)> = ingredients
+        .iter()
+        .map(|row| {
+            let primary = crate::components::vocabulary_icons::resolve_ingredient_id(
+                row.vocabulary_id,
+                &row.name,
+                index.as_deref(),
+            );
+            let subs = row
+                .substitutes
+                .iter()
+                .map(|sub| {
+                    crate::components::vocabulary_icons::resolve_ingredient_id(
+                        sub.vocabulary_id,
+                        &sub.name,
+                        index.as_deref(),
+                    )
+                })
+                .collect();
+            (primary, subs)
+        })
+        .collect();
+    let icons = crate::components::vocabulary_icons::use_icons(
+        "ingredient",
+        !ingredients.is_empty(),
+        ids.iter()
+            .flat_map(|(p, subs)| p.iter().chain(subs.iter().flatten()).copied()),
+    );
+    rsx! {
+        div { class: "draft-merge-value",
+            if ingredients.is_empty() {
+                em { "Empty" }
+            } else {
+                for (i, row) in ingredients.iter().enumerate() {
+                    div { class: "draft-merge-item",
+                        if let Some(src) = ids.get(i).and_then(|(p, _)| p.and_then(|u| icons.get(&u))) {
+                            img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 20, height: 20 }
+                        }
+                        span { "{row.display_line(&row.amount)}" }
+                    }
+                    for (si, sub) in row.substitutes.iter().enumerate() {
+                        div { class: "draft-merge-item draft-merge-item--sub",
+                            if let Some(src) = ids.get(i).and_then(|(_, subs)| subs.get(si).and_then(|s| s.and_then(|u| icons.get(&u)))) {
+                                img { class: "vocabulary-icon vocabulary-icon--sub", src: src.clone(), alt: "", width: 18, height: 18 }
+                            }
+                            span { "or {sub.display_line(&sub.amount)}" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn MergeEquipmentList(equipment: Vec<crate::types::RecipeEquipment>) -> Element {
+    let ids: Vec<Option<uuid::Uuid>> = equipment
+        .iter()
+        .map(|item| noms::equipment::exact_id(&item.name))
+        .collect();
+    let icons = crate::components::vocabulary_icons::use_icons(
+        "equipment",
+        !equipment.is_empty(),
+        ids.iter().flatten().copied(),
+    );
+    rsx! {
+        div { class: "draft-merge-value",
+            if equipment.is_empty() {
+                em { "Empty" }
+            } else {
+                for (i, item) in equipment.iter().enumerate() {
+                    div { class: "draft-merge-item",
+                        if let Some(src) = ids.get(i).and_then(|id| id.and_then(|u| icons.get(&u))) {
+                            img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 20, height: 20 }
+                        }
+                        span { "{item.name}" }
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[component]

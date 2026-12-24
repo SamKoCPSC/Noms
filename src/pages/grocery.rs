@@ -1857,20 +1857,7 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                                         if items.is_empty() {
                                             p { role: "status", class: "grocery-muted", "No ingredients to add with these settings. You can still add your own items." }
                                         }
-                                        for (index, item) in items.iter().enumerate() {
-                                            div {
-                                                key: "{index}",
-                                                class: "grocery-draft-row",
-                                                strong {
-
-                                                    "{item.fields.name}"
-                                                }
-                                                span {
-
-                                                    "{item.fields.amount} {item.fields.unit}"
-                                                }
-                                            }
-                                        }
+                                        GroceryDraftPreviewList { items }
                                         p {
                                             class: "grocery-muted",
                                             "Matching names and units are combined without conversion. Textual quantities keep their wording. Edit or remove any item after saving."
@@ -2039,6 +2026,40 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+#[component]
+fn GroceryDraftPreviewList(items: Vec<crate::grocery::GeneratedItem>) -> Element {
+    let vocab = crate::components::ingredient_vocabulary::state();
+    let index = vocab.read().index.clone();
+    let ids: Vec<Option<Uuid>> = items
+        .iter()
+        .map(|item| {
+            crate::components::vocabulary_icons::resolve_ingredient_id(
+                None,
+                &item.fields.name,
+                index.as_deref(),
+            )
+        })
+        .collect();
+    let icons = crate::components::vocabulary_icons::use_icons(
+        "ingredient",
+        !items.is_empty(),
+        ids.iter().flatten().copied(),
+    );
+    rsx! {
+        for (index, item) in items.iter().enumerate() {
+            div {
+                key: "{index}",
+                class: "grocery-draft-row",
+                if let Some(src) = ids.get(index).and_then(|id| id.and_then(|u| icons.get(&u))) {
+                    img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 24, height: 24 }
+                }
+                strong { "{item.fields.name}" }
+                span { "{item.fields.amount} {item.fields.unit}" }
             }
         }
     }

@@ -1,5 +1,6 @@
 //! Optional artwork for the currently visible suggestions. Match by catalog
 //! identity so reordering or replacing the list cannot move icons between rows.
+use dioxus::prelude::*;
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -24,10 +25,21 @@ pub(crate) fn resolve_ingredient_id(
     vocabulary_id.or_else(|| index.and_then(|idx| idx.exact_id(name)))
 }
 
+/// Decorative Cozy Sticker icon for a single matched equipment name.
+#[component]
+pub(crate) fn EquipmentRowIcon(name: String) -> Element {
+    let id = noms::equipment::exact_id(&name);
+    let icons = use_icons("equipment", id.is_some(), id.into_iter());
+    rsx! {
+        if let Some(src) = id.and_then(|u| icons.get(&u)) {
+            img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 24, height: 24 }
+        }
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 mod browser {
     use super::*;
-    use dioxus::prelude::*;
     use noms::vocabulary::{SuggestionIcon, SUGGESTION_LIMIT};
     use std::collections::HashSet;
 

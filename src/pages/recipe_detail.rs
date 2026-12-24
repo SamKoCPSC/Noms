@@ -1598,7 +1598,6 @@ fn RecipeScaler(
     let scaled_cook = calculator.read().scaled_cook_time();
     let show_scaled = (current_multiplier - 1.0).abs() > 0.001;
 
-    let scaler_auth = use_auth();
     let scaler_vocab = crate::components::ingredient_vocabulary::state();
     let scaler_index = scaler_vocab.read().index.clone();
     let scaler_ing_ids: Vec<(Option<uuid::Uuid>, Vec<Option<uuid::Uuid>>)> = ingredients
@@ -1625,7 +1624,7 @@ fn RecipeScaler(
         .collect();
     let scaler_icons = crate::components::vocabulary_icons::use_icons(
         "ingredient",
-        scaler_auth.is_authenticated,
+        true,
         scaler_ing_ids
             .iter()
             .flat_map(|(primary, subs)| primary.iter().chain(subs.iter().flatten()).copied()),
@@ -1835,7 +1834,14 @@ fn RecipeScaler(
                                         padding: "var(--space-xs) var(--space-sm)",
                                         font_size: "14px",
                                         color: "var(--text-primary)",
-                                        super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ingredients[index].id),ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() }, multiplier: current_multiplier, checkable: false }
+                                        super::recipe_ingredient_editor::RecipeIngredientLine {
+                                            divided: divided.contains_key(&ingredients[index].id),
+                                            ingredient: RecipeIngredient { amount: ingredient.amount.clone(), unit: ingredient.unit.clone(), name: ingredient.name.clone(), ..ingredients[index].clone() },
+                                            multiplier: current_multiplier,
+                                            checkable: false,
+                                            icon: scaler_ing_ids.get(index).and_then(|(p, _)| p.and_then(|id| scaler_icons.get(&id).cloned())),
+                                            substitute_icons: scaler_ing_ids.get(index).map(|(_, subs)| subs.iter().map(|s| s.and_then(|id| scaler_icons.get(&id).cloned())).collect()).unwrap_or_default(),
+                                        }
                                     }
                                 }
                             }
@@ -1902,14 +1908,13 @@ fn render_equipment(equipment: &[RecipeEquipment]) -> Element {
 
 #[component]
 fn RecipeEquipmentSection(equipment: Vec<RecipeEquipment>) -> Element {
-    let auth = use_auth();
     let eq_ids: Vec<Option<uuid::Uuid>> = equipment
         .iter()
         .map(|item| noms::equipment::exact_id(&item.name))
         .collect();
     let eq_icons = crate::components::vocabulary_icons::use_icons(
         "equipment",
-        auth.is_authenticated,
+        true,
         eq_ids.iter().flatten().copied(),
     );
 
@@ -1936,7 +1941,6 @@ fn RecipeEquipmentSection(equipment: Vec<RecipeEquipment>) -> Element {
 
 #[component]
 fn RecipeIngredientsList(ingredients: Vec<RecipeIngredient>, divided: IngredientSplits) -> Element {
-    let auth = use_auth();
     let vocab = crate::components::ingredient_vocabulary::state();
     let index = vocab.read().index.clone();
     let ing_ids: Vec<(Option<uuid::Uuid>, Vec<Option<uuid::Uuid>>)> = ingredients
@@ -1963,7 +1967,7 @@ fn RecipeIngredientsList(ingredients: Vec<RecipeIngredient>, divided: Ingredient
         .collect();
     let icons = crate::components::vocabulary_icons::use_icons(
         "ingredient",
-        auth.is_authenticated,
+        true,
         ing_ids
             .iter()
             .flat_map(|(primary, subs)| primary.iter().chain(subs.iter().flatten()).copied()),
@@ -2552,7 +2556,7 @@ fn RecipeDetailContents(id: String) -> Element {
     let form_account = crate::auth::account_binding::use_form_account();
     // ── Resources ────────────────────────────────────────────────────────
     let auth = use_auth();
-    crate::components::ingredient_vocabulary::use_vocabulary_when(auth.is_authenticated);
+    crate::components::ingredient_vocabulary::use_editor_vocabulary();
 
     // Clone id before each use_resource to avoid move issues.
     // The closure is FnMut (called potentially multiple times), so we clone
@@ -3706,12 +3710,9 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
                 Card {
                     div { class: "recipe-detail__ingredients-section",
                         h2 { class: "recipe-detail__section-title", "Ingredients" }
-                        ul { class: "recipe-detail__list",
-                            for ingredient in &editor.ingredients {
-                                li { class: "recipe-detail__list-item",
-                                    super::recipe_ingredient_editor::RecipeIngredientLine { divided:divided.contains_key(&ingredient.id),ingredient: ingredient.clone() }
-                                }
-                            }
+                        RecipeIngredientsList {
+                            ingredients: editor.ingredients.clone(),
+                            divided: divided.clone(),
                         }
                     }
                     {render_recipe_scaler(
@@ -3949,7 +3950,7 @@ fn CookingReader(
         .collect();
     let mobile_icons = crate::components::vocabulary_icons::use_icons(
         "ingredient",
-        auth.is_authenticated && open(),
+        open(),
         mobile_ing_ids
             .iter()
             .flat_map(|(primary, subs)| primary.iter().chain(subs.iter().flatten()).copied()),

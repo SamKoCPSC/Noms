@@ -178,6 +178,19 @@ fn IngredientFields(
     // applying a preceding row's confirmation to a different ingredient.
     let mut confirmed = use_signal(|| confirmation_issue(&value).is_none().then(|| value.clone()));
     let compact = confirmed.read().as_ref() == Some(&value);
+    let vocab = crate::components::ingredient_vocabulary::state();
+    let index = vocab.read().index.clone();
+    let compact_vocab_id = crate::components::vocabulary_icons::resolve_ingredient_id(
+        value.vocabulary_id,
+        &value.name,
+        index.as_deref(),
+    );
+    let compact_icons = crate::components::vocabulary_icons::use_icons(
+        "ingredient",
+        compact,
+        compact_vocab_id.into_iter(),
+    );
+    let compact_icon = compact_vocab_id.and_then(|id| compact_icons.get(&id).cloned());
     let issue = confirmation_issue(&value);
     let mut focus_target = use_field_focus();
     let advance = {
@@ -198,6 +211,9 @@ fn IngredientFields(
     rsx! {
         if compact {
             div { class: "recipe-ingredient-compact",
+                if let Some(src) = compact_icon {
+                    img { class: "vocabulary-icon vocabulary-icon--ingredient", src, alt: "", width: 24, height: 24 }
+                }
                 div { class: "recipe-ingredient-compact-text",
                     p { class: "editor-measure",
                         strong { "{value.amount} {value.unit} " }

@@ -24,7 +24,7 @@ fn request(path: &str) -> axum::http::request::Builder {
 }
 
 #[tokio::test]
-async fn anonymous_downloads_fail_before_accessing_database_even_with_conditional_headers() {
+async fn anonymous_downloads_without_resolved_ip_fail_closed_before_accessing_database() {
     let pool = sqlx::postgres::PgPoolOptions::new()
         .connect_lazy("postgresql://unused:unused@127.0.0.1:1/unused")
         .unwrap();
@@ -44,7 +44,7 @@ async fn anonymous_downloads_fail_before_accessing_database_even_with_conditiona
             )
             .await
             .unwrap();
-        assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(r.status(), StatusCode::TOO_MANY_REQUESTS);
         assert_eq!(r.headers()[header::CACHE_CONTROL], "no-store");
     }
 }
