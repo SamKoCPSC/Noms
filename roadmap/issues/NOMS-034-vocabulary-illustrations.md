@@ -46,8 +46,26 @@ similar items even when small details disappear.
 - [x] Compare five styles across ten ingredients and select Cozy Sticker.
 - [x] Seed approved artwork and add illustrated autocomplete.
 - [x] Add a read-only [artwork library](../../docs/admin-artwork.md) with previews and coverage counts to the admin dashboard.
-- [ ] Validate a pilot of 25 ingredients and 15 equipment items.
-- [ ] Expand coverage across the catalog and reuse artwork throughout Noms.
+- [x] Check the [40-item pilot](../assets/NOMS-034/pilot.png) locally in the recipe editor, pantry and grocery lists.
+- [ ] Verify the pilot on staging and check spoken screen-reader output.
+- [x] Illustrate all 16 supplies and 24 more [kitchen tools](../assets/NOMS-034/kitchen-supplies-and-tools.png).
+- [x] Illustrate 33 [cutting and carving tools](../assets/NOMS-034/cutting-and-carving.png).
+- [x] Illustrate 57 [hand utensils and prep tools](../assets/NOMS-034/hand-utensils-and-prep.png).
+- [x] Illustrate 21 [bowls, strainers and measuring tools](../assets/NOMS-034/bowls-and-measuring.png).
+- [x] Illustrate 42 [cookware items](../assets/NOMS-034/cookware.png).
+- [x] Illustrate [67 bakeware and pastry tools](../assets/NOMS-034/bakeware-and-pastry.png).
+- [x] Illustrate [68 appliances](../assets/NOMS-034/appliances.png).
+- [x] Illustrate [36 specialty tools](../assets/NOMS-034/specialty-tools.png).
+- [x] Illustrate [31 drink preparation tools](../assets/NOMS-034/drinks.png).
+- [x] Illustrate [33 preserving and grilling tools](../assets/NOMS-034/preserving-and-grilling.png).
+- [x] Integrate 13,472 non-provisional ingredient illustrations into the manifest.
+- [ ] Review the 14 remaining provisional ingredients in `/admin/artwork` and reuse artwork throughout Noms.
+
+The [manifest](../../data/vocabulary/icons/manifest.json) now maps 13,940
+distinct designs to all 427 equipment entries, all 16 related supplies and
+13,497 of 13,511 active ingredients (99.9%). Fourteen provisional/unresolved
+entries remain unmapped so they surface under the **Missing** filter in the
+[artwork library](../../docs/admin-artwork.md) for follow-up.
 
 See the [implementation plan](../implementation-plans/NOMS-034-vocabulary-illustrations.md)
 for sequencing, ownership of artwork and checks for each phase.
