@@ -290,6 +290,16 @@
 .grocery-row.is-checked .grocery-amount {
     color:var(--text-secondary);
 }
+.grocery-row .vocabulary-icon--row {
+    flex:0 0 28px;
+    width:28px;
+    height:28px;
+    object-fit:contain;
+    pointer-events:none;
+}
+.grocery-row.is-checked .vocabulary-icon--row {
+    opacity:.55;
+}
 .grocery-amount {
     font-size:13px;
     font-weight:800;

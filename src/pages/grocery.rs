@@ -152,6 +152,29 @@ fn GroceryWorkspace(#[props(default)] id: Option<String>) -> Element {
         .and_then(|r| r.as_ref().ok())
         .and_then(Clone::clone)
         .filter(|list| Some(list.id) == parsed);
+    let grocery_vocab = crate::components::ingredient_vocabulary::state();
+    let grocery_index = grocery_vocab.read().index.clone();
+    let grocery_item_vocab: std::collections::HashMap<Uuid, Uuid> = list
+        .as_ref()
+        .map(|l| {
+            l.items
+                .iter()
+                .filter_map(|item| {
+                    let vid = crate::components::vocabulary_icons::resolve_ingredient_id(
+                        None,
+                        &item.fields.name,
+                        grocery_index.as_deref(),
+                    )?;
+                    Some((item.id, vid))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let grocery_icons = crate::components::vocabulary_icons::use_icons(
+        "ingredient",
+        list.is_some(),
+        grocery_item_vocab.values().copied(),
+    );
     let sidebar = summaries
         .read()
         .as_ref()
@@ -484,6 +507,9 @@ fn GroceryWorkspace(#[props(default)] id: Option<String>) -> Element {
                                                                 });
                                                             }
                                                         },
+                                                    }
+                                                    if let Some(src) = grocery_item_vocab.get(&item.id).and_then(|vid| grocery_icons.get(vid)) {
+                                                        img { class: "vocabulary-icon vocabulary-icon--row", src: src.clone(), alt: "", width: 28, height: 28 }
                                                     }
                                                     label {
                                                         r#for: "grocery-check-{item.id}",

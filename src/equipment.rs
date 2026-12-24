@@ -124,6 +124,26 @@ pub fn suggestions_with_ids(query: &str) -> Vec<(uuid::Uuid, &'static str)> {
         .collect()
 }
 
+/// Resolve an exact normalized equipment label or alias to its catalog identity.
+pub fn exact_id(query: &str) -> Option<uuid::Uuid> {
+    if query.chars().count() > MAX_TEXT {
+        return None;
+    }
+    let query = normalize(query);
+    if query.is_empty() {
+        return None;
+    }
+    catalog()
+        .iter()
+        .find(|entry| entry.key == query)
+        .or_else(|| {
+            catalog()
+                .iter()
+                .find(|entry| entry.names.iter().skip(1).any(|name| name == &query))
+        })
+        .map(|entry| entry.id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -213,5 +233,14 @@ mod tests {
                 "unexpected match for {query:?}"
             );
         }
+    }
+
+    #[test]
+    fn exact_id_resolves_equipment_labels_and_rejects_unknowns() {
+        assert!(exact_id("Mixing Bowl").is_some());
+        assert!(exact_id("frying pan").is_some());
+        assert_eq!(exact_id("mixing bo"), None);
+        assert_eq!(exact_id("my family heirloom pan"), None);
+        assert_eq!(exact_id(""), None);
     }
 }

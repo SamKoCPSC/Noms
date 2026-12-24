@@ -356,6 +356,8 @@ pub(super) fn RecipeIngredientLine(
     #[props(default)] align_quantity: bool,
     #[props(default)] divided: bool,
     #[props(default)] control_id: Option<String>,
+    #[props(default)] icon: Option<String>,
+    #[props(default)] substitute_icons: Vec<Option<String>>,
 ) -> Element {
     let amount = amount.unwrap_or_else(|| ingredient.amount.clone());
     let suffix = if divided { " · divided" } else { "" };
@@ -364,6 +366,9 @@ pub(super) fn RecipeIngredientLine(
         if checkable {
             label { class: "mobile-ingredient", r#for: control_id.clone(),
                 input { id: control_id, r#type: "checkbox", aria_label: "Mark {ingredient.name} prepared" }
+                if let Some(src) = icon {
+                    img { class: "vocabulary-icon vocabulary-icon--ingredient", src, alt: "", width: 24, height: 24 }
+                }
                 if align_quantity {
                     span { class: "ingredient-quantity", "{amount} {ingredient.unit}" }
                     span { "{ingredient.label()}" if ingredient.optional { " (optional)" } "{suffix}" }
@@ -372,12 +377,20 @@ pub(super) fn RecipeIngredientLine(
                 }
             }
         } else {
-            span { "{line}{suffix}" }
+            span { class: "recipe-ingredient-plain",
+                if let Some(src) = icon {
+                    img { class: "vocabulary-icon vocabulary-icon--ingredient", src, alt: "", width: 24, height: 24 }
+                }
+                "{line}{suffix}"
+            }
         }
         if !ingredient.substitutes.is_empty() {
             ul { class: "recipe-ingredient-alternatives", aria_label: "Substitutions for {ingredient.name}",
-                for substitute in &ingredient.substitutes {
+                for (sub_idx, substitute) in ingredient.substitutes.iter().enumerate() {
                     li {
+                        if let Some(src) = substitute_icons.get(sub_idx).and_then(|s| s.clone()) {
+                            img { class: "vocabulary-icon vocabulary-icon--sub", src, alt: "", width: 20, height: 20 }
+                        }
                         "Or "
                         {
                             let amount = crate::utils::recipe_scaler::scaled_amount(&substitute.amount, multiplier.unwrap_or(1.0)).unwrap_or_else(|| substitute.amount.clone());
@@ -519,5 +532,31 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("<Acme>"));
+    }
+
+    #[test]
+    fn ingredient_line_renders_optional_vocabulary_icons() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                RecipeIngredientLine {
+                    ingredient: RecipeIngredient {
+                        amount: "2".into(), unit: "cups".into(), name: "tomato".into(),
+                        substitutes: vec![RecipeIngredient {
+                            name: "bell pepper".into(), amount: "1".into(), unit: "cup".into(),
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    },
+                    icon: Some("data:image/svg+xml,primary-svg".into()),
+                    substitute_icons: vec![Some("data:image/svg+xml,sub-svg".into())],
+                }
+            }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("vocabulary-icon--ingredient"), "{html}");
+        assert!(html.contains("data:image/svg+xml,primary-svg"), "{html}");
+        assert!(html.contains("vocabulary-icon--sub"), "{html}");
+        assert!(html.contains("data:image/svg+xml,sub-svg"), "{html}");
     }
 }

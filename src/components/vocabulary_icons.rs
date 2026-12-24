@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use uuid::Uuid;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn use_icons(
+pub(crate) fn use_icons(
     _: &'static str,
     _: bool,
     _: impl Iterator<Item = Uuid>,
@@ -13,13 +13,22 @@ pub(super) fn use_icons(
 }
 
 #[cfg(target_arch = "wasm32")]
-pub(super) use browser::use_icons;
+pub(crate) use browser::use_icons;
+
+/// Prefer an explicit vocabulary identity; otherwise resolve an exact label/alias match.
+pub(crate) fn resolve_ingredient_id(
+    vocabulary_id: Option<Uuid>,
+    name: &str,
+    index: Option<&noms::vocabulary::index::SearchIndex>,
+) -> Option<Uuid> {
+    vocabulary_id.or_else(|| index.and_then(|idx| idx.exact_id(name)))
+}
 
 #[cfg(target_arch = "wasm32")]
 mod browser {
     use super::*;
     use dioxus::prelude::*;
-    use noms::vocabulary::SuggestionIcon;
+    use noms::vocabulary::{SuggestionIcon, SUGGESTION_LIMIT};
     use std::collections::HashSet;
 
     // Keep the cache bounded even when browsing the entire vocabulary.
@@ -101,7 +110,7 @@ mod browser {
         response.json().await.ok()
     }
 
-    pub(in crate::components) fn use_icons(
+    pub(crate) fn use_icons(
         catalog: &'static str,
         expanded: bool,
         ids: impl Iterator<Item = Uuid>,
@@ -114,8 +123,10 @@ mod browser {
             }
             gloo_timers::future::TimeoutFuture::new(120).await;
             let now = js_sys::Date::now();
+            let mut seen = HashSet::new();
             let missing: Vec<_> = ids
                 .into_iter()
+                .filter(|id| seen.insert(*id))
                 .filter(|id| {
                     let current = cache.peek();
                     !current.pending.contains(&(catalog, *id))
@@ -135,13 +146,16 @@ mod browser {
                 .pending
                 .extend(missing.iter().map(|id| (catalog, *id)));
             dioxus::core::spawn_forever(async move {
-                let rows = fetch(catalog, &missing).await;
-                let mut current = cache.write();
-                for id in &missing {
-                    current.pending.remove(&(catalog, *id));
-                }
-                if let Some(rows) = rows {
-                    current.store(catalog, &missing, rows, js_sys::Date::now());
+                let batch_size = (SUGGESTION_LIMIT as usize).max(1);
+                for chunk in missing.chunks(batch_size) {
+                    let rows = fetch(catalog, chunk).await;
+                    let mut current = cache.write();
+                    for id in chunk {
+                        current.pending.remove(&(catalog, *id));
+                    }
+                    if let Some(rows) = rows {
+                        current.store(catalog, chunk, rows, js_sys::Date::now());
+                    }
                 }
             });
         }));

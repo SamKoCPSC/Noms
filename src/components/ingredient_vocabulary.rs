@@ -27,13 +27,21 @@ pub(crate) fn state() -> Signal<ClientState> {
 
 /// Called once by each ingredient-entry page, not by each ingredient row.
 pub(crate) fn use_editor_vocabulary() {
+    use_vocabulary_when(true);
+}
+
+/// Load the shared ingredient vocabulary index only when `enabled` (e.g. signed-in viewers).
+pub(crate) fn use_vocabulary_when(enabled: bool) {
     let shared = state();
-    use_effect(move || {
+    use_effect(use_reactive((&enabled,), move |(enabled,)| {
+        if !enabled {
+            return;
+        }
         #[cfg(target_arch = "wasm32")]
         browser::refresh(shared, true);
         #[cfg(not(target_arch = "wasm32"))]
         let _ = shared;
-    });
+    }));
     use_hook(move || {
         #[cfg(target_arch = "wasm32")]
         {
