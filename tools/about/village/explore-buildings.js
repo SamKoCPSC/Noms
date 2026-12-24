@@ -18,4 +18,5 @@ export const exploreBuildings = [
   { id: 'ham-cheese', minX: 10.75, maxX: 20, minZ: -89.25, maxZ: -79.5 },
   { id: 'french-alliums', minX: 38.75, maxX: 48.75, minZ: -8.75, maxZ: 0.25 },
   { id: 'ninos', minX: 34.75, maxX: 46.75, minZ: 49.75, maxZ: 62 },
+  { id: 'just-one-more-slice', minX: 70.5, maxX: 83, minZ: -57.25, maxZ: -43.25 },
 ];

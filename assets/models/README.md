@@ -5,6 +5,7 @@ rebuild sources. Multi-scene collections also include an offline gallery.
 
 | Collection | Scenes | Preview |
 | --- | --- | --- |
+| [Just One More Slice](just-one-more-slice/README.md) | Explore pizza shop in the village master, north of Bouillon Boulevard across Bluebell Footbridge | [Street view](just-one-more-slice/previews/street.png) · [Interior](just-one-more-slice/previews/interior.png) |
 | [The Sauce](lamb-sauce-restaurant/README.md) | Explore restaurant in the village master, south of Supper Lane | [Street view](lamb-sauce-restaurant/previews/explore-lane.png) · [Dining room](lamb-sauce-restaurant/previews/explore-dining.png) |
 | [Chilli Jam Kitchen](chilli-jam-kitchen/README.md) | Explore cookshop in the village master, east of Market Mews | [Street view](chilli-jam-kitchen/previews/explore-approach.png) · [Kitchen](chilli-jam-kitchen/previews/explore-inside.png) |
 | [The Unmelted Cottage](grilled-cheese-cottage/README.md) | Furnished Explore cottage in the village master, just off Sourdough Rise | [Street view](grilled-cheese-cottage/previews/street.png) · [Floor plan](grilled-cheese-cottage/previews/floor-plan.png) |

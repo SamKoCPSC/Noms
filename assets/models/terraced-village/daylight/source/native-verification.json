@@ -47,8 +47,8 @@
   "portable_images": true,
   "external_libraries": 0,
   "walking_camera_preserved": true,
-  "sha256": "2ec7f83a025b38359cf911aafec813afc142edcde7caae8d464488b50ce3fb26",
-  "bytes": 92831494,
+  "sha256": "b76e910f8e61bd51fdcefdb1ebe2340f78a3039dfa5aca1c13d666601a8a7f3c",
+  "bytes": 79614802,
   "authored_campsite_window_rays": 24,
   "authored_garden_window_rays": 16,
   "bedroom_revision": "c12d867b06204c8be0d0621b881f4e9cee3de10e73f9971e46db6058d1ae0572",
@@ -67,6 +67,7 @@
   "explore_kitchen_objects": {
     "Ham & Cheese": 1884,
     "French Alliums": 1798,
-    "Nino\u2019s Ristorante & Cleaning": 2039
+    "Nino\u2019s Ristorante & Cleaning": 2039,
+    "Just One More Slice": 526
   }
 }

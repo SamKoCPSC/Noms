@@ -7,7 +7,7 @@ from pathlib import Path
 import bpy
 import numpy as np
 
-from stock_pot import batch_object, material, prepare, shade, triangle_corners
+from stock_pot import array, batch_object, material, prepare, shade, triangle_corners
 
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[4] / "assets/models/explore-studies/source")
@@ -18,6 +18,7 @@ HOUSES = {
     "gino": ("Ham & Cheese", "Ham & Cheese"),
     "onyo": ("French Alliums", "French Alliums"),
     "nino": ("Nino’s Ristorante & Cleaning", "Nino’s"),
+    "pizza": ("Just One More Slice", "Just One More Slice"),
 }
 
 
@@ -55,6 +56,7 @@ def bake_kitchen(source, prefix):
     prepare(source)
     graph = bpy.context.evaluated_depsgraph_get()
     parts = defaultdict(list)
+    prints = {}
     for group in (source, *source.children):
         for obj in group.objects:
             if obj.type not in {"MESH", "CURVE", "FONT"} or obj.hide_render:
@@ -64,14 +66,31 @@ def bake_kitchen(source, prefix):
             try:
                 if not mesh.polygons:
                     continue
-                points, normals, slots, _ = triangle_corners(evaluated, mesh)
+                points, normals, slots, corners = triangle_corners(evaluated, mesh)
                 label, solid = obj["batch"], obj["walkable"]
                 for index in np.unique(slots):
                     mat = mesh.materials[index]
                     shader = mat.node_tree.nodes["Principled BSDF"]
                     mask = slots == index
+                    image = next(
+                        (
+                            n.image
+                            for n in mat.node_tree.nodes
+                            if n.type == "TEX_IMAGE" and n.image and not n.image.name.startswith(("wood", "linen", "stone"))
+                        ),
+                        None,
+                    )
+                    if image and mesh.uv_layers.active:
+                        prints[image.name] = image
+                        uv = array(mesh.uv_layers.active.data, "uv", 2)[corners[mask]]
+                        parts[label, image.name, False].append(
+                            np.column_stack((points[mask], np.ones_like(points[mask]), uv))
+                        )
+                        continue
                     finish = "Paint"
                     color = np.asarray(mat.diffuse_color[:3])
+                    if not shader.inputs["Base Color"].is_linked:
+                        color = np.asarray(shader.inputs["Base Color"].default_value[:3])
                     # Bake a soft key and a sky fill, retaining the base tint of
                     # the study's tiled surfaces without adding texture downloads.
                     light = 0.83 + normals[mask] @ np.array([-0.17, -0.12, 0.29])
@@ -99,7 +118,7 @@ def bake_kitchen(source, prefix):
     )
     shade(batches)
     materials = {
-        kind: material(kind, {}, prefix + " · ") for kind in {k[1] for k in batches}
+        kind: material(kind, prints, prefix + " · ") for kind in {k[1] for k in batches}
     }
     for (label, finish, solid), data in batches.items():
         name = f"{prefix} · {label}"
