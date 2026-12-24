@@ -1,8 +1,8 @@
 # Just One More Slice
 
-Editable Blender 4.3 master for the **Just One More Slice** pizza shop, combining the walkable pickup interior with the polished **Pickup Classic** four-sided brick exterior.
+Editable Blender 4.3 collection for the **Just One More Slice** pizza shop, combining the walkable pickup interior with the polished **Pickup Classic** four-sided brick exterior inside [`terraced-village-daylight.blend`](../terraced-village/daylight/models/terraced-village-daylight.blend).
 
-- [Street view](previews/street.png) · [Eye-height approach](previews/approach.png) · [Rear 3/4](previews/rear.png) · [Overview](previews/overview.png) · [Interior](previews/interior.png) · [Pizza close-up](previews/detail.png)
+- [Street view](previews/street.jpg) · [Interior](previews/interior.jpg)
 
 ## Dimensions and layout
 
@@ -23,20 +23,6 @@ All coordinates are in metres with the interior floor at `Z = 0` and visitors en
 - **`Interior • Pizza`** and **`Interior • Cutter`** — preserved as separate named hierarchies (`Pizza`, `Cutter`) for the 512-cut Explore interaction.
 - **`Exterior • Shell`**, **`Exterior • Roof`**, **`Exterior • Storefront`**, **`Exterior • Signage`**, **`Exterior • Sidewalk`** — four-sided brick exterior, navy/ivory parapet coping, brick pizza-oven chimney, framed roof skylight, striped awnings, `JUST ONE MORE SLICE` and side `PIZZA` signs, rear service door & kitchen exhaust louver, planters, A-frame menu, and parked delivery scooter.
 - Every object carries `batch` (`Shell`, `Interior`, `Pizza`, `Cutter`, `Exterior`, `Lettering`) and `walkable` custom properties ready for Terraced Village placement and baking.
-
-## Rebuilding with Blender 4.3
-
-From the repository root (with npm dependencies installed):
-
-```sh
-node assets/models/just-one-more-slice/source/extract_interior.mjs /tmp/pizza-interior.glb
-blender -b --factory-startup --python-exit-code 1 \
-  -P assets/models/just-one-more-slice/source/build.py -- \
-  /tmp/pizza-interior.glb assets/models/just-one-more-slice \
-  street approach rear overview interior detail
-```
-
-Pass `glb` to also export a standalone review GLB, or `draft` for fast low-sample previews.
 
 ## Village placement and Explore interaction
 
