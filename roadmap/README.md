@@ -51,7 +51,7 @@ The [November delivery review](reviews/2026-11-18-delivery-reconciliation.md) li
 | [NOMS-031](issues/NOMS-031-community-interaction.md) | Recipe discussions and moderation | 🟡 In Progress | Cooking attempts with photos, nested replies, likes, reports, moderator tools and account restrictions. Unified moderation history and user reporting. Posts deferred. |
 | [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | ⚪ Backlog | Account creation, unfamiliar sign-ins, community activity, opt-in newsletters and delivery preferences. |
 | [NOMS-033](issues/NOMS-033-gcp-vm-deployment.md) | GCP VM deployment and Railway migration | 🟡 In Progress | Canonical staging cutover complete. Railway staging remains available for rollback during observation. Production remains open. |
-| [NOMS-034](issues/NOMS-034-vocabulary-illustrations.md) | SVG illustrations for ingredients and equipment | 🟡 In Progress | Cozy Sticker selected. Next up are illustrated autocomplete and a 40-item pilot. |
+| [NOMS-034](issues/NOMS-034-vocabulary-illustrations.md) | SVG illustrations for ingredients and equipment | 🟡 In Progress | All equipment, supplies and 13,497 of 13,511 active ingredients are illustrated. Fourteen provisional ingredients, staging checks and UI reuse remain open. |
 | [NOMS-035](issues/NOMS-035-ingredient-stores-and-prices.md) | Per-account ingredient stores and prices | ⚪ Backlog | Save preferred stores and typical prices per account so grocery lists auto-fill where to buy and estimated trip totals. |
 
 ## Open work
