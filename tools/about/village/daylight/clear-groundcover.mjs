@@ -10,13 +10,13 @@ import json
 from plots import PLOTS
 print(json.dumps([dict(vars(p), walk=list(p.walk())) for p in PLOTS.values()]))
 `], { cwd: directory, stdio: ['ignore', 'pipe', 'inherit'] });
-  return JSON.parse(data).map(({ center: [cx, cz], yaw, width, depth, walk }) => {
+  return JSON.parse(data).map(({ center: [cx, cz], yaw, width, depth, apron = 1.53, walk }) => {
     const c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180);
     return (x, z, padding) => {
       const right = (x - cx) * c - (z - cz) * s;
       const forward = (x - cx) * s + (z - cz) * c;
       if (Math.abs(right) <= width / 2 + .24 + padding &&
-          forward >= -depth / 2 - .22 - padding && forward <= depth / 2 + 1.53 + padding) return true;
+          forward >= -depth / 2 - .22 - padding && forward <= depth / 2 + apron + padding) return true;
       return walk.some(([px, pz]) => (x - px) ** 2 + (z - pz) ** 2 <= (1.04 + padding) ** 2);
     };
   });

@@ -3,12 +3,14 @@ import { hamCheese } from './village-ham-cheese.js';
 import { frenchAlliums } from './village-french-alliums.js';
 import { ninos } from './village-ninos.js';
 import { apricotVilla } from './village-apricot-villa.js';
+import { pizzaShop } from './village-pizza-shop.js';
 
 const kitchens = {
   'ham-cheese': hamCheese,
   'french-alliums': frenchAlliums,
   ninos,
   'apricot-villa': apricotVilla,
+  'just-one-more-slice': pizzaShop,
 };
 
 const reach = 3.5;

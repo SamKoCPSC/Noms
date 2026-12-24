@@ -47,8 +47,8 @@
   "portable_images": true,
   "external_libraries": 0,
   "walking_camera_preserved": true,
-  "sha256": "b6e085416b12ca9b36ba63f9ca21ce9dc465d94eb95f3866c74675872429993e",
-  "bytes": 93948699,
+  "sha256": "ff2f2d741b1dfa49996f64c0fbe2b2f3115e2720dbee00044ac000d18a662db9",
+  "bytes": 80318134,
   "authored_campsite_window_rays": 24,
   "authored_garden_window_rays": 16,
   "bedroom_revision": "c12d867b06204c8be0d0621b881f4e9cee3de10e73f9971e46db6058d1ae0572",
@@ -68,6 +68,7 @@
     "Apricot Villa": 3034,
     "Ham & Cheese": 1884,
     "French Alliums": 1798,
-    "Nino\u2019s Ristorante & Cleaning": 2039
+    "Nino\u2019s Ristorante & Cleaning": 2039,
+    "Just One More Slice": 526
   }
 }

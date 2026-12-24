@@ -11,6 +11,7 @@ const urls = {
   sausageInAHoleUrl: '/about/sausage-in-a-hole.mp3',
   onyoUrl: '/about/onyo.mp3',
   myNameIsNinoUrl: '/about/my-name-is-nino.mp3',
+  justOneMoreSliceUrl: '/about/just-one-more-slice.mp3',
 };
 
 // World-space geometry as exported by the village baker. Include both a
@@ -36,6 +37,9 @@ function setup(t, id, reduced = false) {
   } else if (id === 'french-alliums') {
     prop(room, 'French Alliums · Onion', 0, 1, 0, .2, .24, .2, true);
     prop(world, 'French Alliums · Wall', 0, 1, -.5, 1, 2, .04);
+  } else if (id === 'just-one-more-slice') {
+    prop(room, 'Just One More Slice · Pizza', 76.29, 2.149, -51.903, .5, .048, .5, true);
+    prop(room, 'Just One More Slice · Cutter', 76.668, 2.124, -51.96, .1, .044, .28, true);
   } else {
     prop(room, 'Nino’s · Bell', .4, 1, 0, .2, .18, .2);
     prop(room, 'Nino’s · Photos', -.25, 1.1, 0, .8, .35, .12);
@@ -339,6 +343,84 @@ test('only visible, nearby props are eligible and playback errors allow retry', 
   assert.ok(!controls.focus && recordings[1].paused);
 });
 
+test('Just One More Slice plays the 512-cut animation, breaks into crumbs, and restores cleanly', t => {
+  const { controls, frame, aim, recordings, tap, status, room } = setup(t, 'just-one-more-slice');
+  const pizza = room.children[0];
+  const cutter = room.children[1];
+  const pizzaMesh = pizza.children[0];
+  const originalPizzaMat = pizzaMesh.material;
+  const originalCutterParent = cutter.parent;
+  const originalCutterMatrix = cutter.matrix.clone();
+
+  aim([76.29, 2.149, -51.903], [77.07, 2.775, -49.781]);
+  assert.equal(controls.focus?.name, 'Pizza');
+  assert.equal(controls.focus?.action, 'slice the pizza');
+  tap();
+  const audio = recordings[0];
+  assert.equal(audio.src, urls.justOneMoreSliceUrl);
+  audio.duration = 21.5;
+  audio.currentTime = 0;
+  audio.onplaying();
+  assert.equal(status.textContent, 'Just one more slice!');
+  assert.notEqual(pizzaMesh.material, originalPizzaMat, 'clones pizza material for groove shader');
+  assert.equal(typeof pizzaMesh.material.onBeforeCompile, 'function');
+  const mockShader = {
+    uniforms: {},
+    vertexShader: '#include <project_vertex>',
+    fragmentShader: '#include <color_fragment>',
+  };
+  pizzaMesh.material.onBeforeCompile(mockShader);
+  assert.match(mockShader.vertexShader, /uniform mat4 shopInverse;/, 'vertex shader declares shopInverse');
+  assert.match(mockShader.fragmentShader, /uniform float breakup;/, 'fragment shader declares breakup');
+
+  // Mid-slicing: cutter sweeps across the pizza and motion-blur ghosts appear.
+  const stage = room.children.at(-1);
+  audio.currentTime = 10;
+  frame()();
+  const rig = stage.children[0];
+  assert.ok(rig.children[0].rotation.x > 1.4, 'cutter stands upright to slice');
+  const visibleGhosts = stage.children.slice(1, 17).filter(c => c.visible);
+  assert.equal(visibleGhosts.length, 16, 'sixteen motion-blur afterimages appear at speed');
+
+  // Post-breakup: volumetric crumb and pepperoni InstancedMeshes appear.
+  const crumbGroup = stage.children.at(-1);
+  assert.equal(crumbGroup.visible, false, 'crumbs stay hidden before breakup');
+  audio.currentTime = 19.5;
+  frame()();
+  assert.equal(crumbGroup.visible, true, 'crumbs appear after 512 cuts');
+  const instanced = crumbGroup.children.filter(c => c.isInstancedMesh);
+  assert.equal(instanced.length, 3, 'red pepperoni, cheese/crust crumbs, and contact shadows');
+  assert.ok(instanced[0].count > 0 && instanced[1].count > 0, 'active crumbs are populated');
+
+  // End of clip cleanly restores original materials, cutter hierarchy, and disposes clones.
+  let disposed = 0;
+  pizzaMesh.material.addEventListener('dispose', () => disposed++);
+  audio.onended();
+  assert.equal(disposed, 1);
+  assert.equal(pizzaMesh.material, originalPizzaMat);
+  assert.equal(cutter.parent, originalCutterParent);
+  assert.deepEqual(cutter.matrix.elements, originalCutterMatrix.elements);
+  assert.equal(room.children.length, 2);
+  assert.equal(status.textContent, '');
+  assert.ok(!frame());
+});
+
+test('Just One More Slice jumps straight to the settled crumb pile with reduced motion', t => {
+  const { controls, frame, aim, recordings, tap, status, room } = setup(t, 'just-one-more-slice', true);
+  aim([76.29, 2.149, -51.903], [77.07, 2.775, -49.781]);
+  assert.equal(controls.focus?.name, 'Pizza');
+  tap();
+  const audio = recordings[0];
+  audio.onplaying();
+  const stage = room.children.at(-1);
+  const crumbGroup = stage.children.at(-1);
+  assert.equal(crumbGroup.visible, true);
+  assert.ok(!frame(), 'reduced motion needs no animation loop');
+  audio.onended();
+  assert.equal(room.children.length, 2);
+  assert.equal(status.textContent, '');
+});
+
 // Real sight lines at adult eye height, including foreground utensils and signs.
 test('visitors can aim at each shipped kitchen prop without a wall or counter intercepting the ray', async t => {
   const world = await loadScene('world');
@@ -351,6 +433,7 @@ test('visitors can aim at each shipped kitchen prop without a wall or counter in
     ['french-alliums', 'Onion', [44.64, 2.275, -4.326], [43.558, 1.684, -4.086]],
     ['ninos', 'Bell', [40.38, 1.213, 55.84], [40.778, .681, 57.199]],
     ['ninos', 'Photos', [40.82, 1.213, 55.68], [41.409, .798, 57.306]],
+    ['just-one-more-slice', 'Pizza', [77.07, 2.775, -49.781], [76.29, 2.149, -51.903]],
   ];
   for (const [id, name, eye, aim] of views) {
     await t.test(name, async t => {

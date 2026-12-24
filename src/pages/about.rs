@@ -401,6 +401,7 @@ const SAUSAGE_IN_A_HOLE: Asset = asset!("/assets/about/sausage-in-a-hole.mp3");
 const ONYO: Asset = asset!("/assets/about/onyo.mp3");
 const MY_NAME_IS_NINO: Asset = asset!("/assets/about/my-name-is-nino.mp3");
 const EGG_STORM: Asset = asset!("/assets/about/egg-storm.mp3");
+const JUST_ONE_MORE_SLICE: Asset = asset!("/assets/about/just-one-more-slice.mp3");
 const CAT_SONG: Asset = asset!("/assets/about/oiia-spinning-cat.mp3");
 const VILLAGE_BRIDGE: Asset = asset!(
     "/assets/about-three-village.js",
@@ -421,6 +422,7 @@ const _: &[u8] = include_bytes!("../../assets/about/village/ham-cheese.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/french-alliums.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/ninos.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/apricot-villa.glb");
+const _: &[u8] = include_bytes!("../../assets/about/village/just-one-more-slice.glb");
 const _: &str = include_str!("../../assets/about/village/collision.json");
 const _: &[u8] = include_bytes!("../../assets/about/village/oiia-cat.glb");
 const _: &[u8] = include_bytes!("../../assets/about/village/falling-bread.glb");
@@ -460,6 +462,7 @@ const VILLAGE_HAM_CHEESE: Asset = asset!("/assets/about/village/ham-cheese.glb")
 const VILLAGE_FRENCH_ALLIUMS: Asset = asset!("/assets/about/village/french-alliums.glb");
 const VILLAGE_NINOS: Asset = asset!("/assets/about/village/ninos.glb");
 const VILLAGE_APRICOT_VILLA: Asset = asset!("/assets/about/village/apricot-villa.glb");
+const VILLAGE_JUST_ONE_MORE_SLICE: Asset = asset!("/assets/about/village/just-one-more-slice.glb");
 const VILLAGE_EXTERIORS: Asset = asset!("/assets/about/village/exteriors.glb");
 const VILLAGE_WORLD: Asset = asset!("/assets/about/village/world.glb");
 const VILLAGE_KITCHEN: Asset = asset!("/assets/about/village/kitchen.glb");
@@ -543,6 +546,7 @@ pub fn About() -> Element {
        "data-onyo-url":ONYO,
        "data-my-name-is-nino-url":MY_NAME_IS_NINO,
        "data-egg-storm-url":EGG_STORM,
+       "data-just-one-more-slice-url":JUST_ONE_MORE_SLICE,
        "data-chilli-jam-reactions":CHILLI_JAM_REACTIONS,
        "data-stock-pot-reactions":STOCK_POT_REACTIONS,
        "data-unmelted-reactions":UNMELTED_REACTIONS,
@@ -554,6 +558,7 @@ pub fn About() -> Element {
        "data-village-french-alliums-url":VILLAGE_FRENCH_ALLIUMS,
        "data-village-ninos-url":VILLAGE_NINOS,
        "data-village-apricot-villa-url":VILLAGE_APRICOT_VILLA,
+       "data-village-just-one-more-slice-url":VILLAGE_JUST_ONE_MORE_SLICE,
        "data-village-cattatouille-url":VILLAGE_CATTATOUILLE,
        "data-village-pandacotta-url":VILLAGE_PANDACOTTA,
        "data-village-terrimisu-url":VILLAGE_TERRIMISU,

@@ -2,12 +2,12 @@
   {
     "id": "world",
     "source": "assets/models/terraced-village/daylight/models/world.glb",
-    "source_sha256": "a587e4fbd1f6b8915bbd891be141fac7f5faf8bb54d28d43ebfbae8c6b45e9c9",
-    "original_bytes": 88359764,
-    "original_triangles": 2319646,
-    "runtime_bytes": 17304608,
-    "runtime_triangles": 1191674,
-    "sha256": "7f416e28cf6a5098b036230aac937e2183acb0c81528a6a5d527ef7cebbe621f",
+    "source_sha256": "deaec7a15590cfaa1f6fde0c527fff7f5a15484ec81ecb93fa4c6a529cc81244",
+    "original_bytes": 94190264,
+    "original_triangles": 2412940,
+    "runtime_bytes": 17925692,
+    "runtime_triangles": 1231576,
+    "sha256": "56be42049873156c22d069c82d967527bb84848fb75dda039437a70126e9181d",
     "interiors": {
       "unmelted": {
         "original_triangles": 102240,
@@ -56,6 +56,12 @@
         "runtime_bytes": 628364,
         "runtime_triangles": 63303,
         "sha256": "5ff3302d804d9f921d53f7784c5b8568968f2038b3af77abc09c6cb5d31829db"
+      },
+      "just-one-more-slice": {
+        "original_triangles": 301538,
+        "runtime_bytes": 726856,
+        "runtime_triangles": 98892,
+        "sha256": "5f384b3011ac1f1738230509a8fedce7b9f1b1e930baa97e4bd615c462387c8f"
       }
     }
   },

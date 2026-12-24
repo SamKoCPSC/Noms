@@ -58,7 +58,8 @@ test('streamed models retain the full village, materials and texture detail', as
           'The Sauce · Red kitchen', 'The Sauce · Blue kitchen', 'The Sauce · Roof',
           'Ham & Cheese · Shell', 'Ham & Cheese · Bicycle front', 'Ham & Cheese · Bicycle rear',
           'Ham & Cheese · Bicycle', 'French Alliums · Shell', 'Nino’s · Shell',
-          'Apricot Villa · Exterior', 'Apricot Villa · Shell', 'Apricot Villa · Limestone walk']) {
+          'Apricot Villa · Exterior', 'Apricot Villa · Shell', 'Apricot Villa · Limestone walk',
+          'Just One More Slice · Shell']) {
           assert(outdoor.includes(name), name);
         }
         const expected = {
@@ -72,6 +73,8 @@ test('streamed models retain the full village, materials and texture detail', as
           ninos: ['Nino’s · Interior', 'Nino’s · Photos', 'Nino’s · Bell'],
           'apricot-villa': ['Apricot Villa · Interior', 'Apricot Villa · Plate', 'Apricot Villa · Eggs',
             'Apricot Villa · Tray 0', 'Apricot Villa · Tray 1', 'Apricot Villa · Tray 2'],
+          'just-one-more-slice': ['Just One More Slice · Interior', 'Just One More Slice · Pizza',
+            'Just One More Slice · Cutter'],
         };
         for (const [id, interior] of interiors) {
           const meshes = names(geometry(interior.getRoot()));
@@ -98,11 +101,11 @@ async function checkPacked(master, packed, receipt) {
   assert.deepEqual(geometry(runtime), geometry(source));
   // Even a surviving mesh can lose individual strokes on a jar, packet or sign.
   const labels = root => root.listMeshes().filter(m =>
-    /^(Chilli Jam|Stock Pot|The Sauce|Ham & Cheese|French Alliums|Nino’s|Apricot Villa) · .*lettering$/i.test(m.getName()) || m.getName() === 'The Sauce · Printed labels');
+    /^(Chilli Jam|Stock Pot|The Sauce|Ham & Cheese|French Alliums|Nino’s|Apricot Villa|Just One More Slice) · .*lettering$/i.test(m.getName()) || m.getName() === 'The Sauce · Printed labels');
   const strokes = root => labels(root).map(m => m.listPrimitives().map(p => p.getIndices().getCount()));
   if (receipt.id === 'world') {
     for (const name of ['Chilli Jam · Lettering', 'Stock Pot · Lettering', 'Stock Pot · Wayfinder lettering', 'The Sauce · Lettering',
-      'Ham & Cheese · Lettering', 'French Alliums · Lettering', 'Nino’s · Lettering', 'Apricot Villa · Lettering']) {
+      'Ham & Cheese · Lettering', 'French Alliums · Lettering', 'Nino’s · Lettering', 'Apricot Villa · Lettering', 'Just One More Slice · Lettering']) {
       assert(labels(source).some(m => m.getName() === name), name);
     }
   }

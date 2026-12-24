@@ -19,4 +19,5 @@ export const exploreBuildings = [
   { id: 'french-alliums', minX: 38.75, maxX: 48.75, minZ: -8.75, maxZ: 0.25 },
   { id: 'ninos', minX: 34.75, maxX: 46.75, minZ: 49.75, maxZ: 62 },
   { id: 'apricot-villa', minX: -34, maxX: -19, minZ: 62, maxZ: 76 },
+  { id: 'just-one-more-slice', minX: 70.5, maxX: 83, minZ: -57.25, maxZ: -43.25 },
 ];

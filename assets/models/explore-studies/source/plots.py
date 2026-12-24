@@ -16,6 +16,7 @@ class Plot:
     # Distance from the plot's front edge to the path endpoint and control.
     landing: float = 1.32
     approach: float = 4
+    apron: float = 1.53
 
     def point(self, right, forward):
         """Map a local offset to the ground plane. Forward points out of the door."""
@@ -47,4 +48,8 @@ PLOTS = {
     "gino": Plot((16, -84.3), -90, 8.8, 7, (3.03, -76.56), (4.1, -84.9), -0.58),
     "onyo": Plot((43, -4), 104, 6.6, 6.4, (56.96, -6.94), (53, -6.5)),
     "nino": Plot((41, 56.55), -160, 8.6, 7.8, (36.57, 38.92), (36.25, 47.2)),
+    "pizza": Plot(
+        (76.5, -51.5), 12, 7.60, 7.68, (83.2, -39.95), (81.9, -42.4),
+        offset=1.16, landing=2.09, approach=4.77, apron=2.30,
+    ),
 }
