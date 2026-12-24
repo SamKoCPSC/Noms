@@ -330,14 +330,14 @@ fn MergeIngredientList(ingredients: Vec<crate::types::RecipeIngredient>) -> Elem
                 for (i, row) in ingredients.iter().enumerate() {
                     div { class: "draft-merge-item",
                         if let Some(src) = ids.get(i).and_then(|(p, _)| p.and_then(|u| icons.get(&u))) {
-                            img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 20, height: 20 }
+                            img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 24, height: 24 }
                         }
                         span { "{row.display_line(&row.amount)}" }
                     }
                     for (si, sub) in row.substitutes.iter().enumerate() {
                         div { class: "draft-merge-item draft-merge-item--sub",
                             if let Some(src) = ids.get(i).and_then(|(_, subs)| subs.get(si).and_then(|s| s.and_then(|u| icons.get(&u)))) {
-                                img { class: "vocabulary-icon vocabulary-icon--sub", src: src.clone(), alt: "", width: 18, height: 18 }
+                                img { class: "vocabulary-icon vocabulary-icon--sub", src: src.clone(), alt: "", width: 20, height: 20 }
                             }
                             span { "or {sub.display_line(&sub.amount)}" }
                         }
@@ -367,7 +367,7 @@ fn MergeEquipmentList(equipment: Vec<crate::types::RecipeEquipment>) -> Element 
                 for (i, item) in equipment.iter().enumerate() {
                     div { class: "draft-merge-item",
                         if let Some(src) = ids.get(i).and_then(|id| id.and_then(|u| icons.get(&u))) {
-                            img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 20, height: 20 }
+                            img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 24, height: 24 }
                         }
                         span { "{item.name}" }
                     }

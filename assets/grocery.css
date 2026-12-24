@@ -558,6 +558,8 @@
     font-size:13px;
 }
 .grocery-draft-row strong {
+    flex:1;
+    min-width:0;
     overflow-wrap:anywhere;
 }
 .grocery-draft-row small {

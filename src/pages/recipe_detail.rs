@@ -3568,6 +3568,7 @@ pub fn RecipeVersionDetail(id: String, version_number: i32) -> Element {
 
 #[component]
 fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
+    crate::components::ingredient_vocabulary::use_editor_vocabulary();
     let session = use_signal(CookingAmounts::default);
     let recipe_id = id.clone();
     let mut version_resource = use_resource(move || {

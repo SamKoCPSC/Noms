@@ -93,10 +93,8 @@
 .recipe-ingredient-alternatives { margin: 8px 0 4px 20px; padding-left: 16px; color: var(--text-secondary); font-size: .9em; overflow-wrap: anywhere; }
 .recipe-ingredient-alternatives li + li { margin-top: 6px; }
 .mobile-ingredient > span { min-width: 0; overflow-wrap: anywhere; }
-.vocabulary-icon--ingredient { flex: 0 0 24px; width: 24px; height: 24px; object-fit: contain; pointer-events: none; }
-.vocabulary-icon--sub { width: 20px; height: 20px; vertical-align: middle; margin-right: 6px; object-fit: contain; pointer-events: none; }
 .recipe-ingredient-plain, .recipe-equipment-row { display: inline-flex; align-items: center; gap: 8px; }
-.mobile-ingredient:has(.vocabulary-icon) { display: inline-flex; align-items: center; gap: 8px; }
+.mobile-ingredient:has(.vocabulary-icon) { display: flex; align-items: center; gap: 8px; }
 .mobile-ingredient:has(.vocabulary-icon) > span::before { content: none; }
 .mobile-ingredient:has(input:checked) .vocabulary-icon { opacity: .55; }
 

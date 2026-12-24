@@ -128,17 +128,18 @@ mod browser {
         ids: impl Iterator<Item = Uuid>,
     ) -> HashMap<Uuid, String> {
         let mut cache = CACHE.signal();
-        let visible: Vec<_> = if expanded { ids.collect() } else { Vec::new() };
+        let mut visible: Vec<_> = if expanded { ids.collect() } else { Vec::new() };
+        visible.sort_unstable();
+        visible.dedup();
+        visible.truncate(MAX_ENTRIES);
         use_resource(use_reactive((&visible,), move |(ids,)| async move {
             if ids.is_empty() {
                 return;
             }
             gloo_timers::future::TimeoutFuture::new(120).await;
             let now = js_sys::Date::now();
-            let mut seen = HashSet::new();
             let missing: Vec<_> = ids
                 .into_iter()
-                .filter(|id| seen.insert(*id))
                 .filter(|id| {
                     let current = cache.peek();
                     !current.pending.contains(&(catalog, *id))
@@ -159,14 +160,23 @@ mod browser {
                 .extend(missing.iter().map(|id| (catalog, *id)));
             dioxus::core::spawn_forever(async move {
                 let batch_size = (SUGGESTION_LIMIT as usize).max(1);
-                for chunk in missing.chunks(batch_size) {
-                    let rows = fetch(catalog, chunk).await;
-                    let mut current = cache.write();
-                    for id in chunk {
-                        current.pending.remove(&(catalog, *id));
-                    }
-                    if let Some(rows) = rows {
+                let mut offset = 0;
+                while offset < missing.len() {
+                    let end = (offset + batch_size).min(missing.len());
+                    let chunk = &missing[offset..end];
+                    if let Some(rows) = fetch(catalog, chunk).await {
+                        let mut current = cache.write();
+                        for id in chunk {
+                            current.pending.remove(&(catalog, *id));
+                        }
                         current.store(catalog, chunk, rows, js_sys::Date::now());
+                        offset = end;
+                    } else {
+                        let mut current = cache.write();
+                        for id in &missing[offset..] {
+                            current.pending.remove(&(catalog, *id));
+                        }
+                        break;
                     }
                 }
             });

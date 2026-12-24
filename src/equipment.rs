@@ -25,6 +25,7 @@ struct PreparedEntry {
     id: uuid::Uuid,
     label: String,
     key: String,
+    alias_count: usize,
     names: Vec<String>,
 }
 
@@ -45,6 +46,7 @@ fn catalog() -> &'static [PreparedEntry] {
                     "equipment" | "related_supply"
                 ));
                 let key = normalize(&entry.label);
+                let alias_count = entry.aliases.len();
                 let mut names = vec![key.clone()];
                 names.extend(entry.aliases.iter().map(|name| normalize(name)));
                 // Broad search terms return each reviewed target. They are not
@@ -60,6 +62,7 @@ fn catalog() -> &'static [PreparedEntry] {
                     id: entry.id,
                     label: entry.label,
                     key,
+                    alias_count,
                     names,
                 }
             })
@@ -137,9 +140,11 @@ pub fn exact_id(query: &str) -> Option<uuid::Uuid> {
         .iter()
         .find(|entry| entry.key == query)
         .or_else(|| {
-            catalog()
-                .iter()
-                .find(|entry| entry.names.iter().skip(1).any(|name| name == &query))
+            catalog().iter().find(|entry| {
+                entry.names[1..=entry.alias_count]
+                    .iter()
+                    .any(|name| name == &query)
+            })
         })
         .map(|entry| entry.id)
 }
@@ -238,7 +243,11 @@ mod tests {
     #[test]
     fn exact_id_resolves_equipment_labels_and_rejects_unknowns() {
         assert!(exact_id("Mixing Bowl").is_some());
+        assert_eq!(exact_id("skillet"), exact_id("frying pan"));
         assert!(exact_id("frying pan").is_some());
+        assert_eq!(exact_id("spatula"), None);
+        assert_eq!(exact_id("mixer"), None);
+        assert_eq!(exact_id("kettle"), None);
         assert_eq!(exact_id("mixing bo"), None);
         assert_eq!(exact_id("my family heirloom pan"), None);
         assert_eq!(exact_id(""), None);

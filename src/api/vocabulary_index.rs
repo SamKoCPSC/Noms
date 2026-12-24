@@ -1,4 +1,4 @@
-//! Authenticated, cache-aware downloads for the maintained ingredient vocabulary.
+//! Rate-limited, cache-aware downloads for the maintained ingredient vocabulary.
 use crate::auth::context::AuthUser;
 use axum::{
     body::{Body, Bytes},
