@@ -47,15 +47,16 @@ The [November delivery review](reviews/2026-11-18-delivery-reconciliation.md) li
 | [NOMS-027](issues/NOMS-027-animated-introduction-kitchen.md) | Animated Penguini kitchen | ✅ Done | Responsive looping Introduction hero with pause, reduced motion and poster fallback. |
 | [NOMS-028](issues/NOMS-028-reusable-brand-and-scene-assets.md) | Reusable mascots and 3D scenes | ✅ Done | Editable mascot art, SVG and 3D animations, diorama sources and exports. |
 | [NOMS-029](issues/NOMS-029-pantry-near-matches-and-substitutions.md) | Almost-cookable recipes and pantry substitutions | ⚪ Backlog | Find recipes missing one or two required ingredients and confirm available authored swaps before shopping. |
-| [NOMS-030](issues/NOMS-030-weekly-meal-planning.md) | Weekly meal planning | ⚪ Backlog | Schedule recipes and servings by day, then generate a grocery list with an optional pantry check. |
+| [NOMS-030](issues/NOMS-030-weekly-meal-planning.md) | Weekly meal planning | 🔵 Ready | Private ISO Mon–Sun Kitchen meal plan with four slots, pinned recipe versions, copy week, recipe quick-add and day-range grocery handoff. |
 | [NOMS-031](issues/NOMS-031-community-interaction.md) | Recipe discussions and moderation | 🟡 In Progress | Cooking attempts with photos, nested replies, likes, reports, moderator tools and account restrictions. Unified moderation history and user reporting. Posts deferred. |
 | [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | ⚪ Backlog | Account creation, unfamiliar sign-ins, community activity, opt-in newsletters and delivery preferences. |
 | [NOMS-033](issues/NOMS-033-gcp-vm-deployment.md) | GCP VM deployment and Railway migration | 🟡 In Progress | Canonical staging cutover complete. Railway staging remains available for rollback during observation. Production remains open. |
 | [NOMS-034](issues/NOMS-034-vocabulary-illustrations.md) | SVG illustrations for ingredients and equipment | 🟡 In Progress | All equipment, supplies and 13,497 of 13,511 active ingredients are illustrated. Fourteen provisional ingredients, staging checks and UI reuse remain open. |
+| [NOMS-035](issues/NOMS-035-ingredient-stores-and-prices.md) | Per-account ingredient stores and prices | ⚪ Backlog | Save preferred stores and typical prices per account so grocery lists auto-fill where to buy and estimated trip totals. |
 
 ## Open work
 
-NOMS-029, NOMS-030 and NOMS-032 are in Backlog. Give future work a new
+NOMS-030 is Ready; NOMS-029, NOMS-032 and NOMS-035 are in Backlog. Give future work a new
 NOMS ID and link back to related delivery records as needed. NOMS-033 tracks the [checks before retiring Railway staging](issues/NOMS-033-gcp-vm-deployment.md#before-retiring-railway-staging).
 
 ## Conventions
