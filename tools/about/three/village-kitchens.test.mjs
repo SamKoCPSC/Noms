@@ -5,6 +5,7 @@ import { loadScene, tapFixture } from './explore-tap-fixture.mjs';
 import { createKitchenInteraction } from './village-kitchens.js';
 
 const urls = {
+  eggStormUrl: '/about/egg-storm.mp3',
   grandmotherWheelsUrl: '/about/grandmother-wheels.mp3',
   knittedSleeveUrl: '/about/knitted-sleeve.mp3',
   sausageInAHoleUrl: '/about/sausage-in-a-hole.mp3',
@@ -424,6 +425,8 @@ test('Just One More Slice jumps straight to the settled crumb pile with reduced 
 test('visitors can aim at each shipped kitchen prop without a wall or counter intercepting the ray', async t => {
   const world = await loadScene('world');
   const views = [
+    ['apricot-villa', 'Egg station', [-27.533, 1.244, 68.537], [-27.786, .553, 69.677]],
+    ['apricot-villa', 'Egg station', [-27.533, 1.244, 68.537], [-28.448, .637, 69.563]],
     ['ham-cheese', 'Ham', [14.68, 3.056, -84.545], [15.883, 2.351, -84.545]],
     ['ham-cheese', 'Sleeve', [15.19, 3.056, -83.49], [16.415, 2.39, -83.74]],
     ['ham-cheese', 'Hole', [14.98, 3.056, -84.04], [15.882, 2.47, -84.151]],
@@ -447,5 +450,61 @@ test('visitors can aim at each shipped kitchen prop without a wall or counter in
       assert.equal(controls.focus?.name, name);
       if (name === 'Ham') assert.equal(controls.focus.meshes.length, 2);
     });
+  }
+});
+
+test('Apricot Villa plays once per trigger and restores the streamed props after interruption or replay', async t => {
+  const room = await loadScene('apricot-villa');
+  const { doc, controls, events, camera, recordings, tap, status } = tapFixture(t, urls);
+  let frame;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.cancelAnimationFrame = () => { frame = null; };
+  t.after(() => {
+    delete globalThis.requestAnimationFrame;
+    delete globalThis.cancelAnimationFrame;
+  });
+  const interaction = createKitchenInteraction('apricot-villa', [new THREE.Group(), room],
+    camera, controls, events.signal, () => room.updateMatrixWorld());
+  camera.position.set(-27.533, 1.244, 68.537);
+  camera.lookAt(-27.786, .553, 69.677);
+  camera.updateMatrixWorld();
+  room.updateMatrixWorld();
+  interaction.update([1]);
+  controls.refresh(false);
+  assert.equal(controls.focus?.action, 'crack an egg');
+  assert.equal(controls.focus.meshes.length, 5);
+  const eggs = controls.focus.meshes.find(m => m.userData.eggPoses);
+  const tray = controls.focus.meshes.find(m => m.userData.name.endsWith('Tray 2'));
+  const home = tray.matrixWorld.clone();
+  const original = [...room.children];
+  const station = controls.focus.node;
+  const parts = [...station.children];
+  assert.equal(recordings.length, 0);
+  doc.dispatchEvent(Object.assign(new Event('keydown'), { key: 'f' }));
+  assert.equal(recordings[0].src, urls.eggStormUrl);
+  for (const i of [0, 1]) {
+    const audio = recordings[i];
+    audio.duration = 19.6;
+    audio.currentTime = 5;
+    audio.onplaying();
+    tap();
+    assert.equal(recordings.length, i + 1);
+    assert.equal(eggs.visible, false);
+    assert.ok(room.getObjectByName('Egg storm').visible);
+    assert.ok(!tray.matrixWorld.equals(home), 'the emptied top tray has fallen');
+    audio.currentTime = 16.8;
+    frame();
+    if (i === 0) interaction.update(null);
+    else audio.onended();
+    assert.equal(eggs.visible, true);
+    assert.deepEqual(room.children, original);
+    assert.deepEqual(station.children, parts);
+    assert.ok(tray.matrixWorld.equals(home));
+    assert.ok(!frame && !status.textContent && audio.paused);
+    if (i === 0) {
+      interaction.update([1]);
+      controls.refresh(false);
+      tap();
+    }
   }
 });

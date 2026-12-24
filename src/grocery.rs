@@ -272,8 +272,8 @@ pub fn validate_list_name(name: &str) -> Result<(), String> {
 }
 
 /// Exact bounded rational arithmetic: do not aggregate already-rounded display values.
-#[derive(Clone, Copy, Debug)]
-struct Quantity {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Quantity {
     n: i128,
     d: i128,
 }
@@ -297,7 +297,41 @@ impl Quantity {
         }
         Some(Self { n, d })
     }
-    fn add(self, rhs: Self) -> Option<Self> {
+    pub(crate) fn positive(self) -> bool {
+        self.n > 0
+    }
+    pub(crate) fn value(self) -> f64 {
+        self.n as f64 / self.d as f64
+    }
+
+    pub(crate) fn difference(self, other: Self) -> Option<(bool, Self)> {
+        let delta = self
+            .n
+            .checked_mul(other.d)?
+            .checked_sub(other.n.checked_mul(self.d)?)?;
+        Some((
+            delta < 0,
+            Self::new(delta.abs(), self.d.checked_mul(other.d)?)?,
+        ))
+    }
+
+    /// Preserve exact thirds and other repeating fractions when splitting evenly.
+    pub(crate) fn portion(self, count: usize) -> Option<String> {
+        let q = self.scale(1, count as i128)?;
+        let text = q.exact_text();
+        (parse_quantity(&text) == Some(q)).then_some(text)
+    }
+
+    pub(crate) fn exact_text(self) -> String {
+        let (label, rounded) = self.display();
+        if rounded {
+            format!("{}/{}", self.n, self.d)
+        } else {
+            label
+        }
+    }
+
+    pub(crate) fn add(self, rhs: Self) -> Option<Self> {
         Self::new(
             self.n
                 .checked_mul(rhs.d)?
@@ -333,7 +367,7 @@ impl Quantity {
         (text, approximate)
     }
 }
-fn parse_quantity(text: &str) -> Option<Quantity> {
+pub(crate) fn parse_quantity(text: &str) -> Option<Quantity> {
     fn decimal(text: &str) -> Option<Quantity> {
         if text.is_empty()
             || text.len() > 24

@@ -150,7 +150,7 @@ test('the desk blocks walking, leaves the entrance open and supports the F key f
   assert.equal(action.textContent,'wave to Owlfredo');
   assert.ok(controls.focus.meshes.includes(model.getObjectByName('Tufted_head')));
   const desk=activity.group.getObjectByName('Library desk');
-  const boards=desk.children.find(part=>part.isInstancedMesh);
+  const boards=desk.children.find(part=>part.isMesh);
   assert.ok(controls.focus.occluders.includes(boards));
   assert.ok(!controls.focus.meshes.includes(boards));
   const key=Object.assign(new Event('keydown',{cancelable:true}),{key:'f'});
@@ -163,4 +163,25 @@ test('the desk blocks walking, leaves the entrance open and supports the F key f
   lifetime.abort();
   assert.equal(next,null);
   assert.equal(activity.group.visible,false);
+});
+
+test('both spectacle frames sit around the eyes and leave the lenses clear',async()=>{
+  const {group,pose}=makeReadingScene(await load('owlfredo'));
+  const glasses=group.getObjectByName('Round spectacles');
+  assert.equal(glasses.parent.name,'Head_•_rotate_here');
+  pose(1);
+  group.updateMatrixWorld(true);
+  const point=new THREE.Vector3();
+  const inverse=glasses.matrixWorld.clone().invert();
+  const rim=[0,0];
+  for (const mesh of glasses.children) {
+    const vertices=mesh.geometry.attributes.position;
+    for (let i=0;i<vertices.count;i++) {
+      point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);
+      const distance=Math.hypot(Math.abs(point.x)-.389,point.y);
+      assert.ok(distance>.25 && Math.abs(point.y)<.33);
+      if (distance<.32) rim[Number(point.x>0)]++;
+    }
+  }
+  assert.ok(rim.every(n=>n>50));
 });

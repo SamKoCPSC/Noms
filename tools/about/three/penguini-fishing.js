@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {attachStation} from './mascot-station.js';
 import {createMascot, mascotReactions} from './village-mascot.js';
 
 // On the gravel shelf immediately downstream of Bluebell footbridge.
@@ -27,50 +28,9 @@ function oval(parent, color, x,y,z, rx,ry,rz) {
   return part;
 }
 
-function makeFish(parent, color) {
-  const fish = new THREE.Group();
-  parent.add(fish);
-  oval(fish,color,0,0,0,.27,.15,.11);
-  oval(fish,0xffe7ad,0,-.061,0,.229,.093,.098);
-  for (const sign of [-1,1]) {
-    oval(fish,color,-.29,.053*sign,0,.127,.054,.034).rotation.z = -sign*.55;
-    oval(fish,0xffa039,-.04,-.02,.104*sign,.09,.043,.016).rotation.z = .45;
-    oval(fish,0xfff6dd,.154,.042,.087*sign,.05,.05,.026);
-    oval(fish,0x272033,.168,.044,.11*sign,.026,.029,.014);
-  }
-  return fish;
-}
-
-function makeTackle(group) {
-  const rod = new THREE.Group();
-  group.add(rod);
-  // The cork grip is the pivot. Ferrules and reel follow the bamboo shaft.
-  for (const [start,end,r1,r2,color] of [
-    [-.23,.15,.037,.032,0x874229], [.15,1.38,.022,.009,0xe6953e],
-    [-.24,-.2,.041,.041,0x343343], [.13,.17,.036,.036,0xffc769],
-    [.66,.70,.023,.023,0x49283b], [1.34,1.39,.016,.016,0x49283b]
-  ]) {
-    const piece = mesh(rod,new THREE.CylinderGeometry(r2,r1,end-start,12),color);
-    piece.rotation.x = Math.PI/2;
-    piece.position.z = (start+end)/2;
-  }
-  oval(rod,0x35354d,0,-.066,.045,.042,.075,.075);
-  oval(rod,0xf2ac45,.035,-.066,.045,.018,.056,.056);
-  const line = mesh(group,new THREE.CylinderGeometry(.004,.004,1,6),0xeee8c8);
-  const float = new THREE.Group();
-  group.add(float);
-  oval(float,0xe9442d,0,.024,0,.055,.061,.055);
-  oval(float,0xfff5cb,0,-.014,0,.054,.047,.054);
-  oval(float,0x513936,0,.086,0,.01,.046,.01);
-  // The rod stays aimed at the float while Penguini turns away from the river.
+function makeTackle(prop) {
+  const rod = prop('Bamboo rod'), line = prop('Fishing line'), float = prop('Fishing float');
   const rest = new THREE.Vector3(-.40,.61,.27);
-  const post = mesh(group,new THREE.CylinderGeometry(.023,.029,.68,8),0x925436);
-  post.position.set(-.42,.30,.5);
-  for (const side of [-1,1]) {
-    const fork = mesh(group,new THREE.CylinderGeometry(.014,.018,.155,8),0x55403a);
-    fork.position.set(-.42+side*.045,.685,.5);
-    fork.rotation.z = -side*.68;
-  }
   const tip = new THREE.Vector3(), delta = new THREE.Vector3();
   const up = new THREE.Vector3(0,1,0);
   function aim(grip, pitch, parked) {
@@ -89,44 +49,12 @@ function makeTackle(group) {
 
 // Keep flight paths in riverbank coordinates, independent of head movement.
 // Only the butterfly's landing point is attached to the beak.
-function makeReactionProps(group,head) {
-  const boot = new THREE.Group();
-  group.add(boot);
-  mesh(boot,new THREE.CylinderGeometry(.098,.083,.25,18),0xd68b28).position.y = -.16;
-  mesh(boot,new THREE.CylinderGeometry(.11,.11,.045,18),0x386166).position.y = -.05;
-  oval(boot,0xf5ae32,0,-.27,.078,.101,.09,.186);
-  oval(boot,0x384651,0,-.326,.078,.109,.038,.199);
-
-  const butterfly = new THREE.Group();
-  group.add(butterfly);
+function makeReactionProps(group,head,prop) {
+  const boot = prop('Rain boot'), butterfly = prop('River butterfly');
+  const wings = [prop('Wing 0'),prop('Wing 1')];
+  const notes = [prop('Note 0'),prop('Note 1'),prop('Note 2')];
+  const heart = prop('Heart');
   const beak = new THREE.Vector3();
-  butterfly.rotation.x = -.77;
-  oval(butterfly,0x422336,0,0,0,.035,.039,.146);
-  const wings = [-1,1].map(sign => {
-    const wing = new THREE.Group();
-    butterfly.add(wing);
-    oval(wing,0x9b56db,sign*.13,0,-.062,.167,.026,.144);
-    oval(wing,0xe681dc,sign*.1,0,.095,.108,.02,.091);
-    oval(wing,0xffd166,sign*.19,.023,-.08,.047,.012,.05);
-    return wing;
-  });
-
-  const notes = [0xffb22c,0x38d5c2,0xf35b76].map(color => {
-    const note = new THREE.Group();
-    group.add(note);
-    oval(note,color,0,0,0,.116,.083,.05).rotation.z = .32;
-    mesh(note,new THREE.CylinderGeometry(.022,.022,.33,8),color).position.set(.09,.17,0);
-    oval(note,color,.155,.296,0,.104,.044,.035).rotation.z = -.58;
-    return note;
-  });
-  const shape = new THREE.Shape();
-  shape.moveTo(0,-.29);
-  shape.bezierCurveTo(-.59,.12,-.17,.44,0,.15);
-  shape.bezierCurveTo(.17,.44,.59,.12,0,-.29);
-  const heart = mesh(group,new THREE.ExtrudeGeometry(shape,{
-    depth:.07, bevelSize:.039, bevelThickness:.03, bevelSegments:3
-  }),0xff4269);
-
   return {
     butterfly,
     update(action,t,float,reel,shake) {
@@ -230,6 +158,7 @@ function flipper(model, side) {
 
 export function makeFishingScene(model) {
   const group = new THREE.Group();
+  const prop = attachStation(model,group);
   group.name = 'Penguini at Bluebell';
   group.position.copy(bank);
   group.rotation.y = 1.67;
@@ -243,22 +172,14 @@ export function makeFishingScene(model) {
   const grip = new THREE.Vector3(), origin = new THREE.Vector3(-.66,1.62,-.025);
   const shadow = oval(group,0x57422f,0,.005,0,.48,.019,.32);
   shadow.material.transparent = true;
-  const {rod,line,float,aim} = makeTackle(group);
-  const tiny = makeFish(group,0xf7802b), giant = makeFish(group,0x1aa19f);
+  const {rod,line,float,aim} = makeTackle(prop);
+  const tiny = prop('Goldfish'), giant = prop('River trout');
   const waves = makeWater(group);
-  const props = makeReactionProps(group,head);
+  const props = makeReactionProps(group,head,prop);
   const hat = model.getObjectByName('Chef_hat_•_tilt');
   const hatY = hat.position.y, hatTilt = hat.rotation.z;
-  const pad = new THREE.Group();
+  const pad = prop('Lily pad');
   head.add(pad);
-  pad.position.set(-.26,1.76,.02);
-  pad.rotation.set(.3,0,.1);
-  mesh(pad,new THREE.CylinderGeometry(.68,.66,.095,24,0,5.85),0x649747);
-  for (let i=0;i<5;i++) {
-    const a = i*2*Math.PI/5;
-    oval(pad,0xff93a7,.14*Math.sin(a),.1,.14*Math.cos(a),.11,.09,.16).rotation.y = a;
-  }
-  oval(pad,0xffca57,0,.17,0,.1,.08,.1);
 
   function pose(time, action, elapsed=0, visitorYaw=0) {
     const greeting = action==='wave' ? elapsed : -1;
@@ -373,6 +294,7 @@ export function makeFishingScene(model) {
     giant.rotation.z = 1.2-2.4*leap;
     waves(time,float,t<4.5 ? t-1.55 : t-4.57);
   }
+  pose(0);
   return {group,pose};
 }
 

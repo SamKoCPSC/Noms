@@ -1,0 +1,180 @@
+/* The dashboard owns the outer grid and the shared library navigation. */
+.sticker-book {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+    --sticker-track: color-mix(in srgb, var(--shadow-dark) 44%, var(--surface));
+}
+.sticker-heading, .sticker-total > div, .sticker-collection > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.sticker-heading { justify-content: start; }
+.sticker-total { min-width: 196px; }
+.sticker-total span, .sticker-collection header span, .sticker-book time, .sticker-units {
+    color: var(--text-secondary);
+    font: 650 15px/1.5 var(--font-body);
+}
+.sticker-track {
+    height: 12px;
+    background: var(--sticker-track);
+    border-radius: 12px;
+    margin-top: 10px;
+    box-shadow: inset 2px 2px 3px #5f4a351e;
+}
+.sticker-track span { background: var(--accent); height: 100%; border-radius: inherit; }
+.sticker-spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(298px, 32%, 390px);
+    gap: clamp(20px, 2vw, 32px);
+}
+.sticker-collection, .sticker-goal {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(20px, 2vw, 32px);
+    border-radius: 24px;
+    gap: 20px;
+}
+.sticker-book h2 { font-size: clamp(23px, 2vw, 28px); line-height: 1.18; text-wrap: balance; }
+.sticker-collection header span { flex-shrink: 0; }
+.sticker-grid {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: space-evenly;
+    gap: 24px 12px;
+}
+.sticker-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.sticker-tile, .sticker-ring {
+    justify-self: center;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 16px;
+    padding: 0;
+}
+.sticker-tile, .sticker-empty, .sticker-goal, .modal-card.sticker-detail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+.sticker-tile { width: 100%; gap: 5px; }
+.sticker-tile strong {
+    font: 550 clamp(18px, 1.6vw, 22px)/1.2 var(--font-display);
+    text-wrap: balance;
+    margin-top: 8px;
+    max-width: 252px;
+}
+.sticker-art {
+    display: block;
+    width: min(100%, clamp(110px, 10vw, 154px));
+    aspect-ratio: 1;
+    background-size: 200% 200%;
+    background-repeat: no-repeat;
+    filter: drop-shadow(1px 5px 4px #55321329);
+    transform: rotate(-4deg);
+}
+.sticker-tile:nth-child(even) .sticker-art { transform: rotate(4deg); }
+.sticker-empty { flex: 1; gap: 16px; max-width: 36ch; align-self: center; }
+.sticker-empty h3 { font-size: 23px; }
+.sticker-empty p, .sticker-goal p { color: var(--text-secondary); text-wrap: balance; }
+.sticker-goal {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 18%, var(--surface)), var(--surface) 90%);
+    gap: 22px;
+    padding-block: 36px;
+}
+.sticker-goal .btn {
+    padding: 12px 26px;
+    min-height: 51px;
+    font-size: 16px;
+    font-weight: 750;
+    border-radius: 18px;
+}
+.sticker-goal .sticker-label {
+    color: var(--accent-ink);
+    font: 850 14px/1.4 var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+.sticker-units { margin-top: 8px; }
+.sticker-ring {
+    display: grid;
+    place-items: center;
+    width: min(100%, 225px);
+    aspect-ratio: 1;
+    position: relative;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) var(--completion, 100%), var(--sticker-track) 0);
+}
+div.sticker-ring { cursor: default; }
+.sticker-ring::before {
+    content: "";
+    position: absolute;
+    inset: 4.5%;
+    border-radius: inherit;
+    background: var(--surface);
+    box-shadow: inset 2px 3px 6px #58341514;
+}
+.sticker-ring .sticker-art { width: 74%; filter: grayscale(1) sepia(.22); opacity: .66; transform: none; }
+.sticker-ring .page-identity-icon { position: relative; width: 56%; height: auto; }
+.sticker-lock {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    bottom: 8%;
+    width: 20%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: var(--elevation-raised-compact);
+    color: var(--accent-ink);
+}
+.sticker-lock svg { width: 54%; }
+.modal-card.sticker-detail { gap: 16px; max-width: 430px; justify-content: safe center; }
+.sticker-detail .sticker-art { width: min(210px, 32vh, 100%); flex: none; }
+.sticker-detail h2, .sticker-detail p { margin: 0; }
+.sticker-detail button { min-width: 120px; }
+@media (prefers-reduced-motion: no-preference) {
+    .sticker-art { transition: transform .2s; }
+    button:is(.sticker-tile,.sticker-ring):is(:hover,:focus-visible) .sticker-art { transform: translateY(-4px) rotate(2deg); }
+}
+@media (max-width: 1000px) {
+    .sticker-spread { grid-template-columns: minmax(0, 1fr); }
+    .sticker-goal {
+        grid-row: 1;
+        display: grid;
+        grid-template-columns: minmax(126px, 32%) minmax(0, 1fr);
+        gap: 12px 22px;
+        justify-items: center;
+        padding-block: 24px;
+    }
+    .sticker-ring { grid-column: 1; grid-row: 1 / span 4; }
+    .sticker-goal > :not(.sticker-ring) { grid-column: 2; }
+    .sticker-book .dashboard-heading { flex-wrap: wrap; }
+}
+@media (max-width: 760px) {
+    .app-shell .sticker-book .dashboard-heading { flex-direction: column; align-items: stretch; }
+    .sticker-heading { gap: 12px; }
+    .sticker-book .mobile-library-tabs { margin-block: 0; }
+    .sticker-book .sticker-total { flex: none; }
+    .sticker-track { margin-top: 5px; height: 9px; }
+    .sticker-total > div { font-size: 14px; }
+    .sticker-grid { gap: 20px 10px; }
+    .sticker-collection, .sticker-goal { padding: 18px 14px; border-radius: 19px; }
+    .sticker-collection header span, .sticker-book time, .sticker-units { font-size: 13px; }
+    .sticker-goal { grid-template-columns: 34% minmax(0, 1fr); gap: 10px; }
+    .sticker-goal h2 { font-size: 20px; }
+    .sticker-goal p { font-size: 14px; }
+    .sticker-goal .sticker-label { font-size: 12px; }
+    .sticker-goal .btn { font-size: 14px; min-height: 46px; padding: 8px 18px; }
+    .sticker-units { margin-top: 4px; }
+    .sticker-art { width: min(100%, 26vw, 124px); }
+}
+@media (forced-colors: active) {
+    .sticker-ring, .sticker-goal, .sticker-collection, .sticker-track { border: 1px solid CanvasText; }
+    .sticker-track span { background: Highlight; }
+}

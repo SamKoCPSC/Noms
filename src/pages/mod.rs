@@ -1,3 +1,5 @@
+mod admin_artwork;
+pub use admin_artwork::AdminArtwork;
 mod admin_history;
 pub use admin_history::AdminHistory;
 mod admin_comments;
@@ -24,6 +26,7 @@ pub use grocery::{GroceryListDetail, GroceryListFromPantry, GroceryListNew, Groc
 mod about;
 // The About route owns and disposes its client-side 3D runtime.
 mod about_tour;
+pub(crate) mod achievement_toast;
 mod collection_detail;
 mod collection_edit;
 mod collection_json_controls;
@@ -31,6 +34,8 @@ mod collection_list;
 mod collection_new;
 mod community_home;
 mod dashboard;
+mod sticker_book;
+pub use sticker_book::StickerBook;
 mod draft_merge;
 mod draft_merge_review;
 mod draft_save;
@@ -52,9 +57,11 @@ mod recipe_inputs;
 mod recipe_json_controls;
 mod recipe_new;
 mod recipe_pantry;
+mod recipe_portions;
 mod recipe_version_graph;
 pub(crate) mod search;
 mod settings;
+mod terms;
 mod user_profile;
 
 pub use about::About;
@@ -63,6 +70,7 @@ pub use collection_edit::CollectionEdit;
 pub use collection_list::CollectionList;
 pub use collection_new::CollectionNew;
 pub use community_home::CommunityHome;
+pub(crate) use dashboard::use_dashboard_entry;
 pub use dashboard::Dashboard;
 pub use explore::Explore;
 pub use home::Home;
@@ -77,6 +85,7 @@ pub use recipe_version_graph::RecipeVersionGraph;
 pub use search::Search;
 pub use settings::SettingsAccounts;
 pub use settings::SettingsProfile;
+pub use terms::Terms;
 pub use user_profile::UserProfile;
 
 pub use crate::components::mobile::MobileYou;

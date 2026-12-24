@@ -640,6 +640,11 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             return;
         }
 
+        if let Some(message) = crate::portions::publish_error(&ings, &build_step_tree(&sts)) {
+            form_error.set(Some(message));
+            return;
+        }
+
         // ── Early guard: images still processing ────────────────────────
         if busy() {
             form_error.set(Some(
@@ -755,7 +760,13 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             .await;
 
             match publish_result {
-                Ok(recipe) => {
+                Ok(publication) => {
+                    #[cfg(target_arch = "wasm32")]
+                    crate::achievement_client::published(
+                        publication.recipe.user_id,
+                        &publication.newly_unlocked,
+                    );
+                    let recipe = publication.recipe;
                     // Published history retains image metadata, so removed
                     // current images must stay in storage while an immutable
                     // version still references them. The orphan worker now
@@ -1322,7 +1333,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
 
                         for idx in 0..ingredients.read().len() {
                             super::recipe_ingredient_editor::RecipeIngredientEditor {
-                                key: "{idx}", ingredients, steps, index: idx,
+                                key: "{idx}", ingredients, steps, step_numbers,index: idx,
                             }
                         }
 

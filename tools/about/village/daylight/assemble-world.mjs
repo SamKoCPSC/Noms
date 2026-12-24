@@ -73,7 +73,7 @@ try {
   // The shop bakes emit individual triangle corners for hard shading seams.
   // Share identical corners before storing the full-resolution world.
   for (const mesh of scenery.getRoot().listMeshes()) {
-    if (!/^(Stock Pot|Ham & Cheese|French Alliums|Nino’s|Just One More Slice) · /.test(mesh.getName())) continue;
+    if (!/^(Stock Pot|Ham & Cheese|French Alliums|Nino’s|Apricot Villa|Just One More Slice) · /.test(mesh.getName())) continue;
     for (const primitive of mesh.listPrimitives()) weldPrimitive(primitive, { overwrite: true });
   }
   await scenery.transform(prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }));

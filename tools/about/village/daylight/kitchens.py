@@ -1,4 +1,4 @@
-"""Batch the three editable Explore buildings for a disposable web export."""
+"""Batch the editable Explore buildings for a disposable web export."""
 
 import sys
 from collections import defaultdict
@@ -15,6 +15,7 @@ sys.path.insert(
 from studio import shell
 
 HOUSES = {
+    "basic": ("Apricot Villa", "Apricot Villa"),
     "gino": ("Ham & Cheese", "Ham & Cheese"),
     "onyo": ("French Alliums", "French Alliums"),
     "nino": ("Nino’s Ristorante & Cleaning", "Nino’s"),
@@ -49,6 +50,26 @@ def simplify_profiles(source):
         obj.data = shell(tuple(rings), mat, True)
         if not obj.data.materials:
             obj.data.materials.append(mat)
+
+
+def egg_poses(source, batch):
+    """Keep the animated shells instanced in the browser, with Blender's exact starting poses."""
+    eggs = sorted(
+        (obj for obj in source.all_objects if "egg_index" in obj),
+        key=lambda obj: obj["egg_index"],
+    )
+    if [obj["egg_index"] for obj in eggs] != list(range(80)):
+        raise ValueError("Expected 8 plated eggs and three trays of 24")
+    pivot = eggs[0].parent
+    x, y, z = pivot.location
+    batch["kitchenPose"] = [x, z, -y, pivot.rotation_euler.z]
+    poses = []
+    for egg in eggs:
+        # Convert Blender coordinates to glTF's Y-up coordinate system.
+        x, y, z = egg.location
+        q = egg.rotation_euler.to_quaternion()
+        poses.extend([x, z, -y, q.x, q.z, -q.y, q.w, *egg.data.materials[0].diffuse_color[:3]])
+    batch["eggPoses"] = [round(n, 6) for n in poses]
 
 
 def bake_kitchen(source, prefix):
@@ -127,5 +148,7 @@ def bake_kitchen(source, prefix):
         if finish != "Paint":
             name += " · " + finish
         obj = batch_object(name, data, finish, materials[finish], solid)
+        if label == "Eggs":
+            egg_poses(source, obj)
         bpy.context.scene.collection.objects.link(obj)
         yield obj

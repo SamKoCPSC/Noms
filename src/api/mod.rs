@@ -2,6 +2,7 @@ pub mod achievements;
 pub mod admin_comments;
 pub mod admin_recipes;
 pub mod admin_users;
+pub mod artwork;
 pub mod collection;
 pub mod collection_portability;
 pub mod commenting_restrictions;

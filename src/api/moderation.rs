@@ -44,6 +44,7 @@ pub struct Entry {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct CaseInfo {
+    pub photo_urls: Vec<String>,
     pub title: String,
     pub status: String,
     pub revision: i64,
@@ -189,7 +190,9 @@ async fn load_case_detail(
         .execute(&mut *tx)
         .await
         .map_err(db_error)?;
-    let info = sqlx::query_as("SELECT r.title,c.status::text AS status,c.revision,c.claimant,u.username AS reviewer,
+    let info = sqlx::query_as("SELECT r.title,c.status::text AS status,
+        ARRAY(SELECT a.full_url FROM comment_case_media_refs f JOIN media_assets a ON a.id=f.asset_id
+              WHERE f.case_id=c.id ORDER BY f.position) AS photo_urls,c.revision,c.claimant,u.username AS reviewer,
         m.body,COALESCE(m.parent_id,c.reported_parent_id) AS parent_id,p.body AS parent,COALESCE(m.moderation_hidden,false) AS hidden
         FROM comment_review_cases c JOIN recipes r ON r.id=c.recipe_id LEFT JOIN users u ON u.id=c.claimant
         LEFT JOIN recipe_comments m ON m.id=c.comment_id LEFT JOIN recipe_comments p ON p.id=COALESCE(m.parent_id,c.reported_parent_id)
@@ -239,7 +242,7 @@ pub(super) async fn active_comment_case(
     recipe: Uuid,
     comment: i64,
 ) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar(
+    let id = sqlx::query_scalar(
         "INSERT INTO comment_review_cases (recipe_id,comment_id,reported_parent_id)
          SELECT recipe_id,id,parent_id FROM recipe_comments WHERE recipe_id=$1 AND id=$2
          ON CONFLICT (comment_id) WHERE resolved_at IS NULL
@@ -248,7 +251,19 @@ pub(super) async fn active_comment_case(
     .bind(recipe)
     .bind(comment)
     .fetch_one(&mut **tx)
-    .await
+    .await?;
+    // Photos are immutable across text edits. Retain one copy per case for both
+    // member reports and moderator-initiated reviews, even after deletion.
+    sqlx::query(
+        "INSERT INTO comment_case_media_refs(case_id,position,asset_id)
+                 SELECT $1,position,asset_id FROM comment_media_refs WHERE comment_id=$2
+                 ON CONFLICT DO NOTHING",
+    )
+    .bind(id)
+    .bind(comment)
+    .execute(&mut **tx)
+    .await?;
+    Ok(id)
 }
 
 #[server]

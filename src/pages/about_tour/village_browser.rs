@@ -357,7 +357,7 @@ pub fn start() -> Result<(), JsValue> {
             .target()
             .and_then(|t| t.dyn_into::<Element>().ok())
             .and_then(|e| {
-                e.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], nav, noms-tour-soundtrack")
+                e.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], nav, noms-tour-soundtrack, .unlock-toast")
                     .ok()
                     .flatten()
             })
@@ -508,11 +508,14 @@ fn maybe_load(state: &StateRef) {
                 "ham-cheese": url("data-village-ham-cheese-url"),
                 "french-alliums": url("data-village-french-alliums-url"),
                 "ninos": url("data-village-ninos-url"),
+                "apricot-villa": url("data-village-apricot-villa-url"),
                 "just-one-more-slice": url("data-village-just-one-more-slice-url"),
             },
             "previews": previews,
-            "tabby": url("data-village-tabby-url"),
+            "oiia-cat": url("data-village-oiia-cat-url"),
+            "falling-bread": url("data-village-falling-bread-url"),
             "penguini": url("data-village-penguini-url"),
+            "waddle-on": url("data-village-waddle-on-url"),
             "cattatouille": url("data-village-cattatouille-url"),
             "pandacotta": url("data-village-pandacotta-url"),
             "terrimisu": url("data-village-terrimisu-url"),

@@ -278,3 +278,132 @@
 .flow-sources strong { display:block; }
 @media screen { .method-flow[open] + .recipe-detail__steps-list { display:none; } }
 @media print { .method-flow { display:none; } }
+.step-portions { color:var(--text-secondary); font-size:14px; font-weight:700; margin:4px 0 8px 28px; overflow-wrap:anywhere; }
+
+/* Cooking attempts share the recipe's discussion and its existing thread actions. */
+.recipe-detail > .recipe-discussion { width: 100%; max-width: 1050px; justify-self: center; }
+.recipe-discussion .discussion-heading { margin-bottom: .5rem; }
+.discussion-tools, .discussion-filters, .discussion-tabs, .discussion-controls, .attempt-row,
+.attempt-label, .attempt-form h2 { display: flex; align-items: center; gap: .75rem; }
+.discussion-tools .btn { gap: .5rem; }
+.discussion-filters, .attempt-row { justify-content: space-between; flex-wrap: wrap; }
+.discussion-filters { border-bottom: 1px solid var(--border-color); gap: .25rem; }
+.discussion-filters + .discussion-root { border-top: 0; }
+.discussion-tabs { gap: clamp(12px, 3vw, 28px); }
+.discussion-tabs button {
+    display: flex; align-items: center; gap: 6px; border: 0;
+    border-bottom: 3px solid transparent; padding: .8rem 0;
+    background: transparent; color: var(--text-secondary);
+    font: 800 .96rem var(--font-body); cursor: pointer;
+}
+.discussion-tabs span { padding: 2px 6px; border-radius: 8px; font-size: .78rem; background: var(--surface); }
+.discussion-tabs button[aria-pressed=true] { color: var(--accent-ink); border-color: var(--accent); }
+.discussion-tabs button[aria-pressed=true] span { background: color-mix(in srgb, var(--accent) 23%, var(--surface)); }
+.discussion-tabs button:hover { color: var(--accent-ink); }
+.discussion-controls select, .attempt-form select {
+    font: 700 .92rem var(--font-body); color: var(--text-primary); padding: .5rem;
+    border: 1px solid var(--border-color); border-radius: 12px;
+    cursor: pointer; background: var(--surface);
+}
+.discussion-controls select { border-color: transparent; background: transparent; }
+.discussion-controls option { background: var(--bg-base); }
+.discussion-controls .discussion-action { color: var(--accent-ink); }
+.discussion-empty { padding: 1rem 0; color: var(--text-secondary); }
+.discussion-byline .discussion-version { color: var(--text-primary); }
+.attempt-author { color: var(--accent-ink); font: 800 .77rem var(--font-body); }
+.attempt-badge, .attempt-no-photo, .attempt-form h2 svg {
+    display: inline-flex; gap: 5px; align-items: center;
+    background: color-mix(in srgb, #91a678 27%, var(--surface)); color: var(--success-ink);
+    font: 850 .78rem/1.2 var(--font-body); padding: 4px 10px; border-radius: 20px;
+}
+.attempt-photos { display: grid; gap: 10px; margin: 16px 0 8px; grid-template-columns: 1.35fr 1fr 1fr; }
+.attempt-photos.pair { grid-template-columns: 1fr 1fr; }
+.attempt-photos.single, .attempt-photos.cover { grid-template-columns: 1fr; max-width: 470px; }
+.attempt-photos button {
+    position: relative; overflow: hidden; min-width: 0; border: none;
+    background: var(--surface); padding: 0; cursor: zoom-in; border-radius: 16px;
+    height: clamp(150px, 21vw, 226px);
+}
+.attempt-photos img, .attempt-uploads img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.attempt-photos span {
+    display: flex; align-items: center; gap: 5px; position: absolute; bottom: 10px; right: 10px;
+    padding: 4px 10px; color: white; background: #211b15b8; border-radius: 12px;
+    font: 800 .875rem var(--font-body);
+}
+.attempt-photos span svg { width: 16px; }
+.attempt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 22px 0; }
+.attempt-tile {
+    background: var(--neumo-surface); box-shadow: var(--elevation-raised-compact);
+    border-radius: 19px; overflow: hidden; display: flex; flex-direction: column;
+}
+.attempt-tile .cover { margin: 0; max-width: none; }
+.attempt-tile .cover button { border-radius: 0; height: auto; aspect-ratio: 4/3; width: 100%; }
+.attempt-tile button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.attempt-no-photo { justify-content: center; border-radius: 0; font-size: 1rem; aspect-ratio: 4/3; }
+.attempt-caption { padding: 14px 16px 8px; flex: 1; display: flex; flex-direction: column; }
+.attempt-caption .attempt-row { gap: 3px; }
+.attempt-caption small, .attempt-label small, .attempt-title { color: var(--text-secondary); }
+.attempt-caption p {
+    margin: .5rem 0; line-height: 1.5; font-size: .94rem;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+.attempt-caption .attempt-row:last-child { margin-top: auto; }
+.attempt-caption .discussion-action { padding-inline: 2px; }
+.attempt-caption .discussion-toggle::after { transform: rotate(-45deg); }
+.recipe-discussion .attempt-form {
+    gap: 14px; background: var(--overlay-opaque); padding: 26px; border-radius: 26px;
+    max-width: 560px; margin: 0; border-color: var(--overlay-border);
+}
+.attempt-form h2 { font: 600 1.75rem/1.1 var(--font-display); }
+.attempt-form h2 svg { width: 42px; height: 42px; padding: 9px; border-radius: 14px; }
+.attempt-form .attempt-title { margin-top: -8px; font-weight: 700; }
+.attempt-form label.attempt-row { display: flex; }
+.attempt-form textarea { min-height: 110px; }
+.attempt-form .attempt-label { gap: 8px; }
+.attempt-uploads { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; }
+.attempt-uploads > * { position: relative; min-width: 0; aspect-ratio: 1; }
+.attempt-uploads img { border-radius: 12px; }
+.attempt-uploads button {
+    position: absolute; top: 3px; right: 3px; width: 28px; height: 28px; cursor: pointer;
+    border-radius: 50%; border: 0; color: white; background: #211b15c9;
+}
+.attempt-form .attempt-pick {
+    place-content: center; justify-items: center; color: var(--success-ink); gap: 3px;
+    background: color-mix(in srgb, #91a678 12%, var(--surface)); font-size: .86rem;
+    border: 1px dashed currentColor; border-radius: 14px;
+}
+.attempt-pick:only-child { grid-column: 1/-1; min-height: 94px; aspect-ratio: auto; }
+.attempt-pick:focus-within { outline: 3px solid var(--focus-ring); }
+.attempt-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.attempt-footer { border-top: 1px solid var(--border-color); padding-top: 15px; margin-top: 5px; }
+.attempt-form [role=alert] { color: var(--error-ink); }
+.recipe-discussion .attempt-viewer { max-width: 920px; padding: 14px; }
+.attempt-viewer > img { display: block; max-height: 70dvh; width: 100%; object-fit: contain; border-radius: 12px; }
+
+@media (max-width: 760px) {
+    .recipe-detail > .recipe-discussion { padding: 18px 15px; }
+    .recipe-discussion .discussion-heading { gap: 14px; }
+    .discussion-tools { width: 100%; }
+    .discussion-tools .btn { flex: 1; padding: 8px; font-size: .91rem; }
+    .recipe-engagement { margin-bottom: 0; }
+    .discussion-controls { margin-left: auto; }
+    .discussion-tabs { gap: 14px; }
+    .discussion-tabs button { font-size: .89rem; gap: 4px; }
+    .discussion-tabs span { padding: 1px 4px; }
+    .discussion-byline > div { flex: 1; }
+    .discussion-byline .discussion-thread-toggle { font-size: .75rem; padding-inline: .25rem; }
+    .attempt-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; padding: 16px 0; }
+    .attempt-caption { padding: 10px 9px 3px; font-size: .85rem; }
+    .attempt-caption p, .attempt-caption .discussion-action { font-size: .82rem; }
+    .attempt-photos { gap: 6px; }
+    .attempt-photos.trio { grid-template-columns: 1.55fr 1fr; grid-template-rows: repeat(2,clamp(90px,26vw,152px)); }
+    .attempt-photos.trio button { height: 100%; border-radius: 12px; }
+    .attempt-photos.trio button:first-child { grid-row: 1/3; }
+    .attempt-uploads { gap: 5px; }
+    .attempt-form select { font-size: .85rem; }
+}
+@media (max-width: 380px) {
+    .attempt-grid { grid-template-columns: 1fr; }
+    .discussion-tabs { gap: 9px; }
+    .discussion-tabs button { font-size: .81rem; }
+}

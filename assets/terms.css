@@ -1,0 +1,113 @@
+.terms-page {
+    width: min(1080px, 100% - 64px);
+    margin: 0 auto;
+    padding: clamp(24px, 4vw, 56px) 0 48px;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+.terms-page [id] { scroll-margin-top: 112px; }
+.terms-page a { text-underline-offset: .2em; }
+.terms-page a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.terms-page > header {
+    display: flex;
+    justify-content: space-between;
+    gap: 32px;
+    align-items: center;
+    padding-bottom: 36px;
+    border-bottom: 1px solid var(--border-color);
+}
+.terms-page > header .page-identity-icon { width: 128px; height: 140px; }
+.terms-draft {
+    font-size: .8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    letter-spacing: .09em;
+}
+.terms-page h1 {
+    font-size: clamp(2.25rem, 4vw, 3.125rem);
+    line-height: 1.1;
+    margin: 12px 0;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+}
+.terms-page h1 + p { color: var(--text-secondary); font-size: 1.125rem; text-wrap: pretty; }
+.terms-layout {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(40px, 6vw, 88px);
+    margin-top: 40px;
+}
+.terms-layout nav {
+    background: var(--neumo-surface);
+    border-radius: 22px;
+    padding: 18px 24px;
+    box-shadow: var(--elevation-raised-compact);
+}
+.terms-layout nav div + div {
+    margin-top: 14px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 14px;
+}
+.terms-layout nav a {
+    display: block;
+    padding: 5px 0;
+    color: var(--text-secondary);
+    font-size: .94rem;
+    font-weight: 600;
+}
+.terms-layout nav a:first-child { color: var(--accent-ink); font: 600 1.2rem/1.4 var(--font-display); }
+.terms-layout nav a:hover { color: var(--accent-ink); }
+.terms-reading { max-width: 70ch; font-size: 1.0875rem; }
+.terms-reading section + section { margin-top: 36px; border-top: 1px solid var(--border-color); padding-top: 36px; }
+.terms-reading h2 { font-size: 2.125rem; letter-spacing: -.02em; }
+.terms-reading h3 { margin: 30px 0 10px; font-size: 1.375rem; }
+.terms-reading p { line-height: 1.72; margin-top: 12px; }
+.terms-reading .terms-closing {
+    margin-top: 1.5em;
+    padding-top: 1.25em;
+    border-top: 1px solid var(--border-color);
+    break-inside: avoid;
+}
+.terms-reading section > a { display: inline-block; font-weight: 700; padding-block: 10px; margin-top: 12px; }
+@media (min-width: 901px) and (min-height: 800px) {
+    .terms-layout nav { position: sticky; top: 116px; max-height: calc(100dvh - 144px); overflow: auto; }
+}
+@media (max-width: 900px) {
+    .terms-page { width: min(680px, 100% - 40px); }
+    .terms-page > header { border: 0; padding-bottom: 0; }
+    .terms-page > header .page-identity-icon { display: none; }
+    .terms-page h1 + p, .terms-reading { font-size: 1rem; }
+    .terms-layout { display: block; margin-top: 24px; }
+    .terms-layout nav {
+        display: flex;
+        align-items: center;
+        margin-bottom: 32px;
+        padding: 6px 0;
+        text-align: center;
+        border-radius: 16px;
+    }
+    .terms-layout nav div { flex: 1; }
+    .terms-layout nav div + div { border: 0; border-left: 1px solid var(--border-color); padding: 0; margin: 0; }
+    .terms-layout nav a:first-child { font-size: 1rem; padding: 11px 6px; }
+    .terms-layout nav a:not(:first-child) { display: none; }
+    .terms-reading h3 { margin-top: 20px; font-size: 1.25rem; }
+}
+@media (max-width: 760px) {
+    .terms-page [id] { scroll-margin-top: 16px; }
+}
+@media print {
+    .app-shell:has(.terms-page) :is(.navbar, .footer, .mobile-bottom-nav),
+    .terms-layout nav, .terms-reading section > a, .terms-page > header img { display: none; }
+    .app-shell:has(.terms-page) .main-content { padding: 0; background: white; }
+    .terms-layout { display: block; margin-top: 16px; }
+    .terms-page > header { padding-bottom: 12px; }
+    .terms-page h1 { font-size: 24pt; }
+    .terms-reading section + section { break-before: page; margin: 0; padding: 0; border: 0; }
+    .terms-reading h3 { margin: 16px 0 6px; font-size: 14pt; }
+    .terms-reading p { margin-top: 6px; line-height: 1.45; }
+    .terms-page { width: 100%; padding: 0; }
+    .terms-reading { font-size: 11pt; max-width: none; }
+    .terms-page :is(h1, h2, h3) { break-after: avoid; }
+}

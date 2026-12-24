@@ -16,8 +16,8 @@ SELECT '19acfa41-7289-48b0-ae50-68495593bdbe', id,
   {"id":"01000000-0000-4000-8000-000000000007","amount":"200","unit":"g","name":"Eggs"}
 ]',
 '[
-  {"id":"01000000-0000-4000-8000-000000000101","text":"Press the buttered crumbs into the pan.","sub_steps":[],"inputs":[{"type":"ingredient","id":"01000000-0000-4000-8000-000000000001"},{"type":"ingredient","id":"01000000-0000-4000-8000-000000000002"}]},
-  {"id":"01000000-0000-4000-8000-000000000102","text":"Beat together until smooth.","sub_steps":[],"inputs":[{"type":"ingredient","id":"01000000-0000-4000-8000-000000000003"},{"type":"ingredient","id":"01000000-0000-4000-8000-000000000004"}]},
+  {"id":"01000000-0000-4000-8000-000000000101","text":"Mix the crumbs, butter and sugar. Press into the pan.","sub_steps":[],"inputs":[{"type":"ingredient","id":"01000000-0000-4000-8000-000000000001"},{"type":"ingredient","id":"01000000-0000-4000-8000-000000000002"},{"type":"ingredient","id":"01000000-0000-4000-8000-000000000004","allocation":{"type":"amount","value":"40"}}]},
+  {"id":"01000000-0000-4000-8000-000000000102","text":"Beat the cream cheese and sugar until smooth.","sub_steps":[],"inputs":[{"type":"ingredient","id":"01000000-0000-4000-8000-000000000003"},{"type":"ingredient","id":"01000000-0000-4000-8000-000000000004","allocation":{"type":"remaining"}}]},
   {"id":"01000000-0000-4000-8000-000000000103","text":"Blend in the sour cream and vanilla.","sub_steps":[],"inputs":[{"type":"step","id":"01000000-0000-4000-8000-000000000102"},{"type":"ingredient","id":"01000000-0000-4000-8000-000000000005"},{"type":"ingredient","id":"01000000-0000-4000-8000-000000000006"}]},
   {"id":"01000000-0000-4000-8000-000000000104","text":"Beat in the eggs one at a time.","sub_steps":[],"inputs":[{"type":"step","id":"01000000-0000-4000-8000-000000000103"},{"type":"ingredient","id":"01000000-0000-4000-8000-000000000007"}]},
   {"id":"01000000-0000-4000-8000-000000000105","text":"Pour the filling over the crust.","sub_steps":[],"inputs":[{"type":"step","id":"01000000-0000-4000-8000-000000000104"},{"type":"step","id":"01000000-0000-4000-8000-000000000101"}]},

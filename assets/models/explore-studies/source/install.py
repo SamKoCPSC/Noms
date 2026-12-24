@@ -21,6 +21,21 @@ def classify(key, group, obj):
     name = obj.name.split(".")[0]
     if group.endswith("• Proposed site"):
         return ("Limestone walk" if name == "Limestone walk" else "Foundation"), True
+    if key == "basic":
+        if group.startswith(("01 •", "02 •")):
+            return "Shell", True
+        if group.startswith("10 •"):
+            if name == "Egg":
+                # Preserve flight order even if Blender renames a duplicate in the master.
+                obj["egg_index"] = int(obj.name.partition(".")[2] or 0)
+                return "Eggs", False
+            if name in {"Plate", "Glazed rim"}:
+                return "Plate", False
+            if name.startswith(("Carton ", "Tray label", "FARM FRESH")):
+                layer = round((obj.location.z - 0.916) / 0.067)
+                return f"Tray {layer}", False
+        if name in {"Leaves", "Flower"}:
+            return "Exterior", False
     if group.endswith("Parked bicycle"):
         if name in {"Wheel", "Spoke", "Hub"}:
             center = sum((obj.matrix_local @ Vector(v)).x for v in obj.bound_box) / 8
@@ -92,13 +107,17 @@ def append_sites(library, titles, scenery):
 
 def install(placement, output):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    with bpy.data.libraries.load(str(placement)) as (_, dst):
-        dst.collections = [key + " • Proposed site" for key in HOUSES]
+    with bpy.data.libraries.load(str(placement)) as (src, dst):
+        # A partial placement replaces only the explicitly staged buildings.
+        keys = [key for key in HOUSES if key + " • Proposed site" in src.collections]
+        if not keys:
+            raise ValueError("No Explore sites in the placement file")
+        dst.collections = [key + " • Proposed site" for key in keys]
     for source in dst.collections:
         bpy.context.scene.collection.children.link(source)
     bpy.context.view_layer.update()
     discard = []
-    for key, source in zip(HOUSES, dst.collections):
+    for key, source in zip(keys, dst.collections):
         for group in (source, *source.children):
             for obj in group.objects:
                 if obj.type == "EMPTY":
@@ -117,7 +136,7 @@ def install(placement, output):
         master = DAY / "models/terraced-village-daylight.blend"
         bpy.ops.wm.open_mainfile(filepath=str(master), load_ui=False, use_scripts=False)
         scenery = bpy.context.scene.collection.children[PAINTED_SCENERY]
-        titles = [title for title, _ in HOUSES.values()]
+        titles = [HOUSES[key][0] for key in keys]
         previous = [scenery.children[t] for t in titles if t in scenery.children]
         if previous:
             bpy.data.batch_remove(

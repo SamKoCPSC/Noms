@@ -1,7 +1,9 @@
 //! Shared ingredient authoring for new recipes, edit drafts and imported drafts.
 use super::recipe_editor_form::StepForm;
 use crate::components::ingredient_autocomplete::IngredientAutocomplete;
-use crate::types::{RecipeIngredient, RecipeNodeId, StepInput};
+#[cfg(test)]
+use crate::types::StepInput;
+use crate::types::{RecipeIngredient, RecipeNodeId};
 use dioxus::prelude::*;
 
 fn is_blank(row: &RecipeIngredient) -> bool {
@@ -73,8 +75,7 @@ pub(super) fn AddIngredient(mut ingredients: Signal<Vec<RecipeIngredient>>) -> E
 
 fn unlink(steps: &mut [StepForm], id: RecipeNodeId) {
     for step in steps {
-        step.inputs
-            .retain(|input| *input != StepInput::Ingredient(id));
+        step.inputs.retain(|input| input.id() != id);
     }
 }
 
@@ -91,6 +92,7 @@ fn remove_substitute(row: &mut RecipeIngredient, index: usize, steps: &mut [Step
 pub(super) fn RecipeIngredientEditor(
     mut ingredients: Signal<Vec<RecipeIngredient>>,
     mut steps: Signal<Vec<StepForm>>,
+    step_numbers: Memo<Vec<String>>,
     index: usize,
 ) -> Element {
     let Some(value) = ingredients.read().get(index).cloned() else {
@@ -103,7 +105,7 @@ pub(super) fn RecipeIngredientEditor(
             IngredientFields {
                 id: "recipe-ingredient-{index}",
                 label: "Ingredient {index + 1}",
-                value,
+                value: value.clone(),
                 onnext: move |_| {
                     let mut rows = ingredients.write();
                     if index + 1 == rows.len() { rows.push(RecipeIngredient::default()); }
@@ -154,6 +156,7 @@ pub(super) fn RecipeIngredientEditor(
                     }
                 }
             }
+            super::recipe_portions::Portions {steps,step_numbers,row:value}
         }
     }
 }
@@ -351,9 +354,11 @@ pub(super) fn RecipeIngredientLine(
     #[props(default)] multiplier: Option<f64>,
     #[props(default = true)] checkable: bool,
     #[props(default)] align_quantity: bool,
+    #[props(default)] divided: bool,
     #[props(default)] control_id: Option<String>,
 ) -> Element {
     let amount = amount.unwrap_or_else(|| ingredient.amount.clone());
+    let suffix = if divided { " · divided" } else { "" };
     let line = ingredient.display_line(&amount);
     rsx! {
         if checkable {
@@ -361,13 +366,13 @@ pub(super) fn RecipeIngredientLine(
                 input { id: control_id, r#type: "checkbox", aria_label: "Mark {ingredient.name} prepared" }
                 if align_quantity {
                     span { class: "ingredient-quantity", "{amount} {ingredient.unit}" }
-                    span { "{ingredient.label()}" if ingredient.optional { " (optional)" } }
+                    span { "{ingredient.label()}" if ingredient.optional { " (optional)" } "{suffix}" }
                 } else {
-                    span { "{line}" }
+                    span { "{line}{suffix}" }
                 }
             }
         } else {
-            span { "{line}" }
+            span { "{line}{suffix}" }
         }
         if !ingredient.substitutes.is_empty() {
             ul { class: "recipe-ingredient-alternatives", aria_label: "Substitutions for {ingredient.name}",
@@ -439,8 +444,8 @@ mod tests {
         let mut steps = vec![StepForm {
             text: "Stir in.".into(),
             inputs: vec![
-                StepInput::Ingredient(kept.id),
-                StepInput::Ingredient(last.id),
+                StepInput::ingredient(kept.id),
+                StepInput::ingredient(last.id),
             ],
             ..Default::default()
         }];
@@ -453,7 +458,7 @@ mod tests {
         remove_substitute(&mut last, 0, &mut steps);
         let rows = authored_ingredients(vec![kept.clone(), last]);
         assert_eq!(rows.len(), 1);
-        assert_eq!(steps[0].inputs, [StepInput::Ingredient(kept.id)]);
+        assert_eq!(steps[0].inputs, [StepInput::ingredient(kept.id)]);
         assert!(crate::recipe_flow::valid_inputs(
             &rows,
             &super::super::recipe_editor_form::build_step_tree(&steps)
@@ -467,9 +472,9 @@ mod tests {
             substitutes: vec![RecipeIngredient::default()],
             ..Default::default()
         };
-        let input = StepInput::Ingredient(row.id);
+        let input = StepInput::ingredient(row.id);
         let mut steps = vec![StepForm {
-            inputs: vec![input],
+            inputs: vec![input.clone()],
             ..Default::default()
         }];
         remove_substitute(&mut row, 0, &mut steps);

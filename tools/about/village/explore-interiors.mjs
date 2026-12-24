@@ -25,6 +25,10 @@ const interiorsByBuilding = {
   'ham-cheese': { prefix: 'Ham & Cheese', batches: ['Interior', 'Interior lettering', 'Ham', 'Diced ham'] },
   'french-alliums': { prefix: 'French Alliums', batches: ['Interior', 'Onion'] },
   ninos: { prefix: 'Nino’s', batches: ['Interior', 'Interior lettering', 'Photos', 'Bell'] },
+  'apricot-villa': {
+    prefix: 'Apricot Villa',
+    batches: ['Interior', 'Interior lettering', 'Eggs', 'Plate', 'Tray 0', 'Tray 1', 'Tray 2'],
+  },
   'just-one-more-slice': { prefix: 'Just One More Slice', batches: ['Interior', 'Pizza', 'Cutter'] },
 };
 

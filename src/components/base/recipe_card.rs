@@ -64,6 +64,7 @@ mod tests {
             engagement: Some(crate::types::RecipeCounts {
                 likes: 7,
                 comments: 12,
+                attempts: 1,
             }),
         };
         let mut dom = VirtualDom::new_with_props(CardTestRoot, RecipeCardProps { recipe, framed });
@@ -104,6 +105,11 @@ mod tests {
 #[component]
 fn CardEngagement(counts: crate::types::RecipeCounts) -> Element {
     let like_label = if counts.likes == 1 { "like" } else { "likes" };
+    let attempt_label = if counts.attempts == 1 {
+        "cooking attempt"
+    } else {
+        "cooking attempts"
+    };
     let comment_label = if counts.comments == 1 {
         "comment"
     } else {
@@ -118,6 +124,12 @@ fn CardEngagement(counts: crate::types::RecipeCounts) -> Element {
             span { title: "{counts.comments} {comment_label}",
                 span { aria_hidden: true, "💬︎" }
                 "{counts.comments}" span { class: "sr-only", " {comment_label}" }
+            }
+            if counts.attempts > 0 {
+                span { title: "{counts.attempts} {attempt_label}",
+                    span { aria_hidden: true, "🍳" }
+                    "{counts.attempts}" span { class: "sr-only", " {attempt_label}" }
+                }
             }
         }
     }

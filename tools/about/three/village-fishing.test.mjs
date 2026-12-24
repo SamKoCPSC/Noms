@@ -203,3 +203,25 @@ test('a visitor on Bluebell footbridge can tap Penguini only in Explore', async 
   assert.equal(next,null);
   assert.equal(activity.group.visible,false);
 });
+
+test('the line stays attached to both ends and the lily pad follows the hat after a dive',async()=>{
+  const {group,pose}=makeFishingScene(await loadPenguini());
+  const rod=group.getObjectByName('Bamboo rod');
+  const line=group.getObjectByName('Fishing line');
+  const float=group.getObjectByName('Fishing float');
+  const pad=group.getObjectByName('Lily pad');
+  for (const t of [0,.85,1.9,3.4]) {
+    pose(t,'catch',t);
+    const tip=rod.localToWorld(new THREE.Vector3(0,0,1.39));
+    const hook=float.getWorldPosition(new THREE.Vector3());
+    assert.ok(line.localToWorld(new THREE.Vector3(0,-.5,0)).distanceTo(tip)<.001);
+    assert.ok(line.localToWorld(new THREE.Vector3(0,.5,0)).distanceTo(hook)<.001);
+  }
+  assert.ok(!pad.visible);
+  pose(3,'plunge',3);
+  assert.equal(pad.parent.name,'Head_•_rotate_here');
+  assert.ok(pad.visible && pad.position.y>1.7);
+  group.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(pad,true);
+  assert.ok(bounds.getSize(new THREE.Vector3()).length()<1.1 && !bounds.isEmpty());
+});

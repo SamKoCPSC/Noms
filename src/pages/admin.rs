@@ -25,6 +25,7 @@ fn admin_section(route: &Route) -> &'static str {
             "Users"
         }
         Route::UserReportQueue { .. } | Route::UserReportCase { .. } => "User reports",
+        Route::AdminArtwork {} => "Artwork",
         Route::AdminHistory { .. } => "Moderation history",
         Route::AdminRecipes { .. } => "Recipes",
         Route::AdminComments { .. } | Route::AdminCommentThread { .. } => "Comments",
@@ -73,6 +74,11 @@ fn AdminNavigation(route: Route) -> Element {
             PageIconKind::Collections,
         ),
         (None, Directory::Comments.route("", 0), PageIconKind::Search),
+        (
+            Some("Library"),
+            Route::AdminArtwork {},
+            PageIconKind::Explore,
+        ),
     ];
     rsx! {
         nav { class: "admin-navigation", aria_label: "Admin sections",
@@ -347,6 +353,10 @@ fn CasePanel(actor: Uuid, id: i64) -> Element {
             h3 {"Current comment"}
             if info.hidden {p {"Hidden from the discussion"}}
             p { {info.body.as_deref().unwrap_or("Comment deleted")} }
+            if !info.photo_urls.is_empty() {
+                h3 { "Saved attempt photos" }
+                super::admin_users::CommentPhotos { urls: info.photo_urls.clone() }
+            }
         }
         if let Some(opening) = &detail.opening {
             article { class: "neumo-card admin-card",

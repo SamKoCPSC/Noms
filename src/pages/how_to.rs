@@ -28,7 +28,7 @@ pub(super) struct Chapter {
 pub(super) struct Task {
     pub id: &'static str,
     title: &'static str,
-    body: &'static str,
+    pub body: &'static str,
     shots: &'static [Shot],
 }
 
@@ -39,22 +39,52 @@ struct Shot {
     caption: &'static str,
 }
 
-#[component]
-fn GuideSearch() -> Element {
-    let mut query = use_signal(String::new);
-    let term = query().trim().to_lowercase();
+pub(super) fn search_tasks(query: &str) -> Vec<(&'static Chapter, &'static Task)> {
+    let term = query.trim().to_lowercase();
     let words: Vec<_> = term.split_whitespace().collect();
+    if words.is_empty() {
+        return Vec::new();
+    }
     let mut matches = Vec::new();
-    if !words.is_empty() {
-        for chapter in CHAPTERS {
-            for task in chapter.tasks {
-                let text = format!("{} {} {}", chapter.title, task.title, task.body).to_lowercase();
-                if words.iter().all(|word| text.contains(word)) {
-                    matches.push((chapter, task));
+    for chapter in CHAPTERS {
+        for task in chapter.tasks {
+            let mut text = format!("{} {} {}", chapter.title, task.title, task.body);
+            for shot in task.shots {
+                text.push(' ');
+                text.push_str(shot.caption);
+            }
+            let text = text.replace("**", "").to_lowercase();
+            if words.iter().all(|word| text.contains(word)) {
+                matches.push((chapter, task));
+            }
+        }
+    }
+    matches
+}
+
+#[component]
+fn GuideText(text: &'static str) -> Element {
+    let parts: Vec<&str> = text.split("**").collect();
+    rsx! {
+        p {
+            for (index, part) in parts.into_iter().enumerate() {
+                if !part.is_empty() {
+                    if index % 2 == 1 {
+                        strong { "{part}" }
+                    } else {
+                        "{part}"
+                    }
                 }
             }
         }
     }
+}
+
+#[component]
+fn GuideSearch() -> Element {
+    let mut query = use_signal(String::new);
+    let term = query().trim().to_lowercase();
+    let matches = search_tasks(&term);
     let count = matches.len();
     rsx! {
         div { class: "guide-search",
@@ -67,7 +97,7 @@ fn GuideSearch() -> Element {
                         li { key: "{task.id}", a { href: "#{task.id}", "{task.title}" } small { "{chapter.title}" } }
                     }
                 }
-                p { role: "status", if count == 0 { "No matching guides. Try an ingredient or a shorter phrase." } else if count == 1 { "1 matching guide" } else { "{count} matching guides" } }
+                p { role: "status", if count == 0 { "No matching guides. Try a feature name or a shorter phrase." } else if count == 1 { "1 matching guide" } else { "{count} matching guides" } }
             }
         }
     }
@@ -90,7 +120,7 @@ fn ChapterGuide(chapter: &'static Chapter) -> Element {
                 for task in chapter.tasks {
                     article { key: "{task.id}", id: task.id, tabindex: "-1",
                         h4 { a { href: "#{task.id}", "{task.title}" } }
-                        p { "{task.body}" }
+                        GuideText { text: task.body }
                         for shot in task.shots {
                             figure {
                                 button { r#type: "button", class: "guide-shot", aria_label: "Enlarge screenshot: {shot.caption}",
@@ -126,7 +156,7 @@ pub fn HowTo() -> Element {
             header { class: "guide-hero",
                 div {
                     h1 { "How to use Noms" }
-                    p { "Find a recipe, make it your own, and keep track of what worked. Pick a task to see how it’s done." }
+                    p { "Find a recipe worth cooking, tweak it until it’s yours, and remember what worked next time. Pick any topic below to see how it works." }
                     div { class: "guide-start",
                         a { class: "btn btn-primary", href: "#cook-first", "Cook your first recipe" }
                         a { class: "btn btn-secondary", href: "#save-first", "Save your first recipe" }
@@ -155,7 +185,7 @@ pub fn HowTo() -> Element {
                     section { class: "guide-group", id: "questions", tabindex: "-1",
                         h2 { "Troubleshooting" }
                         nav { class: "guide-faq", aria_label: "Troubleshooting guides",
-                            for (id, title) in [("find-draft","Where did my draft go?"),("share-link","Why can’t someone open my recipe?"),("share-collection","Why is a recipe missing from my shared collection?"),("merge-draft","Why am I seeing two versions of a field?"),("missing-images","Where did my imported photo go?"),("json-collection","What if an imported name is already in use?")] {
+                            for (id, title) in [("find-draft","Where did my draft go?"),("share-link","Why can’t someone open my recipe?"),("share-collection","Why is a recipe missing from my shared collection?"),("merge-draft","Why am I seeing two versions of a field?"),("missing-images","Where did my imported photo go?"),("json-collection","What if an imported name is already taken?")] {
                                 a { href: "#{id}", "{title}" }
                             }
                         }
@@ -165,18 +195,18 @@ pub fn HowTo() -> Element {
                         article { id: "cook-first", tabindex: "-1",
                             h3 { "Cook your first recipe" }
                             ol {
-                                li { a { href: "/explore", "Explore public recipes" } " and open a dish you’d like to make." }
-                                li { a { href: "#butter-target", "Scale it to what you have." } " Follow the illustrated cookie example." }
-                                li { a { href: "#cooking-mode", "Open cooking mode" } " on your phone and follow the steps." }
+                                li { a { href: "/explore", "Explore public recipes" } " and pick something you’d like to make." }
+                                li { a { href: "#butter-target", "Scale it to what you have" } " — the cookie example shows how." }
+                                li { a { href: "#cooking-mode", "Open cooking mode" } " on your phone and take it one step at a time." }
                             }
                         }
                         article { id: "save-first", tabindex: "-1",
                             h3 { "Save your first recipe" }
                             ol {
-                                li { a { href: "/recipes/new", "Open New recipe" } " and sign in when prompted." }
-                                li { a { href: "#ingredient-rows", "Add your ingredients" } " and instructions. Wait for the draft to save." }
-                                li { a { href: "#link-inputs", "Link inputs to steps" } " if you’d like Noms to draw a visual flow." }
-                                li { a { href: "#publish", "Review and publish" } " when ready, or return to the draft from Dashboard." }
+                                li { a { href: "/recipes/new", "Open New recipe" } " and sign in if prompted." }
+                                li { a { href: "#ingredient-rows", "Add your ingredients" } " and steps — Noms saves your draft automatically." }
+                                li { a { href: "#link-inputs", "Link inputs to steps" } " if you want an automatic visual flow diagram." }
+                                li { a { href: "#publish", "Review and publish" } " when it’s ready, or come back to the draft from Dashboard later." }
                             }
                         }
                     }
