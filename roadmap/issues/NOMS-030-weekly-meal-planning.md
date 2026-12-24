@@ -1,28 +1,56 @@
 # NOMS-030: Weekly meal planning
 
-**Status:** ⚪ Backlog
+**Status:** 🔵 Ready
 
-**Related:** [Kitchen and grocery lists](../implementation-plans/NOMS-018-pantry-meal-planner-grocery-list.md)
+**Related:** [Kitchen and grocery lists](../implementation-plans/NOMS-018-pantry-meal-planner-grocery-list.md), [Per-account ingredient stores and prices](NOMS-035-ingredient-stores-and-prices.md)
 
-Plan what to cook for the week and make one shopping list from those meals.
+Plan what to cook across a week in Kitchen and generate an independent shopping list from any slice of that week.
 
-## Proposed first version
+## Approved v1 scope
 
-- Save a private weekly plan with recipe entries assigned to days. Let users
-  add, move and remove entries and set servings for each meal.
-- Generate one editable grocery list from the planned meals and serving counts.
-  Account for each scheduled meal, including when the same recipe is planned
-  more than once. Reuse the existing name and unit matching rules.
-- Offer the existing pantry selection and missing-only mode, along with the
-  option to exclude optional ingredients. Save the list as an independent copy
-  so it can be edited and checked off during shopping.
+### Workspace and week navigation
+- Add a private **Meal plan** tab in Kitchen (`/kitchen/meal-plan`) alongside **Pantry** and **Grocery lists**.
+- Use Monday–Sunday ISO weeks with URL-addressable navigation (`/kitchen/meal-plan?week=YYYY-MM-DD`, normalized to that week's Monday), **Prev / This week / Next** controls and a date picker jump.
+- Render a 7-day grid on desktop and stacked day cards on mobile.
+
+### Slots, servings and recipe versions
+- Organize each day into four fixed slots (**Breakfast**, **Lunch**, **Dinner**, **Snack**), allowing multiple meals per slot.
+- Let users add accessible recipes (own, public or unlisted), adjust servings per meal, move or reorder meals across days and slots, duplicate a meal, and remove entries.
+- For recipes without a base serving count, let each meal use an adjustable batch count (default `1×`) so repeated meals scale cleanly in grocery generation.
+- Pin each entry to `(recipe_id, version_number)` at the time it is planned, along with a lightweight snapshot (`recipe_title`, `base_servings`) and no cascading foreign key to `recipes`.
+  - When a newer version of an accessible recipe exists, offer a manual **Update to vN** action on the entry.
+  - When a recipe is later deleted or made private by its author, display the saved title snapshot with an **Unavailable** badge (removable) and skip it with a clear notice during grocery generation and week copying.
+
+### Moving, copying and quick-add
+- Provide accessible **Move** and **Duplicate** controls (day and slot picker plus up/down reorder within a slot) that work on keyboard and mobile, complemented by desktop drag-and-drop between day/slot cells.
+- Let users **Copy week** from any source week (defaulting to the previous week) into the current week: append alongside any existing meals, preserve pinned versions and skip now-unavailable recipes with a summary notice.
+- Add a compact **Add to meal plan** modal in the toolbar of recipe detail pages (inheriting the active scaler servings when scaled) and on recipe version detail pages (pre-pinning that version).
+
+### Grocery list generation
+- Provide a **Generate grocery list** popover with **Mon–Sun** day-toggle chips (all selected by default) and quick presets (**Full week**, **Mon–Wed**, **Thu–Sun**).
+- Hand off to the existing grocery list builder (`/kitchen/grocery-lists/new/from-meal-plan/:week` with selected days) pre-populated with the planned meals so pantry selection, missing-only mode, optional-ingredient exclusion, authored substitute swaps and independent list snapshots all work identically.
+- Combine repeated occurrences of the same `(recipe_id, version_number)` in the selected days into one source with summed servings (or summed batch count for unscaled recipes), while keeping different versions of the same recipe as separate sources.
+
+## Out of scope for v1
+
+- Per-account ingredient store and price tracking (tracked separately in [NOMS-035](NOMS-035-ingredient-stores-and-prices.md)).
+- Free-text non-recipe notes, linked leftovers, reusable week templates and per-meal pantry readiness badges.
+
+## Milestones
+
+- [ ] Add `meal_plan_entries` schema (with explicitly named constraints), test fragment and owner-scoped database persistence.
+- [ ] Extend grocery source preview and selection to support pinned `version_number` and unscaled `batch_count`.
+- [ ] Build the `/kitchen/meal-plan` workspace with ISO week navigation, four fixed meal slots, move/duplicate/reorder controls, desktop drag-and-drop and Copy Week.
+- [ ] Add **Add to meal plan** modals on recipe detail and recipe version detail pages.
+- [ ] Wire the day-range **Generate grocery list** popover into the grocery builder and verify end-to-end in tests and Chromium.
+
+See the [implementation plan](../implementation-plans/NOMS-030-weekly-meal-planning.md) for schema details, contracts and verification checks.
 
 ## Acceptance
 
-A user can reload a saved week, change a meal's servings and generate a list
-that reflects the new counts. When a recipe appears twice, both meals contribute
-to the total. Selecting a pantry can omit ingredients marked available there.
-Later edits to the plan do not change a saved grocery list.
-
-Define the week picker and how a saved plan displays recipes that later become
-unavailable before implementation.
+- A signed-in user can navigate weeks via URL, Prev/This week/Next and the date picker, reload a saved week and keep all entries, slots, order, pinned versions and serving/batch counts intact.
+- When a recipe is edited after being planned, the planned meal remains on its pinned version and shows an **Update to vN** action; manually updating refreshes its pinned version and metadata.
+- When a planned recipe is deleted or made private, the plan renders its snapshot title with an **Unavailable** badge and skips it with a notice when generating a grocery list or copying the week.
+- Generating a grocery list for a full week or a chosen subset of days sums repeated occurrences of the same `(recipe_id, version_number)` (by servings or batch count), keeps different versions separate, honors pantry/missing-only/optional/swap settings and saves an independent copy unaffected by later plan edits.
+- Copying a week appends to non-empty target weeks, preserves pinned versions and skips unavailable recipes with a summary.
+- Adding a recipe from its detail page (including a scaled view) or from a historical version page creates the expected pinned entry in the chosen week, day and slot.
