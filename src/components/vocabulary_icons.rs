@@ -1,10 +1,11 @@
 //! Optional artwork for the currently visible suggestions. Match by catalog
 //! identity so reordering or replacing the list cannot move icons between rows.
+use dioxus::prelude::*;
 use std::collections::HashMap;
 use uuid::Uuid;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn use_icons(
+pub(crate) fn use_icons(
     _: &'static str,
     _: bool,
     _: impl Iterator<Item = Uuid>,
@@ -13,13 +14,33 @@ pub(super) fn use_icons(
 }
 
 #[cfg(target_arch = "wasm32")]
-pub(super) use browser::use_icons;
+pub(crate) use browser::use_icons;
+
+/// Prefer an explicit vocabulary identity; otherwise resolve an exact label/alias match.
+pub(crate) fn resolve_ingredient_id(
+    vocabulary_id: Option<Uuid>,
+    name: &str,
+    index: Option<&noms::vocabulary::index::SearchIndex>,
+) -> Option<Uuid> {
+    vocabulary_id.or_else(|| index.and_then(|idx| idx.exact_id(name)))
+}
+
+/// Decorative Cozy Sticker icon for a single matched equipment name.
+#[component]
+pub(crate) fn EquipmentRowIcon(name: String) -> Element {
+    let id = noms::equipment::exact_id(&name);
+    let icons = use_icons("equipment", id.is_some(), id.into_iter());
+    rsx! {
+        if let Some(src) = id.and_then(|u| icons.get(&u)) {
+            img { class: "vocabulary-icon vocabulary-icon--ingredient", src: src.clone(), alt: "", width: 24, height: 24 }
+        }
+    }
+}
 
 #[cfg(target_arch = "wasm32")]
 mod browser {
     use super::*;
-    use dioxus::prelude::*;
-    use noms::vocabulary::SuggestionIcon;
+    use noms::vocabulary::{SuggestionIcon, SUGGESTION_LIMIT};
     use std::collections::HashSet;
 
     // Keep the cache bounded even when browsing the entire vocabulary.
@@ -101,13 +122,16 @@ mod browser {
         response.json().await.ok()
     }
 
-    pub(in crate::components) fn use_icons(
+    pub(crate) fn use_icons(
         catalog: &'static str,
         expanded: bool,
         ids: impl Iterator<Item = Uuid>,
     ) -> HashMap<Uuid, String> {
         let mut cache = CACHE.signal();
-        let visible: Vec<_> = if expanded { ids.collect() } else { Vec::new() };
+        let mut visible: Vec<_> = if expanded { ids.collect() } else { Vec::new() };
+        visible.sort_unstable();
+        visible.dedup();
+        visible.truncate(MAX_ENTRIES);
         use_resource(use_reactive((&visible,), move |(ids,)| async move {
             if ids.is_empty() {
                 return;
@@ -135,13 +159,25 @@ mod browser {
                 .pending
                 .extend(missing.iter().map(|id| (catalog, *id)));
             dioxus::core::spawn_forever(async move {
-                let rows = fetch(catalog, &missing).await;
-                let mut current = cache.write();
-                for id in &missing {
-                    current.pending.remove(&(catalog, *id));
-                }
-                if let Some(rows) = rows {
-                    current.store(catalog, &missing, rows, js_sys::Date::now());
+                let batch_size = (SUGGESTION_LIMIT as usize).max(1);
+                let mut offset = 0;
+                while offset < missing.len() {
+                    let end = (offset + batch_size).min(missing.len());
+                    let chunk = &missing[offset..end];
+                    if let Some(rows) = fetch(catalog, chunk).await {
+                        let mut current = cache.write();
+                        for id in chunk {
+                            current.pending.remove(&(catalog, *id));
+                        }
+                        current.store(catalog, chunk, rows, js_sys::Date::now());
+                        offset = end;
+                    } else {
+                        let mut current = cache.write();
+                        for id in &missing[offset..] {
+                            current.pending.remove(&(catalog, *id));
+                        }
+                        break;
+                    }
                 }
             });
         }));

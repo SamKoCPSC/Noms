@@ -359,6 +359,43 @@ fn PantryWorkspace(#[props(default)] id: Option<String>) -> Element {
         .and_then(|r| r.as_ref().ok())
         .and_then(Clone::clone)
         .filter(|p| Some(p.id) == parsed);
+    let pantry_vocab = crate::components::ingredient_vocabulary::state();
+    let pantry_index = pantry_vocab.read().index.clone();
+    let pantry_entry_vocab: std::collections::HashMap<Uuid, (PantryKind, Uuid)> = kitchen
+        .as_ref()
+        .map(|p| {
+            p.entries
+                .iter()
+                .filter_map(|e| {
+                    let vocab_id = match e.kind {
+                        PantryKind::Ingredient => {
+                            crate::components::vocabulary_icons::resolve_ingredient_id(
+                                None,
+                                &e.stock.fields.name,
+                                pantry_index.as_deref(),
+                            )
+                        }
+                        PantryKind::Equipment => noms::equipment::exact_id(&e.stock.fields.name),
+                    }?;
+                    Some((e.id, (e.kind, vocab_id)))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let pantry_ingredient_icons = crate::components::vocabulary_icons::use_icons(
+        "ingredient",
+        kitchen.is_some(),
+        pantry_entry_vocab
+            .values()
+            .filter_map(|(k, id)| (*k == PantryKind::Ingredient).then_some(*id)),
+    );
+    let pantry_equipment_icons = crate::components::vocabulary_icons::use_icons(
+        "equipment",
+        kitchen.is_some(),
+        pantry_entry_vocab
+            .values()
+            .filter_map(|(k, id)| (*k == PantryKind::Equipment).then_some(*id)),
+    );
     let sidebar = summaries
         .read()
         .as_ref()
@@ -616,6 +653,12 @@ fn PantryWorkspace(#[props(default)] id: Option<String>) -> Element {
                                                 div {
                                                     key: "{item.id}",
                                                     class: if item.usable() { "pantry-row" } else { "pantry-row pantry-row-out" },
+                                                    if let Some(src) = pantry_entry_vocab.get(&item.id).and_then(|(k, vid)| match k {
+                                                        PantryKind::Ingredient => pantry_ingredient_icons.get(vid),
+                                                        PantryKind::Equipment => pantry_equipment_icons.get(vid),
+                                                    }) {
+                                                        img { class: "vocabulary-icon vocabulary-icon--row", src: src.clone(), alt: "", width: 28, height: 28 }
+                                                    }
                                                     div { class: "pantry-row-name",
                                                         strong { "{item.stock.fields.name}" }
                                                         small { "{item.status()}" }

@@ -168,6 +168,16 @@
     color:var(--text-secondary);
     text-decoration:line-through;
 }
+.pantry-row .vocabulary-icon--row {
+    flex:0 0 28px;
+    width:28px;
+    height:28px;
+    object-fit:contain;
+    pointer-events:none;
+}
+.pantry-row-out .vocabulary-icon--row {
+    opacity:.55;
+}
 .pantry-stock-toggle {
     width:44px;
     min-width:44px;

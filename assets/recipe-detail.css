@@ -88,11 +88,15 @@
 .recipe-pantry__verdict { font-weight: 800; font-size: 18px; margin: 0 0 12px; }
 .recipe-pantry__optional-heading { font-weight: 800; margin: 18px 0 10px; }
 .recipe-pantry__ingredients { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.recipe-pantry__ingredient { padding: 12px; border-radius: 12px; border: 1px solid var(--border-color); line-height: 1.5; overflow-wrap: anywhere; }
+.recipe-pantry__ingredient { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--border-color); line-height: 1.5; overflow-wrap: anywhere; }
 
 .recipe-ingredient-alternatives { margin: 8px 0 4px 20px; padding-left: 16px; color: var(--text-secondary); font-size: .9em; overflow-wrap: anywhere; }
 .recipe-ingredient-alternatives li + li { margin-top: 6px; }
 .mobile-ingredient > span { min-width: 0; overflow-wrap: anywhere; }
+.recipe-ingredient-plain, .recipe-equipment-row { display: inline-flex; align-items: center; gap: 8px; }
+.mobile-ingredient:has(.vocabulary-icon) { display: flex; align-items: center; gap: 8px; }
+.mobile-ingredient:has(.vocabulary-icon) > span::before { content: none; }
+.mobile-ingredient:has(input:checked) .vocabulary-icon { opacity: .55; }
 
 /* Recipe discussions use the same raised surface and type as the recipe album. */
 .recipe-discussion { --thread-line: color-mix(in srgb, #91a678 48%, var(--border-color)); }
@@ -213,6 +217,14 @@
     align-items: baseline;
     padding: 12px 0;
     cursor: pointer;
+}
+:is(.session-checklist,.mobile-cooking) .mobile-ingredient:has(.vocabulary-icon) {
+    display: grid;
+    grid-template-columns: 21px 24px 1fr;
+    align-items: center;
+}
+:is(.session-checklist,.mobile-cooking) .mobile-ingredient:has(.vocabulary-icon):has(.ingredient-quantity) {
+    grid-template-columns: 21px 24px minmax(4em, 25%) 1fr;
 }
 :is(.session-checklist,.mobile-cooking) .mobile-ingredient input {display: block; align-self: center; width: 20px; height: 20px; accent-color: #536e47}
 :is(.session-checklist,.mobile-cooking) .mobile-ingredient > span::before {content: none}
