@@ -98,7 +98,22 @@ pub async fn preview_grocery_recipe(
     let pool = crate::db::get_pool();
     budget(async {
         let mut conn = pool.acquire().await?;
-        crate::db::grocery::preview_source(&mut conn, owner, recipe_id).await
+        crate::db::grocery::preview_source(&mut conn, owner, recipe_id, None).await
+    })
+    .await
+}
+
+#[server]
+pub async fn preview_grocery_recipe_version(
+    expected_account_id: Option<Uuid>,
+    recipe_id: Uuid,
+    version_number: Option<i32>,
+) -> Result<GroceryRecipePreview, ServerFnError> {
+    let owner = actor(expected_account_id, false).await?;
+    let pool = crate::db::get_pool();
+    budget(async {
+        let mut conn = pool.acquire().await?;
+        crate::db::grocery::preview_source(&mut conn, owner, recipe_id, version_number).await
     })
     .await
 }

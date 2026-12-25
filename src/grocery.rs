@@ -46,6 +46,17 @@ pub struct GrocerySource {
     pub base_servings: Option<i32>,
     pub target_servings: Option<i32>,
     pub revision: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version_number: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_count: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meal_count: Option<i32>,
+}
+impl GrocerySource {
+    pub fn key(&self) -> (Uuid, Option<i32>) {
+        (self.recipe_id, self.version_number)
+    }
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GroceryRecipePreview {
@@ -83,10 +94,15 @@ impl GroceryRecipePreview {
             if selected.is_some() && choice.is_none() {
                 continue;
             }
-            choices.retain(|s| s.recipe != self.source.recipe_id || s.ingredient != row);
+            choices.retain(|s| {
+                s.recipe != self.source.recipe_id
+                    || s.version_number != self.source.version_number
+                    || s.ingredient != row
+            });
             if let Some(alternative) = choice {
                 choices.push(PantrySwap {
                     recipe: self.source.recipe_id,
+                    version_number: self.source.version_number,
                     ingredient: row,
                     alternative,
                 });
@@ -99,6 +115,12 @@ pub struct RecipeSelection {
     pub recipe_id: Uuid,
     pub target_servings: Option<i32>,
     pub expected_revision: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version_number: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_count: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meal_count: Option<i32>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Contribution {
@@ -172,6 +194,8 @@ fn is_true(value: &bool) -> bool {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PantrySwap {
     pub recipe: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version_number: Option<i32>,
     pub ingredient: usize,
     pub alternative: usize,
 }
@@ -236,19 +260,31 @@ impl GroceryCreate {
         if self.recipes.len() > MAX_RECIPES || self.manual_items.len() > MAX_ITEMS {
             return Err("A list supports up to 20 recipes and 1,000 items.".into());
         }
-        let mut ids = std::collections::HashSet::new();
+        let mut keys = std::collections::HashSet::new();
         for recipe in &self.recipes {
-            if !ids.insert(recipe.recipe_id) {
+            if !keys.insert((recipe.recipe_id, recipe.version_number)) {
                 return Err("Select each recipe only once.".into());
             }
             if recipe.expected_revision.len() != 64 {
                 return Err("Review the recipe before creating this list.".into());
+            }
+            if recipe.version_number.is_some_and(|v| v <= 0) {
+                return Err("Invalid recipe version.".into());
             }
             if recipe
                 .target_servings
                 .is_some_and(|s| !(1..=MAX_SERVINGS).contains(&s))
             {
                 return Err("Target servings must be between 1 and 10,000.".into());
+            }
+            if recipe.batch_count.is_some_and(|b| !(1..=100).contains(&b)) {
+                return Err("Batch count must be between 1 and 100.".into());
+            }
+            if recipe.target_servings.is_some() && recipe.batch_count.is_some() {
+                return Err("Use either servings or batch count for a recipe, not both.".into());
+            }
+            if recipe.meal_count.is_some_and(|m| !(1..=56).contains(&m)) {
+                return Err("Invalid meal count.".into());
             }
         }
         for item in &self.manual_items {
@@ -447,7 +483,10 @@ pub fn requirements_with_swaps(
     let mut choices = std::collections::HashMap::new();
     for swap in swaps {
         if choices
-            .insert((swap.recipe, swap.ingredient), swap.alternative)
+            .insert(
+                (swap.recipe, swap.version_number, swap.ingredient),
+                swap.alternative,
+            )
             .is_some()
         {
             return Err("Choose one substitution per ingredient.".into());
@@ -464,20 +503,31 @@ pub fn requirements_with_swaps(
         }
         let base = preview.source.base_servings.filter(|s| *s > 0);
         let target = preview.source.target_servings;
+        let batch = preview.source.batch_count;
         if target.is_some_and(|s| !(1..=MAX_SERVINGS).contains(&s)) {
             return Err("Invalid serving count.".into());
         }
+        if batch.is_some_and(|b| !(1..=100).contains(&b)) {
+            return Err("Invalid batch count.".into());
+        }
         if base.is_none() && target.is_some() {
             return Err(
-                "This recipe has no base serving count. Copy its original amounts instead.".into(),
+                "This recipe has no base serving count. Copy its original amounts or adjust batch count instead.".into(),
             );
         }
-        let factor = (
-            target.unwrap_or(base.unwrap_or(1)) as i128,
-            base.unwrap_or(1) as i128,
-        );
+        if base.is_some() && batch.is_some() {
+            return Err("Adjust servings instead of batch count for this recipe.".into());
+        }
+        let factor = match base {
+            Some(b) => (target.unwrap_or(b) as i128, b as i128),
+            None => (batch.unwrap_or(1) as i128, 1),
+        };
         for (index, ingredient) in preview.ingredients.iter().enumerate() {
-            if let Some(alternative) = choices.remove(&(preview.source.recipe_id, index)) {
+            if let Some(alternative) = choices.remove(&(
+                preview.source.recipe_id,
+                preview.source.version_number,
+                index,
+            )) {
                 let valid = matcher.as_ref().is_some_and(|m| {
                     !m.is_available(&ingredient.name)
                         && ingredient
@@ -517,7 +567,7 @@ pub fn requirements_with_swaps(
                 ingredient_index: index,
                 original: original.clone(),
                 scaled_amount: amount.clone(),
-                quantity_uncertain: quantity.is_none() || base.is_none(),
+                quantity_uncertain: quantity.is_none() || (base.is_none() && batch.is_none()),
                 approximate,
             };
             if let Some(q) = quantity {
@@ -617,6 +667,9 @@ mod tests {
                 base_servings: base,
                 target_servings: target,
                 revision: "a".repeat(64),
+                version_number: None,
+                batch_count: None,
+                meal_count: None,
             },
             ingredients: vec![crate::types::RecipeIngredient {
                 vocabulary_id: None,
@@ -650,6 +703,7 @@ mod tests {
         }];
         let mut choice = PantrySwap {
             recipe: source.source.recipe_id,
+            version_number: None,
             ingredient: 0,
             alternative: 0,
         };
@@ -666,6 +720,26 @@ mod tests {
         );
         choice.ingredient = 1;
         assert!(generate(&[choice]).is_err());
+    }
+
+    #[test]
+    fn batch_count_scales_unscaled_recipes_and_versions_isolate_swaps() {
+        let mut unscaled = recipe("Flour", "1.5", "cup", None, None);
+        unscaled.source.batch_count = Some(2);
+        let items = requirements_with_swaps(&[unscaled], None, true, &[]).unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].fields.amount, "3");
+        assert!(!items[0].contributions[0].quantity_uncertain);
+
+        let shared_id = Uuid::new_v4();
+        let mut v1 = recipe("Sugar", "1", "cup", Some(2), Some(2));
+        v1.source.recipe_id = shared_id;
+        v1.source.version_number = Some(1);
+        let mut v2 = recipe("Sugar", "2", "cup", Some(2), Some(2));
+        v2.source.recipe_id = shared_id;
+        v2.source.version_number = Some(2);
+        let items = requirements_with_swaps(&[v1, v2], None, true, &[]).unwrap();
+        assert_eq!(items[0].fields.amount, "3");
     }
     #[test]
     fn ingredient_options_leave_grocery_generation_unchanged() {

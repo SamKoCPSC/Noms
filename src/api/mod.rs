@@ -8,6 +8,7 @@ pub mod collection_portability;
 pub mod commenting_restrictions;
 pub mod comments;
 pub mod grocery_list;
+pub mod meal_plan;
 pub mod moderation;
 pub mod moderation_history;
 pub mod pantry;

@@ -504,6 +504,10 @@ pub async fn apply_test_schema(pool: &PgPool) {
         .execute(pool)
         .await
         .expect("failed to create pantry tables");
+    sqlx::raw_sql(include_str!("../migrations/meal-plans.sql"))
+        .execute(pool)
+        .await
+        .expect("failed to create meal plan tables");
     sqlx::raw_sql(include_str!("../migrations/resource-owner-name-unique.sql"))
         .execute(pool)
         .await

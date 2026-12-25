@@ -22,7 +22,11 @@ mod pantry_recipes;
 pub use pantry::{Pantry, PantryDetail, PantryNew};
 mod grocery;
 mod grocery_transfer;
-pub use grocery::{GroceryListDetail, GroceryListFromPantry, GroceryListNew, GroceryLists};
+pub use grocery::{
+    GroceryListDetail, GroceryListFromMealPlan, GroceryListFromPantry, GroceryListNew, GroceryLists,
+};
+pub(crate) mod meal_plan;
+pub use meal_plan::MealPlan;
 mod about;
 // The About route owns and disposes its client-side 3D runtime.
 mod about_tour;
