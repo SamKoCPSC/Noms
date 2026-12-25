@@ -33,6 +33,106 @@ fn friendly_error(err: &ServerFnError) -> String {
     }
 }
 
+fn run_entry_mutation(
+    mut busy: Signal<bool>,
+    mut revision: Signal<u64>,
+    mut banner: Signal<Option<(bool, String)>>,
+    success_msg: Option<&'static str>,
+    fut: impl std::future::Future<Output = Result<(), ServerFnError>> + 'static,
+) {
+    busy.set(true);
+    spawn(async move {
+        match fut.await {
+            Ok(()) => {
+                if let Some(msg) = success_msg {
+                    banner.set(Some((false, msg.into())));
+                }
+                revision += 1;
+            }
+            Err(err) => banner.set(Some((true, friendly_error(&err)))),
+        }
+        busy.set(false);
+    });
+}
+
+fn parse_meal_amount(raw: &str, is_scaled: bool) -> Result<(Option<i32>, Option<i16>), String> {
+    if is_scaled {
+        raw.trim()
+            .parse::<i32>()
+            .ok()
+            .filter(|v| (1..=MAX_SERVINGS).contains(v))
+            .map(|v| (Some(v), None))
+            .ok_or_else(|| "Servings must be between 1 and 10,000.".into())
+    } else {
+        raw.trim()
+            .parse::<i16>()
+            .ok()
+            .filter(|v| (1..=MAX_BATCH_COUNT).contains(v))
+            .map(|v| (None, Some(v)))
+            .ok_or_else(|| format!("Batch count must be between 1 and {MAX_BATCH_COUNT}."))
+    }
+}
+
+#[component]
+fn MealModalForm(
+    heading_id: &'static str,
+    #[props(into)] title: String,
+    focus_selector: &'static str,
+    pending: bool,
+    error: Option<String>,
+    #[props(into)] submit_label: String,
+    #[props(default = false)] submit_disabled: bool,
+    #[props(default)] submit_id: Option<&'static str>,
+    on_close: EventHandler<()>,
+    on_submit: EventHandler<FormEvent>,
+    children: Element,
+) -> Element {
+    rsx! {
+        SharedModal {
+            aria_labelledby: heading_id,
+            focus_selector,
+            pending,
+            on_dismiss: move |_| on_close.call(()),
+            form {
+                class: "meal-modal",
+                onclick: move |e| e.stop_propagation(),
+                onsubmit: move |evt| on_submit.call(evt),
+                div { class: "meal-modal__head",
+                    h2 { id: heading_id, "{title}" }
+                    button {
+                        class: "meal-icon-btn",
+                        r#type: "button",
+                        aria_label: "Close",
+                        disabled: pending,
+                        onclick: move |_| on_close.call(()),
+                        "✕"
+                    }
+                }
+                {children}
+                if let Some(msg) = error {
+                    p { role: "alert", class: "meal-plan-banner meal-plan-banner--error", "{msg}" }
+                }
+                div { class: "meal-modal__footer",
+                    button {
+                        class: "btn btn-secondary",
+                        r#type: "button",
+                        disabled: pending,
+                        onclick: move |_| on_close.call(()),
+                        "Cancel"
+                    }
+                    button {
+                        id: submit_id.unwrap_or(""),
+                        class: "btn btn-primary",
+                        r#type: "submit",
+                        disabled: pending || submit_disabled,
+                        "{submit_label}"
+                    }
+                }
+            }
+        }
+    }
+}
+
 #[derive(Clone, PartialEq)]
 enum ActiveModal {
     Add {
@@ -69,7 +169,7 @@ pub fn MealPlan(week: Option<String>) -> Element {
     let mut revision = use_signal(|| 0_u64);
     let mut modal = use_signal(|| None::<ActiveModal>);
     let mut banner = use_signal(|| None::<(bool, String)>);
-    let mut busy = use_signal(|| false);
+    let busy = use_signal(|| false);
     let mut dragging = use_signal(|| None::<i64>);
     let mut drop_target = use_signal(|| None::<(u8, i64)>);
 
@@ -285,9 +385,12 @@ pub fn MealPlan(week: Option<String>) -> Element {
                                                                     return;
                                                                 }
                                                                 if let Some(entry_id) = dragging.take() {
-                                                                    busy.set(true);
-                                                                    spawn(async move {
-                                                                        match update_meal_plan_entry(
+                                                                    run_entry_mutation(
+                                                                        busy,
+                                                                        revision,
+                                                                        banner,
+                                                                        None,
+                                                                        update_meal_plan_entry(
                                                                             account(),
                                                                             UpdateEntryRequest {
                                                                                 entry_id,
@@ -298,14 +401,8 @@ pub fn MealPlan(week: Option<String>) -> Element {
                                                                                 target_servings: None,
                                                                                 batch_count: None,
                                                                             },
-                                                                        )
-                                                                        .await
-                                                                        {
-                                                                            Ok(()) => revision += 1,
-                                                                            Err(err) => banner.set(Some((true, friendly_error(&err)))),
-                                                                        }
-                                                                        busy.set(false);
-                                                                    });
+                                                                        ),
+                                                                    );
                                                                 }
                                                             },
                                                             div { class: "meal-slot__header",
@@ -327,9 +424,12 @@ pub fn MealPlan(week: Option<String>) -> Element {
                                                                         drop_target.set(None);
                                                                     },
                                                                     on_change_amount: move |(id, servings, batch): (i64, Option<i32>, Option<i16>)| {
-                                                                        busy.set(true);
-                                                                        spawn(async move {
-                                                                            match update_meal_plan_entry(
+                                                                        run_entry_mutation(
+                                                                            busy,
+                                                                            revision,
+                                                                            banner,
+                                                                            None,
+                                                                            update_meal_plan_entry(
                                                                                 account(),
                                                                                 UpdateEntryRequest {
                                                                                     entry_id: id,
@@ -340,19 +440,16 @@ pub fn MealPlan(week: Option<String>) -> Element {
                                                                                     target_servings: servings,
                                                                                     batch_count: batch,
                                                                                 },
-                                                                            )
-                                                                            .await
-                                                                            {
-                                                                                Ok(()) => revision += 1,
-                                                                                Err(err) => banner.set(Some((true, friendly_error(&err)))),
-                                                                            }
-                                                                            busy.set(false);
-                                                                        });
+                                                                            ),
+                                                                        );
                                                                     },
                                                                     on_reorder: move |(id, new_pos): (i64, i32)| {
-                                                                        busy.set(true);
-                                                                        spawn(async move {
-                                                                            match update_meal_plan_entry(
+                                                                        run_entry_mutation(
+                                                                            busy,
+                                                                            revision,
+                                                                            banner,
+                                                                            None,
+                                                                            update_meal_plan_entry(
                                                                                 account(),
                                                                                 UpdateEntryRequest {
                                                                                     entry_id: id,
@@ -363,38 +460,27 @@ pub fn MealPlan(week: Option<String>) -> Element {
                                                                                     target_servings: None,
                                                                                     batch_count: None,
                                                                                 },
-                                                                            )
-                                                                            .await
-                                                                            {
-                                                                                Ok(()) => revision += 1,
-                                                                                Err(err) => banner.set(Some((true, friendly_error(&err)))),
-                                                                            }
-                                                                            busy.set(false);
-                                                                        });
+                                                                            ),
+                                                                        );
                                                                     },
                                                                     on_update_version: move |id: i64| {
-                                                                        busy.set(true);
-                                                                        spawn(async move {
-                                                                            match update_meal_plan_entry_version(account(), id).await {
-                                                                                Ok(()) => {
-                                                                                    banner.set(Some((false, "Updated meal to latest recipe version.".into())));
-                                                                                    revision += 1;
-                                                                                }
-                                                                                Err(err) => banner.set(Some((true, friendly_error(&err)))),
-                                                                            }
-                                                                            busy.set(false);
-                                                                        });
+                                                                        run_entry_mutation(
+                                                                            busy,
+                                                                            revision,
+                                                                            banner,
+                                                                            Some("Updated meal to latest recipe version."),
+                                                                            update_meal_plan_entry_version(account(), id),
+                                                                        );
                                                                     },
                                                                     on_open_move: move |(e, dup)| modal.set(Some(ActiveModal::Move { entry: e, duplicate: dup })),
                                                                     on_remove: move |id: i64| {
-                                                                        busy.set(true);
-                                                                        spawn(async move {
-                                                                            match remove_meal_plan_entry(account(), id).await {
-                                                                                Ok(()) => revision += 1,
-                                                                                Err(err) => banner.set(Some((true, friendly_error(&err)))),
-                                                                            }
-                                                                            busy.set(false);
-                                                                        });
+                                                                        run_entry_mutation(
+                                                                            busy,
+                                                                            revision,
+                                                                            banner,
+                                                                            None,
+                                                                            remove_meal_plan_entry(account(), id),
+                                                                        );
                                                                     },
                                                                 }
                                                             }
@@ -695,21 +781,14 @@ fn AddMealModal(
             error.set(Some("Choose a recipe to add.".into()));
             return;
         };
-        let (target_servings, batch_count) = if choice.servings.is_some_and(|s| s > 0) {
-            let val = amount_input().trim().parse::<i32>().ok();
-            if val.is_none_or(|v| !(1..=MAX_SERVINGS).contains(&v)) {
-                error.set(Some("Servings must be between 1 and 10,000.".into()));
-                return;
-            }
-            (val, None)
-        } else {
-            let val = amount_input().trim().parse::<i16>().ok();
-            if val.is_none_or(|v| !(1..=MAX_BATCH_COUNT).contains(&v)) {
-                error.set(Some("Batch count must be between 1 and 100.".into()));
-                return;
-            }
-            (None, val)
-        };
+        let (target_servings, batch_count) =
+            match parse_meal_amount(&amount_input(), choice.servings.is_some_and(|s| s > 0)) {
+                Ok(parsed) => parsed,
+                Err(msg) => {
+                    error.set(Some(msg));
+                    return;
+                }
+            };
 
         saving.set(true);
         error.set(None);
@@ -737,91 +816,80 @@ fn AddMealModal(
     };
 
     rsx! {
-        SharedModal {
-            aria_labelledby: "add-meal-heading",
+        MealModalForm {
+            heading_id: "add-meal-heading",
+            title: "Add meal",
             focus_selector: "#meal-recipe-search",
             pending: saving(),
-            on_dismiss: move |_| on_close.call(()),
-            form {
-                class: "meal-modal",
-                onclick: move |e| e.stop_propagation(),
-                onsubmit: submit,
-                div { class: "meal-modal__head",
-                    h2 { id: "add-meal-heading", "Add meal" }
+            error: error(),
+            submit_label: if saving() { "Adding…" } else { "Add to plan" },
+            submit_disabled: selected().is_none(),
+            on_close,
+            on_submit: submit,
+            p { class: "meal-modal__sub",
+                "{DAY_FULL_NAMES[(day - 1) as usize]}, {day_date.format(\"%b %-d\")} · {slot_name}"
+            }
+            div { class: "meal-modal__field",
+                label { class: "meal-modal__label", r#for: "meal-recipe-search", "Find a recipe" }
+                div { class: "meal-slot-editor-row",
+                    input {
+                        id: "meal-recipe-search",
+                        class: "neumo-inset input",
+                        r#type: "search",
+                        placeholder: "Search your recipes or public recipes…",
+                        value: "{query_input}",
+                        oninput: move |e| {
+                            let val = e.value();
+                            query_input.set(val.clone());
+                            if val.trim().is_empty() && !submitted_query().is_empty() {
+                                submitted_query.set(String::new());
+                            }
+                        },
+                        onkeydown: move |e| {
+                            if e.key() == Key::Enter {
+                                e.prevent_default();
+                                submitted_query.set(query_input().trim().to_string());
+                            }
+                        },
+                    }
                     button {
-                        class: "meal-icon-btn",
+                        class: "btn btn-secondary",
                         r#type: "button",
-                        aria_label: "Close",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "✕"
+                        onclick: move |_| submitted_query.set(query_input().trim().to_string()),
+                        "Search"
                     }
                 }
-                p { class: "meal-modal__sub",
-                    "{DAY_FULL_NAMES[(day - 1) as usize]}, {day_date.format(\"%b %-d\")} · {slot_name}"
-                }
-                div { class: "meal-modal__field",
-                    label { class: "meal-modal__label", r#for: "meal-recipe-search", "Find a recipe" }
-                    div { class: "meal-slot-editor-row",
-                        input {
-                            id: "meal-recipe-search",
-                            class: "neumo-inset input",
-                            r#type: "search",
-                            placeholder: "Search your recipes or public recipes…",
-                            value: "{query_input}",
-                            oninput: move |e| {
-                                let val = e.value();
-                                query_input.set(val.clone());
-                                if val.trim().is_empty() && !submitted_query().is_empty() {
-                                    submitted_query.set(String::new());
-                                }
-                            },
-                            onkeydown: move |e| {
-                                if e.key() == Key::Enter {
-                                    e.prevent_default();
-                                    submitted_query.set(query_input().trim().to_string());
-                                }
-                            },
-                        }
-                        button {
-                            class: "btn btn-secondary",
-                            r#type: "button",
-                            onclick: move |_| submitted_query.set(query_input().trim().to_string()),
-                            "Search"
-                        }
-                    }
-                }
-                div { class: "meal-search-results",
-                    match results.read().as_ref() {
-                        None => rsx! { p { role: "status", "Searching recipes…" } },
-                        Some(Err(err)) => rsx! { p { role: "alert", "{friendly_error(err)}" } },
-                        Some(Ok(list)) if list.is_empty() => rsx! { p { class: "meal-modal__sub", "No matching recipes found." } },
-                        Some(Ok(list)) => rsx! {
-                            for item in list {
-                                {
-                                    let opt = item.clone();
-                                    let is_selected = selected().as_ref().is_some_and(|s| s.id == opt.id);
-                                    rsx! {
-                                        button {
-                                            key: "{opt.id}",
-                                            r#type: "button",
-                                            class: if is_selected { "meal-search-item meal-search-item--selected" } else { "meal-search-item" },
-                                            onclick: move |_| {
-                                                let default_val = opt
-                                                    .servings
-                                                    .filter(|s| *s > 0)
-                                                    .map(|s| s.to_string())
-                                                    .unwrap_or_else(|| "1".into());
-                                                amount_input.set(default_val);
-                                                selected.set(Some(opt.clone()));
-                                            },
-                                            strong { "{item.title}" }
-                                            small {
-                                                if let Some(s) = item.servings.filter(|s| *s > 0) {
-                                                    "{s} serv"
-                                                } else {
-                                                    "Batch (1×)"
-                                                }
+            }
+            div { class: "meal-search-results",
+                match results.read().as_ref() {
+                    None => rsx! { p { role: "status", "Searching recipes…" } },
+                    Some(Err(err)) => rsx! { p { role: "alert", "{friendly_error(err)}" } },
+                    Some(Ok(list)) if list.is_empty() => rsx! { p { class: "meal-modal__sub", "No matching recipes found." } },
+                    Some(Ok(list)) => rsx! {
+                        for item in list {
+                            {
+                                let opt = item.clone();
+                                let is_selected = selected().as_ref().is_some_and(|s| s.id == opt.id);
+                                rsx! {
+                                    button {
+                                        key: "{opt.id}",
+                                        r#type: "button",
+                                        class: if is_selected { "meal-search-item meal-search-item--selected" } else { "meal-search-item" },
+                                        onclick: move |_| {
+                                            let default_val = opt
+                                                .servings
+                                                .filter(|s| *s > 0)
+                                                .map(|s| s.to_string())
+                                                .unwrap_or_else(|| "1".into());
+                                            amount_input.set(default_val);
+                                            selected.set(Some(opt.clone()));
+                                        },
+                                        strong { "{item.title}" }
+                                        small {
+                                            if let Some(s) = item.servings.filter(|s| *s > 0) {
+                                                "{s} serv"
+                                            } else {
+                                                "Batch (1×)"
                                             }
                                         }
                                     }
@@ -830,38 +898,20 @@ fn AddMealModal(
                         }
                     }
                 }
-                if let Some(choice) = selected() {
-                    div { class: "meal-modal__field",
-                        label { class: "meal-modal__label", r#for: "meal-amount-input",
-                            if choice.servings.is_some_and(|s| s > 0) { "Servings" } else { "Batches" }
-                        }
-                        input {
-                            id: "meal-amount-input",
-                            class: "neumo-inset input",
-                            r#type: "number",
-                            min: 1,
-                            max: if choice.servings.is_some_and(|s| s > 0) { MAX_SERVINGS } else { i32::from(MAX_BATCH_COUNT) },
-                            value: "{amount_input}",
-                            oninput: move |e| amount_input.set(e.value()),
-                        }
+            }
+            if let Some(choice) = selected() {
+                div { class: "meal-modal__field",
+                    label { class: "meal-modal__label", r#for: "meal-amount-input",
+                        if choice.servings.is_some_and(|s| s > 0) { "Servings" } else { "Batches" }
                     }
-                }
-                if let Some(msg) = error() {
-                    p { role: "alert", class: "meal-plan-banner meal-plan-banner--error", "{msg}" }
-                }
-                div { class: "meal-modal__footer",
-                    button {
-                        class: "btn btn-secondary",
-                        r#type: "button",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "Cancel"
-                    }
-                    button {
-                        class: "btn btn-primary",
-                        r#type: "submit",
-                        disabled: saving() || selected().is_none(),
-                        if saving() { "Adding…" } else { "Add to plan" }
+                    input {
+                        id: "meal-amount-input",
+                        class: "neumo-inset input",
+                        r#type: "number",
+                        min: 1,
+                        max: if choice.servings.is_some_and(|s| s > 0) { MAX_SERVINGS } else { i32::from(MAX_BATCH_COUNT) },
+                        value: "{amount_input}",
+                        oninput: move |e| amount_input.set(e.value()),
                     }
                 }
             }
@@ -942,95 +992,63 @@ fn MoveEntryModal(
     };
 
     rsx! {
-        SharedModal {
-            aria_labelledby: "move-meal-heading",
+        MealModalForm {
+            heading_id: "move-meal-heading",
+            title: if duplicate { "Duplicate meal" } else { "Move meal" },
             focus_selector: "#move-week-date",
             pending: saving(),
-            on_dismiss: move |_| on_close.call(()),
-            form {
-                class: "meal-modal",
-                onclick: move |e| e.stop_propagation(),
-                onsubmit: submit,
-                div { class: "meal-modal__head",
-                    h2 { id: "move-meal-heading",
-                        if duplicate { "Duplicate meal" } else { "Move meal" }
-                    }
-                    button {
-                        class: "meal-icon-btn",
-                        r#type: "button",
-                        aria_label: "Close",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "✕"
-                    }
+            error: error(),
+            submit_label: if saving() {
+                "Saving…"
+            } else if duplicate {
+                "Duplicate"
+            } else {
+                "Move"
+            },
+            on_close,
+            on_submit: submit,
+            p { class: "meal-modal__sub", "{entry.recipe_title} · v{entry.version_number}" }
+            div { class: "meal-modal__field",
+                label { class: "meal-modal__label", r#for: "move-week-date", "Week" }
+                input {
+                    id: "move-week-date",
+                    class: "neumo-inset input",
+                    r#type: "date",
+                    value: "{week_str}",
+                    oninput: move |e| week_str.set(e.value()),
                 }
-                p { class: "meal-modal__sub", "{entry.recipe_title} · v{entry.version_number}" }
-                div { class: "meal-modal__field",
-                    label { class: "meal-modal__label", r#for: "move-week-date", "Week" }
-                    input {
-                        id: "move-week-date",
-                        class: "neumo-inset input",
-                        r#type: "date",
-                        value: "{week_str}",
-                        oninput: move |e| week_str.set(e.value()),
-                    }
-                }
-                div { class: "meal-modal__field",
-                    span { class: "meal-modal__label", "Day" }
-                    div { class: "meal-pill-group",
-                        for d in 1_u8..=7_u8 {
-                            button {
-                                key: "{d}",
-                                r#type: "button",
-                                class: "meal-pill",
-                                aria_pressed: day() == d,
-                                onclick: move |_| day.set(d),
-                                "{DAY_SHORT_NAMES[(d - 1) as usize]}"
-                            }
+            }
+            div { class: "meal-modal__field",
+                span { class: "meal-modal__label", "Day" }
+                div { class: "meal-pill-group",
+                    for d in 1_u8..=7_u8 {
+                        button {
+                            key: "{d}",
+                            r#type: "button",
+                            class: "meal-pill",
+                            aria_pressed: day() == d,
+                            onclick: move |_| day.set(d),
+                            "{DAY_SHORT_NAMES[(d - 1) as usize]}"
                         }
                     }
                 }
-                div { class: "meal-modal__field",
-                    span { class: "meal-modal__label", "Meal slot" }
-                    div { class: "meal-pill-group",
-                        for s in &slots {
-                            {
-                                let sid = s.id;
-                                rsx! {
-                                    button {
-                                        key: "{sid}",
-                                        r#type: "button",
-                                        class: "meal-pill",
-                                        aria_pressed: slot_id() == sid,
-                                        onclick: move |_| slot_id.set(sid),
-                                        "{s.name}"
-                                    }
+            }
+            div { class: "meal-modal__field",
+                span { class: "meal-modal__label", "Meal slot" }
+                div { class: "meal-pill-group",
+                    for s in &slots {
+                        {
+                            let sid = s.id;
+                            rsx! {
+                                button {
+                                    key: "{sid}",
+                                    r#type: "button",
+                                    class: "meal-pill",
+                                    aria_pressed: slot_id() == sid,
+                                    onclick: move |_| slot_id.set(sid),
+                                    "{s.name}"
                                 }
                             }
-                        }
-                    }
-                }
-                if let Some(msg) = error() {
-                    p { role: "alert", class: "meal-plan-banner meal-plan-banner--error", "{msg}" }
-                }
-                div { class: "meal-modal__footer",
-                    button {
-                        class: "btn btn-secondary",
-                        r#type: "button",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "Cancel"
-                    }
-                    button {
-                        class: "btn btn-primary",
-                        r#type: "submit",
-                        disabled: saving(),
-                        if saving() {
-                            "Saving…"
-                        } else if duplicate {
-                            "Duplicate"
-                        } else {
-                            "Move"
                         }
                     }
                 }
@@ -1094,125 +1112,95 @@ fn CustomizeSlotsModal(
     };
 
     rsx! {
-        SharedModal {
-            aria_labelledby: "slots-heading",
+        MealModalForm {
+            heading_id: "slots-heading",
+            title: "Customize meal slots",
             focus_selector: "#new-slot-name",
             pending: saving(),
-            on_dismiss: move |_| on_close.call(()),
-            form {
-                class: "meal-modal",
-                onclick: move |e| e.stop_propagation(),
-                onsubmit: submit,
-                div { class: "meal-modal__head",
-                    h2 { id: "slots-heading", "Customize meal slots" }
-                    button {
-                        class: "meal-icon-btn",
-                        r#type: "button",
-                        aria_label: "Close",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "✕"
-                    }
-                }
-                p { class: "meal-modal__sub",
-                    "Add, rename, reorder or remove slots (up to {MAX_ACTIVE_SLOTS}). Meals in removed slots stay archived in past weeks."
-                }
-                div { class: "meal-slot-editor-list",
-                    for (idx, slot) in drafts().iter().enumerate() {
-                        div { key: "{idx}-{slot.id.unwrap_or(-1)}", class: "meal-slot-editor-row",
-                            input {
-                                class: "neumo-inset input",
-                                maxlength: "{MAX_SLOT_NAME_CHARS}",
-                                value: "{slot.name}",
-                                aria_label: "Slot {idx + 1} name",
-                                oninput: move |e| {
-                                    if let Some(item) = drafts.write().get_mut(idx) {
-                                        item.name = e.value();
-                                    }
-                                },
-                            }
-                            button {
-                                class: "meal-icon-btn",
-                                r#type: "button",
-                                aria_label: "Move slot up",
-                                disabled: saving() || idx == 0,
-                                onclick: move |_| {
-                                    let mut list = drafts.write();
-                                    if idx > 0 && idx < list.len() {
-                                        list.swap(idx - 1, idx);
-                                    }
-                                },
-                                "↑"
-                            }
-                            button {
-                                class: "meal-icon-btn",
-                                r#type: "button",
-                                aria_label: "Move slot down",
-                                disabled: saving() || idx + 1 >= drafts().len(),
-                                onclick: move |_| {
-                                    let mut list = drafts.write();
-                                    if idx + 1 < list.len() {
-                                        list.swap(idx, idx + 1);
-                                    }
-                                },
-                                "↓"
-                            }
-                            button {
-                                class: "meal-icon-btn meal-icon-btn--danger",
-                                r#type: "button",
-                                aria_label: "Remove slot",
-                                disabled: saving() || drafts().len() <= 1,
-                                onclick: move |_| {
-                                    if drafts().len() > 1 {
-                                        drafts.write().remove(idx);
-                                    }
-                                },
-                                "✕"
-                            }
-                        }
-                    }
-                }
-                if drafts().len() < MAX_ACTIVE_SLOTS {
-                    div { class: "meal-slot-editor-row",
+            error: error(),
+            submit_label: if saving() { "Saving…" } else { "Save slots" },
+            on_close,
+            on_submit: submit,
+            p { class: "meal-modal__sub",
+                "Add, rename, reorder or remove slots (up to {MAX_ACTIVE_SLOTS}). Meals in removed slots stay archived in past weeks."
+            }
+            div { class: "meal-slot-editor-list",
+                for (idx, slot) in drafts().iter().enumerate() {
+                    div { key: "{idx}-{slot.id.unwrap_or(-1)}", class: "meal-slot-editor-row",
                         input {
-                            id: "new-slot-name",
                             class: "neumo-inset input",
-                            placeholder: "New slot (e.g. Pre-workout, Dessert)…",
                             maxlength: "{MAX_SLOT_NAME_CHARS}",
-                            value: "{new_name}",
-                            oninput: move |e| new_name.set(e.value()),
-                        }
-                        button {
-                            class: "btn btn-secondary",
-                            r#type: "button",
-                            disabled: saving() || new_name().trim().is_empty(),
-                            onclick: move |_| {
-                                let trimmed = new_name().trim().to_string();
-                                if !trimmed.is_empty() && drafts().len() < MAX_ACTIVE_SLOTS {
-                                    drafts.write().push(SlotDraft { id: None, name: trimmed });
-                                    new_name.set(String::new());
+                            value: "{slot.name}",
+                            aria_label: "Slot {idx + 1} name",
+                            oninput: move |e| {
+                                if let Some(item) = drafts.write().get_mut(idx) {
+                                    item.name = e.value();
                                 }
                             },
-                            "Add slot"
+                        }
+                        button {
+                            class: "meal-icon-btn",
+                            r#type: "button",
+                            aria_label: "Move slot up",
+                            disabled: saving() || idx == 0,
+                            onclick: move |_| {
+                                let mut list = drafts.write();
+                                if idx > 0 && idx < list.len() {
+                                    list.swap(idx - 1, idx);
+                                }
+                            },
+                            "↑"
+                        }
+                        button {
+                            class: "meal-icon-btn",
+                            r#type: "button",
+                            aria_label: "Move slot down",
+                            disabled: saving() || idx + 1 >= drafts().len(),
+                            onclick: move |_| {
+                                let mut list = drafts.write();
+                                if idx + 1 < list.len() {
+                                    list.swap(idx, idx + 1);
+                                }
+                            },
+                            "↓"
+                        }
+                        button {
+                            class: "meal-icon-btn meal-icon-btn--danger",
+                            r#type: "button",
+                            aria_label: "Remove slot",
+                            disabled: saving() || drafts().len() <= 1,
+                            onclick: move |_| {
+                                if drafts().len() > 1 {
+                                    drafts.write().remove(idx);
+                                }
+                            },
+                            "✕"
                         }
                     }
                 }
-                if let Some(msg) = error() {
-                    p { role: "alert", class: "meal-plan-banner meal-plan-banner--error", "{msg}" }
-                }
-                div { class: "meal-modal__footer",
+            }
+            if drafts().len() < MAX_ACTIVE_SLOTS {
+                div { class: "meal-slot-editor-row",
+                    input {
+                        id: "new-slot-name",
+                        class: "neumo-inset input",
+                        placeholder: "New slot (e.g. Pre-workout, Dessert)…",
+                        maxlength: "{MAX_SLOT_NAME_CHARS}",
+                        value: "{new_name}",
+                        oninput: move |e| new_name.set(e.value()),
+                    }
                     button {
                         class: "btn btn-secondary",
                         r#type: "button",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "Cancel"
-                    }
-                    button {
-                        class: "btn btn-primary",
-                        r#type: "submit",
-                        disabled: saving(),
-                        if saving() { "Saving…" } else { "Save slots" }
+                        disabled: saving() || new_name().trim().is_empty(),
+                        onclick: move |_| {
+                            let trimmed = new_name().trim().to_string();
+                            if !trimmed.is_empty() && drafts().len() < MAX_ACTIVE_SLOTS {
+                                drafts.write().push(SlotDraft { id: None, name: trimmed });
+                                new_name.set(String::new());
+                            }
+                        },
+                        "Add slot"
                     }
                 }
             }
@@ -1261,56 +1249,26 @@ fn CopyWeekModal(
     };
 
     rsx! {
-        SharedModal {
-            aria_labelledby: "copy-week-heading",
+        MealModalForm {
+            heading_id: "copy-week-heading",
+            title: "Copy week",
             focus_selector: "#copy-source-week",
             pending: saving(),
-            on_dismiss: move |_| on_close.call(()),
-            form {
-                class: "meal-modal",
-                onclick: move |e| e.stop_propagation(),
-                onsubmit: submit,
-                div { class: "meal-modal__head",
-                    h2 { id: "copy-week-heading", "Copy week" }
-                    button {
-                        class: "meal-icon-btn",
-                        r#type: "button",
-                        aria_label: "Close",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "✕"
-                    }
-                }
-                p { class: "meal-modal__sub",
-                    "Append meals into {format_week_range(target_week)}. Pinned versions are kept and unavailable recipes are skipped."
-                }
-                div { class: "meal-modal__field",
-                    label { class: "meal-modal__label", r#for: "copy-source-week", "Copy from week containing" }
-                    input {
-                        id: "copy-source-week",
-                        class: "neumo-inset input",
-                        r#type: "date",
-                        value: "{source_str}",
-                        oninput: move |e| source_str.set(e.value()),
-                    }
-                }
-                if let Some(msg) = error() {
-                    p { role: "alert", class: "meal-plan-banner meal-plan-banner--error", "{msg}" }
-                }
-                div { class: "meal-modal__footer",
-                    button {
-                        class: "btn btn-secondary",
-                        r#type: "button",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "Cancel"
-                    }
-                    button {
-                        class: "btn btn-primary",
-                        r#type: "submit",
-                        disabled: saving(),
-                        if saving() { "Copying…" } else { "Copy meals" }
-                    }
+            error: error(),
+            submit_label: if saving() { "Copying…" } else { "Copy meals" },
+            on_close,
+            on_submit: submit,
+            p { class: "meal-modal__sub",
+                "Append meals into {format_week_range(target_week)}. Pinned versions are kept and unavailable recipes are skipped."
+            }
+            div { class: "meal-modal__field",
+                label { class: "meal-modal__label", r#for: "copy-source-week", "Copy from week containing" }
+                input {
+                    id: "copy-source-week",
+                    class: "neumo-inset input",
+                    r#type: "date",
+                    value: "{source_str}",
+                    oninput: move |e| source_str.set(e.value()),
                 }
             }
         }
@@ -1333,132 +1291,110 @@ fn GenerateGroceryModal(
     let is_second_half = days == vec![4, 5, 6, 7];
 
     rsx! {
-        SharedModal {
-            aria_labelledby: "gen-grocery-heading",
+        MealModalForm {
+            heading_id: "gen-grocery-heading",
+            title: "Choose days to shop for",
             focus_selector: "#open-grocery-builder",
-            on_dismiss: move |_| on_close.call(()),
-            div {
-                class: "meal-modal",
-                onclick: move |e| e.stop_propagation(),
-                div { class: "meal-modal__head",
-                    h2 { id: "gen-grocery-heading", "Choose days to shop for" }
+            pending: false,
+            error: None,
+            submit_label: "Open in grocery builder →",
+            submit_disabled: summary.sources.is_empty(),
+            submit_id: Some("open-grocery-builder"),
+            on_close,
+            on_submit: move |evt: FormEvent| {
+                evt.prevent_default();
+                let week = week_start.format("%Y-%m-%d").to_string();
+                let encoded = encode_days(&selected_days());
+                on_close.call(());
+                navigator.push(Route::GroceryListFromMealPlan {
+                    week,
+                    days: Some(encoded),
+                });
+            },
+            div { class: "meal-modal__field",
+                span { class: "meal-modal__label", "Quick presets" }
+                div { class: "meal-pill-group",
                     button {
-                        class: "meal-icon-btn",
                         r#type: "button",
-                        aria_label: "Close",
-                        onclick: move |_| on_close.call(()),
-                        "✕"
+                        class: "meal-pill",
+                        aria_pressed: is_full,
+                        onclick: move |_| selected_days.set(vec![1, 2, 3, 4, 5, 6, 7]),
+                        "Full week"
+                    }
+                    button {
+                        r#type: "button",
+                        class: "meal-pill",
+                        aria_pressed: is_first_half,
+                        onclick: move |_| selected_days.set(vec![1, 2, 3]),
+                        "Mon–Wed"
+                    }
+                    button {
+                        r#type: "button",
+                        class: "meal-pill",
+                        aria_pressed: is_second_half,
+                        onclick: move |_| selected_days.set(vec![4, 5, 6, 7]),
+                        "Thu–Sun"
                     }
                 }
-                div { class: "meal-modal__field",
-                    span { class: "meal-modal__label", "Quick presets" }
-                    div { class: "meal-pill-group",
-                        button {
-                            r#type: "button",
-                            class: "meal-pill",
-                            aria_pressed: is_full,
-                            onclick: move |_| selected_days.set(vec![1, 2, 3, 4, 5, 6, 7]),
-                            "Full week"
-                        }
-                        button {
-                            r#type: "button",
-                            class: "meal-pill",
-                            aria_pressed: is_first_half,
-                            onclick: move |_| selected_days.set(vec![1, 2, 3]),
-                            "Mon–Wed"
-                        }
-                        button {
-                            r#type: "button",
-                            class: "meal-pill",
-                            aria_pressed: is_second_half,
-                            onclick: move |_| selected_days.set(vec![4, 5, 6, 7]),
-                            "Thu–Sun"
-                        }
-                    }
-                }
-                div { class: "meal-modal__field",
-                    span { class: "meal-modal__label", "Days" }
-                    div { class: "meal-pill-group",
-                        for d in 1_u8..=7_u8 {
-                            {
-                                let active = days.contains(&d);
-                                rsx! {
-                                    button {
-                                        key: "{d}",
-                                        r#type: "button",
-                                        class: "meal-pill",
-                                        aria_pressed: active,
-                                        onclick: move |_| {
-                                            let mut list = selected_days.write();
-                                            if let Some(pos) = list.iter().position(|x| *x == d) {
-                                                list.remove(pos);
-                                            } else {
-                                                list.push(d);
-                                                list.sort_unstable();
-                                            }
-                                        },
-                                        "{DAY_SHORT_NAMES[(d - 1) as usize]}"
-                                    }
+            }
+            div { class: "meal-modal__field",
+                span { class: "meal-modal__label", "Days" }
+                div { class: "meal-pill-group",
+                    for d in 1_u8..=7_u8 {
+                        {
+                            let active = days.contains(&d);
+                            rsx! {
+                                button {
+                                    key: "{d}",
+                                    r#type: "button",
+                                    class: "meal-pill",
+                                    aria_pressed: active,
+                                    onclick: move |_| {
+                                        let mut list = selected_days.write();
+                                        if let Some(pos) = list.iter().position(|x| *x == d) {
+                                            list.remove(pos);
+                                        } else {
+                                            list.push(d);
+                                            list.sort_unstable();
+                                        }
+                                    },
+                                    "{DAY_SHORT_NAMES[(d - 1) as usize]}"
                                 }
                             }
                         }
                     }
                 }
-                div { class: "meal-handoff-preview",
-                    small { class: "meal-modal__label",
-                        "{summary.sources.len()} "
-                        if summary.sources.len() == 1 { "recipe" } else { "recipes" }
-                        if summary.skipped_unavailable > 0 {
-                            " · {summary.skipped_unavailable} unavailable skipped"
-                        }
+            }
+            div { class: "meal-handoff-preview",
+                small { class: "meal-modal__label",
+                    "{summary.sources.len()} "
+                    if summary.sources.len() == 1 { "recipe" } else { "recipes" }
+                    if summary.skipped_unavailable > 0 {
+                        " · {summary.skipped_unavailable} unavailable skipped"
                     }
-                    if summary.exceeds_max_recipes {
-                        p { role: "alert", class: "meal-plan-banner meal-plan-banner--error",
-                            "A grocery list supports up to {MAX_RECIPES} distinct recipes. Narrow your days, or only the first {MAX_RECIPES} distinct recipes will be loaded into the builder."
-                        }
+                }
+                if summary.exceeds_max_recipes {
+                    p { role: "alert", class: "meal-plan-banner meal-plan-banner--error",
+                        "A grocery list supports up to {MAX_RECIPES} distinct recipes. Narrow your days, or only the first {MAX_RECIPES} distinct recipes will be loaded into the builder."
                     }
-                    if summary.sources.is_empty() {
-                        p { class: "meal-modal__sub", "No available meals in the selected days." }
-                    } else {
-                        for src in &summary.sources {
-                            div { key: "{src.recipe_id}-{src.version_number}", class: "meal-handoff-preview__row",
-                                span { "{src.title} (v{src.version_number})" }
-                                strong {
-                                    if let Some(serv) = src.target_servings {
-                                        "{serv} serv"
-                                    } else {
-                                        "{src.batch_count.unwrap_or(1)}×"
-                                    }
-                                    if src.meal_count > 1 {
-                                        " · {src.meal_count} meals"
-                                    }
+                }
+                if summary.sources.is_empty() {
+                    p { class: "meal-modal__sub", "No available meals in the selected days." }
+                } else {
+                    for src in &summary.sources {
+                        div { key: "{src.recipe_id}-{src.version_number}", class: "meal-handoff-preview__row",
+                            span { "{src.title} (v{src.version_number})" }
+                            strong {
+                                if let Some(serv) = src.target_servings {
+                                    "{serv} serv"
+                                } else {
+                                    "{src.batch_count.unwrap_or(1)}×"
+                                }
+                                if src.meal_count > 1 {
+                                    " · {src.meal_count} meals"
                                 }
                             }
                         }
-                    }
-                }
-                div { class: "meal-modal__footer",
-                    button {
-                        class: "btn btn-secondary",
-                        r#type: "button",
-                        onclick: move |_| on_close.call(()),
-                        "Cancel"
-                    }
-                    button {
-                        id: "open-grocery-builder",
-                        class: "btn btn-primary",
-                        r#type: "button",
-                        disabled: summary.sources.is_empty(),
-                        onclick: move |_| {
-                            let week = week_start.format("%Y-%m-%d").to_string();
-                            let encoded = encode_days(&selected_days());
-                            on_close.call(());
-                            navigator.push(Route::GroceryListFromMealPlan {
-                                week,
-                                days: Some(encoded),
-                            });
-                        },
-                        "Open in grocery builder →"
                     }
                 }
             }
@@ -1473,9 +1409,7 @@ pub fn QuickAddMealPlanModal(
     recipe_title: String,
     version_number: Option<i32>,
     base_servings: Option<i32>,
-    initial_servings: Option<i32>,
-    initial_batches: Option<i16>,
-    from_scaler: bool,
+    scale_multiplier: f64,
     on_close: EventHandler<()>,
     on_added: EventHandler<(String, String)>,
 ) -> Element {
@@ -1485,19 +1419,18 @@ pub fn QuickAddMealPlanModal(
     let mut day = use_signal(|| today.weekday().number_from_monday() as u8);
     let mut slot_id = use_signal(|| None::<i64>);
     let is_scaled = base_servings.is_some_and(|s| s > 0);
+    let from_scaler = (scale_multiplier - 1.0).abs() > 1e-4;
     let mut amount_str = use_signal(|| {
-        if is_scaled {
-            initial_servings
-                .or(base_servings)
-                .unwrap_or(1)
-                .clamp(1, MAX_SERVINGS)
-                .to_string()
+        if let Some(base) = base_servings.filter(|s| *s > 0) {
+            ((base as f64) * scale_multiplier)
+                .round()
+                .clamp(1.0, MAX_SERVINGS as f64) as i32
         } else {
-            initial_batches
-                .unwrap_or(1)
-                .clamp(1, MAX_BATCH_COUNT)
-                .to_string()
+            scale_multiplier
+                .round()
+                .clamp(1.0, f64::from(MAX_BATCH_COUNT)) as i32
         }
+        .to_string()
     });
     let mut saving = use_signal(|| false);
     let mut error = use_signal(|| None::<String>);
@@ -1536,20 +1469,12 @@ pub fn QuickAddMealPlanModal(
             error.set(Some("Choose a meal slot.".into()));
             return;
         };
-        let (target_servings, batch_count) = if is_scaled {
-            let v = amount_str().trim().parse::<i32>().ok();
-            if v.is_none_or(|x| !(1..=MAX_SERVINGS).contains(&x)) {
-                error.set(Some("Servings must be between 1 and 10,000.".into()));
+        let (target_servings, batch_count) = match parse_meal_amount(&amount_str(), is_scaled) {
+            Ok(parsed) => parsed,
+            Err(msg) => {
+                error.set(Some(msg));
                 return;
             }
-            (v, None)
-        } else {
-            let v = amount_str().trim().parse::<i16>().ok();
-            if v.is_none_or(|x| !(1..=MAX_BATCH_COUNT).contains(&x)) {
-                error.set(Some("Batch count must be between 1 and 100.".into()));
-                return;
-            }
-            (None, v)
         };
 
         saving.set(true);
@@ -1586,76 +1511,65 @@ pub fn QuickAddMealPlanModal(
     };
 
     rsx! {
-        SharedModal {
-            aria_labelledby: "quick-add-meal-heading",
+        MealModalForm {
+            heading_id: "quick-add-meal-heading",
+            title: "Add to meal plan",
             focus_selector: "#quick-add-week",
             pending: saving(),
-            on_dismiss: move |_| on_close.call(()),
-            form {
-                class: "meal-modal",
-                onclick: move |e| e.stop_propagation(),
-                onsubmit: submit,
-                div { class: "meal-modal__head",
-                    h2 { id: "quick-add-meal-heading", "Add to meal plan" }
-                    button {
-                        class: "meal-icon-btn",
-                        r#type: "button",
-                        aria_label: "Close",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "✕"
-                    }
+            error: error(),
+            submit_label: if saving() { "Adding…" } else { "Add to plan" },
+            submit_disabled: slot_id().is_none(),
+            on_close,
+            on_submit: submit,
+            p { class: "meal-modal__sub",
+                "{recipe_title}"
+                if let Some(v) = version_number {
+                    " · Pinning Version {v}"
                 }
-                p { class: "meal-modal__sub",
-                    "{recipe_title}"
-                    if let Some(v) = version_number {
-                        " · Pinning Version {v}"
-                    }
+            }
+            div { class: "meal-modal__field",
+                label { class: "meal-modal__label", r#for: "quick-add-week", "Week" }
+                input {
+                    id: "quick-add-week",
+                    class: "neumo-inset input",
+                    r#type: "date",
+                    value: "{week_str}",
+                    oninput: move |e| week_str.set(e.value()),
                 }
-                div { class: "meal-modal__field",
-                    label { class: "meal-modal__label", r#for: "quick-add-week", "Week" }
-                    input {
-                        id: "quick-add-week",
-                        class: "neumo-inset input",
-                        r#type: "date",
-                        value: "{week_str}",
-                        oninput: move |e| week_str.set(e.value()),
-                    }
-                }
-                div { class: "meal-modal__field",
-                    span { class: "meal-modal__label", "Day" }
-                    div { class: "meal-pill-group",
-                        for d in 1_u8..=7_u8 {
-                            button {
-                                key: "{d}",
-                                r#type: "button",
-                                class: "meal-pill",
-                                aria_pressed: day() == d,
-                                onclick: move |_| day.set(d),
-                                "{DAY_SHORT_NAMES[(d - 1) as usize]}"
-                            }
+            }
+            div { class: "meal-modal__field",
+                span { class: "meal-modal__label", "Day" }
+                div { class: "meal-pill-group",
+                    for d in 1_u8..=7_u8 {
+                        button {
+                            key: "{d}",
+                            r#type: "button",
+                            class: "meal-pill",
+                            aria_pressed: day() == d,
+                            onclick: move |_| day.set(d),
+                            "{DAY_SHORT_NAMES[(d - 1) as usize]}"
                         }
                     }
                 }
-                div { class: "meal-modal__field",
-                    span { class: "meal-modal__label", "Meal slot" }
-                    match slots_res.read().as_ref() {
-                        None => rsx! { p { role: "status", "Loading slots…" } },
-                        Some(Err(err)) => rsx! { p { role: "alert", "{friendly_error(err)}" } },
-                        Some(Ok(slots)) => rsx! {
-                            div { class: "meal-pill-group",
-                                for s in slots {
-                                    {
-                                        let sid = s.id;
-                                        rsx! {
-                                            button {
-                                                key: "{sid}",
-                                                r#type: "button",
-                                                class: "meal-pill",
-                                                aria_pressed: slot_id() == Some(sid),
-                                                onclick: move |_| slot_id.set(Some(sid)),
-                                                "{s.name}"
-                                            }
+            }
+            div { class: "meal-modal__field",
+                span { class: "meal-modal__label", "Meal slot" }
+                match slots_res.read().as_ref() {
+                    None => rsx! { p { role: "status", "Loading slots…" } },
+                    Some(Err(err)) => rsx! { p { role: "alert", "{friendly_error(err)}" } },
+                    Some(Ok(slots)) => rsx! {
+                        div { class: "meal-pill-group",
+                            for s in slots {
+                                {
+                                    let sid = s.id;
+                                    rsx! {
+                                        button {
+                                            key: "{sid}",
+                                            r#type: "button",
+                                            class: "meal-pill",
+                                            aria_pressed: slot_id() == Some(sid),
+                                            onclick: move |_| slot_id.set(Some(sid)),
+                                            "{s.name}"
                                         }
                                     }
                                 }
@@ -1663,40 +1577,22 @@ pub fn QuickAddMealPlanModal(
                         }
                     }
                 }
-                div { class: "meal-modal__field",
-                    label { class: "meal-modal__label", r#for: "quick-add-amount",
-                        if is_scaled { "Servings" } else { "Batches" }
-                    }
-                    input {
-                        id: "quick-add-amount",
-                        class: "neumo-inset input",
-                        r#type: "number",
-                        min: 1,
-                        max: if is_scaled { MAX_SERVINGS } else { i32::from(MAX_BATCH_COUNT) },
-                        value: "{amount_str}",
-                        oninput: move |e| amount_str.set(e.value()),
-                    }
-                    if from_scaler {
-                        small { class: "meal-modal__sub", "Inherited from recipe scaler" }
-                    }
+            }
+            div { class: "meal-modal__field",
+                label { class: "meal-modal__label", r#for: "quick-add-amount",
+                    if is_scaled { "Servings" } else { "Batches" }
                 }
-                if let Some(msg) = error() {
-                    p { role: "alert", class: "meal-plan-banner meal-plan-banner--error", "{msg}" }
+                input {
+                    id: "quick-add-amount",
+                    class: "neumo-inset input",
+                    r#type: "number",
+                    min: 1,
+                    max: if is_scaled { MAX_SERVINGS } else { i32::from(MAX_BATCH_COUNT) },
+                    value: "{amount_str}",
+                    oninput: move |e| amount_str.set(e.value()),
                 }
-                div { class: "meal-modal__footer",
-                    button {
-                        class: "btn btn-secondary",
-                        r#type: "button",
-                        disabled: saving(),
-                        onclick: move |_| on_close.call(()),
-                        "Cancel"
-                    }
-                    button {
-                        class: "btn btn-primary",
-                        r#type: "submit",
-                        disabled: saving() || slot_id().is_none(),
-                        if saving() { "Adding…" } else { "Add to plan" }
-                    }
+                if from_scaler {
+                    small { class: "meal-modal__sub", "Inherited from recipe scaler" }
                 }
             }
         }

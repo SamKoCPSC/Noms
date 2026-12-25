@@ -7,7 +7,6 @@ use uuid::Uuid;
 
 pub const MAX_ACTIVE_SLOTS: usize = 10;
 pub const MAX_SLOT_NAME_CHARS: usize = 40;
-#[cfg(feature = "server")]
 pub const MAX_ENTRIES_PER_WEEK: usize = 56;
 #[cfg(feature = "server")]
 pub const MAX_ENTRIES_PER_OWNER: usize = 2_000;
@@ -62,8 +61,8 @@ pub fn format_week_range(week_start: NaiveDate) -> String {
     }
 }
 
-/// Encode selected day-of-week values (`1..=7`) into a canonical sorted query value.
-pub fn encode_days(days: &[u8]) -> String {
+/// Filter, sort, and deduplicate day-of-week values into canonical `1..=7` order.
+pub fn normalize_days(days: &[u8]) -> Vec<u8> {
     let mut normalized: Vec<u8> = days
         .iter()
         .copied()
@@ -72,6 +71,21 @@ pub fn encode_days(days: &[u8]) -> String {
     normalized.sort_unstable();
     normalized.dedup();
     normalized
+}
+
+/// Filter, sort, and deduplicate day-of-week values, falling back to full week (`1..=7`) if empty.
+pub fn normalize_days_or_all(days: &[u8]) -> Vec<u8> {
+    let normalized = normalize_days(days);
+    if normalized.is_empty() {
+        (1..=7).collect()
+    } else {
+        normalized
+    }
+}
+
+/// Encode selected day-of-week values (`1..=7`) into a canonical sorted query value.
+pub fn encode_days(days: &[u8]) -> String {
+    normalize_days(days)
         .into_iter()
         .map(|d| d.to_string())
         .collect::<Vec<_>>()
@@ -83,21 +97,15 @@ pub fn parse_days_param(raw: Option<&str>) -> Vec<u8> {
     let Some(text) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
         return (1..=7).collect();
     };
-    let mut days: Vec<u8> = text
+    let parsed: Vec<u8> = text
         .split(',')
         .filter_map(|part| part.trim().parse::<u8>().ok())
-        .filter(|d| (1..=7).contains(d))
         .collect();
-    days.sort_unstable();
-    days.dedup();
-    if days.is_empty() {
-        (1..=7).collect()
-    } else {
-        days
-    }
+    normalize_days_or_all(&parsed)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "server", derive(sqlx::FromRow))]
 pub struct MealSlot {
     pub id: i64,
     pub name: String,

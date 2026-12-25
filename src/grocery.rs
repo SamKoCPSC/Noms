@@ -277,13 +277,22 @@ impl GroceryCreate {
             {
                 return Err("Target servings must be between 1 and 10,000.".into());
             }
-            if recipe.batch_count.is_some_and(|b| !(1..=100).contains(&b)) {
-                return Err("Batch count must be between 1 and 100.".into());
+            if recipe
+                .batch_count
+                .is_some_and(|b| !(1..=i32::from(crate::meal_plan::MAX_BATCH_COUNT)).contains(&b))
+            {
+                return Err(format!(
+                    "Batch count must be between 1 and {}.",
+                    crate::meal_plan::MAX_BATCH_COUNT
+                ));
             }
             if recipe.target_servings.is_some() && recipe.batch_count.is_some() {
                 return Err("Use either servings or batch count for a recipe, not both.".into());
             }
-            if recipe.meal_count.is_some_and(|m| !(1..=56).contains(&m)) {
+            if recipe
+                .meal_count
+                .is_some_and(|m| !(1..=crate::meal_plan::MAX_ENTRIES_PER_WEEK as i32).contains(&m))
+            {
                 return Err("Invalid meal count.".into());
             }
         }
@@ -507,7 +516,7 @@ pub fn requirements_with_swaps(
         if target.is_some_and(|s| !(1..=MAX_SERVINGS).contains(&s)) {
             return Err("Invalid serving count.".into());
         }
-        if batch.is_some_and(|b| !(1..=100).contains(&b)) {
+        if batch.is_some_and(|b| !(1..=i32::from(crate::meal_plan::MAX_BATCH_COUNT)).contains(&b)) {
             return Err("Invalid batch count.".into());
         }
         if base.is_none() && target.is_some() {

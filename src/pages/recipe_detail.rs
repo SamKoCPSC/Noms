@@ -2801,33 +2801,17 @@ fn RecipeDetailContents(id: String) -> Element {
                 super::recipe_json_controls::RecipeJsonExport { recipe_id: recipe.id.to_string(), open: exporting }
             }
             if planning() {
-                {
-                    let mult = session.read().multiplier;
-                    let from_scaler = (mult - 1.0).abs() > 1e-4;
-                    let initial_servings = recipe.servings.filter(|s| *s > 0).map(|s| {
-                        ((s as f64) * mult).round().clamp(1.0, crate::grocery::MAX_SERVINGS as f64) as i32
-                    });
-                    let initial_batches = if recipe.servings.is_none_or(|s| s <= 0) {
-                        Some(mult.round().clamp(1.0, crate::meal_plan::MAX_BATCH_COUNT as f64) as i16)
-                    } else {
-                        None
-                    };
-                    rsx! {
-                        super::meal_plan::QuickAddMealPlanModal {
-                            recipe_id: recipe.id,
-                            recipe_title: recipe.title.clone(),
-                            version_number: None,
-                            base_servings: recipe.servings,
-                            initial_servings,
-                            initial_batches,
-                            from_scaler,
-                            on_close: move |_| planning.set(false),
-                            on_added: move |added: (String, String)| {
-                                planning.set(false);
-                                plan_feedback.set(Some(added));
-                            },
-                        }
-                    }
+                super::meal_plan::QuickAddMealPlanModal {
+                    recipe_id: recipe.id,
+                    recipe_title: recipe.title.clone(),
+                    version_number: None,
+                    base_servings: recipe.servings,
+                    scale_multiplier: session.read().multiplier,
+                    on_close: move |_| planning.set(false),
+                    on_added: move |added: (String, String)| {
+                        planning.set(false);
+                        plan_feedback.set(Some(added));
+                    },
                 }
             }
             CookingReader { open: cooking, session, recipe_id: recipe.id.to_string(), title: recipe.title.clone(), ingredients: recipe.ingredients.clone(), steps: recipe.instructions.clone() }
@@ -3571,33 +3555,17 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
         div { class: "recipe-detail container",
             if planning() {
                 if let Ok(parsed_recipe_id) = uuid::Uuid::parse_str(&id) {
-                    {
-                        let mult = session.read().multiplier;
-                        let from_scaler = (mult - 1.0).abs() > 1e-4;
-                        let initial_servings = editor.servings.filter(|s| *s > 0).map(|s| {
-                            ((s as f64) * mult).round().clamp(1.0, crate::grocery::MAX_SERVINGS as f64) as i32
-                        });
-                        let initial_batches = if editor.servings.is_none_or(|s| s <= 0) {
-                            Some(mult.round().clamp(1.0, crate::meal_plan::MAX_BATCH_COUNT as f64) as i16)
-                        } else {
-                            None
-                        };
-                        rsx! {
-                            super::meal_plan::QuickAddMealPlanModal {
-                                recipe_id: parsed_recipe_id,
-                                recipe_title: editor.title.clone(),
-                                version_number: Some(detail.version_number),
-                                base_servings: editor.servings,
-                                initial_servings,
-                                initial_batches,
-                                from_scaler,
-                                on_close: move |_| planning.set(false),
-                                on_added: move |added: (String, String)| {
-                                    planning.set(false);
-                                    plan_feedback.set(Some(added));
-                                },
-                            }
-                        }
+                    super::meal_plan::QuickAddMealPlanModal {
+                        recipe_id: parsed_recipe_id,
+                        recipe_title: editor.title.clone(),
+                        version_number: Some(detail.version_number),
+                        base_servings: editor.servings,
+                        scale_multiplier: session.read().multiplier,
+                        on_close: move |_| planning.set(false),
+                        on_added: move |added: (String, String)| {
+                            planning.set(false);
+                            plan_feedback.set(Some(added));
+                        },
                     }
                 }
             }

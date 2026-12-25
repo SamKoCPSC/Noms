@@ -69,7 +69,7 @@ async fn fetch_active_slots_tx(
     conn: &mut PgConnection,
     owner: Uuid,
 ) -> Result<Vec<MealSlot>, MealPlanError> {
-    let rows = sqlx::query(
+    Ok(sqlx::query_as::<_, MealSlot>(
         "SELECT id, name, position, archived_at IS NOT NULL AS archived
          FROM meal_plan_slots
          WHERE owner_id = $1 AND archived_at IS NULL
@@ -77,30 +77,88 @@ async fn fetch_active_slots_tx(
     )
     .bind(owner)
     .fetch_all(conn)
-    .await?;
-    rows.into_iter()
-        .map(|r| {
-            Ok(MealSlot {
-                id: r.try_get("id")?,
-                name: r.try_get("name")?,
-                position: r.try_get("position")?,
-                archived: r.try_get("archived")?,
-            })
-        })
-        .collect()
+    .await?)
 }
 
-pub async fn list_active_slots(pool: &PgPool, owner: Uuid) -> Result<Vec<MealSlot>, MealPlanError> {
-    let mut tx = pool.begin().await?;
+async fn ensure_default_slots_lazy(
+    tx: &mut PgConnection,
+    owner: Uuid,
+) -> Result<(), MealPlanError> {
     let has_any: bool =
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM meal_plan_slots WHERE owner_id = $1)")
             .bind(owner)
             .fetch_one(&mut *tx)
             .await?;
     if !has_any {
-        lock_owner(&mut tx, owner).await?;
-        ensure_default_slots_tx(&mut tx, owner).await?;
+        lock_owner(tx, owner).await?;
+        ensure_default_slots_tx(tx, owner).await?;
     }
+    Ok(())
+}
+
+async fn next_slot_position(
+    tx: &mut PgConnection,
+    owner: Uuid,
+    week_start: NaiveDate,
+    day_of_week: i16,
+    slot_id: i64,
+) -> Result<i32, MealPlanError> {
+    Ok(sqlx::query_scalar(
+        "SELECT COALESCE(MAX(position), -1) + 1
+         FROM meal_plan_entries
+         WHERE owner_id = $1 AND week_start = $2 AND day_of_week = $3 AND slot_id = $4",
+    )
+    .bind(owner)
+    .bind(week_start)
+    .bind(day_of_week)
+    .bind(slot_id)
+    .fetch_one(tx)
+    .await?)
+}
+
+struct NewEntryRow<'a> {
+    owner: Uuid,
+    week_start: NaiveDate,
+    day_of_week: i16,
+    slot_id: i64,
+    position: i32,
+    recipe_id: Uuid,
+    version_number: i32,
+    recipe_title: &'a str,
+    base_servings: Option<i32>,
+    target_servings: Option<i32>,
+    batch_count: i16,
+}
+
+async fn insert_entry_tx(
+    tx: &mut PgConnection,
+    row: NewEntryRow<'_>,
+) -> Result<i64, MealPlanError> {
+    Ok(sqlx::query_scalar(
+        "INSERT INTO meal_plan_entries
+            (owner_id, week_start, day_of_week, slot_id, position,
+             recipe_id, version_number, recipe_title, base_servings, target_servings, batch_count)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         RETURNING id",
+    )
+    .bind(row.owner)
+    .bind(row.week_start)
+    .bind(row.day_of_week)
+    .bind(row.slot_id)
+    .bind(row.position)
+    .bind(row.recipe_id)
+    .bind(row.version_number)
+    .bind(row.recipe_title)
+    .bind(row.base_servings)
+    .bind(row.target_servings)
+    .bind(row.batch_count)
+    .fetch_one(tx)
+    .await?)
+}
+
+pub async fn list_active_slots(pool: &PgPool, owner: Uuid) -> Result<Vec<MealSlot>, MealPlanError> {
+    let mut tx = pool.begin().await?;
+    ensure_default_slots_lazy(&mut tx, owner).await?;
     let slots = fetch_active_slots_tx(&mut tx, owner).await?;
     tx.commit().await?;
     Ok(slots)
@@ -242,15 +300,7 @@ pub async fn load_week(
 ) -> Result<WeekPlan, MealPlanError> {
     let week_start = week_start_for(raw_week);
     let mut tx = pool.begin().await?;
-    let has_any: bool =
-        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM meal_plan_slots WHERE owner_id = $1)")
-            .bind(owner)
-            .fetch_one(&mut *tx)
-            .await?;
-    if !has_any {
-        lock_owner(&mut tx, owner).await?;
-        ensure_default_slots_tx(&mut tx, owner).await?;
-    }
+    ensure_default_slots_lazy(&mut tx, owner).await?;
 
     let entry_rows = sqlx::query(
         "SELECT e.id, e.week_start, e.day_of_week, e.slot_id, e.position,
@@ -274,7 +324,7 @@ pub async fn load_week(
     }
     let availability = resolve_availability_map(&mut tx, owner, &pairs).await?;
 
-    let slot_rows = sqlx::query(
+    let slots = sqlx::query_as::<_, MealSlot>(
         "SELECT id, name, position, archived_at IS NOT NULL AS archived
          FROM meal_plan_slots
          WHERE owner_id = $1 AND (archived_at IS NULL OR id = ANY($2))
@@ -284,18 +334,6 @@ pub async fn load_week(
     .bind(&referenced_slots)
     .fetch_all(&mut *tx)
     .await?;
-
-    let slots: Vec<MealSlot> = slot_rows
-        .into_iter()
-        .map(|r| {
-            Ok(MealSlot {
-                id: r.try_get("id")?,
-                name: r.try_get("name")?,
-                position: r.try_get("position")?,
-                archived: r.try_get("archived")?,
-            })
-        })
-        .collect::<Result<_, sqlx::Error>>()?;
 
     let entries: Vec<MealPlanEntry> = entry_rows
         .into_iter()
@@ -386,17 +424,7 @@ pub async fn save_slots(
             .collect::<Result<_, sqlx::Error>>()?;
 
             for (week, day) in affected {
-                let offset: i32 = sqlx::query_scalar(
-                    "SELECT COALESCE(MAX(position), -1) + 1
-                     FROM meal_plan_entries
-                     WHERE owner_id = $1 AND week_start = $2 AND day_of_week = $3 AND slot_id = $4",
-                )
-                .bind(owner)
-                .bind(week)
-                .bind(day)
-                .bind(target_id)
-                .fetch_one(&mut *tx)
-                .await?;
+                let offset = next_slot_position(&mut tx, owner, week, day, target_id).await?;
 
                 sqlx::query(
                     "UPDATE meal_plan_entries
@@ -498,7 +526,7 @@ pub async fn save_slots(
     Ok(slots)
 }
 
-async fn check_entry_quotas(
+async fn check_week_quota(
     tx: &mut PgConnection,
     owner: Uuid,
     week_start: NaiveDate,
@@ -509,13 +537,23 @@ async fn check_entry_quotas(
     )
     .bind(owner)
     .bind(week_start)
-    .fetch_one(&mut *tx)
+    .fetch_one(tx)
     .await?;
     if week_count as usize + adding > MAX_ENTRIES_PER_WEEK {
         return Err(MealPlanError::Limit(format!(
             "A week can hold up to {MAX_ENTRIES_PER_WEEK} planned meals."
         )));
     }
+    Ok(())
+}
+
+async fn check_entry_quotas(
+    tx: &mut PgConnection,
+    owner: Uuid,
+    week_start: NaiveDate,
+    adding: usize,
+) -> Result<(), MealPlanError> {
+    check_week_quota(&mut *tx, owner, week_start, adding).await?;
     let total_count: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM meal_plan_entries WHERE owner_id = $1")
             .bind(owner)
@@ -587,37 +625,23 @@ pub async fn add_entry(
     };
 
     let day = i16::from(request.day_of_week);
-    let position: i32 = sqlx::query_scalar(
-        "SELECT COALESCE(MAX(position), -1) + 1
-         FROM meal_plan_entries
-         WHERE owner_id = $1 AND week_start = $2 AND day_of_week = $3 AND slot_id = $4",
+    let position = next_slot_position(&mut tx, owner, week_start, day, request.slot_id).await?;
+    let id = insert_entry_tx(
+        &mut tx,
+        NewEntryRow {
+            owner,
+            week_start,
+            day_of_week: day,
+            slot_id: request.slot_id,
+            position,
+            recipe_id: request.recipe_id,
+            version_number,
+            recipe_title: title,
+            base_servings,
+            target_servings,
+            batch_count,
+        },
     )
-    .bind(owner)
-    .bind(week_start)
-    .bind(day)
-    .bind(request.slot_id)
-    .fetch_one(&mut *tx)
-    .await?;
-
-    let id: i64 = sqlx::query_scalar(
-        "INSERT INTO meal_plan_entries
-            (owner_id, week_start, day_of_week, slot_id, position,
-             recipe_id, version_number, recipe_title, base_servings, target_servings, batch_count)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         RETURNING id",
-    )
-    .bind(owner)
-    .bind(week_start)
-    .bind(day)
-    .bind(request.slot_id)
-    .bind(position)
-    .bind(request.recipe_id)
-    .bind(version_number)
-    .bind(title)
-    .bind(base_servings)
-    .bind(target_servings)
-    .bind(batch_count)
-    .fetch_one(&mut *tx)
     .await?;
 
     let availability =
@@ -681,18 +705,7 @@ pub async fn update_entry(
         verify_active_slot(&mut tx, owner, new_slot).await?;
     }
     if new_week != old_week {
-        let week_count: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM meal_plan_entries WHERE owner_id = $1 AND week_start = $2",
-        )
-        .bind(owner)
-        .bind(new_week)
-        .fetch_one(&mut *tx)
-        .await?;
-        if week_count as usize + 1 > MAX_ENTRIES_PER_WEEK {
-            return Err(MealPlanError::Limit(format!(
-                "A week can hold up to {MAX_ENTRIES_PER_WEEK} planned meals."
-            )));
-        }
+        check_week_quota(&mut tx, owner, new_week, 1).await?;
     }
 
     let (new_target, new_batch) = match base_servings {
@@ -830,37 +843,23 @@ pub async fn duplicate_entry(
     }
 
     let day = i16::from(request.day_of_week);
-    let position: i32 = sqlx::query_scalar(
-        "SELECT COALESCE(MAX(position), -1) + 1
-         FROM meal_plan_entries
-         WHERE owner_id = $1 AND week_start = $2 AND day_of_week = $3 AND slot_id = $4",
+    let position = next_slot_position(&mut tx, owner, week_start, day, request.slot_id).await?;
+    let id = insert_entry_tx(
+        &mut tx,
+        NewEntryRow {
+            owner,
+            week_start,
+            day_of_week: day,
+            slot_id: request.slot_id,
+            position,
+            recipe_id,
+            version_number,
+            recipe_title: &recipe_title,
+            base_servings,
+            target_servings,
+            batch_count,
+        },
     )
-    .bind(owner)
-    .bind(week_start)
-    .bind(day)
-    .bind(request.slot_id)
-    .fetch_one(&mut *tx)
-    .await?;
-
-    let id: i64 = sqlx::query_scalar(
-        "INSERT INTO meal_plan_entries
-            (owner_id, week_start, day_of_week, slot_id, position,
-             recipe_id, version_number, recipe_title, base_servings, target_servings, batch_count)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         RETURNING id",
-    )
-    .bind(owner)
-    .bind(week_start)
-    .bind(day)
-    .bind(request.slot_id)
-    .bind(position)
-    .bind(recipe_id)
-    .bind(version_number)
-    .bind(&recipe_title)
-    .bind(base_servings)
-    .bind(target_servings)
-    .bind(batch_count)
-    .fetch_one(&mut *tx)
     .await?;
 
     tx.commit().await?;
@@ -1018,39 +1017,24 @@ pub async fn copy_week(
         for (day, dest_slot, recipe_id, version_number, title, base, target, batch) in &to_copy {
             let pos = match next_pos.get(&(*day, *dest_slot)) {
                 Some(&p) => p,
-                None => {
-                    sqlx::query_scalar::<_, i32>(
-                        "SELECT COALESCE(MAX(position), -1) + 1
-                         FROM meal_plan_entries
-                         WHERE owner_id = $1 AND week_start = $2
-                           AND day_of_week = $3 AND slot_id = $4",
-                    )
-                    .bind(owner)
-                    .bind(target_week)
-                    .bind(day)
-                    .bind(dest_slot)
-                    .fetch_one(&mut *tx)
-                    .await?
-                }
+                None => next_slot_position(&mut tx, owner, target_week, *day, *dest_slot).await?,
             };
-            sqlx::query(
-                "INSERT INTO meal_plan_entries
-                    (owner_id, week_start, day_of_week, slot_id, position,
-                     recipe_id, version_number, recipe_title, base_servings, target_servings, batch_count)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+            insert_entry_tx(
+                &mut tx,
+                NewEntryRow {
+                    owner,
+                    week_start: target_week,
+                    day_of_week: *day,
+                    slot_id: *dest_slot,
+                    position: pos,
+                    recipe_id: *recipe_id,
+                    version_number: *version_number,
+                    recipe_title: title,
+                    base_servings: *base,
+                    target_servings: *target,
+                    batch_count: *batch,
+                },
             )
-            .bind(owner)
-            .bind(target_week)
-            .bind(day)
-            .bind(dest_slot)
-            .bind(pos)
-            .bind(recipe_id)
-            .bind(version_number)
-            .bind(title)
-            .bind(base)
-            .bind(target)
-            .bind(batch)
-            .execute(&mut *tx)
             .await?;
             next_pos.insert((*day, *dest_slot), pos + 1);
         }

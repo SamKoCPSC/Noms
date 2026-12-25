@@ -165,18 +165,7 @@ pub async fn preview_meal_plan_for_grocery(
     let owner = actor(expected_account_id, false).await?;
     let pool = crate::db::get_pool();
     let normalized_week = week_start_for(week_start);
-    let selected_days = if days.is_empty() {
-        (1..=7).collect()
-    } else {
-        let mut d: Vec<u8> = days.into_iter().filter(|x| (1..=7).contains(x)).collect();
-        d.sort_unstable();
-        d.dedup();
-        if d.is_empty() {
-            (1..=7).collect()
-        } else {
-            d
-        }
-    };
+    let selected_days = normalize_days_or_all(&days);
 
     crate::security::run_with_database_budget(
         crate::security::DATABASE_EXECUTION_BUDGET,

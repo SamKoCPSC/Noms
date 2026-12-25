@@ -1215,7 +1215,7 @@ fn GroceryListEditor(
         selecting.set(true);
         error.set(None);
         spawn(async move {
-            match preview_grocery_recipe(form_account(), id).await {
+            match preview_grocery_recipe(form_account(), id, None).await {
                 Ok(preview) => {
                     if auth.peek().current_user_id == form_account() {
                         serving_inputs.write().remove(&preview.source.key());
@@ -1759,55 +1759,55 @@ fn GroceryListEditor(
                                                 }
                                             }
                                         }
-                                        if recipe.source.base_servings.is_none_or(|s| s <= 0) {
-                                            label {
-                                                "Batches"
-                                                input {
-                                                    class: "neumo-inset input input--shared",
-                                                    r#type: "number",
-                                                    min: 1,
-                                                    max: 100,
-                                                    disabled: frozen,
-                                                    value: serving_inputs().get(&recipe.source.key()).cloned().unwrap_or_else(|| recipe.source.batch_count.unwrap_or(1).to_string()),
-                                                    oninput: move |e| {
-                                                        let text = e.value();
-                                                        if let Some(recipe) = selected().get(index) {
-                                                            serving_inputs.write().insert(recipe.source.key(), text.clone());
-                                                        }
-                                                        let value = text
-                                                            .parse::<i32>()
-                                                            .ok()
-                                                            .filter(|v| (1..=100).contains(v));
-                                                        if let Some(recipe) = selected.write().get_mut(index) {
-                                                            recipe.source.batch_count = value;
-                                                        }
-                                                    },
-                                                }
-                                            }
-                                        } else {
-                                            label {
-
-                                                "Servings"
-                                                input {
-                                                    class: "neumo-inset input input--shared",
-                                                    r#type: "number",
-                                                    min: 1,
-                                                    max: MAX_SERVINGS,
-                                                    disabled: frozen,
-                                                    value: serving_inputs().get(&recipe.source.key()).cloned().unwrap_or_else(||recipe.source.target_servings.or(recipe.source.base_servings.filter(|s|*s>0)).map(|s|s.to_string()).unwrap_or_default()),
-                                                    oninput: move |e| {
-                                                        let text = e.value();
-                                                        if let Some(recipe) = selected().get(index) {
-                                                            serving_inputs.write().insert(recipe.source.key(), text.clone());
-                                                        }
-                                                        let value = text
-                                                            .parse::<i32>()
-                                                            .ok()
-                                                            .filter(|v| (1..=MAX_SERVINGS).contains(v));
-                                                        if let Some(recipe) = selected.write().get_mut(index) {
-                                                            recipe.source.target_servings = value;
-                                                        }
-                                                    },
+                                        {
+                                            let is_unscaled = recipe.source.base_servings.is_none_or(|s| s <= 0);
+                                            let max_amount = if is_unscaled {
+                                                i32::from(crate::meal_plan::MAX_BATCH_COUNT)
+                                            } else {
+                                                MAX_SERVINGS
+                                            };
+                                            let default_val = if is_unscaled {
+                                                recipe.source.batch_count.unwrap_or(1).to_string()
+                                            } else {
+                                                recipe
+                                                    .source
+                                                    .target_servings
+                                                    .or(recipe.source.base_servings.filter(|s| *s > 0))
+                                                    .map(|s| s.to_string())
+                                                    .unwrap_or_default()
+                                            };
+                                            let field_val = serving_inputs()
+                                                .get(&recipe.source.key())
+                                                .cloned()
+                                                .unwrap_or(default_val);
+                                            rsx! {
+                                                label {
+                                                    if is_unscaled { "Batches" } else { "Servings" }
+                                                    input {
+                                                        class: "neumo-inset input input--shared",
+                                                        r#type: "number",
+                                                        min: 1,
+                                                        max: max_amount,
+                                                        disabled: frozen,
+                                                        value: field_val,
+                                                        oninput: move |e| {
+                                                            let text = e.value();
+                                                            if let Some(recipe) = selected().get(index) {
+                                                                serving_inputs.write().insert(recipe.source.key(), text.clone());
+                                                            }
+                                                            let value = text
+                                                                .parse::<i32>()
+                                                                .ok()
+                                                                .filter(|v| (1..=max_amount).contains(v));
+                                                            if let Some(recipe) = selected.write().get_mut(index) {
+                                                                if is_unscaled {
+                                                                    recipe.source.batch_count = value;
+                                                                } else {
+                                                                    recipe.source.target_servings = value;
+                                                                }
+                                                            }
+                                                        },
+                                                    }
                                                 }
                                             }
                                         }
@@ -2023,9 +2023,10 @@ fn GroceryListEditor(
                                         let unadded = entry();
                                         for recipe in selected().iter() {
                                             if let Some(raw) = serving_inputs().get(&recipe.source.key()) {
+                                                let max_batches = i32::from(crate::meal_plan::MAX_BATCH_COUNT);
                                                 if recipe.source.base_servings.is_none_or(|s| s <= 0) {
-                                                    if raw.parse::<i32>().ok().is_none_or(|v| !(1..=100).contains(&v)) {
-                                                        error.set(Some("Batch count must be between 1 and 100.".into()));
+                                                    if raw.parse::<i32>().ok().is_none_or(|v| !(1..=max_batches).contains(&v)) {
+                                                        error.set(Some(format!("Batch count must be between 1 and {max_batches}.")));
                                                         return;
                                                     }
                                                 } else if raw.parse::<i32>().ok().is_none_or(|v| !(1..=MAX_SERVINGS).contains(&v)) {
@@ -2114,7 +2115,7 @@ fn GroceryListEditor(
                                                     let selected_before = selected();
                                                     let mut reviewed = Vec::new();
                                                     for prior in selected_before {
-                                                        if let Ok(mut fresh) = crate::api::grocery_list::preview_grocery_recipe_version(
+                                                        if let Ok(mut fresh) = preview_grocery_recipe(
                                                                 form_account(),
                                                                 prior.source.recipe_id,
                                                                 prior.source.version_number,
