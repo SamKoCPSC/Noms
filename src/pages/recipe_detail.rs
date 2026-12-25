@@ -2556,6 +2556,8 @@ fn RecipeDetailContents(id: String) -> Element {
     let form_account = crate::auth::account_binding::use_form_account();
     // ── Resources ────────────────────────────────────────────────────────
     let auth = use_auth();
+    let mut planning = use_signal(|| false);
+    let mut plan_feedback = use_signal(|| None::<(String, String)>);
     crate::components::ingredient_vocabulary::use_editor_vocabulary();
 
     // Clone id before each use_resource to avoid move issues.
@@ -2920,6 +2922,20 @@ fn RecipeDetailContents(id: String) -> Element {
             if exporting() {
                 super::recipe_json_controls::RecipeJsonExport { recipe_id: recipe.id.to_string(), open: exporting }
             }
+            if planning() {
+                super::meal_plan::QuickAddMealPlanModal {
+                    recipe_id: recipe.id,
+                    recipe_title: recipe.title.clone(),
+                    version_number: None,
+                    base_servings: recipe.servings,
+                    scale_multiplier: session.read().multiplier,
+                    on_close: move |_| planning.set(false),
+                    on_added: move |added: (String, String)| {
+                        planning.set(false);
+                        plan_feedback.set(Some(added));
+                    },
+                }
+            }
             CookingReader { open: cooking, session, recipe_id: recipe.id.to_string(), title: recipe.title.clone(), ingredients: recipe.ingredients.clone(), steps: recipe.instructions.clone() }
             header { class: "recipe-hero",
                 if !recipe.images.is_empty() {
@@ -2931,6 +2947,12 @@ fn RecipeDetailContents(id: String) -> Element {
                         p { class: "recipe-detail__description", "{desc}" }
                     }
                     {recipe_facts(recipe.prep_time_minutes, recipe.cook_time_minutes, recipe.servings, session)}
+                    if let Some((plan_week, msg)) = plan_feedback() {
+                        p { class: "meal-plan-banner", role: "status",
+                            span { "{msg}" }
+                            Link { to: crate::Route::MealPlan { week: Some(plan_week) }, "View meal plan" }
+                        }
+                    }
                     div { class: "recipe-tools",
                                 if !recipe.instructions.is_empty() {
                                     button { r#type: "button", class: "btn btn-primary cook-start", onclick: move |_| cooking.set(true), "Start cooking" }
@@ -2948,6 +2970,15 @@ fn RecipeDetailContents(id: String) -> Element {
                                         key: "{recipe.id}",
                                         recipe_id: recipe.id.to_string(),
                                         recipe_title: recipe.title.clone(),
+                                    }
+                                    button {
+                                        r#type: "button",
+                                        class: "btn btn-secondary touch-target",
+                                        onclick: move |_| {
+                                            plan_feedback.set(None);
+                                            planning.set(true);
+                                        },
+                                        "Add to meal plan"
                                     }
                                 }
                                 ActionMenu {
@@ -3568,6 +3599,9 @@ pub fn RecipeVersionDetail(id: String, version_number: i32) -> Element {
 
 #[component]
 fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
+    let auth = use_auth();
+    let mut planning = use_signal(|| false);
+    let mut plan_feedback = use_signal(|| None::<(String, String)>);
     crate::components::ingredient_vocabulary::use_editor_vocabulary();
     let session = use_signal(CookingAmounts::default);
     let recipe_id = id.clone();
@@ -3639,17 +3673,52 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
     rsx! {
         document::Link { rel: "stylesheet", href: asset!("/assets/recipe-detail.css") }
         div { class: "recipe-detail container",
+            if planning() {
+                if let Ok(parsed_recipe_id) = uuid::Uuid::parse_str(&id) {
+                    super::meal_plan::QuickAddMealPlanModal {
+                        recipe_id: parsed_recipe_id,
+                        recipe_title: editor.title.clone(),
+                        version_number: Some(detail.version_number),
+                        base_servings: editor.servings,
+                        scale_multiplier: session.read().multiplier,
+                        on_close: move |_| planning.set(false),
+                        on_added: move |added: (String, String)| {
+                            planning.set(false);
+                            plan_feedback.set(Some(added));
+                        },
+                    }
+                }
+            }
             RecipeAlbumPhoto { images: editor.images.clone(), title: editor.title.clone() }
             Card {
                 PageHeader {
                     title: "{editor.title}",
                     action: Some(rsx! {
-                        Link {
-                            to: crate::Route::RecipeDetail { id: id.clone() },
-                            class: "btn btn-secondary touch-target",
-                            "Back to current recipe"
+                        div { display: "flex", gap: "8px", flex_wrap: "wrap",
+                            if auth.is_authenticated {
+                                button {
+                                    r#type: "button",
+                                    class: "btn btn-primary touch-target",
+                                    onclick: move |_| {
+                                        plan_feedback.set(None);
+                                        planning.set(true);
+                                    },
+                                    "Add v{detail.version_number} to meal plan"
+                                }
+                            }
+                            Link {
+                                to: crate::Route::RecipeDetail { id: id.clone() },
+                                class: "btn btn-secondary touch-target",
+                                "Back to current recipe"
+                            }
                         }
                     }),
+                }
+                if let Some((plan_week, msg)) = plan_feedback() {
+                    p { class: "meal-plan-banner", role: "status",
+                        span { "{msg}" }
+                        Link { to: crate::Route::MealPlan { week: Some(plan_week) }, "View meal plan" }
+                    }
                 }
 
                 div {

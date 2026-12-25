@@ -1134,14 +1134,34 @@ pub fn GroceryListFromPantry(pantry_id: String, recipe_id: String) -> Element {
 }
 
 #[component]
-fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
+pub fn GroceryListFromMealPlan(week: String, days: Option<String>) -> Element {
+    match crate::meal_plan::parse_week_param(Some(&week)) {
+        Some(week_start) => {
+            let parsed_days = crate::meal_plan::parse_days_param(days.as_deref());
+            let days_key = crate::meal_plan::encode_days(&parsed_days);
+            rsx! {
+                GroceryListEditor {
+                    key: "{week_start}-{days_key}",
+                    meal_plan: Some((week_start, parsed_days)),
+                }
+            }
+        }
+        None => rsx! { p { role: "alert", "This meal plan link is invalid." } },
+    }
+}
+
+#[component]
+fn GroceryListEditor(
+    initial: Option<(Uuid, Uuid)>,
+    meal_plan: Option<(chrono::NaiveDate, Vec<u8>)>,
+) -> Element {
     crate::components::ingredient_vocabulary::use_editor_vocabulary();
     let form_account = use_form_account();
     let auth = use_context::<Signal<AuthContext>>();
     let navigator = use_navigator();
     let mut name = use_signal(String::new);
     let mut note = use_signal(String::new);
-    let mut recipe_mode = use_signal(|| initial.is_some());
+    let mut recipe_mode = use_signal(|| initial.is_some() || meal_plan.is_some());
     let mut missing_only = use_signal(|| initial.is_some());
     let mut include_optional = use_signal(|| true);
     let mut pantry_id = use_signal(|| initial.map(|(pantry, _)| pantry));
@@ -1187,7 +1207,9 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
     let mut entry = use_signal(ItemFields::default);
     let mut swaps = use_signal(Vec::<PantrySwap>::new);
     let mut selected = use_signal(Vec::<GroceryRecipePreview>::new);
-    let mut serving_inputs = use_signal(std::collections::HashMap::<Uuid, String>::new);
+    let mut serving_inputs =
+        use_signal(std::collections::HashMap::<(Uuid, Option<i32>), String>::new);
+    let mut meal_plan_notice = use_signal(|| None::<String>);
     let mut query = use_signal(String::new);
     let mut search_query = use_signal(String::new);
     let mut offset = use_signal(|| 0_i64);
@@ -1204,7 +1226,12 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
     let mut pending = use_signal(|| None::<GroceryCreate>);
     let mut created = use_signal(|| None::<Uuid>);
     let mut add_recipe = move |id: Uuid| {
-        if selecting() || busy() || selected().iter().any(|p| p.source.recipe_id == id) {
+        if selecting()
+            || busy()
+            || selected()
+                .iter()
+                .any(|p| p.source.recipe_id == id && p.source.version_number.is_none())
+        {
             return;
         }
         if selected().len() >= MAX_RECIPES {
@@ -1214,10 +1241,10 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
         selecting.set(true);
         error.set(None);
         spawn(async move {
-            match preview_grocery_recipe(form_account(), id).await {
+            match preview_grocery_recipe(form_account(), id, None).await {
                 Ok(preview) => {
                     if auth.peek().current_user_id == form_account() {
-                        serving_inputs.write().remove(&id);
+                        serving_inputs.write().remove(&preview.source.key());
                         selected.write().push(preview);
                         reference.set(String::new());
                     } else {
@@ -1235,6 +1262,55 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
             seeded.set(true);
             if let Some((_, recipe)) = initial {
                 add_recipe(recipe);
+            } else if let Some((week_start, days)) = meal_plan.clone() {
+                if name.peek().trim().is_empty() {
+                    name.set(format!(
+                        "Meal plan · {}",
+                        crate::meal_plan::format_week_range(week_start)
+                    ));
+                }
+                selecting.set(true);
+                error.set(None);
+                spawn(async move {
+                    match crate::api::meal_plan::preview_meal_plan_for_grocery(
+                        form_account(),
+                        week_start,
+                        days,
+                    )
+                    .await
+                    {
+                        Ok(handoff) => {
+                            if auth.peek().current_user_id == form_account() {
+                                let mut notes = Vec::new();
+                                if handoff.skipped_unavailable > 0 {
+                                    notes.push(format!(
+                                        "{} unavailable meal{} skipped.",
+                                        handoff.skipped_unavailable,
+                                        if handoff.skipped_unavailable == 1 {
+                                            " was"
+                                        } else {
+                                            "s were"
+                                        }
+                                    ));
+                                }
+                                if handoff.truncated_over_limit > 0 {
+                                    notes.push(format!(
+                                        "Only the first {MAX_RECIPES} distinct recipes were loaded ({} more exceeded the limit).",
+                                        handoff.truncated_over_limit
+                                    ));
+                                }
+                                if !notes.is_empty() {
+                                    meal_plan_notice.set(Some(notes.join(" ")));
+                                }
+                                selected.set(handoff.previews);
+                            } else {
+                                error.set(Some(ACCOUNT_COMPLETION_CHANGED_FEEDBACK.into()));
+                            }
+                        }
+                        Err(problem) => error.set(Some(feedback(&problem))),
+                    }
+                    selecting.set(false);
+                });
             }
         }
     });
@@ -1273,12 +1349,12 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                 if options.is_empty() {
                     continue;
                 }
-                let id = recipe.source.recipe_id;
+                let key = recipe.source.key();
                 let choice = swaps
                     .read()
                     .iter()
                     .find(|s| {
-                        s.recipe == id
+                        (s.recipe, s.version_number) == key
                             && s.ingredient == index
                             && options.iter().any(|(i, _)| *i == s.alternative)
                     })
@@ -1295,12 +1371,21 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                     ));
                     active_swaps.push(s.clone());
                 }
+                let version_label = recipe
+                    .source
+                    .version_number
+                    .map(|v| format!(" (v{v})"))
+                    .unwrap_or_default();
                 swap_rows.push((
-                    id,
+                    key,
                     index,
                     format!(
-                        "{} — {} {} {}",
-                        recipe.source.title, primary.amount, primary.unit, primary.name
+                        "{}{} — {} {} {}",
+                        recipe.source.title,
+                        version_label,
+                        primary.amount,
+                        primary.unit,
+                        primary.name
                     ),
                     options,
                     choice.map(|s| s.alternative),
@@ -1478,12 +1563,12 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                                         Link { to: Route::PantryNew {}, "Create pantry" }
                                     }
                                 }
-                                for (id,index,label,options,chosen) in swap_rows {
+                                for (key,index,label,options,chosen) in swap_rows {
                                     label { "{label}"
                                         select { disabled: frozen, value: chosen.map(|i|i.to_string()).unwrap_or_default(),
                                             onchange: move |e| {
                                                 let mut choices = swaps.write();
-                                                if let Some(recipe) = selected.read().iter().find(|r| r.source.recipe_id == id) {
+                                                if let Some(recipe) = selected.read().iter().find(|r| r.source.key() == key) {
                                                     recipe.choose_swap(index, e.value().parse().ok(), &mut choices);
                                                 }
                                             },
@@ -1566,12 +1651,12 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                                                     }
                                                     button {
                                                         class: "btn btn-secondary",
-                                                        disabled: frozen || selecting() || selected().iter().any(|s| s.source.recipe_id == recipe.id),
+                                                        disabled: frozen || selecting() || selected().iter().any(|s| s.source.recipe_id == recipe.id && s.source.version_number.is_none()),
                                                         onclick: {
                                                             let id = recipe.id;
                                                             move |_| add_recipe(id)
                                                         },
-                                                        if selected().iter().any(|s| s.source.recipe_id == recipe.id) {
+                                                        if selected().iter().any(|s| s.source.recipe_id == recipe.id && s.source.version_number.is_none()) {
                                                             "Selected"
                                                         } else {
                                                             "Add"
@@ -1663,51 +1748,93 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                                         "Checking recipe access…"
                                     }
                                 }
+                                if let Some(notice) = meal_plan_notice() {
+                                    p {
+                                        role: "status",
+                                        class: "grocery-muted",
+                                        "{notice}"
+                                    }
+                                }
                                 for (index, recipe) in selected().iter().enumerate() {
                                     div {
-                                        key: "{recipe.source.recipe_id}",
+                                        key: "{recipe.source.recipe_id}-{recipe.source.version_number.unwrap_or(0)}",
                                         class: "grocery-selected-recipe",
                                         div {
 
                                             strong {
 
                                                 "{recipe.source.title}"
+                                                if let Some(v) = recipe.source.version_number {
+                                                    " · v{v}"
+                                                }
                                             }
                                             if recipe.source.base_servings.is_none_or(|s| s <= 0) {
                                                 small {
-
-                                                    "Base servings unknown. Original amounts will be copied."
+                                                    if let Some(meals) = recipe.source.meal_count.filter(|m| *m > 1) {
+                                                        "No base servings · {meals} meals"
+                                                    } else {
+                                                        "Base servings unknown · scale by batches."
+                                                    }
                                                 }
                                             } else {
                                                 small {
-
                                                     "Base: {recipe.source.base_servings.unwrap_or(1)} servings"
+                                                    if let Some(meals) = recipe.source.meal_count.filter(|m| *m > 1) {
+                                                        " · {meals} meals"
+                                                    }
                                                 }
                                             }
                                         }
-                                        label {
-
-                                            "Servings"
-                                            input {
-                                                class: "neumo-inset input input--shared",
-                                                r#type: "number",
-                                                min: 1,
-                                                max: MAX_SERVINGS,
-                                                disabled: frozen || recipe.source.base_servings.is_none_or(|s| s <= 0),
-                                                value: serving_inputs().get(&recipe.source.recipe_id).cloned().unwrap_or_else(||recipe.source.target_servings.or(recipe.source.base_servings.filter(|s|*s>0)).map(|s|s.to_string()).unwrap_or_default()),
-                                                oninput: move |e| {
-                                                    let text = e.value();
-                                                    if let Some(recipe) = selected().get(index) {
-                                                        serving_inputs.write().insert(recipe.source.recipe_id,text.clone());
+                                        {
+                                            let is_unscaled = recipe.source.base_servings.is_none_or(|s| s <= 0);
+                                            let max_amount = if is_unscaled {
+                                                i32::from(crate::meal_plan::MAX_BATCH_COUNT)
+                                            } else {
+                                                MAX_SERVINGS
+                                            };
+                                            let default_val = if is_unscaled {
+                                                recipe.source.batch_count.unwrap_or(1).to_string()
+                                            } else {
+                                                recipe
+                                                    .source
+                                                    .target_servings
+                                                    .or(recipe.source.base_servings.filter(|s| *s > 0))
+                                                    .map(|s| s.to_string())
+                                                    .unwrap_or_default()
+                                            };
+                                            let field_val = serving_inputs()
+                                                .get(&recipe.source.key())
+                                                .cloned()
+                                                .unwrap_or(default_val);
+                                            rsx! {
+                                                label {
+                                                    if is_unscaled { "Batches" } else { "Servings" }
+                                                    input {
+                                                        class: "neumo-inset input input--shared",
+                                                        r#type: "number",
+                                                        min: 1,
+                                                        max: max_amount,
+                                                        disabled: frozen,
+                                                        value: field_val,
+                                                        oninput: move |e| {
+                                                            let text = e.value();
+                                                            if let Some(recipe) = selected().get(index) {
+                                                                serving_inputs.write().insert(recipe.source.key(), text.clone());
+                                                            }
+                                                            let value = text
+                                                                .parse::<i32>()
+                                                                .ok()
+                                                                .filter(|v| (1..=max_amount).contains(v));
+                                                            if let Some(recipe) = selected.write().get_mut(index) {
+                                                                if is_unscaled {
+                                                                    recipe.source.batch_count = value;
+                                                                } else {
+                                                                    recipe.source.target_servings = value;
+                                                                }
+                                                            }
+                                                        },
                                                     }
-                                                    let value = text
-                                                        .parse::<i32>()
-                                                        .ok()
-                                                        .filter(|v| (1..=MAX_SERVINGS).contains(v));
-                                                    if let Some(recipe) = selected.write().get_mut(index) {
-                                                        recipe.source.target_servings = value;
-                                                    }
-                                                },
+                                                }
                                             }
                                         }
                                         button {
@@ -1715,9 +1842,10 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                                             aria_label: "Remove {recipe.source.title}",
                                             disabled: frozen,
                                             onclick: move |_| {
-                                                let removed=selected.write().remove(index);
-                                                swaps.write().retain(|s| s.recipe != removed.source.recipe_id);
-                                                serving_inputs.write().remove(&removed.source.recipe_id);
+                                                let removed = selected.write().remove(index);
+                                                let rkey = removed.source.key();
+                                                swaps.write().retain(|s| (s.recipe, s.version_number) != rkey);
+                                                serving_inputs.write().remove(&rkey);
                                             },
                                             "✕"
                                         }
@@ -1907,9 +2035,16 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                                         let mut extras = manual();
                                         let unadded = entry();
                                         for recipe in selected().iter() {
-                                            if let Some(raw)=serving_inputs().get(&recipe.source.recipe_id) {
-                                                if raw.parse::<i32>().ok().is_none_or(|v|!(1..=MAX_SERVINGS).contains(&v)) {
-                                                    error.set(Some("Target servings must be between 1 and 10,000.".into()));return;
+                                            if let Some(raw) = serving_inputs().get(&recipe.source.key()) {
+                                                let max_batches = i32::from(crate::meal_plan::MAX_BATCH_COUNT);
+                                                if recipe.source.base_servings.is_none_or(|s| s <= 0) {
+                                                    if raw.parse::<i32>().ok().is_none_or(|v| !(1..=max_batches).contains(&v)) {
+                                                        error.set(Some(format!("Batch count must be between 1 and {max_batches}.")));
+                                                        return;
+                                                    }
+                                                } else if raw.parse::<i32>().ok().is_none_or(|v| !(1..=MAX_SERVINGS).contains(&v)) {
+                                                    error.set(Some("Target servings must be between 1 and 10,000.".into()));
+                                                    return;
                                                 }
                                             }
                                         }
@@ -1930,6 +2065,9 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                                                     recipe_id: p.source.recipe_id,
                                                     target_servings: p.source.target_servings,
                                                     expected_revision: p.source.revision.clone(),
+                                                    version_number: p.source.version_number,
+                                                    batch_count: p.source.batch_count,
+                                                    meal_count: p.source.meal_count,
                                                 })
                                                 .collect(),
                                             swaps: active_swaps.clone(),
@@ -1984,6 +2122,7 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                                                 }
                                                 if text.contains("selected recipe changed")
                                                     || text.contains("Recipe not accessible")
+                                                    || text.contains("Pinned recipe version is not available")
                                                 {
                                                     pending.set(None);
                                                     let selected_before = selected();
@@ -1992,15 +2131,20 @@ fn GroceryListEditor(initial: Option<(Uuid, Uuid)>) -> Element {
                                                         if let Ok(mut fresh) = preview_grocery_recipe(
                                                                 form_account(),
                                                                 prior.source.recipe_id,
+                                                                prior.source.version_number,
                                                             )
                                                             .await
                                                         {
                                                             if fresh.source.base_servings.is_some_and(|s|s>0) {
                                                                 fresh.source.target_servings = prior.source.target_servings;
                                                             } else {
-                                                                serving_inputs.write().remove(&fresh.source.recipe_id);
+                                                                fresh.source.batch_count = prior.source.batch_count;
+                                                                serving_inputs.write().remove(&fresh.source.key());
                                                             }
+                                                            fresh.source.meal_count = prior.source.meal_count;
                                                             reviewed.push(fresh);
+                                                        } else {
+                                                            serving_inputs.write().remove(&prior.source.key());
                                                         }
                                                     }
                                                     swaps.write().clear(); selected.set(reviewed);

@@ -15,6 +15,7 @@ pub mod achievements;
 pub mod diff;
 pub mod grocery;
 pub mod grocery_transfer;
+pub mod meal_plan;
 mod media_assets;
 pub mod pantry;
 pub mod pantry_recipes;

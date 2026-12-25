@@ -8,6 +8,7 @@ use dioxus::prelude::*;
 pub(crate) enum KitchenView {
     Pantry,
     Groceries,
+    MealPlan,
 }
 
 impl KitchenView {
@@ -19,7 +20,9 @@ impl KitchenView {
             Route::GroceryLists {}
             | Route::GroceryListNew {}
             | Route::GroceryListFromPantry { .. }
+            | Route::GroceryListFromMealPlan { .. }
             | Route::GroceryListDetail { .. } => Some(Self::Groceries),
+            Route::MealPlan { .. } => Some(Self::MealPlan),
             _ => None,
         }
     }
@@ -64,9 +67,11 @@ pub fn KitchenLayout() -> Element {
     // The enclosing session scope resets these destinations on account changes.
     let mut pantry = use_signal(|| Route::Pantry {});
     let mut groceries = use_signal(|| Route::GroceryLists {});
+    let mut meal_plan = use_signal(|| Route::MealPlan { week: None });
     use_effect(use_reactive(&route, move |route| match route {
         Route::Pantry {} | Route::PantryDetail { .. } => pantry.set(route),
         Route::GroceryLists {} | Route::GroceryListDetail { .. } => groceries.set(route),
+        Route::MealPlan { .. } => meal_plan.set(route),
         _ => (),
     }));
     rsx! {
@@ -81,6 +86,7 @@ pub fn KitchenLayout() -> Element {
                         for (view, label, destination) in [
                             (KitchenView::Pantry, "Pantry", pantry()),
                             (KitchenView::Groceries, "Grocery lists", groceries()),
+                            (KitchenView::MealPlan, "Meal plan", meal_plan()),
                         ] {
                             SectionLink {
                                 to: destination,
@@ -94,6 +100,7 @@ pub fn KitchenLayout() -> Element {
                         match active {
                             Some(KitchenView::Pantry) => "Track what ingredients you have and determine what recipes are available.",
                             Some(KitchenView::Groceries) => "Create a grocery list based on selected recipes.",
+                            Some(KitchenView::MealPlan) => "Plan meals for the week and generate a grocery list from any days you choose.",
                             None => "",
                         }
                     }
@@ -176,6 +183,13 @@ mod tests {
             assert_eq!(route, new.parse().unwrap());
             assert_eq!(KitchenView::for_route(&route), Some(view));
         }
+        let meal_plan_alias: Route = "/meal-plan".parse().unwrap();
+        assert_eq!(meal_plan_alias, Route::MealPlan { week: None });
+        assert_eq!(meal_plan_alias, "/kitchen/meal-plan".parse().unwrap());
+        assert_eq!(
+            KitchenView::for_route(&meal_plan_alias),
+            Some(KitchenView::MealPlan)
+        );
         assert_eq!(KitchenView::for_route(&Route::Dashboard {}), None);
     }
 }

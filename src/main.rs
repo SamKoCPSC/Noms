@@ -18,6 +18,7 @@ mod config;
 #[cfg(feature = "server")]
 mod db;
 mod grocery;
+mod meal_plan;
 #[cfg(feature = "server")]
 mod middleware;
 mod pages;
@@ -49,12 +50,12 @@ use components::{AppLayout, ErrorFallback, KitchenLayout};
 use pages::{
     About, AdminArtwork, AdminCommentThread, AdminComments, AdminHistory, AdminHome, AdminRecipes,
     AdminUser, AdminUserThread, AdminUsers, CollectionDetail, CollectionEdit, CollectionList,
-    CollectionNew, CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromPantry,
-    GroceryListNew, GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue,
-    NotFound, Pantry, PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit,
-    RecipeImport, RecipeNew, RecipeReportCase, RecipeReportQueue, RecipeVersionDetail,
-    RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile, StickerBook, Terms, UserProfile,
-    UserReportCase, UserReportQueue,
+    CollectionNew, CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromMealPlan,
+    GroceryListFromPantry, GroceryListNew, GroceryLists, Home, HowTo, Login, MealPlan, MobileYou,
+    ModerationCase, ModerationQueue, NotFound, Pantry, PantryDetail, PantryNew, RecipeDetail,
+    RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew, RecipeReportCase, RecipeReportQueue,
+    RecipeVersionDetail, RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile,
+    StickerBook, Terms, UserProfile, UserReportCase, UserReportQueue,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -142,9 +143,14 @@ enum GeneratedRoute {
         GroceryListNew {},
         #[route("/kitchen/grocery-lists/new/from-pantry/:pantry_id/:recipe_id")]
         GroceryListFromPantry { pantry_id: String, recipe_id: String },
+        #[route("/kitchen/grocery-lists/new/from-meal-plan/:week?:days")]
+        GroceryListFromMealPlan { week: String, days: Option<String> },
         #[redirect("/grocery-lists/:id", |id: String| Self::GroceryListDetail { id })]
         #[route("/kitchen/grocery-lists/:id")]
         GroceryListDetail { id: String },
+        #[redirect("/meal-plan", || Self::MealPlan { week: None })]
+        #[route("/kitchen/meal-plan?:week")]
+        MealPlan { week: Option<String> },
         #[end_layout]
         #[route("/collections")]
         CollectionList {},
@@ -198,6 +204,10 @@ const GROCERY_CSS: Asset = asset!(
 );
 const PANTRY_CSS: Asset = asset!(
     "/assets/pantry.css",
+    CssAssetOptions::new().with_minify(false)
+);
+const MEAL_PLAN_CSS: Asset = asset!(
+    "/assets/meal-plan.css",
     CssAssetOptions::new().with_minify(false)
 );
 const MOBILE_CSS: Asset = asset!("/assets/mobile.css");
@@ -712,6 +722,7 @@ fn App() -> Element {
         document::Link { rel: "stylesheet", href: MOBILE_CSS }
         document::Link { rel: "stylesheet", href: GROCERY_CSS }
         document::Link { rel: "stylesheet", href: PANTRY_CSS }
+        document::Link { rel: "stylesheet", href: MEAL_PLAN_CSS }
         document::Style { {format!("@font-face{{font-family:Fredoka;font-style:normal;font-weight:300 700;font-display:swap;src:url('{}') format('truetype')}}@font-face{{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url('{}') format('truetype')}}", FREDOKA, NUNITO)} }
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }
 
