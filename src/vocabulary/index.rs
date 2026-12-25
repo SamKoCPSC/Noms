@@ -223,6 +223,29 @@ impl SearchIndex {
             })
             .collect()
     }
+
+    /// Resolve an exact normalized label or alias match to its canonical entry ID.
+    pub fn exact_id(&self, query: &str) -> Option<Uuid> {
+        if query.chars().count() > MAX_TEXT {
+            return None;
+        }
+        let query = normalize(query);
+        if query.is_empty() {
+            return None;
+        }
+        let first = self.prepared.terms.partition_point(|term| term.key < query);
+        self.prepared.terms[first..]
+            .iter()
+            .take_while(|term| term.key == query)
+            .min_by_key(|term| {
+                (
+                    term.exact_rank,
+                    std::cmp::Reverse(self.counts[term.entry]),
+                    term.entry,
+                )
+            })
+            .map(|term| self.prepared.catalog.entries[term.entry].id)
+    }
 }
 
 #[cfg(test)]
@@ -297,5 +320,15 @@ mod tests {
             popularity: vec![],
         };
         assert!(bad.validate().is_err());
+    }
+    #[test]
+    fn exact_id_resolves_labels_and_aliases_without_prefix_false_positives() {
+        let (version, catalog) = fixture();
+        let index = SearchIndex::new(&version, catalog, &[]).unwrap();
+        assert_eq!(index.exact_id("Garlic").map(|id| id.as_u128()), Some(1));
+        assert_eq!(index.exact_id("  shoyu  ").map(|id| id.as_u128()), Some(5));
+        assert_eq!(index.exact_id("gar"), None);
+        assert_eq!(index.exact_id("unknown spice"), None);
+        assert_eq!(index.exact_id(""), None);
     }
 }

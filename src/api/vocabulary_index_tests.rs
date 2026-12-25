@@ -24,7 +24,7 @@ fn request(path: &str) -> axum::http::request::Builder {
 }
 
 #[tokio::test]
-async fn anonymous_downloads_fail_before_accessing_database_even_with_conditional_headers() {
+async fn anonymous_downloads_without_resolved_ip_fail_closed_before_accessing_database() {
     let pool = sqlx::postgres::PgPoolOptions::new()
         .connect_lazy("postgresql://unused:unused@127.0.0.1:1/unused")
         .unwrap();
@@ -44,9 +44,60 @@ async fn anonymous_downloads_fail_before_accessing_database_even_with_conditiona
             )
             .await
             .unwrap();
-        assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(r.status(), StatusCode::TOO_MANY_REQUESTS);
         assert_eq!(r.headers()[header::CACHE_CONTROL], "no-store");
     }
+}
+
+#[tokio::test]
+async fn anonymous_downloads_with_resolved_ip_succeed() {
+    let (_db, pool) = crate::test_utils::setup_test_db().await;
+    let seed: SeedFile = serde_json::from_str(include_str!(
+        "../../data/vocabulary/adapters/foodon-cooking-base-ingredients.json"
+    ))
+    .unwrap();
+    let sources: SourceManifest = serde_json::from_str(include_str!(
+        "../../data/vocabulary/adapters/foodon-cooking-base-sources.json"
+    ))
+    .unwrap();
+    store::seed(&pool, &seed, &sources, false).await.unwrap();
+    let app = router(pool, None);
+    let ip_header = &*crate::middleware::rate_limit::RESOLVED_CLIENT_IP;
+    let r = app
+        .clone()
+        .oneshot(
+            request(MANIFEST_PATH)
+                .header(ip_header, "198.51.100.10")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r.status(), StatusCode::OK);
+    let manifest: Manifest =
+        serde_json::from_slice(&to_bytes(r.into_body(), 1024 * 1024).await.unwrap()).unwrap();
+    let r = app
+        .clone()
+        .oneshot(
+            request(&manifest.url)
+                .header(ip_header, "198.51.100.10")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r.status(), StatusCode::OK);
+    let icon_url = format!("/api/vocabulary/icons/ingredient/{}", seed.entries[0].id);
+    let r = app
+        .oneshot(
+            request(&icon_url)
+                .header(ip_header, "198.51.100.10")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r.status(), StatusCode::OK);
 }
 
 #[tokio::test]

@@ -41,4 +41,4 @@ pub mod ingredient_autocomplete;
 pub(crate) mod ingredient_vocabulary;
 pub(crate) mod recipe_title_autocomplete;
 pub mod unit_autocomplete;
-mod vocabulary_icons;
+pub(crate) mod vocabulary_icons;

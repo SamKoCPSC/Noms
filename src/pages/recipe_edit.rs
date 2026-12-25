@@ -1571,6 +1571,9 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                 display: "flex",
                                 gap: "var(--space-sm)",
                                 align_items: "center",
+                                crate::components::vocabulary_icons::EquipmentRowIcon {
+                                    name: equipment()[idx].name.clone(),
+                                }
                                 crate::components::equipment_autocomplete::EquipmentAutocomplete {
                                     id: "recipe-equipment-{idx}",
                                     accessible_name: "Equipment {idx + 1} name",
