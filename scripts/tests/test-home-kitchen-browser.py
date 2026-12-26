@@ -25,6 +25,15 @@ async def check_chapter_layout(page, chapter, model, aspect, output, stem):
     for width, name in [(1440, 'desktop'), (390, 'mobile')]:
         await page.set_viewport_size({'width':width,'height':900})
         await chapter.evaluate("e => e.scrollIntoView({block:'center',behavior:'instant'})")
+        await page.wait_for_function(
+            """chapter => [...chapter.querySelectorAll('[data-reveal]')].every(el => {
+                if (el.dataset.reveal === 'pending') return false;
+                const style = getComputedStyle(el);
+                return style.opacity === '1' && style.transform === 'none';
+            })""",
+            arg=await chapter.element_handle(),
+            polling=50,
+        )
         await page.evaluate('paint()');await page.evaluate('step(3)')
         assert not await page.evaluate('document.documentElement.scrollWidth > innerWidth')
         assert await model.locator("canvas").evaluate("(c, ratio) => Math.abs(c.clientWidth / c.clientHeight - ratio) < .02", aspect)

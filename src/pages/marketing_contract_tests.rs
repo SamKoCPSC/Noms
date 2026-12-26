@@ -469,9 +469,20 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(html.contains("Free to use."));
         assert!(html.contains("Your data is never shared or sold."));
         assert!(html.contains("loading=\"lazy\""));
+        assert!(!html.contains("data-reveal=\"pending\""));
         assert!(!html.contains("<iframe"));
         assert!(!html.contains("Maya Chen"));
     }
+    let home_css = include_str!("../../assets/home.css");
+    assert!(home_css.contains(r#"[data-reveal="pending"]"#));
+    assert!(home_css.contains(r#"[data-reveal="visible"]"#));
+    let reduced_motion = home_css
+        .split("@media (prefers-reduced-motion: reduce)")
+        .nth(1)
+        .unwrap();
+    assert!(reduced_motion.contains(r#"[data-reveal="pending"]"#));
+    let print_css = home_css.split("@media print").nth(1).unwrap();
+    assert!(print_css.contains(r#"[data-reveal="pending"]"#));
 }
 
 #[test]
