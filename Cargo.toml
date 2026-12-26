@@ -65,7 +65,7 @@ web-sys = { version = "0.3.98", features = [
     "DragEvent", "PointerEvent", "KeyboardEvent", "Event", "CustomEvent", "EventTarget", "HtmlElement", "HtmlDialogElement",
     "CssStyleDeclaration", "DomRect", "DomRectList", "NodeList", "FocusOptions",
     "MediaQueryList", "WebGlRenderingContext", "WebGlProgram", "WebGlShader", "WebGlBuffer", "WebGlUniformLocation", "WebGlTexture", "WebGlFramebuffer", "WebGlRenderbuffer", "WebGlContextEvent", "ScrollToOptions",
-    "VisualViewport", "ResizeObserver", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollBehavior",
+    "VisualViewport", "ResizeObserver", "IntersectionObserver", "IntersectionObserverEntry", "IntersectionObserverInit", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollBehavior",
     "Cache", "CacheStorage", "Response", "RequestCache", "AbortController", "AbortSignal"
 ] }
 js-sys = "0.3"

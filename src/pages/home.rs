@@ -166,6 +166,21 @@ fn FeaturePreviews(features: &'static [Feature]) -> Element {
 #[component]
 pub fn Home() -> Element {
     let auth = use_auth();
+    #[cfg(target_arch = "wasm32")]
+    let reveal = use_hook(|| {
+        std::rc::Rc::new(std::cell::RefCell::new(
+            None::<super::home_reveal::RevealHandle>,
+        ))
+    });
+    #[cfg(target_arch = "wasm32")]
+    {
+        let reveal = reveal.clone();
+        use_drop(move || {
+            if let Some(handle) = reveal.borrow_mut().take() {
+                handle.dispose();
+            }
+        });
+    }
     rsx! {
         document::Link { rel: "stylesheet", href: HOME_CSS }
         PageMeta {
@@ -173,7 +188,28 @@ pub fn Home() -> Element {
             description: "Noms is a community-focused recipe archive designed for saving, sharing, and developing recipes",
             path: "/",
         }
-        div { class: "home-page landing-page",
+        div {
+            class: "home-page landing-page",
+            onmounted: move |_| {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    if let Some(root) = web_sys::window()
+                        .and_then(|window| window.document())
+                        .and_then(|document| {
+                            document
+                                .query_selector(".home-page.landing-page")
+                                .ok()
+                                .flatten()
+                        })
+                    {
+                        let mut slot = reveal.borrow_mut();
+                        if let Some(previous) = slot.take() {
+                            previous.dispose();
+                        }
+                        *slot = super::home_reveal::observe(&root);
+                    }
+                }
+            },
             div { class: "landing-hero-background",
                 section { class: "landing-hero landing-wrap", aria_labelledby: "home-title",
                     div { class: "landing-hero-copy",
