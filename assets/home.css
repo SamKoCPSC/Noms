@@ -165,12 +165,18 @@
 .landing-screenshot-scroll picture img { max-width: 100%; }
 .landing-enlarged-desktop { width: 1120px; }
 .landing-enlarged-phone { width: 390px; }
-/* Entrance motion never gates content visibility or requires JavaScript. */
+/* Entrance motion never gates SSR or no-JS visibility; pending states are added only after hydration. */
 .landing-hero-copy, .landing-hero-visual { animation: landing-hero-enter .6s cubic-bezier(.22,1,.36,1) both; }
+.landing-hero-visual { animation-delay: 100ms; }
 @keyframes landing-hero-enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes landing-enter { from { opacity: .4; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@supports (animation-timeline: view()) {
-    .landing-chapter-copy { animation: landing-enter linear both; animation-timeline: view(); animation-range: entry 0% entry 65%; }
+.landing-page [data-reveal="pending"] { opacity: 0; transform: translateY(20px); }
+.landing-page :where(.landing-app-window, .landing-cooking-phone, .landing-mobile-previews)[data-reveal="pending"] { transform: translateY(18px) scale(.985); }
+.landing-page [data-reveal="visible"] {
+    opacity: 1;
+    transform: none;
+    transition:
+        opacity .56s cubic-bezier(.22,1,.36,1) var(--reveal-delay, 0ms),
+        transform .62s cubic-bezier(.22,1,.36,1) var(--reveal-delay, 0ms);
 }
 @media (max-width: 1050px) {
     .landing-page .landing-wrap { width: calc(100% - 64px); }
@@ -249,8 +255,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .landing-page *, .landing-page *::before, .landing-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto; }
+    .landing-page [data-reveal="pending"] { opacity: 1 !important; transform: none !important; }
     .landing-cooking-frames img:not(:first-child) { display: none; }
     .landing-preview-controls button { display: none; }
+}
+@media print {
+    .landing-page [data-reveal="pending"] { opacity: 1 !important; transform: none !important; }
 }
 @media (forced-colors: active) {
     .landing-app-window, .landing-phone, .landing-trust { border: 1px solid CanvasText; }

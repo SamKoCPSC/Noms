@@ -166,6 +166,18 @@ fn FeaturePreviews(features: &'static [Feature]) -> Element {
 #[component]
 pub fn Home() -> Element {
     let auth = use_auth();
+    #[cfg(target_arch = "wasm32")]
+    let reveal =
+        use_hook(|| std::rc::Rc::new(std::cell::RefCell::new(None::<wasm_bindgen::JsValue>)));
+    #[cfg(target_arch = "wasm32")]
+    {
+        let reveal = reveal.clone();
+        use_drop(move || {
+            if let Some(handle) = reveal.borrow_mut().take() {
+                reveal_browser::dispose(&handle);
+            }
+        });
+    }
     rsx! {
         document::Link { rel: "stylesheet", href: HOME_CSS }
         PageMeta {
@@ -173,7 +185,31 @@ pub fn Home() -> Element {
             description: "Noms is a community-focused recipe archive designed for saving, sharing, and developing recipes",
             path: "/",
         }
-        div { class: "home-page landing-page",
+        div {
+            class: "home-page landing-page",
+            onmounted: move |_| {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    if let Some(root) = web_sys::window()
+                        .and_then(|window| window.document())
+                        .and_then(|document| {
+                            document
+                                .query_selector(".home-page.landing-page")
+                                .ok()
+                                .flatten()
+                        })
+                    {
+                        let mut slot = reveal.borrow_mut();
+                        if let Some(previous) = slot.take() {
+                            reveal_browser::dispose(&previous);
+                        }
+                        let handle = reveal_browser::observe(&root);
+                        if !handle.is_null() && !handle.is_undefined() {
+                            *slot = Some(handle);
+                        }
+                    }
+                }
+            },
             div { class: "landing-hero-background",
                 section { class: "landing-hero landing-wrap", aria_labelledby: "home-title",
                     div { class: "landing-hero-copy",
@@ -451,5 +487,19 @@ fn LandingScreenshot(
                 }
             }
         }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+mod reveal_browser {
+    use wasm_bindgen::prelude::*;
+    use web_sys::Element;
+
+    #[wasm_bindgen(module = "/assets/home-reveal.js")]
+    extern "C" {
+        #[wasm_bindgen(js_name = observeLandingReveal)]
+        pub(super) fn observe(root: &Element) -> JsValue;
+        #[wasm_bindgen(js_name = disposeLandingReveal)]
+        pub(super) fn dispose(handle: &JsValue);
     }
 }
