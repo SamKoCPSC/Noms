@@ -8,10 +8,10 @@ Plan what to cook across a week in Kitchen and generate an independent shopping 
 
 ## Approved v1 scope
 
-### Workspace and week navigation
+### Workspace and calendar navigation
 - Add a private **Meal plan** tab in Kitchen (`/kitchen/meal-plan`) alongside **Pantry** and **Grocery lists**.
-- Use Monday–Sunday ISO weeks with URL-addressable navigation (`/kitchen/meal-plan?week=YYYY-MM-DD`, normalized to that week's Monday), **Prev / This week / Next** controls and a date picker jump.
-- Render a 7-day grid on desktop and stacked day cards on mobile.
+- Support **Week**, **Month**, **Quarter (3 months)**, and **Year (12 months)** views with URL-addressable navigation (`/kitchen/meal-plan?week=YYYY-MM-DD` or `?view=month|quarter|year&date=YYYY-MM-DD`), **Prev / This period / Next** controls and a date picker jump.
+- Render a 7-day grid on desktop and stacked day cards on mobile in Week view, a full Mon–Sun calendar grid with cross-date drag-and-drop and inline meal pills in Month view, and interactive mini-calendars with meal-density indicators that zoom into Month or Week in Quarter and Year views.
 
 ### Slots, servings and recipe versions
 - Organize each day into customizable per-account meal slots (lazily seeded with **Breakfast**, **Lunch**, **Dinner**, **Snack**, up to 10 active slots; users can add, rename, reorder and remove slots, with soft-archiving for removed slots that still have historical entries), allowing multiple meals per slot.
@@ -22,13 +22,13 @@ Plan what to cook across a week in Kitchen and generate an independent shopping 
   - When a recipe is later deleted or made private by its author, display the saved title snapshot with an **Unavailable** badge (removable) and skip it with a clear notice during grocery generation and week copying.
 
 ### Moving, copying and quick-add
-- Provide accessible **Move** and **Duplicate** controls (day and slot picker plus up/down reorder within a slot) that work on keyboard and mobile, complemented by desktop drag-and-drop between day/slot cells.
+- Provide accessible **Move** and **Duplicate** controls (day and slot picker plus up/down reorder within a slot) that work on keyboard and mobile, complemented by desktop drag-and-drop between day/slot cells and across dates in Month view.
 - Let users **Copy week** from any source week (defaulting to the previous week) into the current week: append alongside any existing meals, preserve pinned versions, map archived slots to the first active slot and skip now-unavailable recipes with a summary notice.
 - Add a compact **Add to meal plan** modal in the toolbar of recipe detail pages (inheriting the active scaler servings when scaled) and on recipe version detail pages (pre-pinning that version).
 
 ### Grocery list generation
-- Provide a **Generate grocery list** popover with **Mon–Sun** day-toggle chips (all selected by default) and quick presets (**Full week**, **Mon–Wed**, **Thu–Sun**).
-- Hand off to the existing grocery list builder (`/kitchen/grocery-lists/new/from-meal-plan/:week` with selected days) pre-populated with the planned meals so pantry selection, missing-only mode, optional-ingredient exclusion, authored substitute swaps and independent list snapshots all work identically.
+- Provide a **Generate grocery list** modal with **Mon–Sun** day-toggle chips and quick presets (**Full week**, **Mon–Wed**, **Thu–Sun**) in Week view, plus a custom **start–end date range** picker (up to 90 days) accessible from Month, Quarter, Year, and Week views.
+- Hand off to the existing grocery list builder (`/kitchen/grocery-lists/new/from-meal-plan/:week` or `/kitchen/grocery-lists/new/from-meal-plan-range?start=&end=`) pre-populated with the planned meals so pantry selection, missing-only mode, optional-ingredient exclusion, authored substitute swaps and independent list snapshots all work identically.
 - Combine repeated occurrences of the same `(recipe_id, version_number)` in the selected days into one source with summed servings (or summed batch count for unscaled recipes), while keeping different versions of the same recipe as separate sources.
 
 ## Out of scope for v1

@@ -23,7 +23,8 @@ pub use pantry::{Pantry, PantryDetail, PantryNew};
 mod grocery;
 mod grocery_transfer;
 pub use grocery::{
-    GroceryListDetail, GroceryListFromMealPlan, GroceryListFromPantry, GroceryListNew, GroceryLists,
+    GroceryListDetail, GroceryListFromMealPlan, GroceryListFromMealPlanRange,
+    GroceryListFromPantry, GroceryListNew, GroceryLists,
 };
 pub(crate) mod meal_plan;
 pub use meal_plan::MealPlan;

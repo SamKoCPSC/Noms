@@ -291,7 +291,7 @@ impl GroceryCreate {
             }
             if recipe
                 .meal_count
-                .is_some_and(|m| !(1..=crate::meal_plan::MAX_ENTRIES_PER_WEEK as i32).contains(&m))
+                .is_some_and(|m| !(1..=crate::meal_plan::MAX_GROCERY_MEAL_COUNT).contains(&m))
             {
                 return Err("Invalid meal count.".into());
             }

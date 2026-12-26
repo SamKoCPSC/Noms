@@ -51,11 +51,12 @@ use pages::{
     About, AdminArtwork, AdminCommentThread, AdminComments, AdminHistory, AdminHome, AdminRecipes,
     AdminUser, AdminUserThread, AdminUsers, CollectionDetail, CollectionEdit, CollectionList,
     CollectionNew, CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromMealPlan,
-    GroceryListFromPantry, GroceryListNew, GroceryLists, Home, HowTo, Login, MealPlan, MobileYou,
-    ModerationCase, ModerationQueue, NotFound, Pantry, PantryDetail, PantryNew, RecipeDetail,
-    RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew, RecipeReportCase, RecipeReportQueue,
-    RecipeVersionDetail, RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile,
-    StickerBook, Terms, UserProfile, UserReportCase, UserReportQueue,
+    GroceryListFromMealPlanRange, GroceryListFromPantry, GroceryListNew, GroceryLists, Home, HowTo,
+    Login, MealPlan, MobileYou, ModerationCase, ModerationQueue, NotFound, Pantry, PantryDetail,
+    PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew,
+    RecipeReportCase, RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search,
+    SettingsAccounts, SettingsProfile, StickerBook, Terms, UserProfile, UserReportCase,
+    UserReportQueue,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -145,12 +146,18 @@ enum GeneratedRoute {
         GroceryListFromPantry { pantry_id: String, recipe_id: String },
         #[route("/kitchen/grocery-lists/new/from-meal-plan/:week?:days")]
         GroceryListFromMealPlan { week: String, days: Option<String> },
+        #[route("/kitchen/grocery-lists/new/from-meal-plan-range?:start&:end")]
+        GroceryListFromMealPlanRange { start: String, end: String },
         #[redirect("/grocery-lists/:id", |id: String| Self::GroceryListDetail { id })]
         #[route("/kitchen/grocery-lists/:id")]
         GroceryListDetail { id: String },
-        #[redirect("/meal-plan", || Self::MealPlan { week: None })]
-        #[route("/kitchen/meal-plan?:week")]
-        MealPlan { week: Option<String> },
+        #[redirect("/meal-plan", || Self::MealPlan { week: None, view: None, date: None })]
+        #[route("/kitchen/meal-plan?:week&:view&:date")]
+        MealPlan {
+            week: Option<String>,
+            view: Option<String>,
+            date: Option<String>,
+        },
         #[end_layout]
         #[route("/collections")]
         CollectionList {},

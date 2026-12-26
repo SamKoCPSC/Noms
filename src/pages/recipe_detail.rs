@@ -2950,7 +2950,7 @@ fn RecipeDetailContents(id: String) -> Element {
                     if let Some((plan_week, msg)) = plan_feedback() {
                         p { class: "meal-plan-banner", role: "status",
                             span { "{msg}" }
-                            Link { to: crate::Route::MealPlan { week: Some(plan_week) }, "View meal plan" }
+                            Link { to: crate::Route::MealPlan { week: Some(plan_week), view: None, date: None }, "View meal plan" }
                         }
                     }
                     div { class: "recipe-tools",
@@ -3717,7 +3717,7 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
                 if let Some((plan_week, msg)) = plan_feedback() {
                     p { class: "meal-plan-banner", role: "status",
                         span { "{msg}" }
-                        Link { to: crate::Route::MealPlan { week: Some(plan_week) }, "View meal plan" }
+                        Link { to: crate::Route::MealPlan { week: Some(plan_week), view: None, date: None }, "View meal plan" }
                     }
                 }
 

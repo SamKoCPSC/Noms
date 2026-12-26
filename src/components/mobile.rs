@@ -19,6 +19,7 @@ pub fn focused_route(route: &Route) -> bool {
             | Route::GroceryListNew {}
             | Route::GroceryListFromPantry { .. }
             | Route::GroceryListFromMealPlan { .. }
+            | Route::GroceryListFromMealPlanRange { .. }
             | Route::PantryNew {}
             | Route::RecipeNew {}
             | Route::RecipeImport {}
@@ -57,7 +58,8 @@ pub fn route_heading(route: &Route) -> Option<(&'static str, Route)> {
         Route::PantryDetail { .. } => Some(("Pantry", Route::Pantry {})),
         Route::GroceryListNew {}
         | Route::GroceryListFromPantry { .. }
-        | Route::GroceryListFromMealPlan { .. } => {
+        | Route::GroceryListFromMealPlan { .. }
+        | Route::GroceryListFromMealPlanRange { .. } => {
             Some(("New grocery list", Route::GroceryLists {}))
         }
         Route::GroceryListDetail { .. } => Some(("Grocery list", Route::GroceryLists {})),
@@ -103,6 +105,7 @@ fn selected_tab(route: &Route) -> &'static str {
         | Route::GroceryListNew {}
         | Route::GroceryListFromPantry { .. }
         | Route::GroceryListFromMealPlan { .. }
+        | Route::GroceryListFromMealPlanRange { .. }
         | Route::GroceryListDetail { .. }
         | Route::MealPlan { .. } => "Kitchen",
         Route::Explore {} | Route::Search { .. } => "Explore",

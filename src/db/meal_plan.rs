@@ -293,49 +293,53 @@ async fn resolve_availability_map(
     Ok(available)
 }
 
-pub async fn load_week(
-    pool: &PgPool,
+async fn load_entries_for_weeks(
+    tx: &mut PgConnection,
     owner: Uuid,
-    raw_week: NaiveDate,
-) -> Result<WeekPlan, MealPlanError> {
-    let week_start = week_start_for(raw_week);
-    let mut tx = pool.begin().await?;
-    ensure_default_slots_lazy(&mut tx, owner).await?;
-
+    first_week: NaiveDate,
+    last_week: NaiveDate,
+    date_bounds: Option<(NaiveDate, NaiveDate)>,
+) -> Result<(Vec<i64>, Vec<MealPlanEntry>), MealPlanError> {
     let entry_rows = sqlx::query(
         "SELECT e.id, e.week_start, e.day_of_week, e.slot_id, e.position,
                 e.recipe_id, e.version_number, e.recipe_title,
                 e.base_servings, e.target_servings, e.batch_count
          FROM meal_plan_entries e
          JOIN meal_plan_slots s ON s.id = e.slot_id AND s.owner_id = e.owner_id
-         WHERE e.owner_id = $1 AND e.week_start = $2
-         ORDER BY e.day_of_week, (s.archived_at IS NOT NULL), s.position, s.id, e.position, e.id",
+         WHERE e.owner_id = $1 AND e.week_start >= $2 AND e.week_start <= $3
+         ORDER BY e.week_start, e.day_of_week, (s.archived_at IS NOT NULL), s.position, s.id, e.position, e.id",
     )
     .bind(owner)
-    .bind(week_start)
+    .bind(first_week)
+    .bind(last_week)
     .fetch_all(&mut *tx)
     .await?;
 
-    let mut pairs: Vec<(Uuid, i32)> = Vec::with_capacity(entry_rows.len());
-    let mut referenced_slots: Vec<i64> = Vec::new();
-    for row in &entry_rows {
+    let filtered_rows: Vec<_> = match date_bounds {
+        Some((start, end)) => {
+            let mut kept = Vec::with_capacity(entry_rows.len());
+            for row in entry_rows {
+                let ws: NaiveDate = row.try_get("week_start")?;
+                let dow: i16 = row.try_get("day_of_week")?;
+                let d = entry_date(ws, dow as u8);
+                if d >= start && d <= end {
+                    kept.push(row);
+                }
+            }
+            kept
+        }
+        None => entry_rows,
+    };
+
+    let mut pairs: Vec<(Uuid, i32)> = Vec::with_capacity(filtered_rows.len());
+    let mut referenced_slots: Vec<i64> = Vec::with_capacity(filtered_rows.len());
+    for row in &filtered_rows {
         pairs.push((row.try_get("recipe_id")?, row.try_get("version_number")?));
         referenced_slots.push(row.try_get("slot_id")?);
     }
-    let availability = resolve_availability_map(&mut tx, owner, &pairs).await?;
+    let availability = resolve_availability_map(&mut *tx, owner, &pairs).await?;
 
-    let slots = sqlx::query_as::<_, MealSlot>(
-        "SELECT id, name, position, archived_at IS NOT NULL AS archived
-         FROM meal_plan_slots
-         WHERE owner_id = $1 AND (archived_at IS NULL OR id = ANY($2))
-         ORDER BY (archived_at IS NOT NULL), position, id",
-    )
-    .bind(owner)
-    .bind(&referenced_slots)
-    .fetch_all(&mut *tx)
-    .await?;
-
-    let entries: Vec<MealPlanEntry> = entry_rows
+    let entries: Vec<MealPlanEntry> = filtered_rows
         .into_iter()
         .map(|r| {
             let recipe_id: Uuid = r.try_get("recipe_id")?;
@@ -361,11 +365,152 @@ pub async fn load_week(
         })
         .collect::<Result<_, sqlx::Error>>()?;
 
+    Ok((referenced_slots, entries))
+}
+
+async fn load_entries_and_slots_for_weeks(
+    tx: &mut PgConnection,
+    owner: Uuid,
+    first_week: NaiveDate,
+    last_week: NaiveDate,
+) -> Result<(Vec<MealSlot>, Vec<MealPlanEntry>), MealPlanError> {
+    let (referenced_slots, entries) =
+        load_entries_for_weeks(&mut *tx, owner, first_week, last_week, None).await?;
+    let slots = sqlx::query_as::<_, MealSlot>(
+        "SELECT id, name, position, archived_at IS NOT NULL AS archived
+         FROM meal_plan_slots
+         WHERE owner_id = $1 AND (archived_at IS NULL OR id = ANY($2))
+         ORDER BY (archived_at IS NOT NULL), position, id",
+    )
+    .bind(owner)
+    .bind(&referenced_slots)
+    .fetch_all(&mut *tx)
+    .await?;
+    Ok((slots, entries))
+}
+
+pub async fn load_week(
+    pool: &PgPool,
+    owner: Uuid,
+    raw_week: NaiveDate,
+) -> Result<WeekPlan, MealPlanError> {
+    let week_start = week_start_for(raw_week);
+    let mut tx = pool.begin().await?;
+    ensure_default_slots_lazy(&mut tx, owner).await?;
+    let (slots, entries) =
+        load_entries_and_slots_for_weeks(&mut tx, owner, week_start, week_start).await?;
     tx.commit().await?;
     Ok(WeekPlan {
         week_start,
         slots,
         entries,
+    })
+}
+
+pub async fn load_month(
+    pool: &PgPool,
+    owner: Uuid,
+    year: i32,
+    month: u32,
+) -> Result<MonthPlan, MealPlanError> {
+    let Some((grid_start, grid_end)) = month_grid_bounds(year, month) else {
+        return Err(MealPlanError::Invalid(
+            "Choose a valid calendar month.".into(),
+        ));
+    };
+    let mut tx = pool.begin().await?;
+    ensure_default_slots_lazy(&mut tx, owner).await?;
+    let last_week = week_start_for(grid_end);
+    let (slots, entries) =
+        load_entries_and_slots_for_weeks(&mut tx, owner, grid_start, last_week).await?;
+    tx.commit().await?;
+    Ok(MonthPlan {
+        year,
+        month,
+        grid_start,
+        grid_end,
+        slots,
+        entries,
+    })
+}
+
+pub async fn load_date_range_entries(
+    pool: &PgPool,
+    owner: Uuid,
+    start: NaiveDate,
+    end: NaiveDate,
+) -> Result<Vec<MealPlanEntry>, MealPlanError> {
+    validate_grocery_date_range(start, end).map_err(MealPlanError::Invalid)?;
+    let mut conn = pool.acquire().await?;
+    let first_week = week_start_for(start);
+    let last_week = week_start_for(end);
+    let (_, entries) =
+        load_entries_for_weeks(&mut conn, owner, first_week, last_week, Some((start, end))).await?;
+    Ok(entries)
+}
+
+pub async fn load_calendar_overview(
+    pool: &PgPool,
+    owner: Uuid,
+    start: NaiveDate,
+    end: NaiveDate,
+) -> Result<CalendarRangeOverview, MealPlanError> {
+    validate_calendar_date(start).map_err(MealPlanError::Invalid)?;
+    validate_calendar_date(end).map_err(MealPlanError::Invalid)?;
+    if end < start {
+        return Err(MealPlanError::Invalid(
+            "End date must be on or after start date.".into(),
+        ));
+    }
+    if (end - start).num_days() > 370 {
+        return Err(MealPlanError::Invalid(
+            "Calendar overview supports up to one year at a time.".into(),
+        ));
+    }
+    let first_week = week_start_for(start);
+    let last_week = week_start_for(end);
+    let rows = sqlx::query(
+        "SELECT e.week_start,
+                e.day_of_week,
+                COUNT(*)::INT AS meal_count,
+                (ARRAY_AGG(e.recipe_title ORDER BY (s.archived_at IS NOT NULL), s.position, s.id, e.position, e.id))[1:3] AS sample_titles
+         FROM meal_plan_entries e
+         JOIN meal_plan_slots s ON s.id = e.slot_id AND s.owner_id = e.owner_id
+         WHERE e.owner_id = $1 AND e.week_start >= $2 AND e.week_start <= $3
+         GROUP BY e.week_start, e.day_of_week
+         ORDER BY e.week_start, e.day_of_week",
+    )
+    .bind(owner)
+    .bind(first_week)
+    .bind(last_week)
+    .fetch_all(pool)
+    .await?;
+
+    let mut days = Vec::with_capacity(rows.len());
+    let mut total_meals = 0_u32;
+    for row in rows {
+        let ws: NaiveDate = row.try_get("week_start")?;
+        let dow: i16 = row.try_get("day_of_week")?;
+        let date = entry_date(ws, dow as u8);
+        if date < start || date > end {
+            continue;
+        }
+        let count: i32 = row.try_get("meal_count")?;
+        let count_u16 = u16::try_from(count.max(0)).unwrap_or(u16::MAX);
+        total_meals = total_meals.saturating_add(u32::from(count_u16));
+        let sample_titles: Vec<String> = row.try_get("sample_titles")?;
+        days.push(CalendarDaySummary {
+            date,
+            meal_count: count_u16,
+            sample_titles,
+        });
+    }
+
+    Ok(CalendarRangeOverview {
+        start,
+        end,
+        days,
+        total_meals,
     })
 }
 
@@ -1590,5 +1735,164 @@ mod tests {
                 .await
                 .unwrap();
         assert!(dinner_still_exists.is_none());
+    }
+
+    #[tokio::test]
+    async fn month_overview_and_date_range_queries_span_weeks_and_enforce_bounds() {
+        let (_db, pool) = setup_test_db().await;
+        let owner = insert_test_user(&pool).await;
+        let slots = list_active_slots(&pool, owner.id).await.unwrap();
+        let dinner = slots[2].id;
+        let recipe = create_test_published_recipe(&pool, owner.id, "Calendar Curry").await;
+
+        // Add meals in Dec 2026 (Dec 21, Dec 25) and Jan 2027 (Jan 4).
+        for (ws, dow) in [
+            (week(2026, 12, 21), 1),
+            (week(2026, 12, 21), 5),
+            (week(2027, 1, 4), 1),
+        ] {
+            add_entry(
+                &pool,
+                owner.id,
+                AddEntryRequest {
+                    week_start: ws,
+                    day_of_week: dow,
+                    slot_id: dinner,
+                    recipe_id: recipe.id,
+                    version_number: None,
+                    target_servings: None,
+                    batch_count: Some(1),
+                },
+            )
+            .await
+            .unwrap();
+        }
+
+        // Month view for Dec 2026 includes Dec 21 & Dec 25, not Jan 4.
+        let dec = load_month(&pool, owner.id, 2026, 12).await.unwrap();
+        assert_eq!(dec.entries.len(), 2);
+
+        // Overview across Q4 2026 + Jan 2027 (Oct 1, 2026 .. Jan 31, 2027) aggregates all 3 days.
+        let overview = load_calendar_overview(
+            &pool,
+            owner.id,
+            NaiveDate::from_ymd_opt(2026, 10, 1).unwrap(),
+            NaiveDate::from_ymd_opt(2027, 1, 31).unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(overview.total_meals, 3);
+        assert_eq!(overview.days.len(), 3);
+        assert_eq!(overview.days[0].sample_titles, vec!["Calendar Curry"]);
+
+        // Date range query across year boundary filters exact dates and rejects >90 days.
+        let range = load_date_range_entries(
+            &pool,
+            owner.id,
+            NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
+            NaiveDate::from_ymd_opt(2027, 1, 5).unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(range.len(), 2); // Dec 25 and Jan 4
+
+        assert!(matches!(
+            load_date_range_entries(
+                &pool,
+                owner.id,
+                NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+                NaiveDate::from_ymd_opt(2026, 6, 1).unwrap(),
+            )
+            .await,
+            Err(MealPlanError::Invalid(_))
+        ));
+
+        // Overview sample_titles is capped at 3 even when >3 meals exist on the same day.
+        for _ in 0..3 {
+            add_entry(
+                &pool,
+                owner.id,
+                AddEntryRequest {
+                    week_start: week(2026, 12, 21),
+                    day_of_week: 1,
+                    slot_id: dinner,
+                    recipe_id: recipe.id,
+                    version_number: None,
+                    target_servings: None,
+                    batch_count: Some(1),
+                },
+            )
+            .await
+            .unwrap();
+        }
+        let capped = load_calendar_overview(
+            &pool,
+            owner.id,
+            NaiveDate::from_ymd_opt(2026, 12, 21).unwrap(),
+            NaiveDate::from_ymd_opt(2026, 12, 21).unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(capped.total_meals, 4);
+        assert_eq!(capped.days[0].meal_count, 4);
+        assert_eq!(capped.days[0].sample_titles.len(), 3);
+
+        // Overview and month bounds validation.
+        assert!(matches!(
+            load_calendar_overview(
+                &pool,
+                owner.id,
+                NaiveDate::from_ymd_opt(2026, 12, 31).unwrap(),
+                NaiveDate::from_ymd_opt(2026, 12, 1).unwrap(),
+            )
+            .await,
+            Err(MealPlanError::Invalid(_))
+        ));
+        assert!(matches!(
+            load_calendar_overview(
+                &pool,
+                owner.id,
+                NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+                NaiveDate::from_ymd_opt(2027, 6, 1).unwrap(),
+            )
+            .await,
+            Err(MealPlanError::Invalid(_))
+        ));
+        assert!(matches!(
+            load_month(&pool, owner.id, 2026, 0).await,
+            Err(MealPlanError::Invalid(_))
+        ));
+        assert!(matches!(
+            load_month(&pool, owner.id, 2026, 13).await,
+            Err(MealPlanError::Invalid(_))
+        ));
+        assert!(matches!(
+            load_month(&pool, owner.id, 1800, 1).await,
+            Err(MealPlanError::Invalid(_))
+        ));
+
+        // Strict owner isolation across load_month, load_calendar_overview, and load_date_range_entries.
+        let other = insert_test_user(&pool).await;
+        let other_month = load_month(&pool, other.id, 2026, 12).await.unwrap();
+        assert!(other_month.entries.is_empty());
+        let other_overview = load_calendar_overview(
+            &pool,
+            other.id,
+            NaiveDate::from_ymd_opt(2026, 10, 1).unwrap(),
+            NaiveDate::from_ymd_opt(2027, 1, 31).unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(other_overview.total_meals, 0);
+        assert!(other_overview.days.is_empty());
+        let other_range = load_date_range_entries(
+            &pool,
+            other.id,
+            NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
+            NaiveDate::from_ymd_opt(2027, 1, 5).unwrap(),
+        )
+        .await
+        .unwrap();
+        assert!(other_range.is_empty());
     }
 }
