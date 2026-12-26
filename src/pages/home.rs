@@ -167,14 +167,17 @@ fn FeaturePreviews(features: &'static [Feature]) -> Element {
 pub fn Home() -> Element {
     let auth = use_auth();
     #[cfg(target_arch = "wasm32")]
-    let reveal =
-        use_hook(|| std::rc::Rc::new(std::cell::RefCell::new(None::<wasm_bindgen::JsValue>)));
+    let reveal = use_hook(|| {
+        std::rc::Rc::new(std::cell::RefCell::new(
+            None::<super::home_reveal::RevealHandle>,
+        ))
+    });
     #[cfg(target_arch = "wasm32")]
     {
         let reveal = reveal.clone();
         use_drop(move || {
             if let Some(handle) = reveal.borrow_mut().take() {
-                reveal_browser::dispose(&handle);
+                handle.dispose();
             }
         });
     }
@@ -201,12 +204,9 @@ pub fn Home() -> Element {
                     {
                         let mut slot = reveal.borrow_mut();
                         if let Some(previous) = slot.take() {
-                            reveal_browser::dispose(&previous);
+                            previous.dispose();
                         }
-                        let handle = reveal_browser::observe(&root);
-                        if !handle.is_null() && !handle.is_undefined() {
-                            *slot = Some(handle);
-                        }
+                        *slot = super::home_reveal::observe(&root);
                     }
                 }
             },
@@ -487,19 +487,5 @@ fn LandingScreenshot(
                 }
             }
         }
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-mod reveal_browser {
-    use wasm_bindgen::prelude::*;
-    use web_sys::Element;
-
-    #[wasm_bindgen(module = "/assets/home-reveal.js")]
-    extern "C" {
-        #[wasm_bindgen(js_name = observeLandingReveal)]
-        pub(super) fn observe(root: &Element) -> JsValue;
-        #[wasm_bindgen(js_name = disposeLandingReveal)]
-        pub(super) fn dispose(handle: &JsValue);
     }
 }
