@@ -1133,6 +1133,12 @@ pub fn GroceryListFromPantry(pantry_id: String, recipe_id: String) -> Element {
     }
 }
 
+#[derive(Clone, PartialEq)]
+enum MealPlanSeed {
+    WeekDays(chrono::NaiveDate, Vec<u8>),
+    DateRange(chrono::NaiveDate, chrono::NaiveDate),
+}
+
 #[component]
 pub fn GroceryListFromMealPlan(week: String, days: Option<String>) -> Element {
     match crate::meal_plan::parse_week_param(Some(&week)) {
@@ -1142,7 +1148,7 @@ pub fn GroceryListFromMealPlan(week: String, days: Option<String>) -> Element {
             rsx! {
                 GroceryListEditor {
                     key: "{week_start}-{days_key}",
-                    meal_plan: Some((week_start, parsed_days)),
+                    meal_plan: Some(MealPlanSeed::WeekDays(week_start, parsed_days)),
                 }
             }
         }
@@ -1151,10 +1157,28 @@ pub fn GroceryListFromMealPlan(week: String, days: Option<String>) -> Element {
 }
 
 #[component]
-fn GroceryListEditor(
-    initial: Option<(Uuid, Uuid)>,
-    meal_plan: Option<(chrono::NaiveDate, Vec<u8>)>,
-) -> Element {
+pub fn GroceryListFromMealPlanRange(start: String, end: String) -> Element {
+    match (
+        crate::meal_plan::parse_date_param(Some(&start)),
+        crate::meal_plan::parse_date_param(Some(&end)),
+    ) {
+        (Some(s), Some(e)) => match crate::meal_plan::validate_grocery_date_range(s, e) {
+            Ok(_) => rsx! {
+                GroceryListEditor {
+                    key: "range-{s}-{e}",
+                    meal_plan: Some(MealPlanSeed::DateRange(s, e)),
+                }
+            },
+            Err(msg) => rsx! { p { role: "alert", "{msg}" } },
+        },
+        _ => rsx! {
+            p { role: "alert", "Choose a valid meal plan date range (up to {crate::meal_plan::MAX_GROCERY_RANGE_DAYS} days)." }
+        },
+    }
+}
+
+#[component]
+fn GroceryListEditor(initial: Option<(Uuid, Uuid)>, meal_plan: Option<MealPlanSeed>) -> Element {
     crate::components::ingredient_vocabulary::use_editor_vocabulary();
     let form_account = use_form_account();
     let auth = use_context::<Signal<AuthContext>>();
@@ -1262,23 +1286,39 @@ fn GroceryListEditor(
             seeded.set(true);
             if let Some((_, recipe)) = initial {
                 add_recipe(recipe);
-            } else if let Some((week_start, days)) = meal_plan.clone() {
+            } else if let Some(seed) = meal_plan.clone() {
                 if name.peek().trim().is_empty() {
-                    name.set(format!(
-                        "Meal plan · {}",
-                        crate::meal_plan::format_week_range(week_start)
-                    ));
+                    let range_label = match &seed {
+                        MealPlanSeed::WeekDays(ws, _) => crate::meal_plan::format_week_range(*ws),
+                        MealPlanSeed::DateRange(s, e) => {
+                            crate::meal_plan::format_date_range(*s, *e)
+                        }
+                    };
+                    name.set(format!("Meal plan · {range_label}"));
                 }
                 selecting.set(true);
                 error.set(None);
                 spawn(async move {
-                    match crate::api::meal_plan::preview_meal_plan_for_grocery(
-                        form_account(),
-                        week_start,
-                        days,
-                    )
-                    .await
-                    {
+                    let is_date_range = matches!(seed, MealPlanSeed::DateRange(_, _));
+                    let result = match seed {
+                        MealPlanSeed::WeekDays(week_start, days) => {
+                            crate::api::meal_plan::preview_meal_plan_for_grocery(
+                                form_account(),
+                                week_start,
+                                days,
+                            )
+                            .await
+                        }
+                        MealPlanSeed::DateRange(start, end) => {
+                            crate::api::meal_plan::preview_meal_plan_range_for_grocery(
+                                form_account(),
+                                start,
+                                end,
+                            )
+                            .await
+                        }
+                    };
+                    match result {
                         Ok(handoff) => {
                             if auth.peek().current_user_id == form_account() {
                                 let mut notes = Vec::new();
@@ -1298,6 +1338,13 @@ fn GroceryListEditor(
                                         "Only the first {MAX_RECIPES} distinct recipes were loaded ({} more exceeded the limit).",
                                         handoff.truncated_over_limit
                                     ));
+                                }
+                                if handoff.previews.is_empty() && handoff.skipped_unavailable == 0 {
+                                    notes.push(if is_date_range {
+                                        "No planned meals were found in this date range.".into()
+                                    } else {
+                                        "No planned meals were found for the selected days.".into()
+                                    });
                                 }
                                 if !notes.is_empty() {
                                     meal_plan_notice.set(Some(notes.join(" ")));

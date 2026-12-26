@@ -155,6 +155,118 @@ pub async fn remove_meal_plan_entry(
     .await
 }
 
+#[cfg(feature = "server")]
+async fn budget_server_fn<T>(
+    future: impl std::future::Future<Output = Result<T, ServerFnError>>,
+) -> Result<T, ServerFnError> {
+    crate::security::run_with_database_budget(crate::security::DATABASE_EXECUTION_BUDGET, future)
+        .await
+        .map_err(|_| {
+            ServerFnError::new("This meal plan request timed out. Retry to confirm its result.")
+        })?
+}
+
+#[cfg(feature = "server")]
+async fn hydrate_grocery_previews(
+    pool: &sqlx::PgPool,
+    owner: Uuid,
+    summary: GroceryHandoffSummary,
+) -> Result<GroceryHandoffPlan, ServerFnError> {
+    let truncated_over_limit = summary
+        .sources
+        .len()
+        .saturating_sub(crate::grocery::MAX_RECIPES);
+    let mut conn = pool
+        .acquire()
+        .await
+        .map_err(|_| ServerFnError::new("Could not load planned recipes."))?;
+    let mut previews = Vec::new();
+    let mut skipped_unavailable = summary.skipped_unavailable;
+
+    for source in summary
+        .sources
+        .into_iter()
+        .take(crate::grocery::MAX_RECIPES)
+    {
+        match crate::db::grocery::preview_source(
+            &mut conn,
+            owner,
+            source.recipe_id,
+            Some(source.version_number),
+        )
+        .await
+        {
+            Ok(mut preview) => {
+                if preview.source.base_servings.is_some() {
+                    preview.source.target_servings = source.target_servings;
+                    preview.source.batch_count = None;
+                } else {
+                    preview.source.target_servings = None;
+                    preview.source.batch_count = source.batch_count;
+                }
+                preview.source.meal_count = Some(source.meal_count);
+                previews.push(preview);
+            }
+            Err(crate::db::grocery::GroceryError::Invalid(_))
+            | Err(crate::db::grocery::GroceryError::Missing) => {
+                skipped_unavailable += 1;
+            }
+            Err(crate::db::grocery::GroceryError::Limit) => {
+                return Err(ServerFnError::new("Grocery list recipe limit reached."));
+            }
+            Err(crate::db::grocery::GroceryError::Database(err)) => {
+                tracing::error!(
+                    error = %err,
+                    recipe_id = %source.recipe_id,
+                    "meal plan grocery preview database error"
+                );
+                return Err(ServerFnError::new("Could not load planned recipes."));
+            }
+            Err(other) => {
+                return Err(ServerFnError::new(other.to_string()));
+            }
+        }
+    }
+
+    Ok(GroceryHandoffPlan {
+        previews,
+        skipped_unavailable,
+        truncated_over_limit,
+    })
+}
+
+#[server]
+pub async fn get_meal_plan_month(
+    expected_account_id: Option<Uuid>,
+    year: i32,
+    month: u32,
+) -> Result<MonthPlan, ServerFnError> {
+    let owner = actor(expected_account_id, false).await?;
+    budget(crate::db::meal_plan::load_month(
+        &crate::db::get_pool(),
+        owner,
+        year,
+        month,
+    ))
+    .await
+}
+
+#[server]
+pub async fn get_meal_plan_overview(
+    expected_account_id: Option<Uuid>,
+    start: NaiveDate,
+    end: NaiveDate,
+) -> Result<CalendarRangeOverview, ServerFnError> {
+    let owner = actor(expected_account_id, false).await?;
+    budget(crate::db::meal_plan::load_calendar_overview(
+        &crate::db::get_pool(),
+        owner,
+        start,
+        end,
+    ))
+    .await
+}
+
 /// Load and aggregate a week's selected days into grocery recipe previews for the builder.
 #[server]
 pub async fn preview_meal_plan_for_grocery(
@@ -167,81 +279,32 @@ pub async fn preview_meal_plan_for_grocery(
     let normalized_week = week_start_for(week_start);
     let selected_days = normalize_days_or_all(&days);
 
-    crate::security::run_with_database_budget(
-        crate::security::DATABASE_EXECUTION_BUDGET,
-        async move {
-            let plan = crate::db::meal_plan::load_week(&pool, owner, normalized_week)
-                .await
-                .map_err(|e| ServerFnError::new(e.to_string()))?;
-            let summary = aggregate_entries_for_grocery(&plan.entries, &selected_days);
-            let truncated_over_limit = summary
-                .sources
-                .len()
-                .saturating_sub(crate::grocery::MAX_RECIPES);
-
-            let mut conn = pool
-                .acquire()
-                .await
-                .map_err(|_| ServerFnError::new("Could not load planned recipes."))?;
-            let mut previews = Vec::new();
-            let mut skipped_unavailable = summary.skipped_unavailable;
-
-            for source in summary
-                .sources
-                .into_iter()
-                .take(crate::grocery::MAX_RECIPES)
-            {
-                match crate::db::grocery::preview_source(
-                    &mut conn,
-                    owner,
-                    source.recipe_id,
-                    Some(source.version_number),
-                )
-                .await
-                {
-                    Ok(mut preview) => {
-                        if preview.source.base_servings.is_some() {
-                            preview.source.target_servings = source.target_servings;
-                            preview.source.batch_count = None;
-                        } else {
-                            preview.source.target_servings = None;
-                            preview.source.batch_count = source.batch_count;
-                        }
-                        preview.source.meal_count = Some(source.meal_count);
-                        previews.push(preview);
-                    }
-                    Err(crate::db::grocery::GroceryError::Invalid(_))
-                    | Err(crate::db::grocery::GroceryError::Missing) => {
-                        skipped_unavailable += 1;
-                    }
-                    Err(crate::db::grocery::GroceryError::Limit) => {
-                        return Err(ServerFnError::new("Grocery list recipe limit reached."));
-                    }
-                    Err(crate::db::grocery::GroceryError::Database(err)) => {
-                        tracing::error!(
-                            error = %err,
-                            recipe_id = %source.recipe_id,
-                            "meal plan grocery preview database error"
-                        );
-                        return Err(ServerFnError::new("Could not load planned recipes."));
-                    }
-                    Err(other) => {
-                        return Err(ServerFnError::new(other.to_string()));
-                    }
-                }
-            }
-
-            Ok(GroceryHandoffPlan {
-                week_start: normalized_week,
-                days: selected_days,
-                previews,
-                skipped_unavailable,
-                truncated_over_limit,
-            })
-        },
-    )
+    budget_server_fn(async move {
+        let plan = crate::db::meal_plan::load_week(&pool, owner, normalized_week)
+            .await
+            .map_err(|e| ServerFnError::new(e.to_string()))?;
+        let summary = aggregate_entries_for_grocery(&plan.entries, &selected_days);
+        hydrate_grocery_previews(&pool, owner, summary).await
+    })
     .await
-    .map_err(|_| {
-        ServerFnError::new("This meal plan request timed out. Retry to confirm its result.")
-    })?
+}
+
+/// Load and aggregate an arbitrary inclusive date range (up to 90 days) into grocery previews.
+#[server]
+pub async fn preview_meal_plan_range_for_grocery(
+    expected_account_id: Option<Uuid>,
+    start: NaiveDate,
+    end: NaiveDate,
+) -> Result<GroceryHandoffPlan, ServerFnError> {
+    let owner = actor(expected_account_id, false).await?;
+    let pool = crate::db::get_pool();
+
+    budget_server_fn(async move {
+        let entries = crate::db::meal_plan::load_date_range_entries(&pool, owner, start, end)
+            .await
+            .map_err(|e| ServerFnError::new(e.to_string()))?;
+        let summary = aggregate_entries_in_range(&entries, start, end);
+        hydrate_grocery_previews(&pool, owner, summary).await
+    })
+    .await
 }

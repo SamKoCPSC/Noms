@@ -136,9 +136,11 @@ fn MealModalForm(
 #[derive(Clone, PartialEq)]
 enum ActiveModal {
     Add {
+        week_start: NaiveDate,
         day: u8,
         slot_id: i64,
         slot_name: String,
+        slots: Option<Vec<MealSlot>>,
     },
     Move {
         entry: MealPlanEntry,
@@ -147,24 +149,101 @@ enum ActiveModal {
     CustomizeSlots,
     CopyWeek,
     GenerateGrocery,
+    GenerateGroceryRange {
+        default_start: NaiveDate,
+        default_end: NaiveDate,
+    },
+}
+
+#[derive(Clone, PartialEq)]
+enum CalendarPayload {
+    Week(WeekPlan),
+    Month(MonthPlan),
+    Overview(CalendarRangeOverview),
+}
+
+fn period_title(view: CalendarView, anchor: NaiveDate) -> String {
+    match view {
+        CalendarView::Week => format_week_range(week_start_for(anchor)),
+        CalendarView::Month => format!(
+            "{} {}",
+            MONTH_NAMES[(anchor.month() - 1) as usize],
+            anchor.year()
+        ),
+        CalendarView::Quarter => {
+            let q_idx = (anchor.month() - 1) / 3;
+            let start_m = (q_idx * 3) as usize;
+            format!(
+                "Q{} {} · {} – {}",
+                q_idx + 1,
+                anchor.year(),
+                MONTH_SHORT_NAMES[start_m],
+                MONTH_SHORT_NAMES[start_m + 2]
+            )
+        }
+        CalendarView::Year => anchor.year().to_string(),
+    }
+}
+
+fn default_grocery_range(view: CalendarView, anchor: NaiveDate) -> (NaiveDate, NaiveDate) {
+    match view {
+        CalendarView::Week => {
+            let ws = week_start_for(anchor);
+            (ws, ws + Duration::days(6))
+        }
+        CalendarView::Month | CalendarView::Year => {
+            let s = month_start(anchor.year(), anchor.month()).unwrap_or(anchor);
+            let e = month_end(anchor.year(), anchor.month()).unwrap_or(anchor);
+            (s, e)
+        }
+        CalendarView::Quarter => {
+            let s = quarter_start(anchor);
+            let e = quarter_end(anchor);
+            // Clamp default range to MAX_GROCERY_RANGE_DAYS (inclusive).
+            let max_end = s + Duration::days(MAX_GROCERY_RANGE_DAYS - 1);
+            (s, e.min(max_end))
+        }
+    }
+}
+
+fn payload_matches_request(
+    view: CalendarView,
+    anchor: NaiveDate,
+    payload: &CalendarPayload,
+) -> bool {
+    match (view, payload) {
+        (CalendarView::Week, CalendarPayload::Week(p)) => p.week_start == week_start_for(anchor),
+        (CalendarView::Month, CalendarPayload::Month(p)) => {
+            p.year == anchor.year() && p.month == anchor.month()
+        }
+        (CalendarView::Quarter, CalendarPayload::Overview(o)) => {
+            o.start == quarter_start(anchor) && o.end == quarter_end(anchor)
+        }
+        (CalendarView::Year, CalendarPayload::Overview(o)) => {
+            o.start == year_start(anchor) && o.end == year_end(anchor)
+        }
+        _ => false,
+    }
 }
 
 #[component]
-pub fn MealPlan(week: Option<String>) -> Element {
+pub fn MealPlan(week: Option<String>, view: Option<String>, date: Option<String>) -> Element {
     let navigator = use_navigator();
     let account = use_form_account();
 
-    // Resolve default week client-side so browser local timezone is respected without SSR mismatch.
+    // Resolve default date client-side so browser local timezone is respected without SSR mismatch.
     let mut local_default = use_signal(|| None::<NaiveDate>);
     use_effect(move || {
         if local_default().is_none() {
-            local_default.set(Some(week_start_for(local_today())));
+            local_default.set(Some(local_today()));
         }
     });
 
-    let parsed_week = parse_week_param(week.as_deref());
-    let active_week = parsed_week.or(local_default());
-    let today = local_default().map(|_| local_today());
+    let active_view = CalendarView::parse(view.as_deref());
+    let parsed_anchor =
+        parse_date_param(date.as_deref()).or_else(|| parse_week_param(week.as_deref()));
+    let active_anchor = parsed_anchor.or(local_default());
+    let today = local_default();
 
     let mut revision = use_signal(|| 0_u64);
     let mut modal = use_signal(|| None::<ActiveModal>);
@@ -173,27 +252,85 @@ pub fn MealPlan(week: Option<String>) -> Element {
     let mut dragging = use_signal(|| None::<i64>);
     let mut drop_target = use_signal(|| None::<(u8, i64)>);
 
-    let week_plan = use_resource(use_reactive((&parsed_week,), move |(parsed,)| {
+    let calendar_data = use_resource(use_reactive(
+        (&active_view, &parsed_anchor),
+        move |(view, parsed)| {
+            let owner = account();
+            let target = parsed.or(local_default());
+            let _rev = revision();
+            async move {
+                let Some(anchor) = target else {
+                    return Ok(None);
+                };
+                match view {
+                    CalendarView::Week => get_meal_plan_week(owner, week_start_for(anchor))
+                        .await
+                        .map(|p| Some(CalendarPayload::Week(p))),
+                    CalendarView::Month => {
+                        get_meal_plan_month(owner, anchor.year(), anchor.month())
+                            .await
+                            .map(|p| Some(CalendarPayload::Month(p)))
+                    }
+                    CalendarView::Quarter => {
+                        get_meal_plan_overview(owner, quarter_start(anchor), quarter_end(anchor))
+                            .await
+                            .map(|p| Some(CalendarPayload::Overview(p)))
+                    }
+                    CalendarView::Year => {
+                        get_meal_plan_overview(owner, year_start(anchor), year_end(anchor))
+                            .await
+                            .map(|p| Some(CalendarPayload::Overview(p)))
+                    }
+                }
+            }
+        },
+    ));
+
+    let slots_fallback = use_resource(use_reactive((&active_view,), move |(view,)| {
         let owner = account();
-        let target = parsed.or(local_default());
         let _rev = revision();
+        let need_slots = matches!(view, CalendarView::Quarter | CalendarView::Year)
+            && matches!(modal(), Some(ActiveModal::CustomizeSlots));
         async move {
-            match target {
-                Some(ws) => get_meal_plan_week(owner, ws).await.map(Some),
-                None => Ok(None),
+            if need_slots {
+                get_meal_plan_slots(owner).await.map(Some)
+            } else {
+                Ok(None)
             }
         }
     }));
 
-    let mut go_week = move |target: NaiveDate| {
-        let normalized = week_start_for(target);
+    use_effect(use_reactive((&active_view,), move |_| {
+        modal.set(None);
+        dragging.set(None);
+        drop_target.set(None);
+    }));
+
+    let mut go_calendar = move |target_view: CalendarView, target_date: NaiveDate| {
         banner.set(None);
-        navigator.push(Route::MealPlan {
-            week: Some(normalized.format("%Y-%m-%d").to_string()),
-        });
+        modal.set(None);
+        dragging.set(None);
+        drop_target.set(None);
+        match target_view {
+            CalendarView::Week => {
+                let normalized = week_start_for(target_date);
+                navigator.push(Route::MealPlan {
+                    week: Some(normalized.format("%Y-%m-%d").to_string()),
+                    view: None,
+                    date: None,
+                });
+            }
+            CalendarView::Month | CalendarView::Quarter | CalendarView::Year => {
+                navigator.push(Route::MealPlan {
+                    week: None,
+                    view: Some(target_view.as_str().to_string()),
+                    date: Some(target_date.format("%Y-%m-%d").to_string()),
+                });
+            }
+        }
     };
 
-    let Some(week_start) = active_week else {
+    let Some(anchor) = active_anchor else {
         return rsx! {
             section { class: "container meal-plan-page",
                 p { role: "status", "Loading meal plan…" }
@@ -201,47 +338,99 @@ pub fn MealPlan(week: Option<String>) -> Element {
         };
     };
 
-    let prev_week = week_start - Duration::days(7);
-    let next_week = week_start + Duration::days(7);
-    let this_week = local_default().unwrap_or(week_start);
+    let week_start = week_start_for(anchor);
+    let today_date = today.unwrap_or(anchor);
+    let (prev_target, next_target, today_label) = match active_view {
+        CalendarView::Week => (
+            week_start - Duration::days(7),
+            week_start + Duration::days(7),
+            "This week",
+        ),
+        CalendarView::Month => (
+            shift_months(anchor, -1),
+            shift_months(anchor, 1),
+            "This month",
+        ),
+        CalendarView::Quarter => (
+            shift_months(quarter_start(anchor), -3),
+            shift_months(quarter_start(anchor), 3),
+            "This quarter",
+        ),
+        CalendarView::Year => (
+            shift_months(year_start(anchor), -12),
+            shift_months(year_start(anchor), 12),
+            "This year",
+        ),
+    };
 
-    let plan_read = week_plan.read();
-    let plan_opt = match plan_read.as_ref() {
-        Some(Ok(Some(plan))) => Some(plan.clone()),
+    let data_read = calendar_data.read();
+    let payload_opt = match data_read.as_ref() {
+        Some(Ok(Some(payload))) if payload_matches_request(active_view, anchor, payload) => {
+            Some(payload.clone())
+        }
         _ => None,
+    };
+    let active_slots_opt: Option<Vec<MealSlot>> = match &payload_opt {
+        Some(CalendarPayload::Week(p)) => {
+            Some(p.slots.iter().filter(|s| !s.archived).cloned().collect())
+        }
+        Some(CalendarPayload::Month(p)) => {
+            Some(p.slots.iter().filter(|s| !s.archived).cloned().collect())
+        }
+        _ => match slots_fallback.read().as_ref() {
+            Some(Ok(Some(slots))) => Some(slots.clone()),
+            _ => None,
+        },
     };
 
     rsx! {
-        section { class: "container meal-plan-page", aria_label: "Weekly meal plan",
+        section { class: "container meal-plan-page", aria_label: "Meal plan",
             div { class: "meal-plan-toolbar",
+                div { class: "meal-plan-view-switch", role: "group", aria_label: "Calendar view",
+                    for v in [
+                        CalendarView::Week,
+                        CalendarView::Month,
+                        CalendarView::Quarter,
+                        CalendarView::Year,
+                    ] {
+                        button {
+                            key: "{v.as_str()}",
+                            r#type: "button",
+                            class: "meal-view-tab",
+                            aria_pressed: active_view == v,
+                            onclick: move |_| go_calendar(v, anchor),
+                            "{v.label()}"
+                        }
+                    }
+                }
                 div { class: "meal-plan-nav",
                     button {
                         class: "btn btn-secondary",
                         r#type: "button",
-                        onclick: move |_| go_week(prev_week),
+                        onclick: move |_| go_calendar(active_view, prev_target),
                         "← Prev"
                     }
                     button {
                         class: "btn btn-secondary",
                         r#type: "button",
-                        onclick: move |_| go_week(this_week),
-                        "This week"
+                        onclick: move |_| go_calendar(active_view, today_date),
+                        "{today_label}"
                     }
                     button {
                         class: "btn btn-secondary",
                         r#type: "button",
-                        onclick: move |_| go_week(next_week),
+                        onclick: move |_| go_calendar(active_view, next_target),
                         "Next →"
                     }
-                    h1 { class: "meal-plan-range", "{format_week_range(week_start)}" }
+                    h1 { class: "meal-plan-range", "{period_title(active_view, anchor)}" }
                     input {
                         class: "neumo-inset input meal-plan-date-jump",
                         r#type: "date",
-                        aria_label: "Jump to week containing date",
-                        value: "{week_start.format(\"%Y-%m-%d\")}",
+                        aria_label: "Jump to date",
+                        value: "{anchor.format(\"%Y-%m-%d\")}",
                         onchange: move |e| {
-                            if let Some(d) = parse_week_param(Some(&e.value())) {
-                                go_week(d);
+                            if let Some(d) = parse_date_param(Some(&e.value())) {
+                                go_calendar(active_view, d);
                             }
                         },
                     }
@@ -250,22 +439,37 @@ pub fn MealPlan(week: Option<String>) -> Element {
                     button {
                         class: "btn btn-secondary",
                         r#type: "button",
-                        disabled: busy() || plan_opt.is_none(),
+                        disabled: busy()
+                            || (!matches!(active_view, CalendarView::Quarter | CalendarView::Year)
+                                && payload_opt.is_none()),
                         onclick: move |_| modal.set(Some(ActiveModal::CustomizeSlots)),
                         "Customize slots"
                     }
-                    button {
-                        class: "btn btn-secondary",
-                        r#type: "button",
-                        disabled: busy() || plan_opt.is_none(),
-                        onclick: move |_| modal.set(Some(ActiveModal::CopyWeek)),
-                        "Copy week"
+                    if active_view == CalendarView::Week {
+                        button {
+                            class: "btn btn-secondary",
+                            r#type: "button",
+                            disabled: busy() || payload_opt.is_none(),
+                            onclick: move |_| modal.set(Some(ActiveModal::CopyWeek)),
+                            "Copy week"
+                        }
                     }
                     button {
                         class: "btn btn-primary",
                         r#type: "button",
-                        disabled: busy() || plan_opt.is_none(),
-                        onclick: move |_| modal.set(Some(ActiveModal::GenerateGrocery)),
+                        disabled: busy() || payload_opt.is_none(),
+                        onclick: move |_| {
+                            if active_view == CalendarView::Week {
+                                modal.set(Some(ActiveModal::GenerateGrocery));
+                            } else {
+                                let (default_start, default_end) =
+                                    default_grocery_range(active_view, anchor);
+                                modal.set(Some(ActiveModal::GenerateGroceryRange {
+                                    default_start,
+                                    default_end,
+                                }));
+                            }
+                        },
                         "Generate grocery list"
                     }
                 }
@@ -286,10 +490,15 @@ pub fn MealPlan(week: Option<String>) -> Element {
                 }
             }
 
-            match plan_read.as_ref() {
+            match data_read.as_ref() {
                 None | Some(Ok(None)) => rsx! {
                     p { role: "status", "Loading meal plan…" }
                 },
+                Some(Ok(Some(payload))) if !payload_matches_request(active_view, anchor, payload) => {
+                    rsx! {
+                        p { role: "status", "Loading meal plan…" }
+                    }
+                }
                 Some(Err(err)) => rsx! {
                     div { class: "meal-plan-banner meal-plan-banner--error", role: "alert",
                         span { "{friendly_error(err)}" }
@@ -301,9 +510,7 @@ pub fn MealPlan(week: Option<String>) -> Element {
                         }
                     }
                 },
-                Some(Ok(Some(plan))) => {
-                    let active_slots: Vec<MealSlot> =
-                        plan.slots.iter().filter(|s| !s.archived).cloned().collect();
+                Some(Ok(Some(CalendarPayload::Week(plan)))) => {
                     rsx! {
                         div { class: "meal-plan-grid",
                             for day in 1_u8..=7_u8 {
@@ -493,9 +700,11 @@ pub fn MealPlan(week: Option<String>) -> Element {
                                                                         let slot_name = slot_name.clone();
                                                                         move |_| {
                                                                             modal.set(Some(ActiveModal::Add {
+                                                                                week_start,
                                                                                 day,
                                                                                 slot_id,
                                                                                 slot_name: slot_name.clone(),
+                                                                                slots: None,
                                                                             }));
                                                                         }
                                                                     },
@@ -511,82 +720,674 @@ pub fn MealPlan(week: Option<String>) -> Element {
                                 }
                             }
                         }
-
-                        match modal() {
-                            Some(ActiveModal::Add { day, slot_id, slot_name }) => rsx! {
-                                AddMealModal {
-                                    week_start,
-                                    day,
-                                    slot_id,
-                                    slot_name,
-                                    on_close: move |_| modal.set(None),
-                                    on_added: move |title: String| {
-                                        modal.set(None);
-                                        banner.set(Some((false, format!("Added {title} to your meal plan."))));
-                                        revision += 1;
-                                    },
+                    }
+                }
+                Some(Ok(Some(CalendarPayload::Month(month_plan)))) => {
+                    let active_slots = active_slots_opt.clone().unwrap_or_default();
+                    let default_slot = active_slots.first().cloned();
+                    rsx! {
+                        MonthCalendarView {
+                            month_plan: month_plan.clone(),
+                            today,
+                            busy: busy(),
+                            on_open_week: move |d: NaiveDate| go_calendar(CalendarView::Week, d),
+                            on_quick_add: {
+                                let default_slot = default_slot.clone();
+                                let slots_for_add = active_slots.clone();
+                                move |d: NaiveDate| {
+                                    if let Some(slot) = &default_slot {
+                                        modal.set(Some(ActiveModal::Add {
+                                            week_start: week_start_for(d),
+                                            day: d.weekday().number_from_monday() as u8,
+                                            slot_id: slot.id,
+                                            slot_name: slot.name.clone(),
+                                            slots: Some(slots_for_add.clone()),
+                                        }));
+                                    }
                                 }
                             },
-                            Some(ActiveModal::Move { entry, duplicate }) => rsx! {
-                                MoveEntryModal {
+                            on_open_entry: move |entry: MealPlanEntry| {
+                                modal.set(Some(ActiveModal::Move {
                                     entry,
-                                    duplicate,
-                                    slots: active_slots.clone(),
-                                    on_close: move |_| modal.set(None),
-                                    on_saved: move |msg: String| {
-                                        modal.set(None);
-                                        banner.set(Some((false, msg)));
-                                        revision += 1;
-                                    },
+                                    duplicate: false,
+                                }));
+                            },
+                            on_drop_to_date: {
+                                let active_ids: std::collections::HashSet<i64> =
+                                    active_slots.iter().map(|s| s.id).collect();
+                                let fallback_slot = default_slot.as_ref().map(|s| s.id);
+                                move |(entry_id, entry_slot_id, target_date): (i64, i64, NaiveDate)| {
+                                    if busy() {
+                                        return;
+                                    }
+                                    let target_slot = if active_ids.contains(&entry_slot_id) {
+                                        Some(entry_slot_id)
+                                    } else {
+                                        fallback_slot
+                                    };
+                                    run_entry_mutation(
+                                        busy,
+                                        revision,
+                                        banner,
+                                        None,
+                                        update_meal_plan_entry(
+                                            account(),
+                                            UpdateEntryRequest {
+                                                entry_id,
+                                                week_start: Some(week_start_for(target_date)),
+                                                day_of_week: Some(
+                                                    target_date.weekday().number_from_monday()
+                                                        as u8,
+                                                ),
+                                                slot_id: target_slot,
+                                                position: None,
+                                                target_servings: None,
+                                                batch_count: None,
+                                            },
+                                        ),
+                                    );
                                 }
                             },
-                            Some(ActiveModal::CustomizeSlots) => rsx! {
-                                CustomizeSlotsModal {
-                                    slots: active_slots.clone(),
-                                    on_close: move |_| modal.set(None),
-                                    on_saved: move |_| {
-                                        modal.set(None);
-                                        banner.set(Some((false, "Saved meal slots.".into())));
-                                        revision += 1;
-                                    },
-                                }
-                            },
-                            Some(ActiveModal::CopyWeek) => rsx! {
-                                CopyWeekModal {
-                                    target_week: week_start,
-                                    on_close: move |_| modal.set(None),
-                                    on_copied: move |res: CopyWeekResult| {
-                                        modal.set(None);
-                                        let msg = if res.skipped_unavailable > 0 {
-                                            format!(
-                                                "Copied {} meal{} ({} unavailable skipped).",
-                                                res.copied,
-                                                if res.copied == 1 { "" } else { "s" },
-                                                res.skipped_unavailable
-                                            )
-                                        } else {
-                                            format!(
-                                                "Copied {} meal{} into this week.",
-                                                res.copied,
-                                                if res.copied == 1 { "" } else { "s" }
-                                            )
-                                        };
-                                        banner.set(Some((false, msg)));
-                                        revision += 1;
-                                    },
-                                }
-                            },
-                            Some(ActiveModal::GenerateGrocery) => rsx! {
-                                GenerateGroceryModal {
-                                    week_start,
-                                    entries: plan.entries.clone(),
-                                    on_close: move |_| modal.set(None),
-                                }
-                            },
-                            None => rsx! {},
                         }
                     }
                 }
+                Some(Ok(Some(CalendarPayload::Overview(overview)))) => rsx! {
+                    MultiMonthOverview {
+                        view: active_view,
+                        overview: overview.clone(),
+                        today,
+                        on_open_month: move |d: NaiveDate| go_calendar(CalendarView::Month, d),
+                        on_open_week: move |d: NaiveDate| go_calendar(CalendarView::Week, d),
+                    }
+                },
+            }
+
+            match modal() {
+                Some(ActiveModal::Add {
+                    week_start: add_ws,
+                    day,
+                    slot_id,
+                    slot_name,
+                    slots,
+                }) => rsx! {
+                    AddMealModal {
+                        week_start: add_ws,
+                        day,
+                        slot_id,
+                        slot_name,
+                        slots,
+                        on_close: move |_| modal.set(None),
+                        on_added: move |title: String| {
+                            modal.set(None);
+                            banner.set(Some((false, format!("Added {title} to your meal plan."))));
+                            revision += 1;
+                        },
+                    }
+                },
+                Some(ActiveModal::Move { entry, duplicate }) => {
+                    if let Some(slots) = active_slots_opt.clone() {
+                        rsx! {
+                            MoveEntryModal {
+                                entry,
+                                duplicate,
+                                slots,
+                                on_close: move |_| modal.set(None),
+                                on_saved: move |msg: String| {
+                                    modal.set(None);
+                                    banner.set(Some((false, msg)));
+                                    revision += 1;
+                                },
+                            }
+                        }
+                    } else {
+                        rsx! {}
+                    }
+                }
+                Some(ActiveModal::CustomizeSlots) => {
+                    if let Some(slots) = active_slots_opt.clone() {
+                        rsx! {
+                            CustomizeSlotsModal {
+                                slots,
+                                on_close: move |_| modal.set(None),
+                                on_saved: move |_| {
+                                    modal.set(None);
+                                    banner.set(Some((false, "Saved meal slots.".into())));
+                                    revision += 1;
+                                },
+                            }
+                        }
+                    } else {
+                        let fallback_err = match slots_fallback.read().as_ref() {
+                            Some(Err(err)) => Some(friendly_error(err)),
+                            _ => None,
+                        };
+                        rsx! {
+                            SharedModal {
+                                aria_labelledby: "customize-slots-loading-heading",
+                                focus_selector: "#customize-slots-close",
+                                pending: false,
+                                on_dismiss: move |_| modal.set(None),
+                                div {
+                                    class: "meal-modal",
+                                    onclick: move |e| e.stop_propagation(),
+                                    div { class: "meal-modal__head",
+                                        h2 { id: "customize-slots-loading-heading", "Customize meal slots" }
+                                        button {
+                                            id: "customize-slots-close",
+                                            class: "meal-icon-btn",
+                                            r#type: "button",
+                                            aria_label: "Close",
+                                            onclick: move |_| modal.set(None),
+                                            "✕"
+                                        }
+                                    }
+                                    if let Some(msg) = fallback_err {
+                                        p { role: "alert", class: "meal-plan-banner meal-plan-banner--error", "{msg}" }
+                                        div { class: "meal-modal__footer",
+                                            button {
+                                                class: "btn btn-secondary",
+                                                r#type: "button",
+                                                onclick: move |_| modal.set(None),
+                                                "Close"
+                                            }
+                                            button {
+                                                class: "btn btn-primary",
+                                                r#type: "button",
+                                                onclick: move |_| revision += 1,
+                                                "Retry"
+                                            }
+                                        }
+                                    } else {
+                                        p { role: "status", "Loading meal slots…" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Some(ActiveModal::CopyWeek) => rsx! {
+                    CopyWeekModal {
+                        target_week: week_start,
+                        on_close: move |_| modal.set(None),
+                        on_copied: move |res: CopyWeekResult| {
+                            modal.set(None);
+                            let msg = if res.skipped_unavailable > 0 {
+                                format!(
+                                    "Copied {} meal{} ({} unavailable skipped).",
+                                    res.copied,
+                                    if res.copied == 1 { "" } else { "s" },
+                                    res.skipped_unavailable
+                                )
+                            } else {
+                                format!(
+                                    "Copied {} meal{} into this week.",
+                                    res.copied,
+                                    if res.copied == 1 { "" } else { "s" }
+                                )
+                            };
+                            banner.set(Some((false, msg)));
+                            revision += 1;
+                        },
+                    }
+                },
+                Some(ActiveModal::GenerateGrocery) => {
+                    if let Some(CalendarPayload::Week(plan)) = payload_opt.clone() {
+                        rsx! {
+                            GenerateGroceryModal {
+                                week_start,
+                                entries: plan.entries,
+                                on_close: move |_| modal.set(None),
+                                on_switch_to_range: move |_| {
+                                    let (default_start, default_end) =
+                                        default_grocery_range(CalendarView::Week, anchor);
+                                    modal.set(Some(ActiveModal::GenerateGroceryRange {
+                                        default_start,
+                                        default_end,
+                                    }));
+                                },
+                            }
+                        }
+                    } else {
+                        rsx! {}
+                    }
+                }
+                Some(ActiveModal::GenerateGroceryRange {
+                    default_start,
+                    default_end,
+                }) => rsx! {
+                    GenerateGroceryRangeModal {
+                        default_start,
+                        default_end,
+                        today: today_date,
+                        on_close: move |_| modal.set(None),
+                    }
+                },
+                None => rsx! {},
+            }
+        }
+    }
+}
+
+#[component]
+fn MonthCalendarView(
+    month_plan: MonthPlan,
+    today: Option<NaiveDate>,
+    busy: bool,
+    on_open_week: EventHandler<NaiveDate>,
+    on_quick_add: EventHandler<NaiveDate>,
+    on_open_entry: EventHandler<MealPlanEntry>,
+    on_drop_to_date: EventHandler<(i64, i64, NaiveDate)>,
+) -> Element {
+    let mut dragging = use_signal(|| None::<(i64, i64, NaiveDate)>);
+    let mut drop_date = use_signal(|| None::<NaiveDate>);
+
+    let mut by_date: std::collections::HashMap<NaiveDate, Vec<MealPlanEntry>> =
+        std::collections::HashMap::new();
+    for entry in &month_plan.entries {
+        let d = entry_date(entry.week_start, entry.day_of_week);
+        by_date.entry(d).or_default().push(entry.clone());
+    }
+
+    let mut dates = Vec::new();
+    let mut cursor = month_plan.grid_start;
+    while cursor <= month_plan.grid_end {
+        dates.push(cursor);
+        cursor += Duration::days(1);
+    }
+
+    rsx! {
+        div { class: "meal-month-wrap",
+            div { class: "meal-month-weekdays", aria_hidden: "true",
+                for day_name in DAY_SHORT_NAMES {
+                    span { key: "{day_name}", "{day_name}" }
+                }
+            }
+            div { class: "meal-month-grid",
+                for cell_date in dates {
+                    {
+                        let in_month = cell_date.month() == month_plan.month
+                            && cell_date.year() == month_plan.year;
+                        let is_today = today == Some(cell_date);
+                        let is_drop = drop_date() == Some(cell_date);
+                        let entries = by_date.get(&cell_date).cloned().unwrap_or_default();
+                        let total = entries.len();
+                        let cell_class = format!(
+                            "meal-month-cell{}{}{}",
+                            if in_month { "" } else { " meal-month-cell--outside" },
+                            if is_today { " meal-month-cell--today" } else { "" },
+                            if is_drop { " meal-month-cell--drop-active" } else { "" },
+                        );
+                        rsx! {
+                            div {
+                                key: "{cell_date}",
+                                class: "{cell_class}",
+                                ondragover: move |evt| {
+                                    if dragging().is_some() {
+                                        evt.prevent_default();
+                                        if drop_date() != Some(cell_date) {
+                                            drop_date.set(Some(cell_date));
+                                        }
+                                    }
+                                },
+                                ondragleave: move |_| {
+                                    if drop_date() == Some(cell_date) {
+                                        drop_date.set(None);
+                                    }
+                                },
+                                ondrop: move |evt| {
+                                    evt.prevent_default();
+                                    drop_date.set(None);
+                                    if let Some((entry_id, slot_id, origin_date)) = dragging.take() {
+                                        if origin_date != cell_date {
+                                            on_drop_to_date.call((entry_id, slot_id, cell_date));
+                                        }
+                                    }
+                                },
+                                div { class: "meal-month-cell__head",
+                                    button {
+                                        r#type: "button",
+                                        class: "meal-month-day-btn",
+                                        title: "Open week containing {cell_date.format(\"%b %-d, %Y\")}",
+                                        aria_label: "Open week containing {cell_date.format(\"%A, %b %-d, %Y\")}",
+                                        aria_current: if is_today { Some("date") } else { None },
+                                        onclick: move |_| on_open_week.call(cell_date),
+                                        span { class: "meal-month-day-weekday",
+                                            "{DAY_SHORT_NAMES[cell_date.weekday().num_days_from_monday() as usize]}"
+                                        }
+                                        span { "{cell_date.day()}" }
+                                        if is_today {
+                                            span { class: "meal-day__today-pill", "Today" }
+                                        }
+                                    }
+                                    button {
+                                        r#type: "button",
+                                        class: "meal-icon-btn meal-month-add-btn",
+                                        aria_label: "Add meal on {cell_date.format(\"%b %-d\")}",
+                                        disabled: busy,
+                                        onclick: move |_| on_quick_add.call(cell_date),
+                                        "+"
+                                    }
+                                }
+                                div { class: "meal-month-cell__pills",
+                                    for entry in entries.iter().take(3) {
+                                        {
+                                            let e_click = entry.clone();
+                                            let eid = entry.id;
+                                            let eslot = entry.slot_id;
+                                            let unavailable = !entry.is_available();
+                                            let has_update = entry.newer_version().is_some();
+                                            let pill_aria = format!(
+                                                "{} (v{}){}{}",
+                                                entry.recipe_title,
+                                                entry.version_number,
+                                                if unavailable { ", unavailable" } else { "" },
+                                                if has_update { ", newer version available" } else { "" },
+                                            );
+                                            rsx! {
+                                                button {
+                                                    key: "{eid}",
+                                                    r#type: "button",
+                                                    draggable: !busy,
+                                                    class: if unavailable {
+                                                        "meal-month-pill meal-month-pill--unavailable"
+                                                    } else {
+                                                        "meal-month-pill"
+                                                    },
+                                                    title: "{pill_aria}",
+                                                    aria_label: "{pill_aria}",
+                                                    ondragstart: move |_| {
+                                                        dragging.set(Some((eid, eslot, cell_date)));
+                                                    },
+                                                    ondragend: move |_| {
+                                                        dragging.set(None);
+                                                        drop_date.set(None);
+                                                    },
+                                                    onclick: move |_| on_open_entry.call(e_click.clone()),
+                                                    span { class: "meal-month-pill__title", "{entry.recipe_title}" }
+                                                    if has_update {
+                                                        span {
+                                                            class: "meal-month-pill__dot",
+                                                            aria_hidden: "true",
+                                                            title: "Newer version available",
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if total > 3 {
+                                        button {
+                                            r#type: "button",
+                                            class: "meal-month-more",
+                                            onclick: move |_| on_open_week.call(cell_date),
+                                            "+{total - 3} more"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn MultiMonthOverview(
+    view: CalendarView,
+    overview: CalendarRangeOverview,
+    today: Option<NaiveDate>,
+    on_open_month: EventHandler<NaiveDate>,
+    on_open_week: EventHandler<NaiveDate>,
+) -> Element {
+    let mut by_date: std::collections::HashMap<NaiveDate, &CalendarDaySummary> =
+        std::collections::HashMap::with_capacity(overview.days.len());
+    let mut month_totals: std::collections::HashMap<(i32, u32), u32> =
+        std::collections::HashMap::new();
+    for day in &overview.days {
+        by_date.insert(day.date, day);
+        *month_totals
+            .entry((day.date.year(), day.date.month()))
+            .or_insert(0) += u32::from(day.meal_count);
+    }
+
+    let mut months: Vec<(i32, u32)> = Vec::new();
+    let mut cursor =
+        month_start(overview.start.year(), overview.start.month()).unwrap_or(overview.start);
+    while cursor <= overview.end {
+        months.push((cursor.year(), cursor.month()));
+        cursor = shift_months(cursor, 1);
+    }
+
+    let grid_class = if view == CalendarView::Quarter {
+        "meal-multi-grid meal-multi-grid--quarter"
+    } else {
+        "meal-multi-grid meal-multi-grid--year"
+    };
+
+    rsx! {
+        div { class: "meal-overview-wrap",
+            div { class: "meal-overview-summary",
+                strong {
+                    "{overview.total_meals} "
+                    if overview.total_meals == 1 { "meal" } else { "meals" }
+                    " planned"
+                }
+                span { class: "meal-overview-hint",
+                    "Click any month to open Month view, or any day to jump into its week."
+                }
+            }
+            div { class: "{grid_class}",
+                for (year, month) in months {
+                    {
+                        let first = month_start(year, month).unwrap_or(overview.start);
+                        let last = month_end(year, month).unwrap_or(first);
+                        let lead_blanks = first.weekday().num_days_from_monday() as usize;
+                        let month_total = month_totals.get(&(year, month)).copied().unwrap_or(0);
+                        let day_count = last.day();
+                        rsx! {
+                            article { key: "{year}-{month}", class: "meal-mini-month",
+                                button {
+                                    r#type: "button",
+                                    class: "meal-mini-month__head",
+                                    onclick: move |_| on_open_month.call(first),
+                                    span { class: "meal-mini-month__title",
+                                        "{MONTH_NAMES[(month - 1) as usize]}"
+                                        if view == CalendarView::Quarter { " {year}" }
+                                    }
+                                    if month_total > 0 {
+                                        span { class: "meal-mini-month__count",
+                                            "{month_total} "
+                                            if month_total == 1 { "meal" } else { "meals" }
+                                        }
+                                    }
+                                }
+                                div { class: "meal-mini-weekdays", aria_hidden: "true",
+                                    for d in ["M", "T", "W", "T", "F", "S", "S"] {
+                                        span { "{d}" }
+                                    }
+                                }
+                                div { class: "meal-mini-days",
+                                    for blank in 0..lead_blanks {
+                                        span { key: "b-{blank}", class: "meal-mini-day meal-mini-day--empty" }
+                                    }
+                                    for day_num in 1..=day_count {
+                                        {
+                                            let d = NaiveDate::from_ymd_opt(year, month, day_num).unwrap_or(first);
+                                            let summary = by_date.get(&d).copied();
+                                            let count = summary.map(|s| s.meal_count).unwrap_or(0);
+                                            let is_today = today == Some(d);
+                                            let level = match count {
+                                                0 => "",
+                                                1 => " meal-mini-day--lvl-1",
+                                                2..=3 => " meal-mini-day--lvl-2",
+                                                _ => " meal-mini-day--lvl-3",
+                                            };
+                                            let tooltip = match summary {
+                                                Some(s) if !s.sample_titles.is_empty() => format!(
+                                                    "{} · {} meal{}: {}",
+                                                    d.format("%b %-d"),
+                                                    s.meal_count,
+                                                    if s.meal_count == 1 { "" } else { "s" },
+                                                    s.sample_titles.join(", ")
+                                                ),
+                                                _ => format!("{} · No meals planned", d.format("%b %-d")),
+                                            };
+                                            rsx! {
+                                                button {
+                                                    key: "{d}",
+                                                    r#type: "button",
+                                                    class: format!(
+                                                        "meal-mini-day{}{}",
+                                                        level,
+                                                        if is_today { " meal-mini-day--today" } else { "" }
+                                                    ),
+                                                    title: "{tooltip}",
+                                                    aria_label: "{tooltip}. Open week",
+                                                    aria_current: if is_today { Some("date") } else { None },
+                                                    onclick: move |_| on_open_week.call(d),
+                                                    span { "{day_num}" }
+                                                    if count > 0 {
+                                                        span { class: "meal-mini-day__dot", aria_hidden: "true" }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn GenerateGroceryRangeModal(
+    default_start: NaiveDate,
+    default_end: NaiveDate,
+    today: NaiveDate,
+    on_close: EventHandler<()>,
+) -> Element {
+    let navigator = use_navigator();
+    let mut start_str = use_signal(|| default_start.format("%Y-%m-%d").to_string());
+    let mut end_str = use_signal(|| default_end.format("%Y-%m-%d").to_string());
+
+    let parsed_start = parse_date_param(Some(&start_str()));
+    let parsed_end = parse_date_param(Some(&end_str()));
+    let range_status: Result<i64, String> = match (parsed_start, parsed_end) {
+        (Some(s), Some(e)) => validate_grocery_date_range(s, e),
+        _ => Err("Choose start and end dates.".into()),
+    };
+    let range_invalid = range_status.is_err();
+
+    let mut apply_range = move |s: NaiveDate, e: NaiveDate| {
+        start_str.set(s.format("%Y-%m-%d").to_string());
+        end_str.set(e.format("%Y-%m-%d").to_string());
+    };
+
+    let this_ws = week_start_for(today);
+    let this_ms = month_start(today.year(), today.month()).unwrap_or(today);
+    let this_me = month_end(today.year(), today.month()).unwrap_or(today);
+
+    rsx! {
+        MealModalForm {
+            heading_id: "gen-grocery-range-heading",
+            title: "Generate grocery list for date range",
+            focus_selector: "#grocery-range-start",
+            pending: false,
+            error: None,
+            submit_label: "Open in grocery builder →",
+            submit_disabled: range_invalid,
+            submit_id: Some("open-grocery-range-builder"),
+            on_close,
+            on_submit: move |evt: FormEvent| {
+                evt.prevent_default();
+                let (Some(s), Some(e)) = (
+                    parse_date_param(Some(&start_str())),
+                    parse_date_param(Some(&end_str())),
+                ) else {
+                    return;
+                };
+                if validate_grocery_date_range(s, e).is_err() {
+                    return;
+                }
+                on_close.call(());
+                navigator.push(Route::GroceryListFromMealPlanRange {
+                    start: s.format("%Y-%m-%d").to_string(),
+                    end: e.format("%Y-%m-%d").to_string(),
+                });
+            },
+            p { class: "meal-modal__sub",
+                "Combine planned meals across any date range up to {MAX_GROCERY_RANGE_DAYS} days (up to {MAX_RECIPES} distinct recipes per grocery list)."
+            }
+            div { class: "meal-modal__field",
+                span { class: "meal-modal__label", "Quick presets" }
+                div { class: "meal-pill-group",
+                    button {
+                        r#type: "button",
+                        class: "meal-pill",
+                        onclick: move |_| apply_range(this_ws, this_ws + Duration::days(6)),
+                        "This week"
+                    }
+                    button {
+                        r#type: "button",
+                        class: "meal-pill",
+                        onclick: move |_| apply_range(this_ms, this_me),
+                        "This month"
+                    }
+                    button {
+                        r#type: "button",
+                        class: "meal-pill",
+                        onclick: move |_| apply_range(today, today + Duration::days(13)),
+                        "Next 14 days"
+                    }
+                    button {
+                        r#type: "button",
+                        class: "meal-pill",
+                        onclick: move |_| apply_range(today, today + Duration::days(29)),
+                        "Next 30 days"
+                    }
+                }
+            }
+            div { class: "meal-range-inputs",
+                div { class: "meal-modal__field",
+                    label { class: "meal-modal__label", r#for: "grocery-range-start", "Start date" }
+                    input {
+                        id: "grocery-range-start",
+                        class: "neumo-inset input",
+                        r#type: "date",
+                        value: "{start_str}",
+                        oninput: move |e| start_str.set(e.value()),
+                    }
+                }
+                div { class: "meal-modal__field",
+                    label { class: "meal-modal__label", r#for: "grocery-range-end", "End date" }
+                    input {
+                        id: "grocery-range-end",
+                        class: "neumo-inset input",
+                        r#type: "date",
+                        value: "{end_str}",
+                        oninput: move |e| end_str.set(e.value()),
+                    }
+                }
+            }
+            match range_status {
+                Ok(d) => rsx! {
+                    p { class: "meal-modal__sub",
+                        "{d} "
+                        if d == 1 { "day" } else { "days" }
+                        " selected."
+                    }
+                },
+                Err(msg) => rsx! {
+                    p { role: "alert", class: "meal-plan-banner meal-plan-banner--error",
+                        "{msg}"
+                    }
+                },
             }
         }
     }
@@ -754,10 +1555,12 @@ fn AddMealModal(
     day: u8,
     slot_id: i64,
     slot_name: String,
+    #[props(default)] slots: Option<Vec<MealSlot>>,
     on_close: EventHandler<()>,
     on_added: EventHandler<String>,
 ) -> Element {
     let account = use_form_account();
+    let mut selected_slot_id = use_signal(|| slot_id);
     let mut query_input = use_signal(String::new);
     let mut submitted_query = use_signal(String::new);
     let mut selected = use_signal(|| None::<GroceryRecipeOption>);
@@ -772,6 +1575,12 @@ fn AddMealModal(
     });
 
     let day_date = week_start + Duration::days(i64::from(day - 1));
+    let active_slot_name = slots
+        .as_ref()
+        .and_then(|list| list.iter().find(|s| s.id == selected_slot_id()))
+        .map(|s| s.name.clone())
+        .unwrap_or_else(|| slot_name.clone());
+
     let submit = move |evt: FormEvent| {
         evt.prevent_default();
         if saving() {
@@ -793,13 +1602,14 @@ fn AddMealModal(
         saving.set(true);
         error.set(None);
         let title = choice.title.clone();
+        let target_slot_id = selected_slot_id();
         spawn(async move {
             match add_meal_plan_entry(
                 account(),
                 AddEntryRequest {
                     week_start,
                     day_of_week: day,
-                    slot_id,
+                    slot_id: target_slot_id,
                     recipe_id: choice.id,
                     version_number: None,
                     target_servings,
@@ -827,7 +1637,29 @@ fn AddMealModal(
             on_close,
             on_submit: submit,
             p { class: "meal-modal__sub",
-                "{DAY_FULL_NAMES[(day - 1) as usize]}, {day_date.format(\"%b %-d\")} · {slot_name}"
+                "{DAY_FULL_NAMES[(day - 1) as usize]}, {day_date.format(\"%b %-d\")} · {active_slot_name}"
+            }
+            if let Some(slot_choices) = slots.as_ref().filter(|list| list.len() > 1) {
+                div { class: "meal-modal__field",
+                    span { class: "meal-modal__label", "Meal slot" }
+                    div { class: "meal-pill-group", role: "group", aria_label: "Meal slot",
+                        for s in slot_choices {
+                            {
+                                let sid = s.id;
+                                rsx! {
+                                    button {
+                                        key: "{sid}",
+                                        r#type: "button",
+                                        class: "meal-pill",
+                                        aria_pressed: selected_slot_id() == sid,
+                                        onclick: move |_| selected_slot_id.set(sid),
+                                        "{s.name}"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
             div { class: "meal-modal__field",
                 label { class: "meal-modal__label", r#for: "meal-recipe-search", "Find a recipe" }
@@ -1280,6 +2112,7 @@ fn GenerateGroceryModal(
     week_start: NaiveDate,
     entries: Vec<MealPlanEntry>,
     on_close: EventHandler<()>,
+    on_switch_to_range: EventHandler<()>,
 ) -> Element {
     let navigator = use_navigator();
     let mut selected_days = use_signal(|| vec![1_u8, 2, 3, 4, 5, 6, 7]);
@@ -1334,6 +2167,12 @@ fn GenerateGroceryModal(
                         aria_pressed: is_second_half,
                         onclick: move |_| selected_days.set(vec![4, 5, 6, 7]),
                         "Thu–Sun"
+                    }
+                    button {
+                        r#type: "button",
+                        class: "meal-pill",
+                        onclick: move |_| on_switch_to_range.call(()),
+                        "Custom range…"
                     }
                 }
             }
