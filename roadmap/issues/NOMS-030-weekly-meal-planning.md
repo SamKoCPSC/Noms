@@ -1,10 +1,10 @@
 # NOMS-030: Weekly meal planning
 
-**Status:** 🟡 In Progress
+**Status:** ✅ Done (PR #234, PR #235)
 
-**Related:** [Kitchen and grocery lists](../implementation-plans/NOMS-018-pantry-meal-planner-grocery-list.md), [Per-account ingredient stores and prices](NOMS-035-ingredient-stores-and-prices.md)
+**Related:** [Kitchen and grocery lists](../implementation-plans/NOMS-018-pantry-meal-planner-grocery-list.md)
 
-Plan what to cook across a week in Kitchen and generate an independent shopping list from any slice of that week.
+Plan what to cook across a week, month, quarter or year in Kitchen and generate an independent shopping list from any date range.
 
 ## Approved v1 scope
 
@@ -33,7 +33,7 @@ Plan what to cook across a week in Kitchen and generate an independent shopping 
 
 ## Out of scope for v1
 
-- Per-account ingredient store and price tracking (tracked separately in [NOMS-035](NOMS-035-ingredient-stores-and-prices.md)).
+- Per-account ingredient store and price tracking.
 - Free-text non-recipe notes, linked leftovers, reusable week templates and per-meal pantry readiness badges.
 
 ## Milestones
@@ -43,6 +43,7 @@ Plan what to cook across a week in Kitchen and generate an independent shopping 
 - [x] Build the `/kitchen/meal-plan` workspace with ISO week navigation, customizable meal slots, move/duplicate/reorder controls, desktop drag-and-drop and Copy Week.
 - [x] Add **Add to meal plan** modals on recipe detail and recipe version detail pages.
 - [x] Wire the day-range **Generate grocery list** popover into the grocery builder and verify end-to-end in tests and Chromium.
+- [x] Add Month, Quarter (3 mo), and Year (12 mo) calendar views plus up-to-90-day custom date-range grocery handoff (PR #235).
 
 See the [implementation plan](../implementation-plans/NOMS-030-weekly-meal-planning.md) for schema details, contracts and verification checks.
 
