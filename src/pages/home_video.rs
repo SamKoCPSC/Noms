@@ -5,6 +5,20 @@
 #[cfg(target_arch = "wasm32")]
 pub(super) use browser::{observe_video, VideoHandle};
 
+pub(super) fn prefers_reduced_motion() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        web_sys::window()
+            .and_then(|window| window.match_media("(prefers-reduced-motion: reduce)").ok())
+            .flatten()
+            .is_some_and(|query| query.matches())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        false
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 mod browser {
     use std::cell::RefCell;
@@ -25,8 +39,10 @@ mod browser {
             state.user_paused = paused;
             state.sync_playback();
         }
+    }
 
-        pub fn dispose(&self) {
+    impl Drop for VideoHandle {
+        fn drop(&mut self) {
             self.state.borrow_mut().dispose();
         }
     }
@@ -46,7 +62,12 @@ mod browser {
         fn sync_playback(&self) {
             if self.visible && !self.user_paused && !self.reduced_motion {
                 self.video.set_muted(true);
-                let _ = self.video.play();
+                if let Ok(promise) = self.video.play() {
+                    // Swallow AbortError/NotAllowedError when pause() or autoplay policy interrupts play().
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+                    });
+                }
             } else {
                 let _ = self.video.pause();
             }

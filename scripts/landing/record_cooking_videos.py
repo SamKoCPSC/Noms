@@ -6,6 +6,7 @@ then encodes compact, loop-friendly H.264 MP4s with ffmpeg.
 
 import http.server
 import pathlib
+import shutil
 import socketserver
 import subprocess
 import tempfile
@@ -325,10 +326,11 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             tmpdir = pathlib.Path(tmp)
             with sync_playwright() as p:
-                browser = p.chromium.launch(
-                    executable_path="/usr/bin/google-chrome",
-                    args=["--no-sandbox"],
-                )
+                browser_path = shutil.which("google-chrome") or shutil.which("chromium")
+                launch_kwargs = {"args": ["--no-sandbox"]}
+                if browser_path:
+                    launch_kwargs["executable_path"] = browser_path
+                browser = p.chromium.launch(**launch_kwargs)
                 record_checklist(browser, base_url, tmpdir / "checklist")
                 record_cook_mobile(browser, base_url, tmpdir / "cook-mobile")
                 browser.close()

@@ -441,6 +441,57 @@ fn ScreenshotPicture(mobile: Option<(Asset, u32, u32)>, children: Element) -> El
 }
 
 #[component]
+fn LandingVideo(
+    id: String,
+    src: Asset,
+    poster: Asset,
+    size: (u32, u32),
+    paused: bool,
+    on_error: EventHandler<()>,
+) -> Element {
+    let mut ready = use_signal(|| false);
+    #[cfg(target_arch = "wasm32")]
+    let handle = use_hook(|| {
+        std::rc::Rc::new(std::cell::RefCell::new(
+            None::<super::home_video::VideoHandle>,
+        ))
+    });
+    #[cfg(target_arch = "wasm32")]
+    {
+        let handle = handle.clone();
+        use_effect(use_reactive(&paused, move |paused_now| {
+            if let Some(active) = handle.borrow().as_ref() {
+                active.set_paused(paused_now);
+            }
+        }));
+    }
+    rsx! {
+        video {
+            id: "{id}",
+            class: "landing-video",
+            "data-ready": if ready() { "true" } else { "false" },
+            poster: "{poster}",
+            width: "{size.0}",
+            height: "{size.1}",
+            muted: true,
+            r#loop: true,
+            playsinline: true,
+            preload: "none",
+            aria_hidden: "true",
+            onplaying: move |_| ready.set(true),
+            onerror: move |_| on_error.call(()),
+            onmounted: move |_| {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    *handle.borrow_mut() = super::home_video::observe_video(&id, paused);
+                }
+            },
+            source { src: "{src}", r#type: "video/mp4", onerror: move |_| on_error.call(()) }
+        }
+    }
+}
+
+#[component]
 fn LandingScreenshot(
     source: Asset,
     mobile: Option<(Asset, u32, u32)>,
@@ -454,46 +505,19 @@ fn LandingScreenshot(
 ) -> Element {
     let mut open = use_signal(|| false);
     let mut local_paused = use_signal(|| false);
-    let mut video_ready = use_signal(|| false);
     let mut video_failed = use_signal(|| false);
     let id = use_hook(|| format!("landing-shot-{}", uuid::Uuid::new_v4()));
-    let video_id = format!("{id}-video");
     let title_id = format!("{id}-title");
     let close_id = format!("{id}-close");
     let is_paused = paused || local_paused();
-    let has_video = video.is_some() && !video_failed();
-
-    #[cfg(target_arch = "wasm32")]
-    let video_handle = use_hook(|| {
-        std::rc::Rc::new(std::cell::RefCell::new(
-            None::<super::home_video::VideoHandle>,
-        ))
-    });
-    #[cfg(target_arch = "wasm32")]
-    {
-        let video_handle = video_handle.clone();
-        use_drop(move || {
-            if let Some(handle) = video_handle.borrow_mut().take() {
-                handle.dispose();
-            }
-        });
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let video_handle = video_handle.clone();
-        use_effect(use_reactive(&is_paused, move |paused_now| {
-            if let Some(handle) = video_handle.borrow().as_ref() {
-                handle.set_paused(paused_now);
-            }
-        }));
-    }
+    let active_video = video.filter(|_| !video_failed());
 
     rsx! {
         figure { class: if phone { "landing-phone" } else { "landing-app-window" },
             if !phone {
                 div { class: "landing-window-bar",
                     span { class: "landing-window-chrome", aria_hidden: "true", i {} i {} i {} span { "Noms / {title}" } }
-                    if has_video {
+                    if active_video.is_some() {
                         button {
                             class: "landing-window-toggle",
                             r#type: "button",
@@ -506,46 +530,25 @@ fn LandingScreenshot(
                 }
             }
             button { class: "landing-shot-button", r#type: "button", aria_label: "Enlarge screenshot: {title}", onclick: move |_| open.set(true),
-                div { class: "landing-media-stage",
-                    if animate {
-                        div { class: if is_paused { "landing-cooking-frames is-paused" } else { "landing-cooking-frames" },
-                            img { src: source, alt: "Noms mobile cooking mode: miso mushroom ramen, step one", width: "390", height: "780", loading: "lazy", decoding: "async" }
-                            img { src: COOK_TWO, alt: "", aria_hidden: "true", width: "390", height: "780", loading: "lazy", decoding: "async" }
-                            img { src: COOK_THREE, alt: "", aria_hidden: "true", width: "390", height: "780", loading: "lazy", decoding: "async" }
-                        }
-                    } else {
-                        ScreenshotPicture { mobile,
-                            img { src: source, alt: caption, width: "{size.0}", height: "{size.1}", loading: "lazy", decoding: "async" }
-                        }
+                if animate {
+                    div { class: if is_paused { "landing-cooking-frames is-paused" } else { "landing-cooking-frames" },
+                        img { src: source, alt: "Noms mobile cooking mode: miso mushroom ramen, step one", width: "390", height: "780", loading: "lazy", decoding: "async" }
+                        img { src: COOK_TWO, alt: "", aria_hidden: "true", width: "390", height: "780", loading: "lazy", decoding: "async" }
+                        img { src: COOK_THREE, alt: "", aria_hidden: "true", width: "390", height: "780", loading: "lazy", decoding: "async" }
                     }
-                    if let Some(video_src) = video.filter(|_| !video_failed()) {
-                        video {
-                            id: "{video_id}",
-                            class: "landing-video",
-                            "data-ready": if video_ready() { "true" } else { "false" },
-                            poster: "{source}",
-                            width: "{size.0}",
-                            height: "{size.1}",
-                            muted: true,
-                            r#loop: true,
-                            playsinline: true,
-                            preload: "none",
-                            aria_hidden: "true",
-                            oncanplay: move |_| video_ready.set(true),
-                            onplaying: move |_| video_ready.set(true),
-                            onerror: move |_| video_failed.set(true),
-                            onmounted: move |_| {
-                                #[cfg(target_arch = "wasm32")]
-                                {
-                                    let mut slot = video_handle.borrow_mut();
-                                    if let Some(previous) = slot.take() {
-                                        previous.dispose();
-                                    }
-                                    *slot = super::home_video::observe_video(&video_id, is_paused);
-                                }
-                            },
-                            source { src: "{video_src}", r#type: "video/mp4", onerror: move |_| video_failed.set(true) }
-                        }
+                } else {
+                    ScreenshotPicture { mobile,
+                        img { src: source, alt: caption, width: "{size.0}", height: "{size.1}", loading: "lazy", decoding: "async" }
+                    }
+                }
+                if let Some(video_src) = active_video {
+                    LandingVideo {
+                        id: format!("{id}-video"),
+                        src: video_src,
+                        poster: source,
+                        size,
+                        paused: is_paused || open(),
+                        on_error: move |_| video_failed.set(true),
                     }
                 }
             }
@@ -559,12 +562,12 @@ fn LandingScreenshot(
                         button { id: close_id, class: "btn btn-secondary", r#type: "button", onclick: move |_| open.set(false), "Close screenshot" }
                     }
                     div { class: "landing-screenshot-scroll",
-                        if let Some(video_src) = video.filter(|_| !video_failed()) {
+                        if let Some(video_src) = active_video {
                             video {
                                 class: if phone { "landing-enlarged-phone" } else { "landing-enlarged-desktop" },
                                 poster: "{source}",
                                 controls: true,
-                                autoplay: true,
+                                autoplay: !is_paused && !super::home_video::prefers_reduced_motion(),
                                 muted: true,
                                 r#loop: true,
                                 playsinline: true,
