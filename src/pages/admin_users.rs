@@ -50,7 +50,7 @@ fn UserSearch(actor: Uuid, term: String, page: u32) -> Element {
         }
     });
     rsx! {
-        h1 { "Users" }
+        h1 { class: "brand-title", crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Profile, compact: true } span { "Users" } }
         SearchForm { directory: Directory::Users, term: term.clone() }
         if !term.is_empty() {
             match &*results.read() {

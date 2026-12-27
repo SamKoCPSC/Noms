@@ -188,7 +188,7 @@ pub(super) fn ReportList(
     let limit = if overview { PREVIEW_SIZE } else { PAGE_SIZE };
     rsx! {
         if !overview {
-            h1 { "User reports" }
+            h1 { class: "brand-title", crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Moderation, compact: true } span { "User reports" } }
             nav {
                 class: "admin-filters admin-tabs",
                 aria_label: "User report queues",

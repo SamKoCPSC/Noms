@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::components::base::{PageIcon, PageIconKind};
 use crate::Route;
 
 /// 404 page shown when no route matches the current URL.
@@ -14,11 +15,12 @@ pub fn NotFound(segments: Vec<String>) -> Element {
     rsx! {
         div { class: "not-found container",
 
-            // Large branded emoji/icon
+            // Painted 404 serving cloche artwork
             div {
-                font_size: "72px",
+                display: "flex",
+                justify_content: "center",
                 margin_bottom: "var(--space-md)",
-                "🍽️"
+                PageIcon { kind: PageIconKind::NotFound }
             }
 
             h1 { "404" }
