@@ -16,8 +16,6 @@ pub enum PageIconKind {
     Kitchen,
     Pantry,
     Grocery,
-    /// Reserved for Weekly Meal Planning (NOMS-030) in Kitchen.
-    #[allow(dead_code)]
     MealPlan,
     Stickers,
     Discussion,

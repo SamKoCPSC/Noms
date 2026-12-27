@@ -8,6 +8,7 @@ use dioxus::prelude::*;
 pub(crate) enum KitchenView {
     Pantry,
     Groceries,
+    MealPlan,
 }
 
 impl KitchenView {
@@ -19,7 +20,10 @@ impl KitchenView {
             Route::GroceryLists {}
             | Route::GroceryListNew {}
             | Route::GroceryListFromPantry { .. }
+            | Route::GroceryListFromMealPlan { .. }
+            | Route::GroceryListFromMealPlanRange { .. }
             | Route::GroceryListDetail { .. } => Some(Self::Groceries),
+            Route::MealPlan { .. } => Some(Self::MealPlan),
             _ => None,
         }
     }
@@ -64,9 +68,15 @@ pub fn KitchenLayout() -> Element {
     // The enclosing session scope resets these destinations on account changes.
     let mut pantry = use_signal(|| Route::Pantry {});
     let mut groceries = use_signal(|| Route::GroceryLists {});
+    let mut meal_plan = use_signal(|| Route::MealPlan {
+        week: None,
+        view: None,
+        date: None,
+    });
     use_effect(use_reactive(&route, move |route| match route {
         Route::Pantry {} | Route::PantryDetail { .. } => pantry.set(route),
         Route::GroceryLists {} | Route::GroceryListDetail { .. } => groceries.set(route),
+        Route::MealPlan { .. } => meal_plan.set(route),
         _ => (),
     }));
     rsx! {
@@ -81,6 +91,7 @@ pub fn KitchenLayout() -> Element {
                         for (view, label, icon, destination) in [
                             (KitchenView::Pantry, "Pantry", PageIconKind::Pantry, pantry()),
                             (KitchenView::Groceries, "Grocery lists", PageIconKind::Grocery, groceries()),
+                            (KitchenView::MealPlan, "Meal plan", PageIconKind::MealPlan, meal_plan()),
                         ] {
                             SectionLink {
                                 to: destination,
@@ -95,6 +106,7 @@ pub fn KitchenLayout() -> Element {
                         match active {
                             Some(KitchenView::Pantry) => "Track what ingredients you have and determine what recipes are available.",
                             Some(KitchenView::Groceries) => "Create a grocery list based on selected recipes.",
+                            Some(KitchenView::MealPlan) => "Plan meals across weeks, months, or the full year and generate grocery lists for any date range.",
                             None => "",
                         }
                     }
@@ -177,6 +189,50 @@ mod tests {
             assert_eq!(route, new.parse().unwrap());
             assert_eq!(KitchenView::for_route(&route), Some(view));
         }
+        let meal_plan_alias: Route = "/meal-plan".parse().unwrap();
+        assert_eq!(
+            meal_plan_alias,
+            Route::MealPlan {
+                week: None,
+                view: None,
+                date: None,
+            }
+        );
+        assert_eq!(meal_plan_alias, "/kitchen/meal-plan".parse().unwrap());
+        assert_eq!(
+            KitchenView::for_route(&meal_plan_alias),
+            Some(KitchenView::MealPlan)
+        );
+        let month_route: Route = "/kitchen/meal-plan?view=month&date=2026-12-01"
+            .parse()
+            .unwrap();
+        assert_eq!(
+            month_route,
+            Route::MealPlan {
+                week: None,
+                view: Some("month".into()),
+                date: Some("2026-12-01".into()),
+            }
+        );
+        assert_eq!(
+            KitchenView::for_route(&month_route),
+            Some(KitchenView::MealPlan)
+        );
+        let range_route: Route =
+            "/kitchen/grocery-lists/new/from-meal-plan-range?start=2026-12-01&end=2026-12-31"
+                .parse()
+                .unwrap();
+        assert_eq!(
+            range_route,
+            Route::GroceryListFromMealPlanRange {
+                start: "2026-12-01".into(),
+                end: "2026-12-31".into(),
+            }
+        );
+        assert_eq!(
+            KitchenView::for_route(&range_route),
+            Some(KitchenView::Groceries)
+        );
         assert_eq!(KitchenView::for_route(&Route::Dashboard {}), None);
     }
 }

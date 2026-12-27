@@ -42,11 +42,14 @@ async fn recipe(pool: &PgPool, owner: Uuid, visibility: &str, amount: &str) -> U
 }
 async fn selection(pool: &PgPool, owner: Uuid, id: Uuid, target: Option<i32>) -> RecipeSelection {
     let mut conn = pool.acquire().await.unwrap();
-    let preview = preview_source(&mut conn, owner, id).await.unwrap();
+    let preview = preview_source(&mut conn, owner, id, None).await.unwrap();
     RecipeSelection {
         recipe_id: id,
         target_servings: target,
         expected_revision: preview.source.revision,
+        version_number: None,
+        batch_count: None,
+        meal_count: None,
     }
 }
 
@@ -242,6 +245,9 @@ async fn invalid_or_changed_sources_roll_back_the_whole_creation() {
         recipe_id: private,
         target_servings: None,
         expected_revision: "a".repeat(64),
+        version_number: None,
+        batch_count: None,
+        meal_count: None,
     };
     assert!(create(
         &pool,
@@ -847,4 +853,182 @@ async fn purchased_transfer_removal_is_atomic_and_rejects_stale_retries() {
         super::pantry::get(&pool, owner, pantry.id).await.unwrap(),
         stock
     );
+}
+
+#[tokio::test]
+async fn pinned_versions_batch_count_and_legacy_sources_work() {
+    let (_db, pool) = crate::test_utils::setup_test_db().await;
+    let owner = user(&pool).await;
+    let other = user(&pool).await;
+
+    let soup = recipe(&pool, other, "public", "2").await;
+    let v1_snap = serde_json::json!({
+        "title": "Tomato Soup",
+        "description": null,
+        "commentary": null,
+        "prep_time_minutes": null,
+        "cook_time_minutes": null,
+        "servings": 4,
+        "ingredients": [{"id": Uuid::new_v4(), "name": "Roma tomatoes", "amount": "2", "unit": "cup", "optional": false, "substitutes": []}],
+        "instructions": [],
+        "equipment": [],
+        "images": [],
+        "tags": []
+    });
+    let v2_snap = serde_json::json!({
+        "title": "Tomato Soup v2",
+        "description": null,
+        "commentary": null,
+        "prep_time_minutes": null,
+        "cook_time_minutes": null,
+        "servings": 4,
+        "ingredients": [
+            {"id": Uuid::new_v4(), "name": "Roma tomatoes", "amount": "4", "unit": "cup", "optional": false, "substitutes": []},
+            {"id": Uuid::new_v4(), "name": "Heavy cream", "amount": "1", "unit": "cup", "optional": false, "substitutes": []}
+        ],
+        "instructions": [],
+        "equipment": [],
+        "images": [],
+        "tags": []
+    });
+    sqlx::query(
+        "INSERT INTO recipe_versions (recipe_id, version_number, snapshot) VALUES ($1, 1, $2), ($1, 2, $3)",
+    )
+    .bind(soup)
+    .bind(&v1_snap)
+    .bind(&v2_snap)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    // Unscaled recipe (servings: None) for batch_count scaling.
+    let muffins = recipe(&pool, owner, "private", "2").await;
+    sqlx::query("UPDATE recipes SET servings = NULL, title = 'Muffins' WHERE id = $1")
+        .bind(muffins)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let muffin_snap = serde_json::json!({
+        "title": "Muffins",
+        "description": null,
+        "commentary": null,
+        "prep_time_minutes": null,
+        "cook_time_minutes": null,
+        "servings": null,
+        "ingredients": [{"id": Uuid::new_v4(), "name": "Flour", "amount": "2", "unit": "cup", "optional": false, "substitutes": []}],
+        "instructions": [],
+        "equipment": [],
+        "images": [],
+        "tags": []
+    });
+    sqlx::query(
+        "INSERT INTO recipe_versions (recipe_id, version_number, snapshot) VALUES ($1, 1, $2)",
+    )
+    .bind(muffins)
+    .bind(&muffin_snap)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    // Create one grocery list with BOTH v1 and v2 of Tomato Soup AND 3 batches of Muffins.
+    let mut conn = pool.acquire().await.unwrap();
+    let p_v1 = preview_source(&mut conn, owner, soup, Some(1))
+        .await
+        .unwrap();
+    let p_v2 = preview_source(&mut conn, owner, soup, Some(2))
+        .await
+        .unwrap();
+    let p_muffins = preview_source(&mut conn, owner, muffins, Some(1))
+        .await
+        .unwrap();
+    assert_eq!(p_v1.source.version_number, Some(1));
+    assert_eq!(p_v2.source.version_number, Some(2));
+    assert_eq!(p_muffins.source.base_servings, None);
+    drop(conn);
+
+    let created = create(
+        &pool,
+        owner,
+        GroceryCreate {
+            request_id: Uuid::new_v4(),
+            name: "Pinned + Batch List".into(),
+            note: String::new(),
+            pantry: None,
+            include_optional: true,
+            recipes: vec![
+                RecipeSelection {
+                    recipe_id: soup,
+                    version_number: Some(1),
+                    target_servings: Some(4),
+                    batch_count: None,
+                    meal_count: Some(2),
+                    expected_revision: p_v1.source.revision,
+                },
+                RecipeSelection {
+                    recipe_id: soup,
+                    version_number: Some(2),
+                    target_servings: Some(4),
+                    batch_count: None,
+                    meal_count: Some(1),
+                    expected_revision: p_v2.source.revision,
+                },
+                RecipeSelection {
+                    recipe_id: muffins,
+                    version_number: Some(1),
+                    target_servings: None,
+                    batch_count: Some(3),
+                    meal_count: Some(3),
+                    expected_revision: p_muffins.source.revision,
+                },
+            ],
+            swaps: vec![],
+            manual_items: vec![],
+        },
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(created.sources.len(), 3);
+    assert_eq!(created.sources[0].version_number, Some(1));
+    assert_eq!(created.sources[1].version_number, Some(2));
+    assert_eq!(created.sources[2].batch_count, Some(3));
+    let flour = created
+        .items
+        .iter()
+        .find(|i| i.fields.name == "Flour")
+        .expect("flour item");
+    assert_eq!(flour.fields.amount, "6"); // 2 cup * 3 batches
+
+    // Private recipe owned by `other` cannot be previewed even by pinned version.
+    sqlx::query("UPDATE recipes SET visibility = 'private' WHERE id = $1")
+        .bind(soup)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let mut conn = pool.acquire().await.unwrap();
+    assert!(matches!(
+        preview_source(&mut conn, owner, soup, Some(1)).await,
+        Err(GroceryError::Invalid(_))
+    ));
+    drop(conn);
+
+    // Legacy JSONB rows without version_number/batch_count/meal_count deserialize cleanly.
+    let legacy_sources = serde_json::json!([{
+        "recipe_id": muffins,
+        "title": "Legacy Muffins",
+        "base_servings": 4,
+        "target_servings": 4,
+        "revision": "2026-01-01T00:00:00Z"
+    }]);
+    sqlx::query("UPDATE grocery_lists SET sources = $1 WHERE id = $2")
+        .bind(&legacy_sources)
+        .bind(created.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let reloaded = get(&pool, owner, created.id).await.unwrap();
+    assert_eq!(reloaded.sources.len(), 1);
+    assert_eq!(reloaded.sources[0].version_number, None);
+    assert_eq!(reloaded.sources[0].batch_count, None);
+    assert_eq!(reloaded.sources[0].meal_count, None);
 }

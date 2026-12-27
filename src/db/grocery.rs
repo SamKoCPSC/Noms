@@ -80,9 +80,49 @@ pub async fn preview_source(
     conn: &mut PgConnection,
     owner: Uuid,
     id: Uuid,
+    version_number: Option<i32>,
 ) -> Result<GroceryRecipePreview, GroceryError> {
     let row=sqlx::query("SELECT id,title,servings,ingredients,updated_at FROM recipes WHERE id=$1 AND (user_id=$2 OR visibility IN ('public','unlisted')) FOR SHARE")
-        .bind(id).bind(owner).fetch_optional(conn).await?.ok_or_else(||GroceryError::Invalid("Recipe not accessible. Remove the selection or choose another recipe.".into()))?;
+        .bind(id).bind(owner).fetch_optional(&mut *conn).await?.ok_or_else(||GroceryError::Invalid("Recipe not accessible. Remove the selection or choose another recipe.".into()))?;
+    if let Some(v) = version_number {
+        let vrow = sqlx::query(
+            "SELECT snapshot, created_at FROM recipe_versions WHERE recipe_id = $1 AND version_number = $2",
+        )
+        .bind(id)
+        .bind(v)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or_else(|| {
+            GroceryError::Invalid(
+                "Pinned recipe version is not available. Remove the selection or choose another recipe."
+                    .into(),
+            )
+        })?;
+        let snapshot_json: serde_json::Value = vrow.try_get("snapshot")?;
+        let created_at: DateTime<Utc> = vrow.try_get("created_at")?;
+        let snapshot: crate::db::diff::RecipeSnapshot = serde_json::from_value(snapshot_json)
+            .map_err(|_| GroceryError::Invalid("Saved recipe version could not be read.".into()))?;
+        let revision = fingerprint(&(
+            &snapshot.title,
+            snapshot.servings,
+            &snapshot.ingredients,
+            v,
+            created_at,
+        ))?;
+        return bounded(GroceryRecipePreview {
+            source: GrocerySource {
+                recipe_id: id,
+                title: snapshot.title,
+                base_servings: snapshot.servings,
+                target_servings: None,
+                revision,
+                version_number: Some(v),
+                batch_count: None,
+                meal_count: None,
+            },
+            ingredients: snapshot.ingredients,
+        });
+    }
     let title: String = row.try_get("title")?;
     let servings: Option<i32> = row.try_get("servings")?;
     let ingredients: serde_json::Value = row.try_get("ingredients")?;
@@ -95,6 +135,9 @@ pub async fn preview_source(
             base_servings: servings,
             target_servings: None,
             revision,
+            version_number: None,
+            batch_count: None,
+            meal_count: None,
         },
         ingredients: decode(ingredients)?,
     })
@@ -262,22 +305,30 @@ pub async fn create(
     };
     // Consistent source-lock ordering avoids deadlocks for overlapping selections.
     let mut ordered = request.recipes.iter().collect::<Vec<_>>();
-    ordered.sort_by_key(|r| r.recipe_id);
+    ordered.sort_by_key(|r| (r.recipe_id, r.version_number));
     let mut fetched = std::collections::HashMap::new();
     for selection in ordered {
-        let mut preview = preview_source(&mut tx, owner, selection.recipe_id).await?;
+        let mut preview = preview_source(
+            &mut tx,
+            owner,
+            selection.recipe_id,
+            selection.version_number,
+        )
+        .await?;
         if preview.source.revision != selection.expected_revision {
             return Err(GroceryError::SourceChanged);
         }
         preview.source.target_servings = selection.target_servings;
-        fetched.insert(selection.recipe_id, preview);
+        preview.source.batch_count = selection.batch_count;
+        preview.source.meal_count = selection.meal_count;
+        fetched.insert((selection.recipe_id, selection.version_number), preview);
     }
     let previews = request
         .recipes
         .iter()
         .map(|r| {
             fetched
-                .remove(&r.recipe_id)
+                .remove(&(r.recipe_id, r.version_number))
                 .expect("validated unique source")
         })
         .collect::<Vec<_>>();
