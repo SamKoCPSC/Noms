@@ -199,7 +199,7 @@ pub fn Terms() -> Element {
                     h1 { id: "terms-title", "Terms of Service & Usage Guidelines" }
                     p { "Plain-language ground rules for using Noms, looking after your recipes, and keeping the community welcoming." }
                 }
-                PageIcon { kind: PageIconKind::HowTo }
+                PageIcon { kind: PageIconKind::Terms }
             }
             div { class: "terms-layout",
                 nav { aria_label: "On this page",

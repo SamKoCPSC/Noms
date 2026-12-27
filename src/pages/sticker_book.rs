@@ -31,7 +31,7 @@ pub(super) fn artwork(item: &Definition) -> Element {
         "meet_the_crew" => "100% 0",
         "first_recipe" => "0 100%",
         "three_recipes" => "100% 100%",
-        _ => return rsx! { PageIcon { kind: PageIconKind::Collections } },
+        _ => return rsx! { PageIcon { kind: PageIconKind::Stickers } },
     };
     rsx! {
         span { class: "sticker-art", aria_hidden: "true",
@@ -168,7 +168,7 @@ fn BookContent(snapshot: Option<Result<Progress, ()>>, retry: EventHandler<()>) 
         section { class: "dashboard-content sticker-book", aria_labelledby: "book-title",
             header { class: "dashboard-heading",
                 div { class: "sticker-heading",
-                    PageIcon { kind: PageIconKind::Collections }
+                    PageIcon { kind: PageIconKind::Stickers }
                     div {
                         h1 { id: "book-title", "Sticker book" }
                         p { class: "dashboard-summary", "Track your achievement progress." }
@@ -196,7 +196,7 @@ fn BookContent(snapshot: Option<Result<Progress, ()>>, retry: EventHandler<()>) 
                         }
                         if earned.is_empty() {
                             div { class: "sticker-empty",
-                                PageIcon { kind: PageIconKind::Collections }
+                                PageIcon { kind: PageIconKind::Stickers }
                                 h3 { "Your first sticker awaits" }
                                 p { "Explore the village or publish your first recipe to start your collection." }
                                 Link { to: Route::RecipeNew {}, class: "btn btn-secondary touch-target", "+ New recipe" }
@@ -220,7 +220,7 @@ fn BookContent(snapshot: Option<Result<Progress, ()>>, retry: EventHandler<()>) 
                         aside { class: "neumo-card sticker-goal",
                             p { class: "sticker-label", "Book complete" }
                             div { class: "sticker-ring", aria_hidden: "true",
-                                PageIcon { kind: PageIconKind::Collections }
+                                PageIcon { kind: PageIconKind::Stickers }
                             }
                             h2 { "Every sticker is yours!" }
                             p { "You’ve earned all {total} stickers in the village and the kitchen." }

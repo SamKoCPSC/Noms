@@ -174,7 +174,7 @@ fn LibraryView(mut filter: Signal<Filter>, mut result: GalleryResource) -> Eleme
     rsx! {
         div {class:"art-library",
             header {
-                h1 {"Artwork library"}
+                h1 { class: "brand-title", crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Artwork, compact: true } span { "Artwork library" } }
                 p {"Browse published illustrations and find entries that still need artwork."}
             }
             form {class:"art-search",onsubmit:move|e|{

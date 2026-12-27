@@ -1,5 +1,5 @@
 //! The shared home for pantry inventory and independent grocery lists.
-use crate::components::base::{PageIcon, PageIconKind};
+use crate::components::base::{NavigationArtwork, PageIcon, PageIconKind};
 use crate::components::AuthRequired;
 use crate::Route;
 use dioxus::prelude::*;
@@ -88,16 +88,17 @@ pub fn KitchenLayout() -> Element {
                         span { "Kitchen" }
                     }
                     nav { class: "kitchen-views", aria_label: "Kitchen views",
-                        for (view, label, destination) in [
-                            (KitchenView::Pantry, "Pantry", pantry()),
-                            (KitchenView::Groceries, "Grocery lists", groceries()),
-                            (KitchenView::MealPlan, "Meal plan", meal_plan()),
+                        for (view, label, icon, destination) in [
+                            (KitchenView::Pantry, "Pantry", PageIconKind::Pantry, pantry()),
+                            (KitchenView::Groceries, "Grocery lists", PageIconKind::Grocery, groceries()),
+                            (KitchenView::MealPlan, "Meal plan", PageIconKind::MealPlan, meal_plan()),
                         ] {
                             SectionLink {
                                 to: destination,
                                 class: "kitchen-view",
                                 current: active == Some(view),
-                                "{label}"
+                                NavigationArtwork { kind: Some(icon) }
+                                span { "{label}" }
                             }
                         }
                     }

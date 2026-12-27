@@ -186,7 +186,7 @@ fn RecipeDiscussion(recipe: Uuid, title: String, current: Option<i32>) -> Elemen
         section { id: "recipe-discussion", class: "neumo-card recipe-discussion", aria_label: "Recipe discussion",
             header { class: "discussion-heading",
                 div { class: "brand-title",
-                    PageIcon { kind: PageIconKind::Editor, compact: true }
+                    PageIcon { kind: PageIconKind::Discussion, compact: true }
                     h2 { "Discussion" }
                 }
                 if can_reply {

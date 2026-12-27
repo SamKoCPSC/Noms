@@ -88,7 +88,7 @@ pub(super) fn ReportList(
     let limit = if overview { PREVIEW_SIZE } else { PAGE_SIZE };
     rsx! {
         if !overview {
-            h1 { "Recipe reports" }
+            h1 { class: "brand-title", crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Moderation, compact: true } span { "Recipe reports" } }
             nav { class: "admin-filters admin-tabs", aria_label: "Recipe report queues",
                 Link { to: queue(false, 0), aria_current: if !resolved { "page" } else { "false" }, "Needs review" }
                 Link { to: queue(true, 0), aria_current: if resolved { "page" } else { "false" }, "Resolved" }

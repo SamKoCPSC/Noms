@@ -66,7 +66,7 @@ fn RecipeLookup(actor: Uuid, term: String, page: u32) -> Element {
     };
     let has_drafts = !drafts.read().is_empty();
     rsx! {
-        h1 { "Recipes" }
+        h1 { class: "brand-title", crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Collections, compact: true } span { "Recipes" } }
         SearchForm { directory: Directory::Recipes, term: term.clone() }
         if !term.is_empty() {
             match &*results.read() {

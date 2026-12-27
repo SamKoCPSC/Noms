@@ -35,7 +35,7 @@ fn CommentLookup(actor: Uuid, query: SearchRouteQuery) -> Element {
         }
     });
     rsx! {
-        h1 { "Comments" }
+        h1 { class: "brand-title", crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Discussion, compact: true } span { "Comments" } }
         SearchForm { directory: Directory::Comments, term: term.clone() }
         if !term.is_empty() {
             match &*results.read() {
