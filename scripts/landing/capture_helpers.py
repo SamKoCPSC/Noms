@@ -1,15 +1,21 @@
 """Shared Playwright + ffmpeg helpers for landing page UI preview recordings.
 
 Provides:
+- Shared HTML `<head>` builder with Noms fonts and cursor/ripple styles.
 - A crisp SVG pointer cursor that glides smoothly to targets before clicking.
-- A warm click ripple and press feedback.
 - Custom requestAnimationFrame smooth scrolling (no abrupt jumps).
-- Portable Chromium launch and H.264 MP4 encoding.
+- Local preview HTTP server context manager with proper socket cleanup.
+- Reusable clip recording, Chromium launch, and H.264 MP4 encoding.
 """
 
+from contextlib import contextmanager
+import http.server
+import io
 import pathlib
 import shutil
+import socketserver
 import subprocess
+import threading
 
 CURSOR_CSS = """
     .demo-cursor {
@@ -117,37 +123,54 @@ CURSOR_HTML = """
 """
 
 
-def glide_click(page, selector: str, post_wait: int = 0):
+def build_head(*stylesheets: str, allow_vertical_scroll: bool = False) -> str:
+    scroll_css = (
+        "    html, body { margin: 0; padding: 0; background: var(--bg-base); overflow-x: hidden; scrollbar-width: none; }\n"
+        "    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }"
+        if allow_vertical_scroll
+        else "    html, body { margin: 0; padding: 0; background: var(--bg-base); overflow: hidden; }"
+    )
+    links = "\n".join(f'  <link rel="stylesheet" href="{href}" />' for href in stylesheets)
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n'
+        "<head>\n"
+        '  <meta charset="utf-8" />\n'
+        '  <meta name="viewport" content="width=device-width, initial-scale=1" />\n'
+        "  <style>\n"
+        "    @font-face { font-family: Fredoka; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/assets/fonts/Fredoka.ttf') format('truetype'); }\n"
+        "    @font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap; src: url('/assets/fonts/Nunito.ttf') format('truetype'); }\n"
+        f"{scroll_css}\n"
+        f"{CURSOR_CSS}"
+        "  </style>\n"
+        f"{links}\n"
+        "</head>\n"
+    )
+
+
+def _glide_press(page, selector: str, move_ms: int = 440, press_ms: int = 90):
     loc = page.locator(selector)
-    handle = loc.element_handle()
-    page.evaluate("el => window.moveCursorTo(el)", handle)
-    page.wait_for_timeout(440)
-    page.evaluate("el => window.pressCursorAt(el)", handle)
-    page.wait_for_timeout(90)
-    loc.click()
+    loc.evaluate("el => window.moveCursorTo(el)")
+    page.wait_for_timeout(move_ms)
+    loc.evaluate("el => window.pressCursorAt(el)")
+    page.wait_for_timeout(press_ms)
+    return loc
+
+
+def glide_click(page, selector: str, post_wait: int = 0):
+    _glide_press(page, selector).click()
     if post_wait:
         page.wait_for_timeout(post_wait)
 
 
 def glide_check(page, selector: str, post_wait: int = 0):
-    loc = page.locator(selector)
-    handle = loc.element_handle()
-    page.evaluate("el => window.moveCursorTo(el)", handle)
-    page.wait_for_timeout(440)
-    page.evaluate("el => window.pressCursorAt(el)", handle)
-    page.wait_for_timeout(90)
-    loc.check()
+    _glide_press(page, selector).check()
     if post_wait:
         page.wait_for_timeout(post_wait)
 
 
 def glide_type(page, selector: str, text: str, delay: int = 70, post_wait: int = 0):
-    loc = page.locator(selector)
-    handle = loc.element_handle()
-    page.evaluate("el => window.moveCursorTo(el)", handle)
-    page.wait_for_timeout(400)
-    page.evaluate("el => window.pressCursorAt(el)", handle)
-    page.wait_for_timeout(80)
+    loc = _glide_press(page, selector, move_ms=400, press_ms=80)
     loc.click()
     loc.type(text, delay=delay)
     if post_wait:
@@ -155,12 +178,7 @@ def glide_type(page, selector: str, text: str, delay: int = 70, post_wait: int =
 
 
 def glide_eval(page, selector: str, js_expr: str, post_wait: int = 0):
-    loc = page.locator(selector)
-    handle = loc.element_handle()
-    page.evaluate("el => window.moveCursorTo(el)", handle)
-    page.wait_for_timeout(440)
-    page.evaluate("el => window.pressCursorAt(el)", handle)
-    page.wait_for_timeout(90)
+    _glide_press(page, selector)
     page.evaluate(js_expr)
     if post_wait:
         page.wait_for_timeout(post_wait)
@@ -178,6 +196,101 @@ def launch_chromium(playwright):
     if browser_path:
         kwargs["executable_path"] = browser_path
     return playwright.chromium.launch(**kwargs)
+
+
+def extract_tacos_bytes(repo: pathlib.Path) -> bytes:
+    """Crop the fish taco photo inside the static image-editor preview."""
+    from PIL import Image
+
+    with Image.open(repo / "assets/landing/features/image-editor.webp") as img:
+        w, h = img.size
+        crop = img.crop((int(w * 0.308), int(h * 0.184), int(w * 0.692), int(h * 0.542)))
+        buf = io.BytesIO()
+        crop.save(buf, format="WEBP", quality=92)
+        return buf.getvalue()
+
+
+@contextmanager
+def serve_preview(
+    repo: pathlib.Path,
+    pages: dict[str, str],
+    binary_routes: dict[str, tuple[str, bytes]] | None = None,
+):
+    """Serve in-memory HTML pages and binary routes alongside static repo assets."""
+    binaries = binary_routes or {}
+
+    class PreviewHandler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(repo), **kwargs)
+
+        def _send_bytes(self, content_type: str, body: bytes):
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path in pages:
+                self._send_bytes("text/html; charset=utf-8", pages[self.path].encode("utf-8"))
+                return
+            if self.path in binaries:
+                content_type, body = binaries[self.path]
+                self._send_bytes(content_type, body)
+                return
+            super().do_GET()
+
+        def log_message(self, format, *args):
+            pass
+
+    class ReusableTCPServer(socketserver.TCPServer):
+        allow_reuse_address = True
+
+    with ReusableTCPServer(("127.0.0.1", 0), PreviewHandler) as server:
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{port}"
+        finally:
+            server.shutdown()
+
+
+def record_clip(
+    browser,
+    base_url: str,
+    route: str,
+    width: int,
+    height: int,
+    out: pathlib.Path,
+    tmpdir: pathlib.Path,
+    action,
+    *,
+    initial_wait: int = 650,
+    trim_start: float = 0.30,
+    crf: int = 24,
+    device_scale_factor: int | None = None,
+):
+    ctx_kwargs = {
+        "viewport": {"width": width, "height": height},
+        "record_video_dir": str(tmpdir),
+        "record_video_size": {"width": width, "height": height},
+    }
+    if device_scale_factor is not None:
+        ctx_kwargs["device_scale_factor"] = device_scale_factor
+
+    ctx = browser.new_context(**ctx_kwargs)
+    video_path = None
+    try:
+        page = ctx.new_page()
+        page.goto(f"{base_url}{route}", wait_until="networkidle")
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(initial_wait)
+        action(page)
+        video_path = pathlib.Path(page.video.path())
+    finally:
+        ctx.close()
+    encode_mp4(video_path, out, width, height, trim_start=trim_start, crf=crf)
 
 
 def encode_mp4(

@@ -4,43 +4,27 @@ Uses Noms's real stylesheets, fonts, and mobile cooking/checklist markup in Chro
 then encodes compact, loop-friendly H.264 MP4s with ffmpeg.
 """
 
-import http.server
 import pathlib
-import socketserver
 import sys
 import tempfile
-import threading
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from capture_helpers import (
-    CURSOR_CSS,
     CURSOR_HTML,
-    encode_mp4,
+    build_head,
     glide_check,
     glide_click,
     launch_chromium,
+    record_clip,
+    serve_preview,
 )
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 CHECKLIST_OUT = REPO / "assets/landing/features/ingredient-checklist.mp4"
 COOK_MOBILE_OUT = REPO / "assets/landing/cook-mobile.mp4"
 
-SHARED_HEAD = """<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    @font-face { font-family: Fredoka; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/assets/fonts/Fredoka.ttf') format('truetype'); }
-    @font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap; src: url('/assets/fonts/Nunito.ttf') format('truetype'); }
-    html, body { margin: 0; padding: 0; background: var(--bg-base); overflow: hidden; }
-""" + CURSOR_CSS + """
-  </style>
-  <link rel="stylesheet" href="/assets/main.css" />
-  <link rel="stylesheet" href="/assets/mobile.css" />
-</head>
-"""
+SHARED_HEAD = build_head("/assets/main.css", "/assets/mobile.css")
 
 CHECKLIST_HTML = SHARED_HEAD + """
 <body>
@@ -167,95 +151,42 @@ COOK_MOBILE_HTML = SHARED_HEAD + """
 """
 
 
-class PreviewHandler(http.server.SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(REPO), **kwargs)
-
-    def do_GET(self):
-        pages = {
-            "/checklist": CHECKLIST_HTML,
-            "/cook-mobile": COOK_MOBILE_HTML,
-        }
-        if self.path in pages:
-            body = pages[self.path].encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
-        super().do_GET()
-
-    def log_message(self, format, *args):
-        pass
-
-
-def record_checklist(browser, base_url: str, tmpdir: pathlib.Path):
-    ctx = browser.new_context(
-        viewport={"width": 440, "height": 732},
-        record_video_dir=str(tmpdir),
-        record_video_size={"width": 440, "height": 732},
-        device_scale_factor=1,
-    )
-    page = ctx.new_page()
-    page.goto(f"{base_url}/checklist", wait_until="networkidle")
-    page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(600)
-
+def act_checklist(page):
     for _ in range(2):
         glide_click(page, "#inc", post_wait=450)
-
     page.wait_for_timeout(300)
-
-    for idx in [0, 1, 2]:
+    for idx in (0, 1, 2):
         glide_check(page, f'input[data-idx="{idx}"]', post_wait=550)
-
     page.wait_for_timeout(1100)
-    video_path = pathlib.Path(page.video.path())
-    ctx.close()
-    encode_mp4(video_path, CHECKLIST_OUT, 440, 732, trim_start=0.35, crf=23)
 
 
-def record_cook_mobile(browser, base_url: str, tmpdir: pathlib.Path):
-    ctx = browser.new_context(
-        viewport={"width": 390, "height": 780},
-        record_video_dir=str(tmpdir),
-        record_video_size={"width": 390, "height": 780},
-        device_scale_factor=1,
-    )
-    page = ctx.new_page()
-    page.goto(f"{base_url}/cook-mobile", wait_until="networkidle")
-    page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(900)
-
+def act_cook_mobile(page):
     glide_click(page, "#ingredients-drawer summary", post_wait=1100)
     glide_click(page, "#ingredients-drawer summary", post_wait=500)
     glide_click(page, "#next-btn", post_wait=1450)
     glide_click(page, "#next-btn", post_wait=1600)
 
-    video_path = pathlib.Path(page.video.path())
-    ctx.close()
-    encode_mp4(video_path, COOK_MOBILE_OUT, 390, 780, trim_start=0.35, crf=23)
-
 
 def main():
-    socketserver.TCPServer.allow_reuse_address = True
-    server = socketserver.TCPServer(("127.0.0.1", 0), PreviewHandler)
-    port = server.server_address[1]
-    base_url = f"http://127.0.0.1:{port}"
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            tmpdir = pathlib.Path(tmp)
-            with sync_playwright() as p:
-                browser = launch_chromium(p)
-                record_checklist(browser, base_url, tmpdir / "checklist")
-                record_cook_mobile(browser, base_url, tmpdir / "cook-mobile")
+    pages = {
+        "/checklist": CHECKLIST_HTML,
+        "/cook-mobile": COOK_MOBILE_HTML,
+    }
+    with serve_preview(REPO, pages) as base_url, tempfile.TemporaryDirectory() as tmp:
+        tmpdir = pathlib.Path(tmp)
+        with sync_playwright() as p:
+            browser = launch_chromium(p)
+            try:
+                record_clip(
+                    browser, base_url, "/checklist", 440, 732, CHECKLIST_OUT, tmpdir / "checklist",
+                    act_checklist, initial_wait=600, trim_start=0.35, crf=23, device_scale_factor=1,
+                )
+                record_clip(
+                    browser, base_url, "/cook-mobile", 390, 780, COOK_MOBILE_OUT, tmpdir / "cook-mobile",
+                    act_cook_mobile, initial_wait=900, trim_start=0.35, crf=23, device_scale_factor=1,
+                )
+            finally:
                 browser.close()
-    finally:
-        server.shutdown()
 
     for out in (CHECKLIST_OUT, COOK_MOBILE_OUT):
         print(f"Encoded {out.relative_to(REPO)}: {out.stat().st_size:,} bytes")

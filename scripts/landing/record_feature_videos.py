@@ -2,32 +2,29 @@
 
 Uses Noms's real stylesheets and fonts in Chromium, then encodes compact,
 loop-friendly H.264 MP4s with ffmpeg:
-  - assets/landing/features/pantry.mp4 (955x600)
+  - assets/landing/features/pantry.mp4 (956x600)
   - assets/landing/features/grocery-list.mp4 (944x590)
   - assets/landing/features/servings.mp4 (440x572)
   - assets/landing/features/image-editor.mp4 (1084x752)
 """
 
-import http.server
-import io
 import pathlib
-import socketserver
 import sys
 import tempfile
-import threading
-from PIL import Image
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from capture_helpers import (
-    CURSOR_CSS,
     CURSOR_HTML,
-    encode_mp4,
+    build_head,
+    extract_tacos_bytes,
     glide_check,
     glide_click,
     glide_eval,
     glide_type,
     launch_chromium,
+    record_clip,
+    serve_preview,
 )
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -38,24 +35,7 @@ GROCERY_OUT = FEATURES_DIR / "grocery-list.mp4"
 SERVINGS_OUT = FEATURES_DIR / "servings.mp4"
 IMAGE_EDITOR_OUT = FEATURES_DIR / "image-editor.mp4"
 
-SHARED_HEAD = """<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    @font-face { font-family: Fredoka; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/assets/fonts/Fredoka.ttf') format('truetype'); }
-    @font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap; src: url('/assets/fonts/Nunito.ttf') format('truetype'); }
-    html, body { margin: 0; padding: 0; background: var(--bg-base); overflow: hidden; }
-""" + CURSOR_CSS + """
-  </style>
-  <link rel="stylesheet" href="/assets/main.css" />
-  <link rel="stylesheet" href="/assets/pantry.css" />
-  <link rel="stylesheet" href="/assets/grocery.css" />
-</head>
-"""
-
-TAP_HELPER = CURSOR_HTML
+SHARED_HEAD = build_head("/assets/main.css", "/assets/pantry.css", "/assets/grocery.css")
 
 PANTRY_HTML = SHARED_HEAD + """
 <body>
@@ -64,7 +44,7 @@ PANTRY_HTML = SHARED_HEAD + """
       <div style="font:800 10px var(--font-body);letter-spacing:.08em;color:var(--text-secondary);margin-bottom:10px;">YOUR KITCHENS</div>
       <div style="padding:10px 12px;border-radius:12px;background:#dfe2d5;margin-bottom:14px;">
         <div style="font:700 12px var(--font-body);color:var(--text-primary);">Home kitchen</div>
-        <div id="sidebar-counts" style="font:500 11px var(--font-body);color:var(--text-secondary);margin-top:2px;">4 ingredients · 1 tools</div>
+        <div id="sidebar-counts" style="font:500 11px var(--font-body);color:var(--text-secondary);margin-top:2px;">4 ingredients · 1 tool</div>
       </div>
       <button type="button" class="btn btn-primary" style="width:100%;font-size:12px;padding:8px 10px;border-radius:10px;">+ New kitchen</button>
     </aside>
@@ -164,7 +144,7 @@ PANTRY_HTML = SHARED_HEAD + """
       </div>
     </div>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     let inStock = 2;
     let totalCount = 4;
@@ -280,7 +260,7 @@ GROCERY_HTML = SHARED_HEAD + """
       </div>
     </div>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     const boxes = ['chk-rice', 'chk-beans', 'chk-soap'].map(id => document.getElementById(id));
     function syncProgress() {
@@ -355,7 +335,7 @@ SERVINGS_HTML = SHARED_HEAD + """
       </div>
     </section>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     const BASE = [
       [200, 'g', 'wheat noodles'],
@@ -459,7 +439,7 @@ IMAGE_EDITOR_HTML = SHARED_HEAD + """
       <button id="apply-img" type="button" class="btn btn-primary" style="padding:10px 20px;border-radius:12px;font-size:14px;">Apply changes</button>
     </footer>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     const photo = document.getElementById('preview-photo');
     const cropBox = document.getElementById('crop-box');
@@ -487,155 +467,60 @@ IMAGE_EDITOR_HTML = SHARED_HEAD + """
 """
 
 
-def extract_tacos_bytes() -> bytes:
-    """Crop the fish taco photo inside the static preview's crop box."""
-    with Image.open(FEATURES_DIR / "image-editor.webp") as img:
-        w, h = img.size
-        crop = img.crop((int(w * 0.308), int(h * 0.184), int(w * 0.692), int(h * 0.542)))
-        buf = io.BytesIO()
-        crop.save(buf, format="WEBP", quality=92)
-        return buf.getvalue()
-
-
-def record_pantry(browser, base_url: str, tmpdir: pathlib.Path):
-    ctx = browser.new_context(
-        viewport={"width": 956, "height": 600},
-        record_video_dir=str(tmpdir),
-        record_video_size={"width": 956, "height": 600},
-    )
-    page = ctx.new_page()
-    page.goto(f"{base_url}/pantry", wait_until="networkidle")
-    page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(700)
-
+def act_pantry(page):
     glide_click(page, "#toggle-rice", post_wait=900)
     glide_type(page, "#new-name", "Garlic", delay=70, post_wait=120)
     glide_type(page, "#new-qty", "4", delay=80, post_wait=100)
     glide_type(page, "#new-unit", "cloves", delay=60, post_wait=200)
     glide_click(page, "#add-btn", post_wait=1450)
 
-    vp = pathlib.Path(page.video.path())
-    ctx.close()
-    encode_mp4(vp, PANTRY_OUT, 956, 600)
 
-
-def record_grocery(browser, base_url: str, tmpdir: pathlib.Path):
-    ctx = browser.new_context(
-        viewport={"width": 944, "height": 590},
-        record_video_dir=str(tmpdir),
-        record_video_size={"width": 944, "height": 590},
-    )
-    page = ctx.new_page()
-    page.goto(f"{base_url}/grocery", wait_until="networkidle")
-    page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(650)
-
+def act_grocery(page):
     glide_check(page, "#chk-rice", post_wait=450)
     glide_check(page, "#chk-beans", post_wait=500)
     glide_click(page, "#open-transfer", post_wait=1200)
     glide_click(page, "#confirm-transfer", post_wait=1300)
 
-    vp = pathlib.Path(page.video.path())
-    ctx.close()
-    encode_mp4(vp, GROCERY_OUT, 944, 590)
 
-
-def record_servings(browser, base_url: str, tmpdir: pathlib.Path):
-    ctx = browser.new_context(
-        viewport={"width": 440, "height": 572},
-        record_video_dir=str(tmpdir),
-        record_video_size={"width": 440, "height": 572},
-    )
-    page = ctx.new_page()
-    page.goto(f"{base_url}/servings", wait_until="networkidle")
-    page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(700)
-
+def act_servings(page):
     glide_click(page, '.m-btn[data-m="2"]', post_wait=900)
     glide_click(page, '.m-btn[data-m="3"]', post_wait=900)
     glide_type(page, "#target-input", "300", delay=90, post_wait=200)
     glide_click(page, "#target-apply", post_wait=1400)
 
-    vp = pathlib.Path(page.video.path())
-    ctx.close()
-    encode_mp4(vp, SERVINGS_OUT, 440, 572)
 
-
-def record_image_editor(browser, base_url: str, tmpdir: pathlib.Path):
-    ctx = browser.new_context(
-        viewport={"width": 1084, "height": 752},
-        record_video_dir=str(tmpdir),
-        record_video_size={"width": 1084, "height": 752},
-    )
-    page = ctx.new_page()
-    page.goto(f"{base_url}/image-editor", wait_until="networkidle")
-    page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(700)
-
+def act_image_editor(page):
     glide_eval(page, "#sl-crop", "window.applyEditor(85, 0, 100, 100)", post_wait=950)
     glide_eval(page, "#sl-rot", "window.applyEditor(85, -4, 100, 100)", post_wait=850)
     page.evaluate("window.applyEditor(85, 0, 100, 100)")
     page.wait_for_timeout(550)
     glide_eval(page, "#sl-sat", "window.applyEditor(85, 0, 126, 105)", post_wait=1300)
 
-    vp = pathlib.Path(page.video.path())
-    ctx.close()
-    encode_mp4(vp, IMAGE_EDITOR_OUT, 1084, 752)
-
 
 def main():
-    tacos_bytes = extract_tacos_bytes()
+    pages = {
+        "/pantry": PANTRY_HTML,
+        "/grocery": GROCERY_HTML,
+        "/servings": SERVINGS_HTML,
+        "/image-editor": IMAGE_EDITOR_HTML,
+    }
+    binaries = {"/tacos.webp": ("image/webp", extract_tacos_bytes(REPO))}
+    jobs = [
+        ("/pantry", 956, 600, PANTRY_OUT, act_pantry, 700),
+        ("/grocery", 944, 590, GROCERY_OUT, act_grocery, 650),
+        ("/servings", 440, 572, SERVINGS_OUT, act_servings, 700),
+        ("/image-editor", 1084, 752, IMAGE_EDITOR_OUT, act_image_editor, 700),
+    ]
 
-    class PreviewHandler(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, directory=str(REPO), **kwargs)
-
-        def do_GET(self):
-            pages = {
-                "/pantry": PANTRY_HTML,
-                "/grocery": GROCERY_HTML,
-                "/servings": SERVINGS_HTML,
-                "/image-editor": IMAGE_EDITOR_HTML,
-            }
-            if self.path in pages:
-                body = pages[self.path].encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-                return
-            if self.path == "/tacos.webp":
-                self.send_response(200)
-                self.send_header("Content-Type", "image/webp")
-                self.send_header("Content-Length", str(len(tacos_bytes)))
-                self.end_headers()
-                self.wfile.write(tacos_bytes)
-                return
-            super().do_GET()
-
-        def log_message(self, format, *args):
-            pass
-
-    socketserver.TCPServer.allow_reuse_address = True
-    server = socketserver.TCPServer(("127.0.0.1", 0), PreviewHandler)
-    port = server.server_address[1]
-    base_url = f"http://127.0.0.1:{port}"
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            tmpdir = pathlib.Path(tmp)
-            with sync_playwright() as p:
-                browser = launch_chromium(p)
-                record_pantry(browser, base_url, tmpdir / "pantry")
-                record_grocery(browser, base_url, tmpdir / "grocery")
-                record_servings(browser, base_url, tmpdir / "servings")
-                record_image_editor(browser, base_url, tmpdir / "image-editor")
+    with serve_preview(REPO, pages, binaries) as base_url, tempfile.TemporaryDirectory() as tmp:
+        tmpdir = pathlib.Path(tmp)
+        with sync_playwright() as p:
+            browser = launch_chromium(p)
+            try:
+                for idx, (route, w, h, out, fn, wait) in enumerate(jobs):
+                    record_clip(browser, base_url, route, w, h, out, tmpdir / f"f{idx}", fn, initial_wait=wait)
+            finally:
                 browser.close()
-    finally:
-        server.shutdown()
 
     for out in (PANTRY_OUT, GROCERY_OUT, SERVINGS_OUT, IMAGE_EDITOR_OUT):
         print(f"Encoded {out.relative_to(REPO)}: {out.stat().st_size:,} bytes")

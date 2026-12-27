@@ -12,24 +12,23 @@ Generates compact, loop-friendly H.264 MP4s matching each existing .webp poster:
   - assets/landing/features/recipe-export.mp4 (640x546)
 """
 
-import http.server
 import io
 import pathlib
-import socketserver
 import sys
 import tempfile
-import threading
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from capture_helpers import (
-    CURSOR_CSS,
     CURSOR_HTML,
-    encode_mp4,
+    build_head,
+    extract_tacos_bytes,
     glide_click,
     glide_type,
     launch_chromium,
+    record_clip,
+    serve_preview,
     smooth_scroll,
 )
 
@@ -37,23 +36,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 LANDING = REPO / "assets/landing"
 FEATURES = LANDING / "features"
 
-SHARED_HEAD = """<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    @font-face { font-family: Fredoka; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/assets/fonts/Fredoka.ttf') format('truetype'); }
-    @font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap; src: url('/assets/fonts/Nunito.ttf') format('truetype'); }
-    html, body { margin: 0; padding: 0; background: var(--bg-base); overflow-x: hidden; scrollbar-width: none; }
-    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
-""" + CURSOR_CSS + """
-  </style>
-  <link rel="stylesheet" href="/assets/main.css" />
-</head>
-"""
-
-TAP_HELPER = CURSOR_HTML
+SHARED_HEAD = build_head("/assets/main.css", allow_vertical_scroll=True)
 
 NAVBAR_HTML = """
   <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px 26px 22px;padding:12px 20px;border-radius:22px;background:var(--neumo-surface);box-shadow:var(--elevation-raised-compact);">
@@ -95,7 +78,7 @@ DISCOVER_HTML = SHARED_HEAD + """
       <div id="grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;"></div>
     </main>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     const CARDS = [
       { title: "Sticky Korean fried chicken", desc: "Crisp chicken with a sticky gochujang glaze, sesame, and spring onion.", meta: "35m · 4 servings", img: "/crops/chicken.webp", tags: ["chicken"] },
@@ -208,7 +191,7 @@ SHARE_HTML = SHARED_HEAD + """
       </section>
     </main>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     let open = false;
     document.getElementById('toggle-cols').addEventListener('click', () => {
@@ -297,7 +280,7 @@ DISCUSSIONS_HTML = SHARED_HEAD + """
       </article>
     </section>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     let shown = true;
     document.getElementById('toggle-replies').addEventListener('click', () => {
@@ -382,7 +365,7 @@ CREATE_HTML = SHARED_HEAD + """
       </div>
     </main>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     const pill = document.getElementById('save-pill');
     function triggerAutosave() {
@@ -471,7 +454,7 @@ HISTORY_HTML = SHARED_HEAD + """
       </section>
     </main>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     let open = false;
     document.getElementById('diff-btn').addEventListener('click', () => {
@@ -508,7 +491,7 @@ MOBILE_BROWSE_HTML = SHARED_HEAD + """
     </div>
     <div id="m-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"></div>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     const ITEMS = [
       { title: "Sticky Korean fried chicken", meta: "35m · 4 serv", img: "/crops/chicken.webp", tag: "chicken" },
@@ -590,7 +573,7 @@ MOBILE_EDIT_HTML = SHARED_HEAD + """
       <span class="btn btn-primary" style="flex:1;text-align:center;padding:10px;border-radius:12px;font-size:13px;">Review &amp; publish</span>
     </footer>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     function show(tab) {
       for (const [k, btnId, secId] of [['b','t-basics','m-basics'],['i','t-ing','m-ing'],['m','t-method','m-method']]) {
@@ -624,7 +607,7 @@ COLLECTIONS_HTML = SHARED_HEAD + """
     <div id="col-count" style="font-size:13px;color:var(--text-secondary);margin-bottom:18px;">3 of 3 collections</div>
     <div id="col-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;"></div>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     const ALBUMS = [
       { title: "Weeknight dinners", desc: "Fish tacos and ramen for busy nights.", a: "/crops/tacos.webp", b: "/crops/ramen.webp" },
@@ -681,7 +664,7 @@ EXPORT_HTML = SHARED_HEAD + """
       </div>
     </section>
   </div>
-""" + TAP_HELPER + """
+""" + CURSOR_HTML + """
   <script>
     let fmt = 'json';
     const bJson = document.getElementById('fmt-json');
@@ -733,26 +716,8 @@ def build_crops() -> dict[str, bytes]:
     with Image.open(LANDING / "create.webp") as c:
         save_crop(c, (0.662, 0.742, 0.935, 0.960), "burger")
 
-    with Image.open(FEATURES / "image-editor.webp") as e:
-        save_crop(e, (0.308, 0.184, 0.692, 0.542), "tacos")
-
+    crops["tacos"] = extract_tacos_bytes(REPO)
     return crops
-
-
-def record_clip(browser, base_url: str, route: str, width: int, height: int, out: pathlib.Path, tmpdir: pathlib.Path, action):
-    ctx = browser.new_context(
-        viewport={"width": width, "height": height},
-        record_video_dir=str(tmpdir),
-        record_video_size={"width": width, "height": height},
-    )
-    page = ctx.new_page()
-    page.goto(f"{base_url}{route}", wait_until="networkidle")
-    page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(650)
-    action(page)
-    vp = pathlib.Path(page.video.path())
-    ctx.close()
-    encode_mp4(vp, out, width, height)
 
 
 def main():
@@ -768,38 +733,14 @@ def main():
         "/collections": COLLECTIONS_HTML,
         "/export": EXPORT_HTML,
     }
-
-    class Handler(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *a, **kw):
-            super().__init__(*a, directory=str(REPO), **kw)
-
-        def do_GET(self):
-            if self.path in pages:
-                b = pages[self.path].encode("utf-8")
-                self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b); return
-            if self.path.startswith("/crops/"):
-                key = self.path.removeprefix("/crops/").removesuffix(".webp")
-                if key in crops:
-                    b = crops[key]
-                    self.send_response(200); self.send_header("Content-Type", "image/webp"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b); return
-            super().do_GET()
-
-        def log_message(self, *a):
-            pass
-
-    socketserver.TCPServer.allow_reuse_address = True
-    srv = socketserver.TCPServer(("127.0.0.1", 0), Handler)
-    port = srv.server_address[1]
-    base_url = f"http://127.0.0.1:{port}"
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    binaries = {f"/crops/{key}.webp": ("image/webp", data) for key, data in crops.items()}
 
     outputs = []
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            with sync_playwright() as p:
-                browser = launch_chromium(p)
-
+    with serve_preview(REPO, pages, binaries) as base_url, tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        with sync_playwright() as p:
+            browser = launch_chromium(p)
+            try:
                 def act_discover(pg):
                     smooth_scroll(pg, 220, duration_ms=950, post_wait=500)
                     smooth_scroll(pg, 0, duration_ms=850, post_wait=350)
@@ -866,9 +807,8 @@ def main():
                 for idx, (route, w, h, out, fn) in enumerate(jobs):
                     record_clip(browser, base_url, route, w, h, out, root / f"j{idx}", fn)
                     outputs.append(out)
+            finally:
                 browser.close()
-    finally:
-        srv.shutdown()
 
     for out in outputs:
         print(f"Encoded {out.relative_to(REPO)}: {out.stat().st_size:,} bytes")
