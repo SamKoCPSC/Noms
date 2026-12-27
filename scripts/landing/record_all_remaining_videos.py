@@ -15,13 +15,23 @@ Generates compact, loop-friendly H.264 MP4s matching each existing .webp poster:
 import http.server
 import io
 import pathlib
-import shutil
 import socketserver
-import subprocess
+import sys
 import tempfile
 import threading
 from PIL import Image
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from capture_helpers import (
+    CURSOR_CSS,
+    CURSOR_HTML,
+    encode_mp4,
+    glide_click,
+    glide_type,
+    launch_chromium,
+    smooth_scroll,
+)
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 LANDING = REPO / "assets/landing"
@@ -35,33 +45,15 @@ SHARED_HEAD = """<!DOCTYPE html>
   <style>
     @font-face { font-family: Fredoka; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/assets/fonts/Fredoka.ttf') format('truetype'); }
     @font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap; src: url('/assets/fonts/Nunito.ttf') format('truetype'); }
-    html, body { margin: 0; padding: 0; background: var(--bg-base); overflow: hidden; }
-    .tap-ring {
-      position: fixed; width: 34px; height: 34px; border-radius: 50%;
-      border: 2.5px solid var(--accent-ink);
-      background: color-mix(in srgb, var(--accent-ink) 18%, transparent);
-      transform: translate(-50%, -50%) scale(0.5); opacity: 0; pointer-events: none; z-index: 9999;
-      transition: transform 280ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease;
-    }
-    .tap-ring.is-active { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+    html, body { margin: 0; padding: 0; background: var(--bg-base); overflow-x: hidden; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+""" + CURSOR_CSS + """
   </style>
   <link rel="stylesheet" href="/assets/main.css" />
 </head>
 """
 
-TAP_HELPER = """
-  <div id="tap" class="tap-ring"></div>
-  <script>
-    window.tapAt = (el) => {
-      const r = el.getBoundingClientRect();
-      const ring = document.getElementById('tap');
-      ring.style.left = (r.left + r.width / 2) + 'px';
-      ring.style.top = (r.top + r.height / 2) + 'px';
-      ring.classList.add('is-active');
-      setTimeout(() => ring.classList.remove('is-active'), 260);
-    };
-  </script>
-"""
+TAP_HELPER = CURSOR_HTML
 
 NAVBAR_HTML = """
   <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px 26px 22px;padding:12px 20px;border-radius:22px;background:var(--neumo-surface);box-shadow:var(--elevation-raised-compact);">
@@ -747,20 +739,6 @@ def build_crops() -> dict[str, bytes]:
     return crops
 
 
-def encode_mp4(webm_path: pathlib.Path, mp4_path: pathlib.Path, width: int, height: int, trim_start: float = 0.3):
-    mp4_path.parent.mkdir(parents=True, exist_ok=True)
-    even_w = width - (width % 2)
-    even_h = height - (height % 2)
-    cmd = [
-        "ffmpeg", "-y", "-ss", f"{trim_start:.2f}", "-i", str(webm_path),
-        "-vf", f"scale={even_w}:{even_h}:flags=lanczos,fps=30",
-        "-c:v", "libx264", "-profile:v", "high", "-level", "4.0",
-        "-pix_fmt", "yuv420p", "-crf", "24", "-preset", "slow",
-        "-movflags", "+faststart", "-an", str(mp4_path),
-    ]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-
-
 def record_clip(browser, base_url: str, route: str, width: int, height: int, out: pathlib.Path, tmpdir: pathlib.Path, action):
     ctx = browser.new_context(
         viewport={"width": width, "height": height},
@@ -770,7 +748,7 @@ def record_clip(browser, base_url: str, route: str, width: int, height: int, out
     page = ctx.new_page()
     page.goto(f"{base_url}{route}", wait_until="networkidle")
     page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(750)
+    page.wait_for_timeout(650)
     action(page)
     vp = pathlib.Path(page.video.path())
     ctx.close()
@@ -815,65 +793,64 @@ def main():
     base_url = f"http://127.0.0.1:{port}"
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-    def tap_click(page, sel):
-        loc = page.locator(sel)
-        page.evaluate("el => window.tapAt(el)", loc.element_handle())
-        loc.click()
-
     outputs = []
     try:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             with sync_playwright() as p:
-                browser_path = shutil.which("google-chrome") or shutil.which("chromium")
-                kwargs = {"args": ["--no-sandbox"]}
-                if browser_path:
-                    kwargs["executable_path"] = browser_path
-                browser = p.chromium.launch(**kwargs)
+                browser = launch_chromium(p)
 
                 def act_discover(pg):
-                    tap_click(pg, '.tag-pill[data-tag="baking"]'); pg.wait_for_timeout(1300)
-                    tap_click(pg, '.tag-pill[data-tag="baking"]'); pg.wait_for_timeout(450)
-                    pg.locator("#explore-q").type("chicken", delay=80); pg.wait_for_timeout(1300)
-                    pg.locator("#explore-q").fill(""); pg.wait_for_timeout(800)
+                    smooth_scroll(pg, 220, duration_ms=950, post_wait=500)
+                    smooth_scroll(pg, 0, duration_ms=850, post_wait=350)
+                    glide_click(pg, '.tag-pill[data-tag="baking"]', post_wait=1100)
+                    glide_click(pg, '.tag-pill[data-tag="baking"]', post_wait=350)
+                    glide_type(pg, "#explore-q", "chicken", delay=75, post_wait=1150)
 
                 def act_share(pg):
-                    tap_click(pg, "#toggle-cols"); pg.wait_for_timeout(2000)
-                    tap_click(pg, "#toggle-cols"); pg.wait_for_timeout(900)
+                    glide_click(pg, "#toggle-cols", post_wait=700)
+                    smooth_scroll(pg, 180, duration_ms=900, post_wait=950)
+                    smooth_scroll(pg, 0, duration_ms=800, post_wait=350)
+                    glide_click(pg, "#toggle-cols", post_wait=700)
 
                 def act_discussions(pg):
-                    tap_click(pg, "#like-robin"); pg.wait_for_timeout(1100)
-                    tap_click(pg, "#like-juniper"); pg.wait_for_timeout(1100)
-                    tap_click(pg, "#toggle-replies"); pg.wait_for_timeout(900)
-                    tap_click(pg, "#toggle-replies"); pg.wait_for_timeout(1100)
+                    glide_click(pg, "#like-robin", post_wait=900)
+                    glide_click(pg, "#like-juniper", post_wait=900)
+                    glide_click(pg, "#toggle-replies", post_wait=800)
+                    glide_click(pg, "#toggle-replies", post_wait=1000)
 
                 def act_create(pg):
-                    pg.locator("#draft-servings").fill("4"); pg.wait_for_timeout(1000)
-                    pg.locator("#draft-desc").type(" Save the onions for last!", delay=55); pg.wait_for_timeout(1000)
-                    tap_click(pg, "#step-ingredients"); pg.wait_for_timeout(1600)
+                    glide_click(pg, "#draft-servings", post_wait=120)
+                    pg.locator("#draft-servings").fill("4")
+                    pg.wait_for_timeout(850)
+                    glide_type(pg, "#draft-desc", " Save the onions for last!", delay=55, post_wait=850)
+                    glide_click(pg, "#step-ingredients", post_wait=1450)
 
                 def act_history(pg):
-                    tap_click(pg, "#diff-btn"); pg.wait_for_timeout(2800)
-                    tap_click(pg, "#diff-btn"); pg.wait_for_timeout(900)
+                    glide_click(pg, "#diff-btn", post_wait=750)
+                    smooth_scroll(pg, 210, duration_ms=950, post_wait=1300)
+                    smooth_scroll(pg, 0, duration_ms=850, post_wait=550)
 
                 def act_mobile_browse(pg):
-                    tap_click(pg, '.m-pill[data-tag="baking"]'); pg.wait_for_timeout(1400)
-                    tap_click(pg, '.m-pill[data-tag="noodles"]'); pg.wait_for_timeout(1200)
-                    tap_click(pg, '.m-pill[data-tag="noodles"]'); pg.wait_for_timeout(900)
+                    smooth_scroll(pg, 160, duration_ms=850, post_wait=450)
+                    smooth_scroll(pg, 0, duration_ms=750, post_wait=300)
+                    glide_click(pg, '.m-pill[data-tag="baking"]', post_wait=1200)
+                    glide_click(pg, '.m-pill[data-tag="noodles"]', post_wait=1100)
 
                 def act_mobile_edit(pg):
-                    tap_click(pg, "#t-ing"); pg.wait_for_timeout(1500)
-                    tap_click(pg, "#t-method"); pg.wait_for_timeout(1500)
-                    tap_click(pg, "#t-basics"); pg.wait_for_timeout(900)
+                    glide_click(pg, "#t-ing", post_wait=1250)
+                    glide_click(pg, "#t-method", post_wait=1250)
+                    glide_click(pg, "#t-basics", post_wait=800)
 
                 def act_collections(pg):
-                    pg.locator("#col-search").type("baking", delay=90); pg.wait_for_timeout(1500)
-                    pg.locator("#col-search").fill(""); pg.wait_for_timeout(1200)
+                    glide_type(pg, "#col-search", "baking", delay=85, post_wait=1350)
+                    pg.locator("#col-search").fill("")
+                    pg.wait_for_timeout(1100)
 
                 def act_export(pg):
-                    tap_click(pg, "#fmt-html"); pg.wait_for_timeout(1400)
-                    tap_click(pg, "#fmt-json"); pg.wait_for_timeout(800)
-                    tap_click(pg, "#chk-imgs"); pg.wait_for_timeout(1600)
+                    glide_click(pg, "#fmt-html", post_wait=1200)
+                    glide_click(pg, "#fmt-json", post_wait=650)
+                    glide_click(pg, "#chk-imgs", post_wait=1400)
 
                 jobs = [
                     ("/discover", 1120, 780, LANDING / "discover.mp4", act_discover),

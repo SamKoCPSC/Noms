@@ -6,12 +6,21 @@ then encodes compact, loop-friendly H.264 MP4s with ffmpeg.
 
 import http.server
 import pathlib
-import shutil
 import socketserver
-import subprocess
+import sys
 import tempfile
 import threading
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from capture_helpers import (
+    CURSOR_CSS,
+    CURSOR_HTML,
+    encode_mp4,
+    glide_check,
+    glide_click,
+    launch_chromium,
+)
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 CHECKLIST_OUT = REPO / "assets/landing/features/ingredient-checklist.mp4"
@@ -26,23 +35,7 @@ SHARED_HEAD = """<!DOCTYPE html>
     @font-face { font-family: Fredoka; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/assets/fonts/Fredoka.ttf') format('truetype'); }
     @font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap; src: url('/assets/fonts/Nunito.ttf') format('truetype'); }
     html, body { margin: 0; padding: 0; background: var(--bg-base); overflow: hidden; }
-    .tap-ring {
-      position: fixed;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 2.5px solid var(--accent-ink);
-      background: color-mix(in srgb, var(--accent-ink) 18%, transparent);
-      transform: translate(-50%, -50%) scale(0.5);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 9999;
-      transition: transform 280ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease;
-    }
-    .tap-ring.is-active {
-      transform: translate(-50%, -50%) scale(1.15);
-      opacity: 1;
-    }
+""" + CURSOR_CSS + """
   </style>
   <link rel="stylesheet" href="/assets/main.css" />
   <link rel="stylesheet" href="/assets/mobile.css" />
@@ -86,7 +79,7 @@ CHECKLIST_HTML = SHARED_HEAD + """
       </ul>
     </section>
   </div>
-  <div id="tap" class="tap-ring"></div>
+""" + CURSOR_HTML + """
   <script>
     let servings = 2;
     const servingsEl = document.getElementById('servings');
@@ -102,14 +95,6 @@ CHECKLIST_HTML = SHARED_HEAD + """
     }
     document.getElementById('inc').addEventListener('click', () => { servings = Math.min(8, servings + 1); renderAmounts(); });
     document.getElementById('dec').addEventListener('click', () => { servings = Math.max(1, servings - 1); renderAmounts(); });
-    window.tapAt = (el) => {
-      const r = el.getBoundingClientRect();
-      const ring = document.getElementById('tap');
-      ring.style.left = (r.left + r.width / 2) + 'px';
-      ring.style.top = (r.top + r.height / 2) + 'px';
-      ring.classList.add('is-active');
-      setTimeout(() => ring.classList.remove('is-active'), 260);
-    };
   </script>
 </body>
 </html>
@@ -143,7 +128,7 @@ COOK_MOBILE_HTML = SHARED_HEAD + """
       </div>
     </section>
   </div>
-  <div id="tap" class="tap-ring"></div>
+""" + CURSOR_HTML + """
   <script>
     const STEPS = [
       "Simmer the eggs for 7 minutes, cool in cold water, and peel. Brown the sliced mushrooms in a lightly oiled pan.",
@@ -176,14 +161,6 @@ COOK_MOBILE_HTML = SHARED_HEAD + """
     prevBtn.addEventListener('click', () => {
       if (step > 0) renderStep(step - 1);
     });
-    window.tapAt = (el) => {
-      const r = el.getBoundingClientRect();
-      const ring = document.getElementById('tap');
-      ring.style.left = (r.left + r.width / 2) + 'px';
-      ring.style.top = (r.top + r.height / 2) + 'px';
-      ring.classList.add('is-active');
-      setTimeout(() => ring.classList.remove('is-active'), 260);
-    };
   </script>
 </body>
 </html>
@@ -213,37 +190,6 @@ class PreviewHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def encode_mp4(webm_path: pathlib.Path, mp4_path: pathlib.Path, width: int, height: int, trim_start: float = 0.25):
-    mp4_path.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-ss",
-        f"{trim_start:.2f}",
-        "-i",
-        str(webm_path),
-        "-vf",
-        f"scale={width}:{height}:flags=lanczos,fps=30",
-        "-c:v",
-        "libx264",
-        "-profile:v",
-        "high",
-        "-level",
-        "4.0",
-        "-pix_fmt",
-        "yuv420p",
-        "-crf",
-        "23",
-        "-preset",
-        "slow",
-        "-movflags",
-        "+faststart",
-        "-an",
-        str(mp4_path),
-    ]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-
-
 def record_checklist(browser, base_url: str, tmpdir: pathlib.Path):
     ctx = browser.new_context(
         viewport={"width": 440, "height": 732},
@@ -254,28 +200,20 @@ def record_checklist(browser, base_url: str, tmpdir: pathlib.Path):
     page = ctx.new_page()
     page.goto(f"{base_url}/checklist", wait_until="networkidle")
     page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(700)
+    page.wait_for_timeout(600)
 
-    # Bump servings 2 -> 3 -> 4
-    inc = page.locator("#inc")
     for _ in range(2):
-        page.evaluate("el => window.tapAt(el)", inc.element_handle())
-        inc.click()
-        page.wait_for_timeout(650)
+        glide_click(page, "#inc", post_wait=450)
 
-    page.wait_for_timeout(450)
+    page.wait_for_timeout(300)
 
-    # Check off first 3 ingredients cleanly
     for idx in [0, 1, 2]:
-        box = page.locator(f'input[data-idx="{idx}"]')
-        page.evaluate("el => window.tapAt(el)", box.element_handle())
-        box.check()
-        page.wait_for_timeout(850)
+        glide_check(page, f'input[data-idx="{idx}"]', post_wait=550)
 
-    page.wait_for_timeout(1200)
+    page.wait_for_timeout(1100)
     video_path = pathlib.Path(page.video.path())
     ctx.close()
-    encode_mp4(video_path, CHECKLIST_OUT, 440, 732, trim_start=0.35)
+    encode_mp4(video_path, CHECKLIST_OUT, 440, 732, trim_start=0.35, crf=23)
 
 
 def record_cook_mobile(browser, base_url: str, tmpdir: pathlib.Path):
@@ -288,30 +226,16 @@ def record_cook_mobile(browser, base_url: str, tmpdir: pathlib.Path):
     page = ctx.new_page()
     page.goto(f"{base_url}/cook-mobile", wait_until="networkidle")
     page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(1100)
+    page.wait_for_timeout(900)
 
-    # Briefly open and close the ingredients drawer on Step 1
-    summary = page.locator("#ingredients-drawer summary")
-    page.evaluate("el => window.tapAt(el)", summary.element_handle())
-    summary.click()
-    page.wait_for_timeout(1300)
-    page.evaluate("el => window.tapAt(el)", summary.element_handle())
-    summary.click()
-    page.wait_for_timeout(650)
-
-    # Advance to Step 2 and Step 3
-    next_btn = page.locator("#next-btn")
-    page.evaluate("el => window.tapAt(el)", next_btn.element_handle())
-    next_btn.click()
-    page.wait_for_timeout(1800)
-
-    page.evaluate("el => window.tapAt(el)", next_btn.element_handle())
-    next_btn.click()
-    page.wait_for_timeout(1900)
+    glide_click(page, "#ingredients-drawer summary", post_wait=1100)
+    glide_click(page, "#ingredients-drawer summary", post_wait=500)
+    glide_click(page, "#next-btn", post_wait=1450)
+    glide_click(page, "#next-btn", post_wait=1600)
 
     video_path = pathlib.Path(page.video.path())
     ctx.close()
-    encode_mp4(video_path, COOK_MOBILE_OUT, 390, 780, trim_start=0.35)
+    encode_mp4(video_path, COOK_MOBILE_OUT, 390, 780, trim_start=0.35, crf=23)
 
 
 def main():
@@ -326,11 +250,7 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             tmpdir = pathlib.Path(tmp)
             with sync_playwright() as p:
-                browser_path = shutil.which("google-chrome") or shutil.which("chromium")
-                launch_kwargs = {"args": ["--no-sandbox"]}
-                if browser_path:
-                    launch_kwargs["executable_path"] = browser_path
-                browser = p.chromium.launch(**launch_kwargs)
+                browser = launch_chromium(p)
                 record_checklist(browser, base_url, tmpdir / "checklist")
                 record_cook_mobile(browser, base_url, tmpdir / "cook-mobile")
                 browser.close()

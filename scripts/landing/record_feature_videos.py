@@ -11,13 +11,24 @@ loop-friendly H.264 MP4s with ffmpeg:
 import http.server
 import io
 import pathlib
-import shutil
 import socketserver
-import subprocess
+import sys
 import tempfile
 import threading
 from PIL import Image
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from capture_helpers import (
+    CURSOR_CSS,
+    CURSOR_HTML,
+    encode_mp4,
+    glide_check,
+    glide_click,
+    glide_eval,
+    glide_type,
+    launch_chromium,
+)
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 FEATURES_DIR = REPO / "assets/landing/features"
@@ -36,23 +47,7 @@ SHARED_HEAD = """<!DOCTYPE html>
     @font-face { font-family: Fredoka; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/assets/fonts/Fredoka.ttf') format('truetype'); }
     @font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap; src: url('/assets/fonts/Nunito.ttf') format('truetype'); }
     html, body { margin: 0; padding: 0; background: var(--bg-base); overflow: hidden; }
-    .tap-ring {
-      position: fixed;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 2.5px solid var(--accent-ink);
-      background: color-mix(in srgb, var(--accent-ink) 18%, transparent);
-      transform: translate(-50%, -50%) scale(0.5);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 9999;
-      transition: transform 280ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease;
-    }
-    .tap-ring.is-active {
-      transform: translate(-50%, -50%) scale(1.15);
-      opacity: 1;
-    }
+""" + CURSOR_CSS + """
   </style>
   <link rel="stylesheet" href="/assets/main.css" />
   <link rel="stylesheet" href="/assets/pantry.css" />
@@ -60,19 +55,7 @@ SHARED_HEAD = """<!DOCTYPE html>
 </head>
 """
 
-TAP_HELPER = """
-  <div id="tap" class="tap-ring"></div>
-  <script>
-    window.tapAt = (el) => {
-      const r = el.getBoundingClientRect();
-      const ring = document.getElementById('tap');
-      ring.style.left = (r.left + r.width / 2) + 'px';
-      ring.style.top = (r.top + r.height / 2) + 'px';
-      ring.classList.add('is-active');
-      setTimeout(() => ring.classList.remove('is-active'), 260);
-    };
-  </script>
-"""
+TAP_HELPER = CURSOR_HTML
 
 PANTRY_HTML = SHARED_HEAD + """
 <body>
@@ -514,40 +497,6 @@ def extract_tacos_bytes() -> bytes:
         return buf.getvalue()
 
 
-def encode_mp4(webm_path: pathlib.Path, mp4_path: pathlib.Path, width: int, height: int, trim_start: float = 0.3):
-    mp4_path.parent.mkdir(parents=True, exist_ok=True)
-    # H.264 yuv420p requires even dimensions; keep exact even target sizes.
-    even_w = width - (width % 2)
-    even_h = height - (height % 2)
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-ss",
-        f"{trim_start:.2f}",
-        "-i",
-        str(webm_path),
-        "-vf",
-        f"scale={even_w}:{even_h}:flags=lanczos,fps=30",
-        "-c:v",
-        "libx264",
-        "-profile:v",
-        "high",
-        "-level",
-        "4.0",
-        "-pix_fmt",
-        "yuv420p",
-        "-crf",
-        "24",
-        "-preset",
-        "slow",
-        "-movflags",
-        "+faststart",
-        "-an",
-        str(mp4_path),
-    ]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-
-
 def record_pantry(browser, base_url: str, tmpdir: pathlib.Path):
     ctx = browser.new_context(
         viewport={"width": 956, "height": 600},
@@ -557,23 +506,13 @@ def record_pantry(browser, base_url: str, tmpdir: pathlib.Path):
     page = ctx.new_page()
     page.goto(f"{base_url}/pantry", wait_until="networkidle")
     page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(850)
+    page.wait_for_timeout(700)
 
-    # Mark Brown rice in stock
-    toggle = page.locator("#toggle-rice")
-    page.evaluate("el => window.tapAt(el)", toggle.element_handle())
-    toggle.click()
-    page.wait_for_timeout(1100)
-
-    # Add Garlic · 4 cloves
-    page.locator("#new-name").type("Garlic", delay=75)
-    page.locator("#new-qty").type("4", delay=90)
-    page.locator("#new-unit").type("cloves", delay=65)
-    page.wait_for_timeout(350)
-    add_btn = page.locator("#add-btn")
-    page.evaluate("el => window.tapAt(el)", add_btn.element_handle())
-    add_btn.click()
-    page.wait_for_timeout(1600)
+    glide_click(page, "#toggle-rice", post_wait=900)
+    glide_type(page, "#new-name", "Garlic", delay=70, post_wait=120)
+    glide_type(page, "#new-qty", "4", delay=80, post_wait=100)
+    glide_type(page, "#new-unit", "cloves", delay=60, post_wait=200)
+    glide_click(page, "#add-btn", post_wait=1450)
 
     vp = pathlib.Path(page.video.path())
     ctx.close()
@@ -589,23 +528,12 @@ def record_grocery(browser, base_url: str, tmpdir: pathlib.Path):
     page = ctx.new_page()
     page.goto(f"{base_url}/grocery", wait_until="networkidle")
     page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(750)
+    page.wait_for_timeout(650)
 
-    for cid in ("#chk-rice", "#chk-beans"):
-        box = page.locator(cid)
-        page.evaluate("el => window.tapAt(el)", box.element_handle())
-        box.check()
-        page.wait_for_timeout(700)
-
-    open_btn = page.locator("#open-transfer")
-    page.evaluate("el => window.tapAt(el)", open_btn.element_handle())
-    open_btn.click()
-    page.wait_for_timeout(1400)
-
-    confirm = page.locator("#confirm-transfer")
-    page.evaluate("el => window.tapAt(el)", confirm.element_handle())
-    confirm.click()
-    page.wait_for_timeout(1400)
+    glide_check(page, "#chk-rice", post_wait=450)
+    glide_check(page, "#chk-beans", post_wait=500)
+    glide_click(page, "#open-transfer", post_wait=1200)
+    glide_click(page, "#confirm-transfer", post_wait=1300)
 
     vp = pathlib.Path(page.video.path())
     ctx.close()
@@ -621,20 +549,12 @@ def record_servings(browser, base_url: str, tmpdir: pathlib.Path):
     page = ctx.new_page()
     page.goto(f"{base_url}/servings", wait_until="networkidle")
     page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(850)
+    page.wait_for_timeout(700)
 
-    for mult in ("2", "3"):
-        btn = page.locator(f'.m-btn[data-m="{mult}"]')
-        page.evaluate("el => window.tapAt(el)", btn.element_handle())
-        btn.click()
-        page.wait_for_timeout(1100)
-
-    page.locator("#target-input").type("300", delay=95)
-    page.wait_for_timeout(300)
-    apply_btn = page.locator("#target-apply")
-    page.evaluate("el => window.tapAt(el)", apply_btn.element_handle())
-    apply_btn.click()
-    page.wait_for_timeout(1500)
+    glide_click(page, '.m-btn[data-m="2"]', post_wait=900)
+    glide_click(page, '.m-btn[data-m="3"]', post_wait=900)
+    glide_type(page, "#target-input", "300", delay=90, post_wait=200)
+    glide_click(page, "#target-apply", post_wait=1400)
 
     vp = pathlib.Path(page.video.path())
     ctx.close()
@@ -650,24 +570,13 @@ def record_image_editor(browser, base_url: str, tmpdir: pathlib.Path):
     page = ctx.new_page()
     page.goto(f"{base_url}/image-editor", wait_until="networkidle")
     page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(800)
-
-    # Crop 100 -> 85%
-    page.evaluate("el => window.tapAt(el)", page.locator("#sl-crop").element_handle())
-    page.evaluate("window.applyEditor(85, 0, 100, 100)")
-    page.wait_for_timeout(1100)
-
-    # Slight rotate -4deg -> 0deg
-    page.evaluate("el => window.tapAt(el)", page.locator("#sl-rot").element_handle())
-    page.evaluate("window.applyEditor(85, -4, 100, 100)")
-    page.wait_for_timeout(1000)
-    page.evaluate("window.applyEditor(85, 0, 100, 100)")
     page.wait_for_timeout(700)
 
-    # Boost saturation & warmth slightly
-    page.evaluate("el => window.tapAt(el)", page.locator("#sl-sat").element_handle())
-    page.evaluate("window.applyEditor(85, 0, 126, 105)")
-    page.wait_for_timeout(1400)
+    glide_eval(page, "#sl-crop", "window.applyEditor(85, 0, 100, 100)", post_wait=950)
+    glide_eval(page, "#sl-rot", "window.applyEditor(85, -4, 100, 100)", post_wait=850)
+    page.evaluate("window.applyEditor(85, 0, 100, 100)")
+    page.wait_for_timeout(550)
+    glide_eval(page, "#sl-sat", "window.applyEditor(85, 0, 126, 105)", post_wait=1300)
 
     vp = pathlib.Path(page.video.path())
     ctx.close()
@@ -719,11 +628,7 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             tmpdir = pathlib.Path(tmp)
             with sync_playwright() as p:
-                browser_path = shutil.which("google-chrome") or shutil.which("chromium")
-                launch_kwargs = {"args": ["--no-sandbox"]}
-                if browser_path:
-                    launch_kwargs["executable_path"] = browser_path
-                browser = p.chromium.launch(**launch_kwargs)
+                browser = launch_chromium(p)
                 record_pantry(browser, base_url, tmpdir / "pantry")
                 record_grocery(browser, base_url, tmpdir / "grocery")
                 record_servings(browser, base_url, tmpdir / "servings")
