@@ -22,6 +22,7 @@ struct Story {
     body: &'static str,
     caption: &'static str,
     image: Asset,
+    video: Option<Asset>,
     scene: Scene,
     size: (u32, u32),
 }
@@ -31,6 +32,7 @@ const COMMUNITY_STORIES: &[Story] = &[
         body: "Find dishes you've never tried and get inspiration for your next weekend meal.",
         caption: "Croissants, chocolate cake, and Korean fried chicken in Explore.",
         image: RECIPE_EXPLORE,
+        video: Some(asset!("/assets/landing/discover.mp4")),
         scene: Scene::Banquet,
         size: (1120, 780),
     },
@@ -40,6 +42,7 @@ const COMMUNITY_STORIES: &[Story] = &[
             "Publish recipes you're proud of and browse what other cooks share on their profiles.",
         caption: "Robert McRobertson’s public recipes and collections.",
         image: asset!("/assets/landing/share.webp"),
+        video: Some(asset!("/assets/landing/share.mp4")),
         scene: Scene::MarketStand,
         size: (1120, 900),
     },
@@ -50,6 +53,7 @@ const RECIPE_DRAFT_STORY: Story = Story {
     body: "Keep ingredients and instructions together in a private draft that saves as you work.",
     caption: "Refine a caramelized onion and mushroom burger in a private draft.",
     image: RECIPE_DRAFT,
+    video: Some(asset!("/assets/landing/create.mp4")),
     scene: Scene::Plating,
     size: (1120, 780),
 };
@@ -58,6 +62,7 @@ const VERSION_HISTORY_STORY: Story = Story {
     body: "Compare published versions and restore an earlier one when you need it.",
     caption: "Compare two batches of chocolate chip cookies, ingredient by ingredient.",
     image: asset!("/assets/landing/history.webp"),
+    video: Some(asset!("/assets/landing/history.mp4")),
     scene: Scene::CookieStudy,
     size: (1120, 1200),
 };
@@ -112,7 +117,7 @@ const RECIPE_TOOLS: &[Feature] = &[
         title: "Organize your recipes",
         body: "Group favorites in collections so they’re easy to find again.",
         image: asset!("/assets/landing/features/collections.webp"),
-        video: None,
+        video: Some(asset!("/assets/landing/features/collections.mp4")),
         caption: "Weeknight dinners, Weekend baking, and Dinner with friends, each with a two-photo recipe cover.",
         size: (1108, 716),
     },
@@ -120,7 +125,7 @@ const RECIPE_TOOLS: &[Feature] = &[
         title: "Import and export",
         body: "Back up and re-import recipes and collections with Noms JSON, or export HTML copies to read, share, or print.",
         image: asset!("/assets/landing/features/recipe-export.webp"),
-        video: None,
+        video: Some(asset!("/assets/landing/features/recipe-export.mp4")),
         caption: "The Export recipe dialog showing JSON and HTML formats, with an option to download saved images.",
         size: (640, 546),
     },
@@ -139,7 +144,7 @@ fn LandingChapter(story: Story, #[props(default)] community: bool) -> Element {
                 p { "{story.body}" }
                 HomeScene { scene: story.scene }
             }
-            LandingScreenshot { source: story.image, title: story.title, caption: story.caption, size: story.size }
+            LandingScreenshot { source: story.image, video: story.video, title: story.title, caption: story.caption, size: story.size }
         }
     }
 }
@@ -261,6 +266,7 @@ pub fn Home() -> Element {
                         LandingScreenshot {
                             source: asset!("/assets/landing/features/discussions.webp"),
                             mobile: (asset!("/assets/landing/features/discussions-mobile.webp"), 740, 3094),
+                            video: Some(asset!("/assets/landing/features/discussions.mp4")),
                             title: "Community discussions",
                             caption: "Juniper says they followed the recipe exactly. Robin asks if they really replaced every ingredient with applesauce.",
                             size: (1960, 1766),
@@ -296,12 +302,16 @@ pub fn Home() -> Element {
                     }
                     div { class: "landing-mobile-previews",
                         LandingScreenshot {
-                            source: asset!("/assets/landing/mobile-browse.webp"), title: "Browse recipes on mobile",
+                            source: asset!("/assets/landing/mobile-browse.webp"),
+                            video: Some(asset!("/assets/landing/mobile-browse.mp4")),
+                            title: "Browse recipes on mobile",
                             caption: "The mobile Explore page with recipe search, tags, and community recipes.",
                             size: (390, 780), phone: true,
                         }
                         LandingScreenshot {
-                            source: asset!("/assets/landing/mobile-edit.webp"), title: "Edit recipes on mobile",
+                            source: asset!("/assets/landing/mobile-edit.webp"),
+                            video: Some(asset!("/assets/landing/mobile-edit.mp4")),
+                            title: "Edit recipes on mobile",
                             caption: "Editing the name and description of a caramelized onion and mushroom burger draft.",
                             size: (390, 780), phone: true,
                         }
