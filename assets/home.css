@@ -134,6 +134,8 @@
     .landing-pantry .landing-model { width: min(100%, 32rem); margin: auto; }
     .landing-recipe-tools .landing-feature-previews { align-items: stretch; }
     .landing-recipe-tools .landing-feature-previews .landing-shot-button img { aspect-ratio: 4 / 3; object-fit: contain; }
+    .landing-recipe-tools .landing-feature-previews .landing-video { object-fit: contain; }
+    .landing-enlarged-mobile { display: none; }
 }
 .landing-feature-previews .landing-shot-button { background: var(--landing-bg); box-shadow: var(--landing-inset); }
 .landing-cooking-previews { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); align-items: start; gap: 16px; }
@@ -167,7 +169,7 @@
 .landing-screenshot-dialog .btn { flex-shrink: 0; }
 .landing-screenshot-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .landing-screenshot-scroll img, .landing-screenshot-scroll video { display: block; max-width: none; height: auto; margin-inline: auto; }
-.landing-screenshot-scroll picture img { max-width: 100%; }
+.landing-screenshot-scroll picture img, .landing-screenshot-scroll .landing-enlarged-mobile { max-width: 100%; }
 .landing-enlarged-desktop { width: 1120px; }
 .landing-enlarged-phone { width: 390px; }
 /* Entrance motion never gates SSR or no-JS visibility; pending states are added only after hydration. */
@@ -223,6 +225,7 @@
     .landing-app-window figcaption { font-size: 9px; gap: 8px; }
     .landing-app-window figcaption span { font-size: 8px; }
     .landing-community { padding-top: 32px; }
+    .landing-discussion .landing-video, .landing-discussion .landing-window-toggle, .landing-enlarged-desktop-only { display: none; }
     .landing-pantry .landing-feature-previews { width: 92%; justify-self: center; }
     .landing-recipe-tools .landing-feature-previews { grid-template-columns: minmax(0,1fr); }
     .landing-cooking-previews { gap: 10px; }

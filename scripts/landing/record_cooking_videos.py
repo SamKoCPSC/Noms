@@ -4,50 +4,27 @@ Uses Noms's real stylesheets, fonts, and mobile cooking/checklist markup in Chro
 then encodes compact, loop-friendly H.264 MP4s with ffmpeg.
 """
 
-import http.server
 import pathlib
-import shutil
-import socketserver
-import subprocess
+import sys
 import tempfile
-import threading
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from capture_helpers import (
+    CURSOR_HTML,
+    build_head,
+    glide_check,
+    glide_click,
+    launch_chromium,
+    record_clip,
+    serve_preview,
+)
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 CHECKLIST_OUT = REPO / "assets/landing/features/ingredient-checklist.mp4"
 COOK_MOBILE_OUT = REPO / "assets/landing/cook-mobile.mp4"
 
-SHARED_HEAD = """<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    @font-face { font-family: Fredoka; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/assets/fonts/Fredoka.ttf') format('truetype'); }
-    @font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap; src: url('/assets/fonts/Nunito.ttf') format('truetype'); }
-    html, body { margin: 0; padding: 0; background: var(--bg-base); overflow: hidden; }
-    .tap-ring {
-      position: fixed;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 2.5px solid var(--accent-ink);
-      background: color-mix(in srgb, var(--accent-ink) 18%, transparent);
-      transform: translate(-50%, -50%) scale(0.5);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 9999;
-      transition: transform 280ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease;
-    }
-    .tap-ring.is-active {
-      transform: translate(-50%, -50%) scale(1.15);
-      opacity: 1;
-    }
-  </style>
-  <link rel="stylesheet" href="/assets/main.css" />
-  <link rel="stylesheet" href="/assets/mobile.css" />
-</head>
-"""
+SHARED_HEAD = build_head("/assets/main.css", "/assets/mobile.css")
 
 CHECKLIST_HTML = SHARED_HEAD + """
 <body>
@@ -86,7 +63,7 @@ CHECKLIST_HTML = SHARED_HEAD + """
       </ul>
     </section>
   </div>
-  <div id="tap" class="tap-ring"></div>
+""" + CURSOR_HTML + """
   <script>
     let servings = 2;
     const servingsEl = document.getElementById('servings');
@@ -102,14 +79,6 @@ CHECKLIST_HTML = SHARED_HEAD + """
     }
     document.getElementById('inc').addEventListener('click', () => { servings = Math.min(8, servings + 1); renderAmounts(); });
     document.getElementById('dec').addEventListener('click', () => { servings = Math.max(1, servings - 1); renderAmounts(); });
-    window.tapAt = (el) => {
-      const r = el.getBoundingClientRect();
-      const ring = document.getElementById('tap');
-      ring.style.left = (r.left + r.width / 2) + 'px';
-      ring.style.top = (r.top + r.height / 2) + 'px';
-      ring.classList.add('is-active');
-      setTimeout(() => ring.classList.remove('is-active'), 260);
-    };
   </script>
 </body>
 </html>
@@ -143,7 +112,7 @@ COOK_MOBILE_HTML = SHARED_HEAD + """
       </div>
     </section>
   </div>
-  <div id="tap" class="tap-ring"></div>
+""" + CURSOR_HTML + """
   <script>
     const STEPS = [
       "Simmer the eggs for 7 minutes, cool in cold water, and peel. Brown the sliced mushrooms in a lightly oiled pan.",
@@ -176,166 +145,48 @@ COOK_MOBILE_HTML = SHARED_HEAD + """
     prevBtn.addEventListener('click', () => {
       if (step > 0) renderStep(step - 1);
     });
-    window.tapAt = (el) => {
-      const r = el.getBoundingClientRect();
-      const ring = document.getElementById('tap');
-      ring.style.left = (r.left + r.width / 2) + 'px';
-      ring.style.top = (r.top + r.height / 2) + 'px';
-      ring.classList.add('is-active');
-      setTimeout(() => ring.classList.remove('is-active'), 260);
-    };
   </script>
 </body>
 </html>
 """
 
 
-class PreviewHandler(http.server.SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(REPO), **kwargs)
-
-    def do_GET(self):
-        pages = {
-            "/checklist": CHECKLIST_HTML,
-            "/cook-mobile": COOK_MOBILE_HTML,
-        }
-        if self.path in pages:
-            body = pages[self.path].encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
-        super().do_GET()
-
-    def log_message(self, format, *args):
-        pass
-
-
-def encode_mp4(webm_path: pathlib.Path, mp4_path: pathlib.Path, width: int, height: int, trim_start: float = 0.25):
-    mp4_path.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-ss",
-        f"{trim_start:.2f}",
-        "-i",
-        str(webm_path),
-        "-vf",
-        f"scale={width}:{height}:flags=lanczos,fps=30",
-        "-c:v",
-        "libx264",
-        "-profile:v",
-        "high",
-        "-level",
-        "4.0",
-        "-pix_fmt",
-        "yuv420p",
-        "-crf",
-        "23",
-        "-preset",
-        "slow",
-        "-movflags",
-        "+faststart",
-        "-an",
-        str(mp4_path),
-    ]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-
-
-def record_checklist(browser, base_url: str, tmpdir: pathlib.Path):
-    ctx = browser.new_context(
-        viewport={"width": 440, "height": 732},
-        record_video_dir=str(tmpdir),
-        record_video_size={"width": 440, "height": 732},
-        device_scale_factor=1,
-    )
-    page = ctx.new_page()
-    page.goto(f"{base_url}/checklist", wait_until="networkidle")
-    page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(700)
-
-    # Bump servings 2 -> 3 -> 4
-    inc = page.locator("#inc")
+def act_checklist(page):
     for _ in range(2):
-        page.evaluate("el => window.tapAt(el)", inc.element_handle())
-        inc.click()
-        page.wait_for_timeout(650)
-
-    page.wait_for_timeout(450)
-
-    # Check off first 3 ingredients cleanly
-    for idx in [0, 1, 2]:
-        box = page.locator(f'input[data-idx="{idx}"]')
-        page.evaluate("el => window.tapAt(el)", box.element_handle())
-        box.check()
-        page.wait_for_timeout(850)
-
-    page.wait_for_timeout(1200)
-    video_path = pathlib.Path(page.video.path())
-    ctx.close()
-    encode_mp4(video_path, CHECKLIST_OUT, 440, 732, trim_start=0.35)
-
-
-def record_cook_mobile(browser, base_url: str, tmpdir: pathlib.Path):
-    ctx = browser.new_context(
-        viewport={"width": 390, "height": 780},
-        record_video_dir=str(tmpdir),
-        record_video_size={"width": 390, "height": 780},
-        device_scale_factor=1,
-    )
-    page = ctx.new_page()
-    page.goto(f"{base_url}/cook-mobile", wait_until="networkidle")
-    page.evaluate("document.fonts.ready")
+        glide_click(page, "#inc", post_wait=450)
+    page.wait_for_timeout(300)
+    for idx in (0, 1, 2):
+        glide_check(page, f'input[data-idx="{idx}"]', post_wait=550)
     page.wait_for_timeout(1100)
 
-    # Briefly open and close the ingredients drawer on Step 1
-    summary = page.locator("#ingredients-drawer summary")
-    page.evaluate("el => window.tapAt(el)", summary.element_handle())
-    summary.click()
-    page.wait_for_timeout(1300)
-    page.evaluate("el => window.tapAt(el)", summary.element_handle())
-    summary.click()
-    page.wait_for_timeout(650)
 
-    # Advance to Step 2 and Step 3
-    next_btn = page.locator("#next-btn")
-    page.evaluate("el => window.tapAt(el)", next_btn.element_handle())
-    next_btn.click()
-    page.wait_for_timeout(1800)
-
-    page.evaluate("el => window.tapAt(el)", next_btn.element_handle())
-    next_btn.click()
-    page.wait_for_timeout(1900)
-
-    video_path = pathlib.Path(page.video.path())
-    ctx.close()
-    encode_mp4(video_path, COOK_MOBILE_OUT, 390, 780, trim_start=0.35)
+def act_cook_mobile(page):
+    glide_click(page, "#ingredients-drawer summary", post_wait=1100)
+    glide_click(page, "#ingredients-drawer summary", post_wait=500)
+    glide_click(page, "#next-btn", post_wait=1450)
+    glide_click(page, "#next-btn", post_wait=1600)
 
 
 def main():
-    socketserver.TCPServer.allow_reuse_address = True
-    server = socketserver.TCPServer(("127.0.0.1", 0), PreviewHandler)
-    port = server.server_address[1]
-    base_url = f"http://127.0.0.1:{port}"
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            tmpdir = pathlib.Path(tmp)
-            with sync_playwright() as p:
-                browser_path = shutil.which("google-chrome") or shutil.which("chromium")
-                launch_kwargs = {"args": ["--no-sandbox"]}
-                if browser_path:
-                    launch_kwargs["executable_path"] = browser_path
-                browser = p.chromium.launch(**launch_kwargs)
-                record_checklist(browser, base_url, tmpdir / "checklist")
-                record_cook_mobile(browser, base_url, tmpdir / "cook-mobile")
+    pages = {
+        "/checklist": CHECKLIST_HTML,
+        "/cook-mobile": COOK_MOBILE_HTML,
+    }
+    with serve_preview(REPO, pages) as base_url, tempfile.TemporaryDirectory() as tmp:
+        tmpdir = pathlib.Path(tmp)
+        with sync_playwright() as p:
+            browser = launch_chromium(p)
+            try:
+                record_clip(
+                    browser, base_url, "/checklist", 440, 732, CHECKLIST_OUT, tmpdir / "checklist",
+                    act_checklist, initial_wait=600, trim_start=0.35, crf=23, device_scale_factor=1,
+                )
+                record_clip(
+                    browser, base_url, "/cook-mobile", 390, 780, COOK_MOBILE_OUT, tmpdir / "cook-mobile",
+                    act_cook_mobile, initial_wait=900, trim_start=0.35, crf=23, device_scale_factor=1,
+                )
+            finally:
                 browser.close()
-    finally:
-        server.shutdown()
 
     for out in (CHECKLIST_OUT, COOK_MOBILE_OUT):
         print(f"Encoded {out.relative_to(REPO)}: {out.stat().st_size:,} bytes")

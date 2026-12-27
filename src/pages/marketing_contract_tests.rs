@@ -354,6 +354,7 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(intro.contains("Terrimisu tastes cookies from two batches."));
         assert!(intro.contains("loading=\"lazy\""));
         assert!(screenshot.contains("Compare two batches of chocolate chip cookies"));
+        assert!(screenshot.contains("class=\"landing-video\""));
         let anywhere = stories
             .split_once("id=\"landing-anywhere-title\"")
             .unwrap()
@@ -375,6 +376,7 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         ] {
             assert!(gallery.contains(&format!("Enlarge screenshot: {title}")));
         }
+        assert_eq!(gallery.matches("class=\"landing-video\"").count(), 3);
         assert!(gallery.contains("Pause cooking preview"));
         let share = chapter("Share your best creations.");
         let (intro, screenshot) = share.split_once("class=\"landing-app-window\"").unwrap();
@@ -382,6 +384,7 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(intro.contains("Pandacotta hands him the recipe card"));
         assert!(intro.contains("loading=\"lazy\""));
         assert!(screenshot.contains("Robert McRobertson’s public recipes and collections."));
+        assert!(screenshot.contains("class=\"landing-video\""));
         let community = stories
             .split("id=\"landing-community-title\"")
             .nth(1)
@@ -406,6 +409,8 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(preview.contains("replaced every ingredient with applesauce"));
         assert!(preview.contains("media=\"(max-width: 760px)\""));
         assert!(preview.contains("srcset="));
+        assert!(preview.contains("class=\"landing-video\""));
+        assert_eq!(stories.matches("class=\"landing-video\"").count(), 16);
         let pantry = stories
             .split("id=\"landing-pantry-title\"")
             .nth(1)
@@ -422,6 +427,9 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(copy.contains("Owlfredo unpacks a paper grocery bag"));
         assert!(copy.contains("loading=\"lazy\""));
         assert_eq!(previews.matches("class=\"landing-shot-button\"").count(), 2);
+        assert_eq!(previews.matches("class=\"landing-video\"").count(), 2);
+        assert!(previews.contains("Pause See what you have preview"));
+        assert!(previews.contains("Pause Build a grocery list preview"));
         let tools = stories
             .split("id=\"landing-features-title\"")
             .nth(1)
@@ -444,6 +452,11 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
             assert!(copy.contains(feature));
         }
         assert_eq!(previews.matches("class=\"landing-shot-button\"").count(), 4);
+        assert_eq!(previews.matches("class=\"landing-video\"").count(), 4);
+        assert!(previews.contains("Pause Built-in recipe image editor preview"));
+        assert!(previews.contains("Pause Scale your servings preview"));
+        assert!(previews.contains("Pause Organize your recipes preview"));
+        assert!(previews.contains("Pause Import and export preview"));
         assert!(previews.contains("The Export recipe dialog showing JSON and HTML formats"));
         assert_eq!(stories.matches(">Scale your servings</h3>").count(), 1);
         assert!(!html.contains("landing-chapter-number"));
