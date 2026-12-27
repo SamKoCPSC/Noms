@@ -1,0 +1,329 @@
+//! Shared contracts and pure helpers for NOMS-032 in-app notifications.
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+#[cfg(any(feature = "server", test))]
+pub const MAX_NOTIFICATIONS_PER_USER: i64 = 500;
+#[cfg(any(feature = "server", test))]
+pub const MAX_NOTIFICATION_PAGE_SIZE: u32 = 50;
+pub const DEFAULT_NOTIFICATION_PAGE_SIZE: u32 = 20;
+pub const DROPDOWN_NOTIFICATION_LIMIT: u32 = 6;
+#[cfg(any(feature = "server", test))]
+pub const MAX_NOTIFICATION_TITLE_CHARS: usize = 200;
+#[cfg(any(feature = "server", test))]
+pub const MAX_NOTIFICATION_BODY_CHARS: usize = 500;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NotificationKind {
+    Welcome,
+    RecipeComment,
+    CommentReply,
+    CookingAttempt,
+    RecipeFork,
+    RecipeLike,
+    CommentLike,
+    AchievementUnlocked,
+    UnfamiliarSignIn,
+    ModerationNotice,
+    AppUpdate,
+}
+
+impl NotificationKind {
+    #[cfg(any(feature = "server", test))]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Welcome => "welcome",
+            Self::RecipeComment => "recipe_comment",
+            Self::CommentReply => "comment_reply",
+            Self::CookingAttempt => "cooking_attempt",
+            Self::RecipeFork => "recipe_fork",
+            Self::RecipeLike => "recipe_like",
+            Self::CommentLike => "comment_like",
+            Self::AchievementUnlocked => "achievement_unlocked",
+            Self::UnfamiliarSignIn => "unfamiliar_sign_in",
+            Self::ModerationNotice => "moderation_notice",
+            Self::AppUpdate => "app_update",
+        }
+    }
+
+    #[cfg(any(feature = "server", test))]
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "welcome" => Some(Self::Welcome),
+            "recipe_comment" => Some(Self::RecipeComment),
+            "comment_reply" => Some(Self::CommentReply),
+            "cooking_attempt" => Some(Self::CookingAttempt),
+            "recipe_fork" => Some(Self::RecipeFork),
+            "recipe_like" => Some(Self::RecipeLike),
+            "comment_like" => Some(Self::CommentLike),
+            "achievement_unlocked" => Some(Self::AchievementUnlocked),
+            "unfamiliar_sign_in" => Some(Self::UnfamiliarSignIn),
+            "moderation_notice" => Some(Self::ModerationNotice),
+            "app_update" => Some(Self::AppUpdate),
+            _ => None,
+        }
+    }
+
+    pub fn category_label(self) -> &'static str {
+        match self {
+            Self::Welcome => "Welcome",
+            Self::RecipeComment => "Comment",
+            Self::CommentReply => "Reply",
+            Self::CookingAttempt => "Cooking attempt",
+            Self::RecipeFork => "Fork",
+            Self::RecipeLike | Self::CommentLike => "Like",
+            Self::AchievementUnlocked => "Achievement",
+            Self::UnfamiliarSignIn => "Security",
+            Self::ModerationNotice => "Moderation",
+            Self::AppUpdate => "App update",
+        }
+    }
+
+    pub fn icon(self) -> &'static str {
+        match self {
+            Self::Welcome => "👋",
+            Self::RecipeComment | Self::CommentReply => "💬",
+            Self::CookingAttempt => "🍳",
+            Self::RecipeFork => "🍴",
+            Self::RecipeLike | Self::CommentLike => "❤️",
+            Self::AchievementUnlocked => "🏆",
+            Self::UnfamiliarSignIn => "🛡️",
+            Self::ModerationNotice => "⚖️",
+            Self::AppUpdate => "📣",
+        }
+    }
+
+    /// Safe generic title shown when a linked recipe or comment is no longer accessible.
+    #[cfg(any(feature = "server", test))]
+    pub fn unavailable_title(self) -> &'static str {
+        match self {
+            Self::Welcome => "Welcome to Noms!",
+            Self::RecipeComment => "Comment on a recipe",
+            Self::CommentReply => "Reply to your comment",
+            Self::CookingAttempt => "Cooking attempt on a recipe",
+            Self::RecipeFork => "Fork of a recipe",
+            Self::RecipeLike => "Like on a recipe",
+            Self::CommentLike => "Like on your comment",
+            Self::AchievementUnlocked => "Achievement unlocked",
+            Self::UnfamiliarSignIn => "Unfamiliar sign-in alert",
+            Self::ModerationNotice => "Moderation notice",
+            Self::AppUpdate => "App update",
+        }
+    }
+
+    /// Whether this notification kind is always delivered regardless of user toggles.
+    #[cfg(any(feature = "server", test))]
+    pub fn is_always_enabled(self) -> bool {
+        matches!(
+            self,
+            Self::Welcome | Self::UnfamiliarSignIn | Self::ModerationNotice
+        )
+    }
+
+    /// Whether this notification kind is controlled by a user's in-app preference toggle.
+    #[cfg(any(feature = "server", test))]
+    pub fn is_in_app_enabled(self, prefs: &NotificationPreferences) -> bool {
+        match self {
+            Self::Welcome | Self::UnfamiliarSignIn | Self::ModerationNotice => true,
+            Self::RecipeComment | Self::CommentReply | Self::CookingAttempt => {
+                prefs.in_app_recipe_comments
+            }
+            Self::RecipeFork => prefs.in_app_recipe_forks,
+            Self::RecipeLike | Self::CommentLike => prefs.in_app_likes,
+            Self::AchievementUnlocked => prefs.in_app_achievements,
+            Self::AppUpdate => prefs.in_app_app_updates,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NotificationFilter {
+    #[default]
+    All,
+    Unread,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NotificationItem {
+    pub id: i64,
+    pub kind: NotificationKind,
+    pub actor_id: Option<Uuid>,
+    pub actor_display_name: Option<String>,
+    pub actor_username: Option<String>,
+    pub title: String,
+    pub body: String,
+    /// Relative in-app destination URL when the linked target is currently accessible.
+    pub target_url: Option<String>,
+    /// False if the linked recipe or comment is no longer accessible (deleted or private).
+    pub target_available: bool,
+    pub is_read: bool,
+    pub created_at: DateTime<Utc>,
+}
+
+impl NotificationItem {
+    pub fn actor_label(&self) -> Option<&str> {
+        self.actor_display_name
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .or(self.actor_username.as_deref())
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NotificationPage {
+    pub items: Vec<NotificationItem>,
+    pub unread_count: i64,
+    pub has_more: bool,
+    pub next_before_id: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NotificationPreferences {
+    pub in_app_recipe_comments: bool,
+    pub in_app_recipe_forks: bool,
+    pub in_app_likes: bool,
+    pub in_app_achievements: bool,
+    pub in_app_app_updates: bool,
+    pub email_recipe_comments: bool,
+    pub email_recipe_forks: bool,
+    pub email_likes: bool,
+    pub email_newsletter: bool,
+}
+
+impl Default for NotificationPreferences {
+    fn default() -> Self {
+        Self {
+            in_app_recipe_comments: true,
+            in_app_recipe_forks: true,
+            in_app_likes: true,
+            in_app_achievements: true,
+            in_app_app_updates: true,
+            email_recipe_comments: true,
+            email_recipe_forks: true,
+            email_likes: false,
+            email_newsletter: false,
+        }
+    }
+}
+
+/// Only allow internal relative paths starting with `/` and never `//`, `/\`, or control chars.
+#[cfg(any(feature = "server", test))]
+pub fn sanitize_target_url(raw: Option<&str>) -> Option<String> {
+    let trimmed = raw?.trim();
+    if trimmed.starts_with('/')
+        && !trimmed.starts_with("//")
+        && !trimmed.starts_with("/\\")
+        && !trimmed.chars().any(|c| c.is_control())
+    {
+        Some(trimmed.to_string())
+    } else {
+        None
+    }
+}
+
+/// Truncate text cleanly at `max_chars` characters, appending `…` when clipped.
+#[cfg(any(feature = "server", test))]
+pub fn truncate_chars(text: &str, max_chars: usize) -> String {
+    let trimmed = text.trim();
+    if max_chars == 0 {
+        return String::new();
+    }
+    let count = trimmed.chars().count();
+    if count <= max_chars {
+        trimmed.to_string()
+    } else if max_chars == 1 {
+        "…".to_string()
+    } else {
+        let mut out: String = trimmed.chars().take(max_chars - 1).collect();
+        out.push('…');
+        out
+    }
+}
+
+/// Format a compact relative timestamp like "Just now", "5m ago", "2h ago", "3d ago", or "Dec 26".
+pub fn format_relative_time(created_at: DateTime<Utc>, now: DateTime<Utc>) -> String {
+    let secs = (now - created_at).num_seconds().max(0);
+    if secs < 60 {
+        "Just now".into()
+    } else if secs < 3600 {
+        format!("{}m ago", secs / 60)
+    } else if secs < 86_400 {
+        format!("{}h ago", secs / 3600)
+    } else if secs < 7 * 86_400 {
+        format!("{}d ago", secs / 86_400)
+    } else {
+        created_at.format("%b %-d").to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::Duration;
+
+    #[test]
+    fn sanitize_target_url_allows_only_internal_paths() {
+        assert_eq!(
+            sanitize_target_url(Some("/recipes/abc")),
+            Some("/recipes/abc".into())
+        );
+        assert_eq!(sanitize_target_url(Some("https://evil.test")), None);
+        assert_eq!(sanitize_target_url(Some("//evil.test/path")), None);
+        assert_eq!(sanitize_target_url(Some("/\\evil.test/path")), None);
+        assert_eq!(sanitize_target_url(Some("/recipes/abc\r\nfoo")), None);
+        assert_eq!(sanitize_target_url(Some("/recipes/\0abc")), None);
+        assert_eq!(sanitize_target_url(Some("  ")), None);
+        assert_eq!(sanitize_target_url(None), None);
+    }
+
+    #[test]
+    fn truncate_chars_preserves_utf8_boundaries() {
+        assert_eq!(truncate_chars("  hello  ", 10), "hello");
+        assert_eq!(truncate_chars("abcdef", 4), "abc…");
+        assert_eq!(truncate_chars("🍳🔥🍲🥗", 3), "🍳🔥…");
+    }
+
+    #[test]
+    fn preferences_gate_optional_kinds_but_keep_security_and_welcome_always_on() {
+        let off = NotificationPreferences {
+            in_app_recipe_comments: false,
+            in_app_recipe_forks: false,
+            in_app_likes: false,
+            in_app_achievements: false,
+            in_app_app_updates: false,
+            ..Default::default()
+        };
+        assert!(NotificationKind::Welcome.is_in_app_enabled(&off));
+        assert!(NotificationKind::UnfamiliarSignIn.is_in_app_enabled(&off));
+        assert!(NotificationKind::ModerationNotice.is_in_app_enabled(&off));
+        assert!(!NotificationKind::RecipeComment.is_in_app_enabled(&off));
+        assert!(!NotificationKind::CommentReply.is_in_app_enabled(&off));
+        assert!(!NotificationKind::CookingAttempt.is_in_app_enabled(&off));
+        assert!(!NotificationKind::RecipeFork.is_in_app_enabled(&off));
+        assert!(!NotificationKind::RecipeLike.is_in_app_enabled(&off));
+        assert!(!NotificationKind::CommentLike.is_in_app_enabled(&off));
+        assert!(!NotificationKind::AchievementUnlocked.is_in_app_enabled(&off));
+        assert!(!NotificationKind::AppUpdate.is_in_app_enabled(&off));
+    }
+
+    #[test]
+    fn format_relative_time_formats_buckets() {
+        let now = Utc::now();
+        assert_eq!(
+            format_relative_time(now - Duration::seconds(15), now),
+            "Just now"
+        );
+        assert_eq!(
+            format_relative_time(now - Duration::minutes(7), now),
+            "7m ago"
+        );
+        assert_eq!(
+            format_relative_time(now - Duration::hours(3), now),
+            "3h ago"
+        );
+        assert_eq!(format_relative_time(now - Duration::days(2), now), "2d ago");
+    }
+}

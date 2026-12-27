@@ -4,6 +4,9 @@ pub use error_fallback::ErrorFallback;
 pub use footer::Footer;
 pub use kitchen::KitchenLayout;
 pub use navbar::Navbar;
+pub use notifications::{
+    bump_notification_refresh, use_unread_notification_count, NotificationBell, NotificationRefresh,
+};
 
 pub mod base;
 pub mod informational;
@@ -15,6 +18,7 @@ mod footer;
 pub(crate) mod kitchen;
 pub mod mobile;
 mod navbar;
+mod notifications;
 
 #[cfg(test)]
 mod design_foundation_tests;

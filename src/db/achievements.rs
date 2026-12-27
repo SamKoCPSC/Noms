@@ -108,6 +108,27 @@ async fn evaluate(tx: &mut Tx<'_>, owner: Uuid) -> Result<Update, sqlx::Error> {
         .fetch_all(&mut **tx)
         .await?;
         progress.unlocked_at.extend(awarded);
+        for key in &newly_unlocked {
+            let label = noms::achievements::CATALOG
+                .iter()
+                .find(|d| d.key == key)
+                .map(|d| d.title)
+                .unwrap_or(key.as_str());
+            let title = format!("Unlocked achievement: {label}");
+            let dedupe = format!("achievement:{key}");
+            super::notifications::create_notification_in_tx(
+                &mut *tx,
+                super::notifications::NewNotification::new(
+                    owner,
+                    crate::notifications::NotificationKind::AchievementUnlocked,
+                    &title,
+                )
+                .body("View your sticker book to see your progress.")
+                .target_url("/dashboard/stickers")
+                .dedupe(&dedupe),
+            )
+            .await?;
+        }
     }
     Ok(Update {
         progress,

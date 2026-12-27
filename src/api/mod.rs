@@ -11,6 +11,7 @@ pub mod grocery_list;
 pub mod meal_plan;
 pub mod moderation;
 pub mod moderation_history;
+pub mod notifications;
 pub mod pantry;
 pub mod recipe;
 pub mod recipe_reports;

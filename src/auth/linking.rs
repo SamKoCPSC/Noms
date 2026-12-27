@@ -491,6 +491,19 @@ async fn resolve_provider_identity(
         refresh_token.as_deref(),
     )
     .await?;
+    db::notifications::create_notification_in_tx(
+        tx.deref_mut(),
+        db::notifications::NewNotification::new(
+            user.id,
+            crate::notifications::NotificationKind::Welcome,
+            "Welcome to Noms!",
+        )
+        .body("Save your favorite recipes, stock your pantry, and plan meals in Kitchen.")
+        .target_url("/dashboard")
+        .dedupe("welcome"),
+    )
+    .await
+    .map_err(db::DbError::Query)?;
     tx.commit().await.map_err(db::DbError::Connection)?;
 
     Ok(LinkResult {
