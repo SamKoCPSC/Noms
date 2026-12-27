@@ -13,6 +13,8 @@ const RECIPE_EXPLORE: Asset = asset!("/assets/landing/discover.webp");
 const COOK_ONE: Asset = asset!("/assets/landing/cook-1.webp");
 const COOK_TWO: Asset = asset!("/assets/landing/cook-2.webp");
 const COOK_THREE: Asset = asset!("/assets/landing/cook-3.webp");
+const CHECKLIST_VIDEO: Asset = asset!("/assets/landing/features/ingredient-checklist.mp4");
+const COOK_MOBILE_VIDEO: Asset = asset!("/assets/landing/cook-mobile.mp4");
 
 #[derive(Clone, Copy, PartialEq)]
 struct Story {
@@ -268,6 +270,7 @@ pub fn Home() -> Element {
                     div { class: "landing-cooking-previews",
                         LandingScreenshot {
                             source: asset!("/assets/landing/features/ingredient-checklist.webp"),
+                            video: Some(CHECKLIST_VIDEO),
                             title: "Ingredient checklist",
                             caption: "Check off ingredients as you prepare chili garlic oil noodles.",
                             size: (440, 732),
@@ -412,7 +415,7 @@ fn CookingPreview(hint: Option<&'static str>) -> Element {
     let mut paused = use_signal(|| false);
     rsx! {
         LandingScreenshot {
-            source: COOK_ONE, title: "Cook on mobile", caption: "Miso mushroom ramen in cooking mode.",
+            source: COOK_ONE, video: Some(COOK_MOBILE_VIDEO), title: "Cook on mobile", caption: "Miso mushroom ramen in cooking mode.",
             size: (390, 780), phone: true, animate: true, paused: paused(),
         }
         div { class: "landing-preview-controls",
@@ -438,9 +441,61 @@ fn ScreenshotPicture(mobile: Option<(Asset, u32, u32)>, children: Element) -> El
 }
 
 #[component]
+fn LandingVideo(
+    id: String,
+    src: Asset,
+    poster: Asset,
+    size: (u32, u32),
+    paused: bool,
+    on_error: EventHandler<()>,
+) -> Element {
+    let mut ready = use_signal(|| false);
+    #[cfg(target_arch = "wasm32")]
+    let handle = use_hook(|| {
+        std::rc::Rc::new(std::cell::RefCell::new(
+            None::<super::home_video::VideoHandle>,
+        ))
+    });
+    #[cfg(target_arch = "wasm32")]
+    {
+        let handle = handle.clone();
+        use_effect(use_reactive(&paused, move |paused_now| {
+            if let Some(active) = handle.borrow().as_ref() {
+                active.set_paused(paused_now);
+            }
+        }));
+    }
+    rsx! {
+        video {
+            id: "{id}",
+            class: "landing-video",
+            "data-ready": if ready() { "true" } else { "false" },
+            poster: "{poster}",
+            width: "{size.0}",
+            height: "{size.1}",
+            muted: true,
+            r#loop: true,
+            playsinline: true,
+            preload: "none",
+            aria_hidden: "true",
+            onplaying: move |_| ready.set(true),
+            onerror: move |_| on_error.call(()),
+            onmounted: move |_| {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    *handle.borrow_mut() = super::home_video::observe_video(&id, paused);
+                }
+            },
+            source { src: "{src}", r#type: "video/mp4", onerror: move |_| on_error.call(()) }
+        }
+    }
+}
+
+#[component]
 fn LandingScreenshot(
     source: Asset,
     mobile: Option<(Asset, u32, u32)>,
+    #[props(default)] video: Option<Asset>,
     title: &'static str,
     caption: &'static str,
     #[props(default = (1120, 780))] size: (u32, u32),
@@ -449,17 +504,34 @@ fn LandingScreenshot(
     #[props(default)] paused: bool,
 ) -> Element {
     let mut open = use_signal(|| false);
+    let mut local_paused = use_signal(|| false);
+    let mut video_failed = use_signal(|| false);
     let id = use_hook(|| format!("landing-shot-{}", uuid::Uuid::new_v4()));
     let title_id = format!("{id}-title");
     let close_id = format!("{id}-close");
+    let is_paused = paused || local_paused();
+    let active_video = video.filter(|_| !video_failed());
+
     rsx! {
         figure { class: if phone { "landing-phone" } else { "landing-app-window" },
             if !phone {
-                div { class: "landing-window-bar", aria_hidden: "true", i {} i {} i {} span { "Noms / {title}" } }
+                div { class: "landing-window-bar",
+                    span { class: "landing-window-chrome", aria_hidden: "true", i {} i {} i {} span { "Noms / {title}" } }
+                    if active_video.is_some() {
+                        button {
+                            class: "landing-window-toggle",
+                            r#type: "button",
+                            aria_pressed: local_paused(),
+                            aria_label: if local_paused() { format!("Play {title} preview") } else { format!("Pause {title} preview") },
+                            onclick: move |_| local_paused.toggle(),
+                            if local_paused() { "Play" } else { "Pause" }
+                        }
+                    }
+                }
             }
             button { class: "landing-shot-button", r#type: "button", aria_label: "Enlarge screenshot: {title}", onclick: move |_| open.set(true),
                 if animate {
-                    div { class: if paused { "landing-cooking-frames is-paused" } else { "landing-cooking-frames" },
+                    div { class: if is_paused { "landing-cooking-frames is-paused" } else { "landing-cooking-frames" },
                         img { src: source, alt: "Noms mobile cooking mode: miso mushroom ramen, step one", width: "390", height: "780", loading: "lazy", decoding: "async" }
                         img { src: COOK_TWO, alt: "", aria_hidden: "true", width: "390", height: "780", loading: "lazy", decoding: "async" }
                         img { src: COOK_THREE, alt: "", aria_hidden: "true", width: "390", height: "780", loading: "lazy", decoding: "async" }
@@ -467,6 +539,16 @@ fn LandingScreenshot(
                 } else {
                     ScreenshotPicture { mobile,
                         img { src: source, alt: caption, width: "{size.0}", height: "{size.1}", loading: "lazy", decoding: "async" }
+                    }
+                }
+                if let Some(video_src) = active_video {
+                    LandingVideo {
+                        id: format!("{id}-video"),
+                        src: video_src,
+                        poster: source,
+                        size,
+                        paused: is_paused || open(),
+                        on_error: move |_| video_failed.set(true),
                     }
                 }
             }
@@ -480,8 +562,23 @@ fn LandingScreenshot(
                         button { id: close_id, class: "btn btn-secondary", r#type: "button", onclick: move |_| open.set(false), "Close screenshot" }
                     }
                     div { class: "landing-screenshot-scroll",
-                        ScreenshotPicture { mobile,
-                            img { class: if phone { "landing-enlarged-phone" } else { "landing-enlarged-desktop" }, src: source, alt: caption }
+                        if let Some(video_src) = active_video {
+                            video {
+                                class: if phone { "landing-enlarged-phone" } else { "landing-enlarged-desktop" },
+                                poster: "{source}",
+                                controls: true,
+                                autoplay: !is_paused && !super::home_video::prefers_reduced_motion(),
+                                muted: true,
+                                r#loop: true,
+                                playsinline: true,
+                                aria_label: caption,
+                                onerror: move |_| video_failed.set(true),
+                                source { src: "{video_src}", r#type: "video/mp4", onerror: move |_| video_failed.set(true) }
+                            }
+                        } else {
+                            ScreenshotPicture { mobile,
+                                img { class: if phone { "landing-enlarged-phone" } else { "landing-enlarged-desktop" }, src: source, alt: caption }
+                            }
                         }
                     }
                 }

@@ -338,6 +338,9 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(
             screenshot.contains("Check off ingredients as you prepare chili garlic oil noodles")
         );
+        assert!(screenshot.contains("class=\"landing-video\""));
+        assert!(screenshot.contains("type=\"video/mp4\""));
+        assert!(screenshot.contains("Pause Ingredient checklist preview"));
         assert!(screenshot.contains("Pause cooking preview"));
         assert!(!cooking.contains("Scale your servings"));
         let create = chapter("Create your signature recipe.");

@@ -48,6 +48,7 @@ mod explore;
 mod home;
 mod home_reveal;
 mod home_scene;
+mod home_video;
 mod how_to;
 mod login;
 #[cfg(test)]

@@ -62,7 +62,7 @@ web-sys = { version = "0.3.98", features = [
     "HtmlCanvasElement", "CanvasRenderingContext2d", "HtmlImageElement", "HtmlInputElement", "HtmlTextAreaElement", "HtmlSelectElement", "ImageData",
     "Blob", "BlobPropertyBag", "File", "FileReader", "Url", "HtmlAnchorElement", "Response", "RequestCredentials",
     "DataTransfer", "DataTransferItem",
-    "DragEvent", "PointerEvent", "KeyboardEvent", "Event", "CustomEvent", "EventTarget", "HtmlElement", "HtmlDialogElement",
+    "DragEvent", "PointerEvent", "KeyboardEvent", "Event", "CustomEvent", "EventTarget", "HtmlElement", "HtmlDialogElement", "HtmlMediaElement", "HtmlVideoElement",
     "CssStyleDeclaration", "DomRect", "DomRectList", "NodeList", "FocusOptions",
     "MediaQueryList", "WebGlRenderingContext", "WebGlProgram", "WebGlShader", "WebGlBuffer", "WebGlUniformLocation", "WebGlTexture", "WebGlFramebuffer", "WebGlRenderbuffer", "WebGlContextEvent", "ScrollToOptions",
     "VisualViewport", "ResizeObserver", "IntersectionObserver", "IntersectionObserverEntry", "IntersectionObserverInit", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollBehavior",
