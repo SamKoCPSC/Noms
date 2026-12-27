@@ -422,6 +422,9 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(copy.contains("Owlfredo unpacks a paper grocery bag"));
         assert!(copy.contains("loading=\"lazy\""));
         assert_eq!(previews.matches("class=\"landing-shot-button\"").count(), 2);
+        assert_eq!(previews.matches("class=\"landing-video\"").count(), 2);
+        assert!(previews.contains("Pause See what you have preview"));
+        assert!(previews.contains("Pause Build a grocery list preview"));
         let tools = stories
             .split("id=\"landing-features-title\"")
             .nth(1)
@@ -444,6 +447,9 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
             assert!(copy.contains(feature));
         }
         assert_eq!(previews.matches("class=\"landing-shot-button\"").count(), 4);
+        assert_eq!(previews.matches("class=\"landing-video\"").count(), 2);
+        assert!(previews.contains("Pause Built-in recipe image editor preview"));
+        assert!(previews.contains("Pause Scale your servings preview"));
         assert!(previews.contains("The Export recipe dialog showing JSON and HTML formats"));
         assert_eq!(stories.matches(">Scale your servings</h3>").count(), 1);
         assert!(!html.contains("landing-chapter-number"));

@@ -67,6 +67,7 @@ struct Feature {
     title: &'static str,
     body: &'static str,
     image: Asset,
+    video: Option<Asset>,
     caption: &'static str,
     size: (u32, u32),
 }
@@ -76,6 +77,7 @@ const PANTRY_FEATURES: &[Feature] = &[
         title: "See what you have",
         body: "Track the ingredients and quantities you have on hand.",
         image: asset!("/assets/landing/features/pantry.webp"),
+        video: Some(asset!("/assets/landing/features/pantry.mp4")),
         caption: "A Kitchen Pantry with ingredient quantities.",
         size: (955, 600),
     },
@@ -83,6 +85,7 @@ const PANTRY_FEATURES: &[Feature] = &[
         title: "Build a grocery list",
         body: "Start with the ingredients a recipe needs, then list only what’s missing from your pantry.",
         image: asset!("/assets/landing/features/grocery-list.webp"),
+        video: Some(asset!("/assets/landing/features/grocery-list.mp4")),
         caption: "A grocery checklist with quantities and an option to put purchased ingredients away.",
         size: (944, 590),
     },
@@ -93,6 +96,7 @@ const RECIPE_TOOLS: &[Feature] = &[
         title: "Built-in recipe image editor",
         body: "Crop, rotate, and adjust recipe photos right in Noms.",
         image: asset!("/assets/landing/features/image-editor.webp"),
+        video: Some(asset!("/assets/landing/features/image-editor.mp4")),
         caption: "Fish tacos with pickled onions in a preview of the image editor’s crop, rotation, and color controls.",
         size: (1084, 752),
     },
@@ -100,6 +104,7 @@ const RECIPE_TOOLS: &[Feature] = &[
         title: "Scale your servings",
         body: "Change the serving count and let Noms recalculate the ingredient amounts.",
         image: asset!("/assets/landing/features/servings.webp"),
+        video: Some(asset!("/assets/landing/features/servings.mp4")),
         caption: "The recipe calculator scales chili garlic oil noodles from two to four servings.",
         size: (440, 572),
     },
@@ -107,6 +112,7 @@ const RECIPE_TOOLS: &[Feature] = &[
         title: "Organize your recipes",
         body: "Group favorites in collections so they’re easy to find again.",
         image: asset!("/assets/landing/features/collections.webp"),
+        video: None,
         caption: "Weeknight dinners, Weekend baking, and Dinner with friends, each with a two-photo recipe cover.",
         size: (1108, 716),
     },
@@ -114,6 +120,7 @@ const RECIPE_TOOLS: &[Feature] = &[
         title: "Import and export",
         body: "Back up and re-import recipes and collections with Noms JSON, or export HTML copies to read, share, or print.",
         image: asset!("/assets/landing/features/recipe-export.webp"),
+        video: None,
         caption: "The Export recipe dialog showing JSON and HTML formats, with an option to download saved images.",
         size: (640, 546),
     },
@@ -158,7 +165,7 @@ fn FeaturePreviews(features: &'static [Feature]) -> Element {
             for feature in features {
                 LandingScreenshot {
                     key: "{feature.title}",
-                    source: feature.image, title: feature.title, caption: feature.caption, size: feature.size,
+                    source: feature.image, video: feature.video, title: feature.title, caption: feature.caption, size: feature.size,
                 }
             }
         }
