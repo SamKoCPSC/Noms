@@ -30,7 +30,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "navigate",
                 title: "Home, Dashboard, and Kitchen",
-                body: "**Community Home** shows what other cooks are sharing, **Dashboard** holds your own recipes and drafts, and **Kitchen** is where your pantries and grocery lists live.",
+                body: "**Community Home** shows what other cooks are sharing, **Dashboard** holds your own recipes and drafts, and **Kitchen** is where your pantries, grocery lists, and meal plans live.",
                 shots: &[],
             },
             Task {
@@ -710,10 +710,43 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         ],
     },
     Chapter {
+        id: "meal-plan",
+        group: "Cook and organize",
+        title: "Plan your meals",
+        intro: "Map out your week — or a whole month — and turn planned meals straight into a grocery list.",
+        icon: PageIconKind::MealPlan,
+        tasks: &[
+            Task {
+                id: "add-meal",
+                title: "Add recipes to your meal plan",
+                body: "Open **Meal Plan** in **Kitchen**, pick a day and meal slot, and click **Add meal** to choose a recipe and serving count. You can move meals around anytime or reuse a previous week’s lineup with **Copy week**.",
+                shots: &[],
+            },
+            Task {
+                id: "calendar-views",
+                title: "Switch between Week, Month, Quarter, and Year views",
+                body: "Use the view switcher at the top of **Meal Plan** to zoom out from your daily **Week** grid to **Month**, **Quarter**, or **Year** views. Click any month to open **Month** view, or click a day to jump straight into its week.",
+                shots: &[],
+            },
+            Task {
+                id: "customize-slots",
+                title: "Customize your meal slots",
+                body: "Click **Customize slots** to rename, reorder, add, or hide meal slots so the planner matches how you actually eat — whether that’s breakfast, lunch, and dinner or weekend meal-prep batches.",
+                shots: &[],
+            },
+            Task {
+                id: "meal-plan-grocery",
+                title: "Send planned meals to a grocery list",
+                body: "Click **Generate grocery list** to turn a week of planned meals — or any custom date range up to 90 days — into a shopping list. Review the recipes in the grocery builder, subtract what’s already in your pantry, and start shopping.",
+                shots: &[],
+            },
+        ],
+    },
+    Chapter {
         id: "discussion",
         group: "Share and manage",
         title: "Join a recipe discussion",
-        intro: "Ask a question or share a tip where the cook and other readers can chime in.",
+        intro: "Ask a question, share a tip, or log how your batch turned out where other cooks can chime in.",
         icon: PageIconKind::Home,
         tasks: &[
             Task {
@@ -733,6 +766,12 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                         caption: "Reading and posting in a recipe discussion on a phone.",
                     },
                 ],
+            },
+            Task {
+                id: "cooking-attempt",
+                title: "Share a cooking attempt (“I made this”)",
+                body: "Click **I made this** in **Discussion** to log a batch you cooked. Pick the recipe version you followed, share what worked or what you tweaked, and attach photos of your dish. You can also filter a recipe’s discussion to browse cooking attempts on their own.",
+                shots: &[],
             },
             Task {
                 id: "reply",
@@ -821,7 +860,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "account",
         group: "Share and manage",
         title: "Manage your account",
-        intro: "Update how you show up to other cooks and manage how you sign in.",
+        intro: "Update how you show up to other cooks, manage notifications, and control how you sign in.",
         icon: PageIconKind::Profile,
         tasks: &[
             Task {
@@ -846,6 +885,18 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "providers",
                 title: "Link or unlink a sign-in provider",
                 body: "Open **Manage accounts** in settings to connect another sign-in provider. Keep at least one account linked so you don’t lock yourself out.",
+                shots: &[],
+            },
+            Task {
+                id: "notifications-inbox",
+                title: "Check your notifications",
+                body: "Click the bell icon in the navigation bar to see recent comments, replies, cooking attempts, likes, forks, and unlocked stickers. Click **Mark all read** to clear the badge, or open **Notifications** to filter by **Unread** and browse your full inbox.",
+                shots: &[],
+            },
+            Task {
+                id: "notification-preferences",
+                title: "Choose what you get notified about",
+                body: "Open **Notifications** in settings (or click **Preferences** in the bell menu) to choose which activity sends an in-app alert or email — from recipe comments and forks to likes, achievements, and Noms updates.",
                 shots: &[],
             },
             Task {

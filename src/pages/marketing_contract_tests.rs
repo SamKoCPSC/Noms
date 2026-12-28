@@ -208,7 +208,7 @@ fn how_to_uses_stable_anchor_ids_for_every_documented_workflow() {
     ] {
         assert!(ids.contains(legacy), "Missing old bookmark {legacy}");
     }
-    assert_eq!(CHAPTERS.len(), 17);
+    assert_eq!(CHAPTERS.len(), 18);
 }
 
 #[test]
@@ -238,11 +238,17 @@ fn how_to_search_matches_divided_ingredient_copy_and_captions() {
     assert_eq!(ids("fully allocated"), vec!["edit-split"]);
     assert!(ids("add to collection").contains(&"add-collection"));
     assert_eq!(ids("download saved images too"), vec!["json-recipe"]);
+    assert!(ids("customize slots").contains(&"customize-slots"));
+    assert!(ids("90 days").contains(&"meal-plan-grocery"));
+    assert!(ids("i made this").contains(&"cooking-attempt"));
+    assert!(ids("mark all read").contains(&"notifications-inbox"));
     assert!(ids("unmatchable").is_empty());
 
     let html = dioxus_ssr::render_element(rsx! { super::how_to::HowTo {} });
     assert!(html.contains("<strong>Scale Recipe</strong>"));
     assert!(html.contains("<strong>Split evenly across 2 steps</strong>"));
+    assert!(html.contains("id=\"meal-plan\""));
+    assert!(html.contains("<strong>I made this</strong>"));
     assert!(!html.contains("**"));
 }
 
