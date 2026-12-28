@@ -14,7 +14,7 @@ def check(base, output):
             page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
             page.goto(guide, wait_until="networkidle")
             page.evaluate("document.fonts.ready")
-            expect(page.locator(".guide-chapter")).to_have_count(17)
+            expect(page.locator(".guide-chapter")).to_have_count(18)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             if output and width != 320:
                 page.screenshot(path=str(output / f"guide-{width}.png"))

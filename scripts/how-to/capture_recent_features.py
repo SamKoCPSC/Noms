@@ -196,7 +196,7 @@ ATTEMPT_HTML = BASE_HEAD + """
           <textarea style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid var(--border-color);background:var(--bg-base);color:var(--text-primary);font:400 .94rem/1.5 var(--font-body);resize:none;" rows="4">Chilled the dough overnight and topped each cookie with a pinch of flaky sea salt right out of the oven. Crisp edges, soft centers, and the browned butter aroma was unreal.</textarea>
         </label>
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <div class="attempt-label" style="font-weight:700;font-size:.9rem;color:var(--text-primary);">Photos (1 of 4)</div>
+          <div class="attempt-label" style="font-weight:700;font-size:.9rem;color:var(--text-primary);">Photos <span style="font-weight:600;color:var(--text-secondary);">Optional · 1 of 5</span></div>
           <div style="display:flex;align-items:center;gap:12px;">
             <div style="position:relative;width:112px;height:84px;border-radius:12px;overflow:hidden;border:1px solid var(--border-color);">
               <img src="/crops/cookies.webp" alt="Freshly baked cookies" style="width:100%;height:100%;object-fit:cover;display:block;" />
@@ -231,7 +231,7 @@ NOTIFICATIONS_HTML = BASE_HEAD + """
         </div>
         <div class="notif-page__actions">
           <button type="button" class="btn btn-secondary" style="padding:8px 14px;font-size:.86rem;">Mark all read</button>
-          <button type="button" class="btn btn-secondary" style="padding:8px 14px;font-size:.86rem;">Preferences</button>
+          <button type="button" class="btn btn-secondary" style="padding:8px 14px;font-size:.86rem;">Notification settings</button>
         </div>
       </header>
 
@@ -252,8 +252,9 @@ NOTIFICATIONS_HTML = BASE_HEAD + """
             <h3 class="notif-card__title">Juniper shared a cooking attempt on Brown-butter chocolate chip cookies</h3>
             <p class="notif-card__body">“Chilled the dough overnight and topped each cookie with flaky sea salt — crisp edges and soft centers!”</p>
             <div class="notif-card__actions">
-              <span class="btn btn-secondary">View discussion</span>
+              <span class="btn btn-secondary">Open →</span>
               <span class="btn btn-secondary">Mark read</span>
+              <span class="btn btn-secondary">Remove</span>
             </div>
           </div>
         </article>
@@ -269,8 +270,9 @@ NOTIFICATIONS_HTML = BASE_HEAD + """
             <h3 class="notif-card__title">Robin published a variation of Chili garlic oil noodles</h3>
             <p class="notif-card__body">“Chili garlic oil noodles with toasted sesame &amp; bok choy”</p>
             <div class="notif-card__actions">
-              <span class="btn btn-secondary">Open variation</span>
+              <span class="btn btn-secondary">Open →</span>
               <span class="btn btn-secondary">Mark read</span>
+              <span class="btn btn-secondary">Remove</span>
             </div>
           </div>
         </article>
@@ -299,64 +301,64 @@ PREFS_HTML = BASE_HEAD + """
     <section style="display:flex;flex-direction:column;gap:18px;max-width:820px;margin:0 auto;">
       <header class="notif-settings-head">
         <div>
-          <h1 style="margin:0;font:600 1.6rem/1.15 var(--font-display);color:var(--text-primary);">Notification preferences</h1>
-          <p class="notif-page__sub">Choose which activity sends an in-app alert or email.</p>
+          <h1 style="margin:0;font:600 1.6rem/1.15 var(--font-display);color:var(--text-primary);">Notification settings</h1>
+          <p class="notif-page__sub">Choose which notifications appear in your inbox. Changes save automatically.</p>
         </div>
-        <button type="button" class="btn btn-primary" style="padding:8px 16px;font-size:.88rem;">Save preferences</button>
+        <button type="button" class="btn btn-secondary" style="padding:8px 16px;font-size:.88rem;">Open inbox</button>
       </header>
 
       <div class="neumo-card notif-settings-card">
         <h2>In-app notifications</h2>
         <p class="notif-settings-desc">Shown in the navigation bell menu and your Notifications inbox.</p>
         <div class="notif-toggle-list">
-          <div class="notif-toggle-row" style="border-top:0;">
-            <div>
-              <strong style="display:block;font-size:.95rem;color:var(--text-primary);">Recipe comments, replies, and cooking attempts</strong>
-              <span style="font-size:.86rem;color:var(--text-secondary);">When someone comments on your recipe, replies to your comment, or shares a cooking attempt.</span>
+          <div class="notif-toggle-row">
+            <div class="notif-toggle-text">
+              <span class="notif-toggle-title">Recipe comments, replies, and cooking attempts</span>
+              <p class="notif-toggle-desc">When someone comments on your recipe, replies to your comment, or shares a cooking attempt.</p>
             </div>
-            <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--accent-ink);" />
+            <button type="button" role="switch" aria-checked="true" class="notif-switch notif-switch--on"><span class="notif-switch__thumb"></span></button>
           </div>
           <div class="notif-toggle-row">
-            <div>
-              <strong style="display:block;font-size:.95rem;color:var(--text-primary);">Recipe forks</strong>
-              <span style="font-size:.86rem;color:var(--text-secondary);">When another member publishes a public or unlisted fork of your recipe.</span>
+            <div class="notif-toggle-text">
+              <span class="notif-toggle-title">Recipe forks</span>
+              <p class="notif-toggle-desc">When another member publishes a public or unlisted fork of your recipe.</p>
             </div>
-            <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--accent-ink);" />
+            <button type="button" role="switch" aria-checked="true" class="notif-switch notif-switch--on"><span class="notif-switch__thumb"></span></button>
           </div>
           <div class="notif-toggle-row">
-            <div>
-              <strong style="display:block;font-size:.95rem;color:var(--text-primary);">Likes</strong>
-              <span style="font-size:.86rem;color:var(--text-secondary);">When someone likes your recipe or comment.</span>
+            <div class="notif-toggle-text">
+              <span class="notif-toggle-title">Likes</span>
+              <p class="notif-toggle-desc">When someone likes your recipe or comment.</p>
             </div>
-            <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--accent-ink);" />
+            <button type="button" role="switch" aria-checked="true" class="notif-switch notif-switch--on"><span class="notif-switch__thumb"></span></button>
           </div>
           <div class="notif-toggle-row">
-            <div>
-              <strong style="display:block;font-size:.95rem;color:var(--text-primary);">Achievements &amp; stickers</strong>
-              <span style="font-size:.86rem;color:var(--text-secondary);">When you unlock a new Noms sticker or cooking milestone.</span>
+            <div class="notif-toggle-text">
+              <span class="notif-toggle-title">Achievements &amp; stickers</span>
+              <p class="notif-toggle-desc">When you unlock a new Noms sticker or cooking milestone.</p>
             </div>
-            <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--accent-ink);" />
+            <button type="button" role="switch" aria-checked="true" class="notif-switch notif-switch--on"><span class="notif-switch__thumb"></span></button>
           </div>
         </div>
       </div>
 
       <div class="neumo-card notif-settings-card">
         <h2>Email notifications</h2>
-        <p class="notif-settings-desc">Optional email summaries for activity while you’re away.</p>
+        <p class="notif-settings-desc">Email delivery is coming next — your choices below are saved now and will apply automatically once email sends are enabled.</p>
         <div class="notif-toggle-list">
-          <div class="notif-toggle-row" style="border-top:0;">
-            <div>
-              <strong style="display:block;font-size:.95rem;color:var(--text-primary);">Email for recipe comments &amp; replies</strong>
-              <span style="font-size:.86rem;color:var(--text-secondary);">Receive an email when someone comments on your recipe or replies to you.</span>
+          <div class="notif-toggle-row">
+            <div class="notif-toggle-text">
+              <span class="notif-toggle-title">Email for recipe comments &amp; replies</span>
+              <p class="notif-toggle-desc">Receive an email when someone comments on your recipe or replies to you.</p>
             </div>
-            <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--accent-ink);" />
+            <button type="button" role="switch" aria-checked="true" class="notif-switch notif-switch--on"><span class="notif-switch__thumb"></span></button>
           </div>
           <div class="notif-toggle-row">
-            <div>
-              <strong style="display:block;font-size:.95rem;color:var(--text-primary);">Noms newsletter (opt-in)</strong>
-              <span style="font-size:.86rem;color:var(--text-secondary);">Occasional seasonal recipes and feature highlights by email.</span>
+            <div class="notif-toggle-text">
+              <span class="notif-toggle-title">Noms newsletter (opt-in)</span>
+              <p class="notif-toggle-desc">Occasional seasonal recipes and feature highlights by email.</p>
             </div>
-            <input type="checkbox" style="width:20px;height:20px;accent-color:var(--accent-ink);" />
+            <button type="button" role="switch" aria-checked="false" class="notif-switch"><span class="notif-switch__thumb"></span></button>
           </div>
         </div>
       </div>

@@ -719,7 +719,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "add-meal",
                 title: "Add recipes to your meal plan",
-                body: "Open **Meal Plan** in **Kitchen**, pick a day and meal slot, and click **Add meal** to choose a recipe and serving count. You can move meals around anytime or reuse a previous week’s lineup with **Copy week**.",
+                body: "Open **Meal Plan** in **Kitchen**, pick a day and meal slot, and click **+ Add** to choose a recipe and serving count. You can move meals around anytime or reuse a previous week’s lineup with **Copy week**.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/meal-plan.webp"),
@@ -914,12 +914,12 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "notification-preferences",
                 title: "Choose what you get notified about",
-                body: "Open **Notifications** in settings (or click **Preferences** in the bell menu) to choose which activity sends an in-app alert or email — from recipe comments and forks to likes, achievements, and Noms updates.",
+                body: "Open **Notification settings** (or click **Preferences** in the bell menu) to toggle in-app alerts by category — from recipe comments and forks to likes, achievements, and Noms updates. Changes save automatically, and any email preferences you set are saved ahead of email delivery.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/notification-preferences.webp"),
-                        size: (880, 827),
-                        caption: "Toggle in-app and email alerts by category in notification preferences.",
+                        size: (880, 846),
+                        caption: "Toggle in-app and saved email alert preferences by category in Notification settings.",
                     },
                 ],
             },
