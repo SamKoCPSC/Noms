@@ -826,6 +826,65 @@ CREATE INDEX IF NOT EXISTS idx_user_reports_queue ON user_reports ((resolved_at 
 CREATE INDEX IF NOT EXISTS idx_user_reports_avatar ON user_reports(avatar_asset_id)
     WHERE avatar_asset_id IS NOT NULL;
 
+-- NOMS-032: In-app notifications and delivery preferences
+CREATE TABLE IF NOT EXISTS notification_preferences (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    in_app_recipe_comments BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_recipe_forks BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_likes BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_achievements BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_app_updates BOOLEAN NOT NULL DEFAULT TRUE,
+    email_recipe_comments BOOLEAN NOT NULL DEFAULT TRUE,
+    email_recipe_forks BOOLEAN NOT NULL DEFAULT TRUE,
+    email_likes BOOLEAN NOT NULL DEFAULT FALSE,
+    email_newsletter BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    target_url TEXT,
+    target_recipe_id UUID,
+    target_comment_id BIGINT,
+    dedupe_key TEXT,
+    read_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT notifications_kind_check CHECK (
+        kind IN (
+            'welcome',
+            'recipe_comment',
+            'comment_reply',
+            'cooking_attempt',
+            'recipe_fork',
+            'recipe_like',
+            'comment_like',
+            'achievement_unlocked',
+            'unfamiliar_sign_in',
+            'moderation_notice',
+            'app_update'
+        )
+    ),
+    CONSTRAINT notifications_title_nonempty_check CHECK (char_length(btrim(title)) BETWEEN 1 AND 200),
+    CONSTRAINT notifications_body_len_check CHECK (char_length(body) <= 500),
+    CONSTRAINT notifications_target_url_check CHECK (target_url IS NULL OR (target_url LIKE '/%' AND target_url NOT LIKE '//%'))
+);
+
+CREATE INDEX IF NOT EXISTS notifications_user_id_idx
+    ON notifications (user_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS notifications_user_unread_idx
+    ON notifications (user_id, id DESC)
+    WHERE read_at IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS notifications_user_dedupe_idx
+    ON notifications (user_id, dedupe_key)
+    WHERE dedupe_key IS NOT NULL;
+
 -- NOMS-017: maintained ingredient suggestions. The seed CLI owns these rows;
 -- authored recipe text and optional IDs remain in existing JSON snapshots.
 CREATE TABLE IF NOT EXISTS vocabulary_entries (

@@ -491,6 +491,32 @@ async fn resolve_provider_identity(
         refresh_token.as_deref(),
     )
     .await?;
+    let welcome_title = {
+        let first = user
+            .display_name
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .trim();
+        if first.is_empty() {
+            "Welcome to Noms!".to_string()
+        } else {
+            format!("Welcome to Noms, {first}!")
+        }
+    };
+    db::notifications::create_notification_in_tx(
+        tx.deref_mut(),
+        db::notifications::NewNotification::new(
+            user.id,
+            crate::notifications::NotificationKind::Welcome,
+            &welcome_title,
+        )
+        .body("Make yourself at home — save recipes, organize your pantry, and plan meals in Kitchen.")
+        .target_url("/dashboard")
+        .dedupe("welcome"),
+    )
+    .await
+    .map_err(db::DbError::Query)?;
     tx.commit().await.map_err(db::DbError::Connection)?;
 
     Ok(LinkResult {

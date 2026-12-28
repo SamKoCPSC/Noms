@@ -85,8 +85,10 @@ pub fn route_heading(route: &Route) -> Option<(&'static str, Route)> {
             Route::CollectionDetail { id: id.clone() },
         )),
         Route::CollectionDetail { .. } => Some(("Collection", Route::CollectionList {})),
+        Route::Notifications {} => Some(("Notifications", Route::MobileYou {})),
         Route::SettingsProfile {} => Some(("Profile settings", Route::MobileYou {})),
         Route::SettingsAccounts {} => Some(("Linked accounts", Route::MobileYou {})),
+        Route::SettingsNotifications {} => Some(("Notification settings", Route::MobileYou {})),
         Route::UserProfile { .. } => Some(("Cook profile", Route::CommunityHome {})),
         _ => None,
     }
@@ -110,8 +112,10 @@ fn selected_tab(route: &Route) -> &'static str {
         | Route::MealPlan { .. } => "Kitchen",
         Route::Explore {} | Route::Search { .. } => "Explore",
         Route::MobileYou {}
+        | Route::Notifications {}
         | Route::SettingsProfile {}
         | Route::SettingsAccounts {}
+        | Route::SettingsNotifications {}
         | Route::UserProfile { .. } => "You",
         _ => "Home",
     }
@@ -203,8 +207,10 @@ pub fn MobileYou() -> Element {
             if auth.is_authenticated {
                 section { class: "neumo-card mobile-hub-group", aria_label: "Your account",
                     crate::pages::admin::AdminMenuLink { menu: false }
+                    Link { to: Route::Notifications {}, class: "mobile-hub-row", NavigationArtwork { kind: Some(PageIconKind::Settings) } div { strong { "Notifications" } small { "Activity on your recipes and account" } } span { aria_hidden: "true", "›" } }
                     Link { to: Route::SettingsProfile {}, class: "mobile-hub-row", NavigationArtwork { kind: Some(PageIconKind::Profile) } div { strong { "Profile settings" } small { "Your name, photo, and bio" } } span { aria_hidden: "true", "›" } }
                     Link { to: Route::SettingsAccounts {}, class: "mobile-hub-row", NavigationArtwork { kind: Some(PageIconKind::Accounts) } div { strong { "Linked accounts" } small { "Manage your ways to sign in" } } span { aria_hidden: "true", "›" } }
+                    Link { to: Route::SettingsNotifications {}, class: "mobile-hub-row", NavigationArtwork { kind: Some(PageIconKind::Settings) } div { strong { "Notification settings" } small { "Choose which alerts you receive" } } span { aria_hidden: "true", "›" } }
                 }
             }
             section { class: "neumo-card mobile-hub-group", aria_label: "Appearance and help",

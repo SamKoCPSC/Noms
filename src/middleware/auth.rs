@@ -32,8 +32,10 @@ fn is_protected_path(path: &str) -> bool {
             | "/recipes/new"
             | "/collections"
             | "/collections/new"
+            | "/notifications"
             | "/settings/profile"
             | "/settings/accounts"
+            | "/settings/notifications"
     ) || is_recipe_route(path)
         || is_collection_route(path)
 }

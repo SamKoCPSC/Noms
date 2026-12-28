@@ -1,9 +1,11 @@
 mod account_delete_flow;
 mod mutation_recovery;
 mod settings_accounts;
+mod settings_notifications;
 mod settings_profile;
 
 pub use settings_accounts::SettingsAccounts;
+pub use settings_notifications::SettingsNotifications;
 pub use settings_profile::SettingsProfile;
 
 #[cfg(test)]

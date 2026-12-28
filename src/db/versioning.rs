@@ -3730,6 +3730,35 @@ async fn publish_new_draft(
         .execute(&mut *transaction)
         .await
         .map_err(DbError::Query)?;
+
+        if visibility != "private" {
+            if let Some(src) = &source {
+                let title = format!("forked {}", src.title);
+                let body = draft
+                    .fork_message
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|m| !m.is_empty())
+                    .unwrap_or(snapshot.title.as_str());
+                let url = format!("/recipes/{}", recipe.id);
+                let dedupe = format!("fork:{}", recipe.id);
+                super::notifications::create_notification_in_tx(
+                    &mut transaction,
+                    super::notifications::NewNotification::new(
+                        src.user_id,
+                        crate::notifications::NotificationKind::RecipeFork,
+                        &title,
+                    )
+                    .actor(user_id)
+                    .body(body)
+                    .target_url(&url)
+                    .recipe(recipe.id)
+                    .dedupe(&dedupe),
+                )
+                .await
+                .map_err(DbError::Query)?;
+            }
+        }
     }
 
     sqlx::query("DELETE FROM recipe_drafts WHERE id = $1")

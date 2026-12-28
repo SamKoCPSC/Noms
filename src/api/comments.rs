@@ -211,7 +211,7 @@ pub async fn change(
 }
 
 #[cfg(feature = "server")]
-pub(super) async fn apply(
+pub(crate) async fn apply(
     pool: &sqlx::PgPool,
     user: Uuid,
     recipe: Uuid,
@@ -223,11 +223,13 @@ pub(super) async fn apply(
         super::commenting_restrictions::require_posting_access(&mut tx, user).await?;
     }
     // Serialize visibility, publication and deletion with changes to this thread.
-    sqlx::query("SELECT id FROM recipes WHERE id=$1 AND visibility='public' FOR UPDATE")
-        .bind(recipe)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(failure)?;
+    let (recipe_owner, recipe_title): (Uuid, String) = sqlx::query_as(
+        "SELECT user_id, title FROM recipes WHERE id=$1 AND visibility='public' FOR UPDATE",
+    )
+    .bind(recipe)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(failure)?;
     let validate = |body: String| {
         let body = body.trim().to_owned();
         if body.is_empty() || body.chars().count() > 2000 {
@@ -236,6 +238,7 @@ pub(super) async fn apply(
             Ok(body)
         }
     };
+    let recipe_url = format!("/recipes/{recipe}");
     match action {
         Change::Attempt {
             body,
@@ -246,14 +249,34 @@ pub(super) async fn apply(
             if assets.len() > MAX_ATTEMPT_PHOTOS {
                 return Err(ServerFnError::new("Use at most five photos"));
             }
+            let body_text = validate(body)?;
             // The composite FK checks the chosen version belongs to this recipe.
             let id: Option<i64> = sqlx::query_scalar(
                 "INSERT INTO recipe_comments(recipe_id,version_number,author_id,body,request_id,is_attempt)
                  VALUES($1,$2,$3,$4,$5,true) ON CONFLICT (author_id,request_id) DO NOTHING RETURNING id")
-                .bind(recipe).bind(version).bind(user).bind(validate(body)?).bind(request_id)
+                .bind(recipe).bind(version).bind(user).bind(&body_text).bind(request_id)
                 .fetch_optional(&mut *tx).await.map_err(failure)?;
             if let Some(id) = id {
                 attach_attempt_photos(&mut tx, user, id, &assets).await?;
+                let title = format!("made {recipe_title}!");
+                let url = format!("{recipe_url}#comment-{id}");
+                let dedupe = format!("attempt:{id}");
+                crate::db::notifications::create_notification_in_tx(
+                    &mut tx,
+                    crate::db::notifications::NewNotification::new(
+                        recipe_owner,
+                        crate::notifications::NotificationKind::CookingAttempt,
+                        &title,
+                    )
+                    .actor(user)
+                    .body(&body_text)
+                    .target_url(&url)
+                    .recipe(recipe)
+                    .comment(id)
+                    .dedupe(&dedupe),
+                )
+                .await
+                .map_err(failure)?;
             }
         }
         Change::Publish {
@@ -261,18 +284,76 @@ pub(super) async fn apply(
             body,
             request_id,
         } => {
-            sqlx::query(
+            let body_text = validate(body)?;
+            let id: Option<i64> = sqlx::query_scalar(
                 "INSERT INTO recipe_comments(recipe_id,version_number,parent_id,author_id,body,request_id)
-                SELECT $1,max(version_number),$2,$3,$4,$5 FROM recipe_versions WHERE recipe_id=$1 ON CONFLICT (author_id,request_id) DO NOTHING",
+                SELECT $1,max(version_number),$2,$3,$4,$5 FROM recipe_versions WHERE recipe_id=$1
+                ON CONFLICT (author_id,request_id) DO NOTHING RETURNING id",
             )
             .bind(recipe)
             .bind(parent)
             .bind(user)
-            .bind(validate(body)?)
+            .bind(&body_text)
             .bind(request_id)
-            .execute(&mut *tx)
+            .fetch_optional(&mut *tx)
             .await
             .map_err(failure)?;
+            if let Some(id) = id {
+                let url = format!("{recipe_url}#comment-{id}");
+                let mut notified_parent_owner: Option<Uuid> = None;
+                if let Some(parent_id) = parent {
+                    let parent_author: Option<Uuid> = sqlx::query_scalar(
+                        "SELECT author_id FROM recipe_comments WHERE id=$1 AND recipe_id=$2",
+                    )
+                    .bind(parent_id)
+                    .bind(recipe)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(failure)?
+                    .flatten();
+                    if let Some(parent_author) = parent_author {
+                        notified_parent_owner = Some(parent_author);
+                        let title = format!("replied to you on {recipe_title}");
+                        let dedupe = format!("reply:{id}:{parent_author}");
+                        crate::db::notifications::create_notification_in_tx(
+                            &mut tx,
+                            crate::db::notifications::NewNotification::new(
+                                parent_author,
+                                crate::notifications::NotificationKind::CommentReply,
+                                &title,
+                            )
+                            .actor(user)
+                            .body(&body_text)
+                            .target_url(&url)
+                            .recipe(recipe)
+                            .comment(id)
+                            .dedupe(&dedupe),
+                        )
+                        .await
+                        .map_err(failure)?;
+                    }
+                }
+                if notified_parent_owner != Some(recipe_owner) {
+                    let title = format!("commented on {recipe_title}");
+                    let dedupe = format!("comment:{id}:{recipe_owner}");
+                    crate::db::notifications::create_notification_in_tx(
+                        &mut tx,
+                        crate::db::notifications::NewNotification::new(
+                            recipe_owner,
+                            crate::notifications::NotificationKind::RecipeComment,
+                            &title,
+                        )
+                        .actor(user)
+                        .body(&body_text)
+                        .target_url(&url)
+                        .recipe(recipe)
+                        .comment(id)
+                        .dedupe(&dedupe),
+                    )
+                    .await
+                    .map_err(failure)?;
+                }
+            }
         }
         Change::Edit { id, body } => {
             sqlx::query("UPDATE recipe_comments SET body=$4 WHERE NOT moderation_hidden AND recipe_id=$1 AND id=$2 AND author_id=$3 RETURNING id")
@@ -284,16 +365,34 @@ pub(super) async fn apply(
             } else {
                 "DELETE FROM recipe_likes WHERE recipe_id=$1 AND user_id=$2"
             };
-            sqlx::query(query)
+            let res = sqlx::query(query)
                 .bind(recipe)
                 .bind(user)
                 .execute(&mut *tx)
                 .await
                 .map_err(failure)?;
+            if liked && res.rows_affected() > 0 {
+                let title = format!("liked {recipe_title}");
+                let dedupe = format!("recipe_like:{recipe}:{user}");
+                crate::db::notifications::create_notification_in_tx(
+                    &mut tx,
+                    crate::db::notifications::NewNotification::new(
+                        recipe_owner,
+                        crate::notifications::NotificationKind::RecipeLike,
+                        &title,
+                    )
+                    .actor(user)
+                    .target_url(&recipe_url)
+                    .recipe(recipe)
+                    .dedupe(&dedupe),
+                )
+                .await
+                .map_err(failure)?;
+            }
         }
         Change::SetLike { id, liked } => {
-            sqlx::query(
-                "SELECT id FROM recipe_comments WHERE id=$1 AND recipe_id=$2 AND body IS NOT NULL AND NOT moderation_hidden",
+            let comment_author: Option<Uuid> = sqlx::query_scalar(
+                "SELECT author_id FROM recipe_comments WHERE id=$1 AND recipe_id=$2 AND body IS NOT NULL AND NOT moderation_hidden",
             )
             .bind(id)
             .bind(recipe)
@@ -305,12 +404,34 @@ pub(super) async fn apply(
             } else {
                 "DELETE FROM recipe_comment_likes WHERE comment_id=$1 AND user_id=$2"
             };
-            sqlx::query(query)
+            let res = sqlx::query(query)
                 .bind(id)
                 .bind(user)
                 .execute(&mut *tx)
                 .await
                 .map_err(failure)?;
+            if liked && res.rows_affected() > 0 {
+                if let Some(comment_author) = comment_author {
+                    let title = format!("liked your comment on {recipe_title}");
+                    let url = format!("{recipe_url}#comment-{id}");
+                    let dedupe = format!("comment_like:{id}:{user}");
+                    crate::db::notifications::create_notification_in_tx(
+                        &mut tx,
+                        crate::db::notifications::NewNotification::new(
+                            comment_author,
+                            crate::notifications::NotificationKind::CommentLike,
+                            &title,
+                        )
+                        .actor(user)
+                        .target_url(&url)
+                        .recipe(recipe)
+                        .comment(id)
+                        .dedupe(&dedupe),
+                    )
+                    .await
+                    .map_err(failure)?;
+                }
+            }
         }
         Change::Report {
             id,

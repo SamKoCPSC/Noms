@@ -76,6 +76,7 @@ pub fn Navbar(theme: UseTheme) -> Element {
         .current_user
         .as_ref()
         .and_then(|u| u.avatar_url.clone());
+    let unread_notifications = crate::components::use_unread_notification_count(is_signed_in);
 
     rsx! {
         nav { class: "navbar", aria_label: "Primary navigation",
@@ -111,9 +112,13 @@ pub fn Navbar(theme: UseTheme) -> Element {
                 }
                 NavigationSearch { compact: true }
                 Link { to: Route::Search { query: Default::default() }, class: "mobile-search-link touch-target", aria_label: "Search Noms", crate::components::mobile::MobileIcon { kind: "search" } }
+                if is_signed_in {
+                    crate::components::NotificationBell { mobile: true, unread: unread_notifications }
+                }
                 div { class: "navbar-actions",
                     if is_signed_in {
                         Link { to: Route::RecipeNew {}, class: "btn btn-primary navbar-create", "New recipe" }
+                        crate::components::NotificationBell { unread: unread_notifications }
                         // Persistent P1 menu: hiding must not unmount the logout form.
                         div {
                             class: "navbar-user-menu",
