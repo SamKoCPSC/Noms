@@ -396,8 +396,8 @@ fn LandingActions(signed_in: bool, hero: bool) -> Element {
                     class: "btn btn-primary touch-target",
                     if signed_in { "Open dashboard" } else { "Create your account" }
                 }
-                Link { to: Route::Explore {}, class: "btn btn-primary touch-target", "Explore" }
-                a { href: "#why-noms-exists", class: "btn btn-primary touch-target", "Learn more" }
+                Link { to: Route::Explore {}, class: "btn btn-secondary touch-target", "Explore" }
+                a { href: "#why-noms-exists", class: "btn btn-secondary touch-target", "Learn more" }
             } else {
                 if signed_in {
                     Link { to: Route::RecipeNew {}, class: "btn btn-primary touch-target", "Create a recipe →" }
