@@ -377,24 +377,19 @@ def extract_cookies_crop() -> bytes:
 
 
 def main():
-    pages = {
-        "/meal-plan": MEAL_PLAN_HTML,
-        "/attempt": ATTEMPT_HTML,
-        "/notifications": NOTIFICATIONS_HTML,
-        "/prefs": PREFS_HTML,
-    }
-    binaries = {"/crops/cookies.webp": ("image/webp", extract_cookies_crop())}
-    jobs = [
-        ("/meal-plan", 1120, 720, OUT_DIR / "meal-plan.webp"),
-        ("/attempt", 620, 700, OUT_DIR / "cooking-attempt.webp"),
-        ("/notifications", 920, 720, OUT_DIR / "notifications.webp"),
-        ("/prefs", 880, 780, OUT_DIR / "notification-preferences.webp"),
+    shots = [
+        ("/meal-plan", MEAL_PLAN_HTML, 1120, 720, OUT_DIR / "meal-plan.webp"),
+        ("/attempt", ATTEMPT_HTML, 620, 700, OUT_DIR / "cooking-attempt.webp"),
+        ("/notifications", NOTIFICATIONS_HTML, 920, 720, OUT_DIR / "notifications.webp"),
+        ("/prefs", PREFS_HTML, 880, 780, OUT_DIR / "notification-preferences.webp"),
     ]
+    pages = {route: html for route, html, _, _, _ in shots}
+    binaries = {"/crops/cookies.webp": ("image/webp", extract_cookies_crop())}
 
     with serve_preview(REPO, pages, binaries) as base_url, sync_playwright() as p:
         browser = launch_chromium(p)
         try:
-            for route, width, height, out in jobs:
+            for route, _, width, height, out in shots:
                 ctx = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=2)
                 try:
                     page = ctx.new_page()
