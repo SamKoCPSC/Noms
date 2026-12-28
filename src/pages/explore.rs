@@ -286,7 +286,7 @@ pub fn Explore() -> Element {
                 if filtered_recipes.is_empty() && !has_error {
                     // Empty state: no recipes match or no recipes at all
                     EmptyState {
-                        icon: rsx! { "🔍" },
+                        icon: rsx! { PageIcon { kind: PageIconKind::Search } },
                         title: empty_title,
                         description: empty_description,
                     }

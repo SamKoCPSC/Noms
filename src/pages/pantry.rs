@@ -978,7 +978,7 @@ fn PantryWorkspace(#[props(default)] id: Option<String>) -> Element {
                                 }
                             } else {
                                 div { class: "grocery-state neumo-raised",
-                                    PantryIcon { kind: "home" }
+                                    crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Pantry }
                                     h1 { "Organize your virtual pantry" }
                                     p { "Keep track of what ingredients you have on hand and make finding recipes easier." }
                                     Link {

@@ -426,6 +426,9 @@
     height:50px;
     color:#788563;
 }
+.grocery-state .page-identity-icon {
+    margin:0 auto;
+}
 .grocery-edit-dialog {
     max-width:540px;
     width:calc(100vw - 32px);

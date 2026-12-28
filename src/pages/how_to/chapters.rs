@@ -636,7 +636,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         group: "Cook and organize",
         title: "Manage your pantry",
         intro: "Keep tabs on what’s in your cupboards before deciding what to cook.",
-        icon: PageIconKind::Kitchen,
+        icon: PageIconKind::Pantry,
         tasks: &[
             Task {
                 id: "new-pantry",
@@ -675,7 +675,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         group: "Cook and organize",
         title: "Build and use grocery lists",
         intro: "Take your missing ingredients straight from the kitchen to the store.",
-        icon: PageIconKind::Kitchen,
+        icon: PageIconKind::Grocery,
         tasks: &[
             Task {
                 id: "new-list",
