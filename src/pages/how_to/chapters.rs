@@ -720,7 +720,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "add-meal",
                 title: "Add recipes to your meal plan",
                 body: "Open **Meal Plan** in **Kitchen**, pick a day and meal slot, and click **Add meal** to choose a recipe and serving count. You can move meals around anytime or reuse a previous week’s lineup with **Copy week**.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/meal-plan.webp"),
+                        size: (1120, 581),
+                        caption: "Plan meals across your week, customize slots, and send planned recipes to a grocery list.",
+                    },
+                ],
             },
             Task {
                 id: "calendar-views",
@@ -771,7 +777,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "cooking-attempt",
                 title: "Share a cooking attempt (“I made this”)",
                 body: "Click **I made this** in **Discussion** to log a batch you cooked. Pick the recipe version you followed, share what worked or what you tweaked, and attach photos of your dish. You can also filter a recipe’s discussion to browse cooking attempts on their own.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/cooking-attempt.webp"),
+                        size: (620, 601),
+                        caption: "Log the version you cooked, jot down notes, and attach photos of your finished dish.",
+                    },
+                ],
             },
             Task {
                 id: "reply",
@@ -891,13 +903,25 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "notifications-inbox",
                 title: "Check your notifications",
                 body: "Click the bell icon in the navigation bar to see recent comments, replies, cooking attempts, likes, forks, and unlocked stickers. Click **Mark all read** to clear the badge, or open **Notifications** to filter by **Unread** and browse your full inbox.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/notifications.webp"),
+                        size: (920, 705),
+                        caption: "Filter by unread, mark notifications read, or jump straight to a discussion or fork.",
+                    },
+                ],
             },
             Task {
                 id: "notification-preferences",
                 title: "Choose what you get notified about",
                 body: "Open **Notifications** in settings (or click **Preferences** in the bell menu) to choose which activity sends an in-app alert or email — from recipe comments and forks to likes, achievements, and Noms updates.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/notification-preferences.webp"),
+                        size: (880, 827),
+                        caption: "Toggle in-app and email alerts by category in notification preferences.",
+                    },
+                ],
             },
             Task {
                 id: "theme",
