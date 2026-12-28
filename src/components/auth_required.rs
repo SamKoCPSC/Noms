@@ -56,12 +56,8 @@ fn SignInPrompt() -> Element {
         div {
             class: "flex flex-col items-center justify-center min-h-[50vh] text-center px-4",
             div {
-                class: "inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-900/30 mb-6",
-                span {
-                    class: "text-3xl",
-                    aria_hidden: "true",
-                    "🔒"
-                }
+                class: "inline-flex items-center justify-center mb-6",
+                crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Lock }
             }
             h2 {
                 class: "text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2",
@@ -151,7 +147,7 @@ mod tests {
         );
         // Login prompt elements should be present
         assert!(html.contains("Sign in to continue"), "HTML: {html}");
-        assert!(html.contains("🔒"), "HTML: {html}");
+        assert!(html.contains("/lock.webp"), "HTML: {html}");
         assert!(
             html.contains("This page requires you to be signed in"),
             "HTML: {html}"

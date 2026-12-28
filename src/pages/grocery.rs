@@ -798,9 +798,7 @@ fn GroceryWorkspace(#[props(default)] id: Option<String>) -> Element {
                             } else {
                                 div {
                                     class: "grocery-state neumo-raised",
-                                    GroceryIcon {
-
-                                    }
+                                    crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Grocery }
                                     h1 {
 
                                         "A home for every grocery list."

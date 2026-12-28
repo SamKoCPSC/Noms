@@ -66,7 +66,7 @@ pub fn CollectionList() -> Element {
                         }
                     },
                     Some(Ok(items)) if items.is_empty() => rsx! {
-                        div { class: "collections-state", EmptyState { icon: rsx! { "📁" }, title: "Your first album starts here",
+                        div { class: "collections-state", EmptyState { icon: rsx! { PageIcon { kind: PageIconKind::Album } }, title: "Your first album starts here",
                             description: "Create a collection, then add recipes from your dashboard or a recipe page.",
                             action: rsx! { Link { to: Route::CollectionNew { parent: None }, class: "btn btn-primary touch-target", "Create a collection" } }
                         } }

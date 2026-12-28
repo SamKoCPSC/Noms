@@ -1180,7 +1180,7 @@ fn NoResults(blank: bool) -> Element {
             "Try fewer filters, a different phrase, or another search type.",
         )
     };
-    rsx! { EmptyState { icon: rsx! { "⌕" }, title, description } }
+    rsx! { EmptyState { icon: rsx! { PageIcon { kind: PageIconKind::Search } }, title, description } }
 }
 
 #[component]

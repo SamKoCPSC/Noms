@@ -97,7 +97,7 @@ pub(super) fn DashboardSidebar(
                 }
                 a { href: if stickers { "/dashboard#dashboard-drafts" } else { "#dashboard-drafts" },
                     onclick: move |_| { if let Some(handler) = on_drafts { handler.call(()); } },
-                    NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Drafts" }
+                    NavigationArtwork { kind: Some(PageIconKind::Drafts) } span { "Drafts" }
                     if let Some(count) = draft_count { span { class: "dashboard-nav-count", "{count}" } }
                 }
                 Link { to: Route::StickerBook {}, active_class: "dashboard-nav-current",
