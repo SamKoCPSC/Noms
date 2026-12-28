@@ -114,7 +114,7 @@ async fn evaluate(tx: &mut Tx<'_>, owner: Uuid) -> Result<Update, sqlx::Error> {
                 .find(|d| d.key == key)
                 .map(|d| d.title)
                 .unwrap_or(key.as_str());
-            let title = format!("Unlocked achievement: {label}");
+            let title = format!("You unlocked {label}!");
             let dedupe = format!("achievement:{key}");
             super::notifications::create_notification_in_tx(
                 &mut *tx,
@@ -123,7 +123,7 @@ async fn evaluate(tx: &mut Tx<'_>, owner: Uuid) -> Result<Update, sqlx::Error> {
                     crate::notifications::NotificationKind::AchievementUnlocked,
                     &title,
                 )
-                .body("View your sticker book to see your progress.")
+                .body("Check out your new sticker in your sticker book.")
                 .target_url("/dashboard/stickers")
                 .dedupe(&dedupe),
             )

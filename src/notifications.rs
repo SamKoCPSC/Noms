@@ -95,6 +95,19 @@ impl NotificationKind {
         }
     }
 
+    /// Whether this notification kind is formatted as `<Actor> <action…>` (e.g. "Maya Chen forked …").
+    pub fn expects_actor(self) -> bool {
+        matches!(
+            self,
+            Self::RecipeComment
+                | Self::CommentReply
+                | Self::CookingAttempt
+                | Self::RecipeFork
+                | Self::RecipeLike
+                | Self::CommentLike
+        )
+    }
+
     /// Safe generic title shown when a linked recipe or comment is no longer accessible.
     #[cfg(any(feature = "server", test))]
     pub fn unavailable_title(self) -> &'static str {
@@ -165,10 +178,14 @@ pub struct NotificationItem {
 
 impl NotificationItem {
     pub fn actor_label(&self) -> Option<&str> {
+        if !self.target_available {
+            return None;
+        }
         self.actor_display_name
             .as_deref()
             .filter(|s| !s.trim().is_empty())
             .or(self.actor_username.as_deref())
+            .or_else(|| self.kind.expects_actor().then_some("Someone"))
     }
 }
 

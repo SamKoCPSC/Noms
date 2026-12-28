@@ -258,7 +258,7 @@ pub(crate) async fn apply(
                 .fetch_optional(&mut *tx).await.map_err(failure)?;
             if let Some(id) = id {
                 attach_attempt_photos(&mut tx, user, id, &assets).await?;
-                let title = format!("Shared a cooking attempt on {recipe_title}");
+                let title = format!("made {recipe_title}!");
                 let url = format!("{recipe_url}#comment-{id}");
                 let dedupe = format!("attempt:{id}");
                 crate::db::notifications::create_notification_in_tx(
@@ -313,7 +313,7 @@ pub(crate) async fn apply(
                     .flatten();
                     if let Some(parent_author) = parent_author {
                         notified_parent_owner = Some(parent_author);
-                        let title = format!("Replied to your comment on {recipe_title}");
+                        let title = format!("replied to you on {recipe_title}");
                         let dedupe = format!("reply:{id}:{parent_author}");
                         crate::db::notifications::create_notification_in_tx(
                             &mut tx,
@@ -334,7 +334,7 @@ pub(crate) async fn apply(
                     }
                 }
                 if notified_parent_owner != Some(recipe_owner) {
-                    let title = format!("Commented on {recipe_title}");
+                    let title = format!("commented on {recipe_title}");
                     let dedupe = format!("comment:{id}:{recipe_owner}");
                     crate::db::notifications::create_notification_in_tx(
                         &mut tx,
@@ -372,7 +372,7 @@ pub(crate) async fn apply(
                 .await
                 .map_err(failure)?;
             if liked && res.rows_affected() > 0 {
-                let title = format!("Liked {recipe_title}");
+                let title = format!("liked {recipe_title}");
                 let dedupe = format!("recipe_like:{recipe}:{user}");
                 crate::db::notifications::create_notification_in_tx(
                     &mut tx,
@@ -412,7 +412,7 @@ pub(crate) async fn apply(
                 .map_err(failure)?;
             if liked && res.rows_affected() > 0 {
                 if let Some(comment_author) = comment_author {
-                    let title = format!("Liked your comment on {recipe_title}");
+                    let title = format!("liked your comment on {recipe_title}");
                     let url = format!("{recipe_url}#comment-{id}");
                     let dedupe = format!("comment_like:{id}:{user}");
                     crate::db::notifications::create_notification_in_tx(

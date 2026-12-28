@@ -3733,7 +3733,7 @@ async fn publish_new_draft(
 
         if visibility != "private" {
             if let Some(src) = &source {
-                let title = format!("Forked {}", src.title);
+                let title = format!("forked {}", src.title);
                 let body = draft
                     .fork_message
                     .as_deref()
