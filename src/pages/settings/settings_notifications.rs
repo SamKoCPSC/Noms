@@ -159,7 +159,10 @@ pub fn SettingsNotifications() -> Element {
 
             header { class: "notif-settings-head",
                 div {
-                    h1 { "Notification settings" }
+                    h1 { class: "brand-title",
+                        crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Notifications }
+                        span { "Notification settings" }
+                    }
                     p { class: "notif-page__sub", "Choose which community and product updates appear in your Noms inbox." }
                 }
                 Link { to: Route::Notifications {}, class: "btn btn-secondary", "Open inbox" }
