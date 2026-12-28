@@ -4,6 +4,35 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 
 #[cfg(feature = "server")]
+async fn run_for_actor<T, F, Fut>(actor: Uuid, mutation: bool, op: F) -> Result<T, ServerFnError>
+where
+    F: FnOnce(sqlx::PgPool, Uuid) -> Fut,
+    Fut: std::future::Future<Output = Result<T, sqlx::Error>>,
+{
+    crate::security::enforce_user_request_budget(
+        actor,
+        if mutation {
+            crate::security::RequestClass::Mutation
+        } else {
+            crate::security::RequestClass::CollectionRead
+        },
+    )
+    .map_err(|_| ServerFnError::new("Too many notification requests. Wait a moment and retry."))?;
+    crate::security::run_with_database_budget(
+        crate::security::DATABASE_EXECUTION_BUDGET,
+        op(crate::db::get_pool(), actor),
+    )
+    .await
+    .map_err(|_| {
+        ServerFnError::new("This notification request timed out. Retry to confirm its result.")
+    })?
+    .map_err(|err| {
+        tracing::error!(error = %err, "Notification database operation failed");
+        ServerFnError::new("Unable to complete notification request. Please retry.")
+    })
+}
+
+#[cfg(feature = "server")]
 async fn run_for_owner<T, F, Fut>(
     expected: Option<Uuid>,
     mutation: bool,
@@ -14,27 +43,21 @@ where
     Fut: std::future::Future<Output = Result<T, sqlx::Error>>,
 {
     let owner = crate::auth::account_binding::require_form_account(expected).await?;
-    crate::security::enforce_user_request_budget(
-        owner,
-        if mutation {
-            crate::security::RequestClass::Mutation
-        } else {
-            crate::security::RequestClass::CollectionRead
-        },
-    )
-    .map_err(|_| ServerFnError::new("Too many notification requests. Wait a moment and retry."))?;
-    crate::security::run_with_database_budget(
-        crate::security::DATABASE_EXECUTION_BUDGET,
-        op(crate::db::get_pool(), owner),
-    )
-    .await
-    .map_err(|_| {
-        ServerFnError::new("This notification request timed out. Retry to confirm its result.")
-    })?
-    .map_err(|err| {
-        tracing::error!(error = %err, "Notification database operation failed");
-        ServerFnError::new("Unable to complete notification request. Please retry.")
-    })
+    run_for_actor(owner, mutation, op).await
+}
+
+#[cfg(feature = "server")]
+async fn run_for_moderator<T, F, Fut>(
+    expected: Option<Uuid>,
+    mutation: bool,
+    op: F,
+) -> Result<T, ServerFnError>
+where
+    F: FnOnce(sqlx::PgPool, Uuid) -> Fut,
+    Fut: std::future::Future<Output = Result<T, sqlx::Error>>,
+{
+    let actor = crate::api::moderation::moderator(expected).await?;
+    run_for_actor(actor, mutation, op).await
 }
 
 #[server]
@@ -113,6 +136,39 @@ pub async fn update_notification_preferences(
 ) -> Result<NotificationPreferences, ServerFnError> {
     run_for_owner(expected_account_id, true, move |pool, owner| async move {
         crate::db::notifications::update_preferences(&pool, owner, prefs).await
+    })
+    .await
+}
+
+#[server]
+pub async fn list_app_announcements(
+    expected_account_id: Option<Uuid>,
+) -> Result<Vec<AppAnnouncement>, ServerFnError> {
+    run_for_moderator(expected_account_id, false, |pool, _| async move {
+        crate::db::notifications::list_app_announcements(&pool, 30).await
+    })
+    .await
+}
+
+#[server]
+pub async fn publish_app_announcement(
+    expected_account_id: Option<Uuid>,
+    title: String,
+    body: String,
+    target_url: Option<String>,
+) -> Result<AppAnnouncement, ServerFnError> {
+    let actor = crate::api::moderation::moderator(expected_account_id).await?;
+    let validated = validate_announcement_input(&title, &body, target_url.as_deref())
+        .map_err(ServerFnError::new)?;
+    run_for_actor(actor, true, move |pool, actor| async move {
+        crate::db::notifications::publish_app_announcement(
+            &pool,
+            actor,
+            &validated.title,
+            &validated.body,
+            validated.target_url.as_deref(),
+        )
+        .await
     })
     .await
 }

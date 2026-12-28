@@ -404,6 +404,251 @@ pub async fn delete_notification(
     Ok(res.rows_affected() > 0)
 }
 
+#[derive(Clone, Debug)]
+pub struct SignInContext {
+    pub client_ip: Option<std::net::IpAddr>,
+    pub country_code: Option<String>,
+    pub device_family: String,
+}
+
+const MAX_KNOWN_SIGNIN_CONTEXTS: i64 = 50;
+
+fn signin_context_hash(user_id: Uuid, ctx: &SignInContext) -> String {
+    use sha2::{Digest, Sha256};
+    let network = ctx
+        .client_ip
+        .map(crate::notifications::ip_network_prefix)
+        .unwrap_or_else(|| "unknown-network".into());
+    let country = ctx.country_code.as_deref().unwrap_or("");
+    let mut hasher = Sha256::new();
+    hasher.update(user_id.as_bytes());
+    hasher.update(b"|");
+    hasher.update(network.as_bytes());
+    hasher.update(b"|");
+    hasher.update(country.as_bytes());
+    hasher.update(b"|");
+    hasher.update(ctx.device_family.as_bytes());
+    format!("{:x}", hasher.finalize())
+}
+
+/// Record an OAuth sign-in context and emit an `UnfamiliarSignIn` notification if the user
+/// already has at least one known context and this sign-in does not match any of them.
+/// Skips alerting on brand-new accounts (`is_new_user`) and first-ever baseline sign-ins.
+pub async fn record_signin_and_notify_if_unfamiliar(
+    pool: &PgPool,
+    user_id: Uuid,
+    is_new_user: bool,
+    ctx: &SignInContext,
+) -> Result<bool, sqlx::Error> {
+    let hash = signin_context_hash(user_id, ctx);
+    let mut tx = pool.begin().await?;
+
+    // Serialize per-user sign-in context recording so concurrent OAuth callbacks
+    // from the same unfamiliar device/network cannot emit duplicate alerts.
+    let user_exists: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE")
+            .bind(user_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if user_exists.is_none() {
+        return Ok(false);
+    }
+
+    // Check if this exact context is already known; if so, just touch last_seen_at.
+    let updated = sqlx::query(
+        "UPDATE user_known_signin_contexts
+         SET last_seen_at = NOW()
+         WHERE user_id = $1 AND context_hash = $2",
+    )
+    .bind(user_id)
+    .bind(&hash)
+    .execute(&mut *tx)
+    .await?;
+
+    if updated.rows_affected() > 0 {
+        tx.commit().await?;
+        return Ok(false);
+    }
+
+    let has_prior = !is_new_user
+        && sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT 1 FROM user_known_signin_contexts WHERE user_id = $1)",
+        )
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await?;
+
+    let inserted: Option<i32> = sqlx::query_scalar(
+        "INSERT INTO user_known_signin_contexts (user_id, context_hash, country_code, device_family)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (user_id, context_hash) DO NOTHING
+         RETURNING 1",
+    )
+    .bind(user_id)
+    .bind(&hash)
+    .bind(ctx.country_code.as_deref())
+    .bind(&ctx.device_family)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "DELETE FROM user_known_signin_contexts
+         WHERE user_id = $1
+           AND context_hash IN (
+               SELECT context_hash FROM user_known_signin_contexts
+               WHERE user_id = $1
+               ORDER BY last_seen_at DESC
+               OFFSET $2
+           )",
+    )
+    .bind(user_id)
+    .bind(MAX_KNOWN_SIGNIN_CONTEXTS)
+    .execute(&mut *tx)
+    .await?;
+
+    let alerted = if inserted.is_some() && has_prior {
+        let now_str = Utc::now().format("%b %-d, %Y at %H:%M UTC");
+        let where_desc = match ctx.country_code.as_deref() {
+            Some(cc) => format!("{} ({cc})", ctx.device_family),
+            None => format!("{} (location unavailable)", ctx.device_family),
+        };
+        let body = format!(
+            "Signed in on {now_str} from {where_desc}. If this wasn't you, review your linked accounts and sign out other sessions."
+        );
+        create_notification_in_tx(
+            &mut tx,
+            NewNotification::new(
+                user_id,
+                NotificationKind::UnfamiliarSignIn,
+                "New sign-in from an unfamiliar device or network",
+            )
+            .body(&body)
+            .target_url("/settings/accounts"),
+        )
+        .await?
+    } else {
+        false
+    };
+
+    tx.commit().await?;
+    Ok(alerted)
+}
+
+/// Notify a reporter that moderation has finished reviewing their report without leaking rationale.
+pub async fn notify_report_resolved(
+    tx: &mut sqlx::PgConnection,
+    reporter_id: Uuid,
+    dedupe_key: &str,
+    subject_phrase: &str,
+) -> Result<bool, sqlx::Error> {
+    let body = format!(
+        "Our moderation team has reviewed {subject_phrase}. Thank you for helping keep Noms welcoming."
+    );
+    create_notification_in_tx(
+        tx,
+        NewNotification::new(
+            reporter_id,
+            NotificationKind::ModerationNotice,
+            "Thanks for your report — we've finished reviewing it",
+        )
+        .body(&body)
+        .dedupe(dedupe_key),
+    )
+    .await
+}
+
+pub async fn list_app_announcements(
+    pool: &PgPool,
+    limit: i64,
+) -> Result<Vec<crate::notifications::AppAnnouncement>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT id, title, body, target_url, recipient_count, created_at
+         FROM app_announcements
+         ORDER BY id DESC
+         LIMIT $1",
+    )
+    .bind(limit.clamp(1, 50))
+    .fetch_all(pool)
+    .await?;
+
+    rows.into_iter()
+        .map(|r| {
+            let raw_url: Option<String> = r.try_get("target_url")?;
+            Ok(crate::notifications::AppAnnouncement {
+                id: r.try_get("id")?,
+                title: r.try_get("title")?,
+                body: r.try_get("body")?,
+                target_url: sanitize_target_url(raw_url.as_deref()),
+                recipient_count: r.try_get("recipient_count")?,
+                created_at: r.try_get("created_at")?,
+            })
+        })
+        .collect()
+}
+
+/// Publish an in-app `app_update` broadcast to every user who has not opted out
+/// of `in_app_app_updates`. Uses a single set-based INSERT for atomicity at
+/// current user scale; per-user retention pruning (`MAX_NOTIFICATIONS_PER_USER`)
+/// runs on subsequent per-user notification inserts.
+pub async fn publish_app_announcement(
+    pool: &PgPool,
+    author_id: Uuid,
+    title: &str,
+    body: &str,
+    target_url: Option<&str>,
+) -> Result<crate::notifications::AppAnnouncement, sqlx::Error> {
+    let clean_title = truncate_chars(title, crate::notifications::MAX_ANNOUNCEMENT_TITLE_CHARS);
+    let clean_body = truncate_chars(body, crate::notifications::MAX_ANNOUNCEMENT_BODY_CHARS);
+    let clean_url = sanitize_target_url(target_url);
+
+    let mut tx = pool.begin().await?;
+    let (id, created_at): (i64, DateTime<Utc>) = sqlx::query_as(
+        "INSERT INTO app_announcements (author_id, title, body, target_url)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, created_at",
+    )
+    .bind(author_id)
+    .bind(&clean_title)
+    .bind(&clean_body)
+    .bind(&clean_url)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    let dedupe = format!("announcement:{id}");
+    let inserted = sqlx::query(
+        "INSERT INTO notifications (user_id, kind, title, body, target_url, dedupe_key)
+         SELECT u.id, 'app_update', $1, $2, $3, $4
+         FROM users u
+         LEFT JOIN notification_preferences p ON p.user_id = u.id
+         WHERE COALESCE(p.in_app_app_updates, TRUE) = TRUE
+         ON CONFLICT (user_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING",
+    )
+    .bind(&clean_title)
+    .bind(&clean_body)
+    .bind(&clean_url)
+    .bind(&dedupe)
+    .execute(&mut *tx)
+    .await?;
+
+    let recipient_count = i32::try_from(inserted.rows_affected()).unwrap_or(i32::MAX);
+    sqlx::query("UPDATE app_announcements SET recipient_count = $2 WHERE id = $1")
+        .bind(id)
+        .bind(recipient_count)
+        .execute(&mut *tx)
+        .await?;
+
+    tx.commit().await?;
+
+    Ok(crate::notifications::AppAnnouncement {
+        id,
+        title: clean_title,
+        body: clean_body,
+        target_url: clean_url,
+        recipient_count,
+        created_at,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -803,5 +1048,132 @@ mod tests {
             assert_eq!(item.target_url, None);
             assert_eq!(item.body, "");
         }
+    }
+
+    #[tokio::test]
+    async fn unfamiliar_signin_tracks_baseline_and_notifies_on_new_context() {
+        let (_db, pool) = setup_test_db().await;
+        let user = insert_test_user(&pool).await;
+
+        let home_ctx = SignInContext {
+            client_ip: Some("203.0.113.42".parse().unwrap()),
+            country_code: Some("CA".into()),
+            device_family: "Chrome on macOS".into(),
+        };
+
+        // 1. First sign-in (new user) establishes baseline without notifying.
+        assert!(
+            !record_signin_and_notify_if_unfamiliar(&pool, user.id, true, &home_ctx)
+                .await
+                .unwrap()
+        );
+        assert_eq!(unread_count(&pool, user.id).await.unwrap(), 0);
+
+        // 2. Returning sign-in from the same /24 + country + device does not notify.
+        let same_subnet_ctx = SignInContext {
+            client_ip: Some("203.0.113.99".parse().unwrap()),
+            country_code: Some("CA".into()),
+            device_family: "Chrome on macOS".into(),
+        };
+        assert!(
+            !record_signin_and_notify_if_unfamiliar(&pool, user.id, false, &same_subnet_ctx)
+                .await
+                .unwrap()
+        );
+        assert_eq!(unread_count(&pool, user.id).await.unwrap(), 0);
+
+        // 3. Sign-in from an unfamiliar network/country/device triggers UnfamiliarSignIn alert.
+        let travel_ctx = SignInContext {
+            client_ip: Some("198.51.100.12".parse().unwrap()),
+            country_code: Some("JP".into()),
+            device_family: "Safari on iOS".into(),
+        };
+        assert!(
+            record_signin_and_notify_if_unfamiliar(&pool, user.id, false, &travel_ctx)
+                .await
+                .unwrap()
+        );
+
+        let page = list_notifications(&pool, user.id, NotificationFilter::All, None, 10)
+            .await
+            .unwrap();
+        assert_eq!(page.items.len(), 1);
+        assert_eq!(page.items[0].kind, NotificationKind::UnfamiliarSignIn);
+        assert_eq!(
+            page.items[0].target_url.as_deref(),
+            Some("/settings/accounts")
+        );
+        assert!(page.items[0].body.contains("Safari on iOS"));
+        assert!(page.items[0].body.contains("JP"));
+
+        // 4. Signing in again from that now-known travel context does not re-notify.
+        assert!(
+            !record_signin_and_notify_if_unfamiliar(&pool, user.id, false, &travel_ctx)
+                .await
+                .unwrap()
+        );
+        assert_eq!(unread_count(&pool, user.id).await.unwrap(), 1);
+
+        // 5. Concurrent sign-ins from the same new context emit at most one alert.
+        let concurrent_ctx = SignInContext {
+            client_ip: Some("192.0.2.55".parse().unwrap()),
+            country_code: Some("GB".into()),
+            device_family: "Firefox on Linux".into(),
+        };
+        let (a, b) = tokio::join!(
+            record_signin_and_notify_if_unfamiliar(&pool, user.id, false, &concurrent_ctx),
+            record_signin_and_notify_if_unfamiliar(&pool, user.id, false, &concurrent_ctx),
+        );
+        assert_eq!(usize::from(a.unwrap()) + usize::from(b.unwrap()), 1);
+        assert_eq!(unread_count(&pool, user.id).await.unwrap(), 2);
+    }
+
+    #[tokio::test]
+    async fn app_announcement_broadcasts_respect_opt_out_and_list_history() {
+        let (_db, pool) = setup_test_db().await;
+        let admin = insert_test_user(&pool).await;
+        let opted_in = insert_test_user(&pool).await;
+        let opted_out = insert_test_user(&pool).await;
+
+        let mut prefs = get_preferences(&pool, opted_out.id).await.unwrap();
+        prefs.in_app_app_updates = false;
+        update_preferences(&pool, opted_out.id, prefs)
+            .await
+            .unwrap();
+
+        let created = publish_app_announcement(
+            &pool,
+            admin.id,
+            "New in Noms: monthly meal planning",
+            "Switch between week, month, quarter, and year views.",
+            Some("/kitchen/meal-plan"),
+        )
+        .await
+        .unwrap();
+
+        // Both admin and opted_in have in_app_app_updates = true (default); opted_out does not.
+        assert_eq!(created.recipient_count, 2);
+        assert_eq!(created.target_url.as_deref(), Some("/kitchen/meal-plan"));
+
+        let in_page = list_notifications(&pool, opted_in.id, NotificationFilter::All, None, 10)
+            .await
+            .unwrap();
+        assert_eq!(in_page.items.len(), 1);
+        assert_eq!(in_page.items[0].kind, NotificationKind::AppUpdate);
+        assert_eq!(in_page.items[0].title, "New in Noms: monthly meal planning");
+        assert_eq!(
+            in_page.items[0].target_url.as_deref(),
+            Some("/kitchen/meal-plan")
+        );
+
+        let out_page = list_notifications(&pool, opted_out.id, NotificationFilter::All, None, 10)
+            .await
+            .unwrap();
+        assert!(out_page.items.is_empty());
+
+        let history = list_app_announcements(&pool, 10).await.unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].id, created.id);
+        assert_eq!(history[0].recipient_count, 2);
     }
 }

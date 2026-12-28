@@ -491,6 +491,71 @@ async fn transition(
     .execute(&mut *tx)
     .await
     .map_err(db_error)?;
+
+    if action == Action::UpholdAndHide || event == "reversed decision and restored comment" {
+        let comment_info: Option<(Option<Uuid>, Uuid)> =
+            sqlx::query_as("SELECT author_id, recipe_id FROM recipe_comments WHERE id = $1")
+                .bind(comment)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(db_error)?;
+        if let Some((Some(author_id), recipe_id)) = comment_info {
+            let notif = if action == Action::UpholdAndHide {
+                let dedupe = format!("comment_hidden:{id}:{author_id}");
+                crate::db::notifications::create_notification_in_tx(
+                    &mut tx,
+                    crate::db::notifications::NewNotification::new(
+                        author_id,
+                        crate::notifications::NotificationKind::ModerationNotice,
+                        "One of your comments was hidden by a moderator",
+                    )
+                    .body("A moderator reviewed your comment and hid it from public view.")
+                    .target_url("/terms")
+                    .dedupe(&dedupe),
+                )
+                .await
+            } else {
+                let url = format!("/recipes/{recipe_id}#comment-{comment}");
+                let dedupe = format!("comment_restored:{id}:{author_id}");
+                crate::db::notifications::create_notification_in_tx(
+                    &mut tx,
+                    crate::db::notifications::NewNotification::new(
+                        author_id,
+                        crate::notifications::NotificationKind::ModerationNotice,
+                        "Your comment was restored",
+                    )
+                    .body("A moderator reviewed your comment and restored it to public view.")
+                    .target_url(&url)
+                    .recipe(recipe_id)
+                    .comment(comment)
+                    .dedupe(&dedupe),
+                )
+                .await
+            };
+            notif.map_err(db_error)?;
+        }
+    }
+
+    if resolved {
+        let reporters: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT DISTINCT reporter_id FROM comment_reports WHERE case_id = $1 AND reporter_id IS NOT NULL",
+        )
+        .bind(id)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(db_error)?;
+        for reporter_id in reporters {
+            crate::db::notifications::notify_report_resolved(
+                &mut tx,
+                reporter_id,
+                &format!("comment_report_resolved:{id}:{reporter_id}"),
+                "the comment you reported",
+            )
+            .await
+            .map_err(db_error)?;
+        }
+    }
+
     tx.commit().await.map_err(db_error)
 }
 

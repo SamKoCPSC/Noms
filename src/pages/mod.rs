@@ -1,3 +1,5 @@
+mod admin_announcements;
+pub use admin_announcements::AdminAnnouncements;
 mod admin_artwork;
 pub use admin_artwork::AdminArtwork;
 mod admin_history;

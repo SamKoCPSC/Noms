@@ -1,6 +1,6 @@
 # NOMS-032: In-app and email notifications
 
-**Status:** 🟡 In Progress (PR 1: core in-app notifications, bell dropdown, `/notifications` inbox, `/settings/notifications`, welcome/community/achievement alerts; PR 2: unfamiliar sign-ins, moderation notices, app updates; email delivery & newsletters follow)
+**Status:** 🟡 In Progress (In-app notifications complete across PR #239 and PR 2: bell dropdown, `/notifications` inbox, `/settings/notifications`, welcome/community/achievement alerts, unfamiliar sign-in alerts, moderation & report notices, and `/admin/announcements` app updates; email delivery & newsletters remain)
 
 ## Scope
 

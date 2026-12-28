@@ -49,15 +49,16 @@ mod worker;
 use auth::context::build_context_from_fullstack;
 use components::{AppLayout, ErrorFallback, KitchenLayout};
 use pages::{
-    About, AdminArtwork, AdminCommentThread, AdminComments, AdminHistory, AdminHome, AdminRecipes,
-    AdminUser, AdminUserThread, AdminUsers, CollectionDetail, CollectionEdit, CollectionList,
-    CollectionNew, CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromMealPlan,
-    GroceryListFromMealPlanRange, GroceryListFromPantry, GroceryListNew, GroceryLists, Home, HowTo,
-    Login, MealPlan, MobileYou, ModerationCase, ModerationQueue, NotFound, Notifications, Pantry,
-    PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew,
-    RecipeReportCase, RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search,
-    SettingsAccounts, SettingsNotifications, SettingsProfile, StickerBook, Terms, UserProfile,
-    UserReportCase, UserReportQueue,
+    About, AdminAnnouncements, AdminArtwork, AdminCommentThread, AdminComments, AdminHistory,
+    AdminHome, AdminRecipes, AdminUser, AdminUserThread, AdminUsers, CollectionDetail,
+    CollectionEdit, CollectionList, CollectionNew, CommunityHome, Dashboard, Explore,
+    GroceryListDetail, GroceryListFromMealPlan, GroceryListFromMealPlanRange,
+    GroceryListFromPantry, GroceryListNew, GroceryLists, Home, HowTo, Login, MealPlan, MobileYou,
+    ModerationCase, ModerationQueue, NotFound, Notifications, Pantry, PantryDetail, PantryNew,
+    RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew, RecipeReportCase,
+    RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search, SettingsAccounts,
+    SettingsNotifications, SettingsProfile, StickerBook, Terms, UserProfile, UserReportCase,
+    UserReportQueue,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -80,6 +81,8 @@ enum GeneratedRoute {
         Login {},
         #[route("/admin")]
         AdminHome {},
+        #[route("/admin/announcements")]
+        AdminAnnouncements {},
         #[route("/admin/artwork")]
         AdminArtwork {},
         #[route("/admin/history?:..query")]
@@ -407,7 +410,7 @@ fn build_oauth_router(state: auth::oauth::AppState) -> axum::Router {
         )
         .route(
             "/auth/{provider}/callback",
-            axum::routing::get(auth::oauth::callback_route_handler),
+            axum::routing::get(auth::oauth::callback_route_with_headers),
         )
         .route(
             "/auth/logout",
@@ -477,6 +480,7 @@ mod server_tests {
         let app = production_dioxus_router(pool).await;
         for path in [
             "/admin",
+            "/admin/announcements",
             "/admin/artwork",
             "/admin/history?moderator=baker",
             "/admin/users?q=baker",
