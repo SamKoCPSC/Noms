@@ -5,10 +5,10 @@
   "base_commit": "3b2af85bf9294d4ab12fab13f4736d210e481d25",
   "base_seed_checksum": "3de52f891231718606912b69dd80eaf4dd304d86ac5ea9b9eb2051599618b483",
   "base_sources_checksum": "1cb1ba876c7623c323889671bf87396e592fc1e2517b2a24a62fb8be623f181c",
-  "expected_output_checksum": "e1239f102a74622579d5c7ac99c0499930cc77c9b147991eec8574235409feb5",
+  "expected_output_checksum": "1dd0e35b1e9cef1076dab7f098f8603bd338e4bccc8b1226354413807f40e241",
   "criterion": "User-directed disposition of all 24 remaining awkward-language candidates: retain natural kitchen ingredients, retire redundant selections and unsuitable feed, regulatory or industrial categories. Retirement hides suggestions while preserving UUIDs, definitions, mappings and existing recipe references. No automatic reassignment or identity merges.",
   "research": {
-    "candidate_names": 24,
+    "candidate_names": 31,
     "scope": "Exactly the 24 remaining candidates in scripts/vocabulary/AWKWARD_LABELS.md; no broader dataset removal."
   },
   "additions": [],
@@ -650,6 +650,188 @@
       "reason": "Industrial processing/use-purpose category rather than a kitchen ingredient.",
       "category": "outside_kitchen_scope",
       "retained_alternatives": []
+    },
+    "f2a97160-5681-4cc7-9485-dfc43ae159a6": {
+      "before": {
+        "id": "f2a97160-5681-4cc7-9485-dfc43ae159a6",
+        "label": "formulas for metabolic disorders",
+        "aliases": [],
+        "description": "The group includes any type of Formulas for metabolic disorders (usually genetic disorders). The part consumed/analysed is by default the whole marketed unit or a homogeneous representative portion.[https://en.wikipedia.org/wiki/Medical_food] and [https://www.google.co.uk/search?tbm=isch&q=Formula for metabolic disorder food for special medical purposes]",
+        "locale": "en",
+        "status": "active",
+        "source_mappings": [
+          {
+            "source": "foodon",
+            "external_id": "FOODON_03543805",
+            "relationship": "exact"
+          }
+        ],
+        "provenance": {
+          "origin": "imported",
+          "references": [
+            "foodon"
+          ]
+        }
+      },
+      "category": "outside_kitchen_scope",
+      "reason": "Clinical medical-food category for genetic metabolic disorders, not a home-cooking ingredient.",
+      "retained_alternatives": []
+    },
+    "129017c4-2264-473d-8747-3152054d5349": {
+      "before": {
+        "id": "129017c4-2264-473d-8747-3152054d5349",
+        "label": "formulated liquid diets",
+        "aliases": [],
+        "description": "",
+        "locale": "en",
+        "status": "active",
+        "source_mappings": [
+          {
+            "source": "foodon",
+            "external_id": "FOODON_03315667",
+            "relationship": "exact"
+          }
+        ],
+        "provenance": {
+          "origin": "imported",
+          "references": [
+            "foodon"
+          ]
+        }
+      },
+      "category": "outside_kitchen_scope",
+      "reason": "Clinical formulated liquid diet category, not a cooking ingredient.",
+      "retained_alternatives": []
+    },
+    "425370a8-28b1-4793-9868-d0aa59d33bf2": {
+      "before": {
+        "id": "425370a8-28b1-4793-9868-d0aa59d33bf2",
+        "label": "special dietry use",
+        "aliases": [],
+        "description": "",
+        "locale": "en",
+        "status": "active",
+        "source_mappings": [
+          {
+            "source": "foodon",
+            "external_id": "FOODON_00002267",
+            "relationship": "exact"
+          }
+        ],
+        "provenance": {
+          "origin": "imported",
+          "references": [
+            "foodon"
+          ]
+        }
+      },
+      "category": "outside_kitchen_scope",
+      "reason": "Regulatory food-classification label (with source typo 'dietry'), not a cooking ingredient.",
+      "retained_alternatives": []
+    },
+    "d47b657a-3f7d-4947-b3ff-5a870f2111b6": {
+      "before": {
+        "id": "d47b657a-3f7d-4947-b3ff-5a870f2111b6",
+        "label": "sustainable agriculture",
+        "aliases": [],
+        "description": "Food material produced by sustainable agricultural practices.",
+        "locale": "en",
+        "status": "active",
+        "source_mappings": [
+          {
+            "source": "foodon",
+            "external_id": "FOODON_00003375",
+            "relationship": "exact"
+          }
+        ],
+        "provenance": {
+          "origin": "imported",
+          "references": [
+            "foodon"
+          ]
+        }
+      },
+      "category": "outside_kitchen_scope",
+      "reason": "Agricultural production-practice label, not a recipe ingredient.",
+      "retained_alternatives": []
+    },
+    "3811dc51-9b08-44f4-a928-3364aa6be64b": {
+      "before": {
+        "id": "3811dc51-9b08-44f4-a928-3364aa6be64b",
+        "label": "hyaluronic acid",
+        "aliases": [],
+        "description": "The group includes Hyaluronic acid, i.e. a component of the connective tissue in animals. The part consumed/analysed is by default the whole or a portion of it representing the observed heterogeneity. ] and [https://en.wikipedia.org/wiki/Hyaluronic_acid] and [https://www.google.co.uk/search?tbm=isch&q=Hyaluronic acid edible]",
+        "locale": "en",
+        "status": "active",
+        "source_mappings": [
+          {
+            "source": "foodon",
+            "external_id": "FOODON_03544160",
+            "relationship": "exact"
+          }
+        ],
+        "provenance": {
+          "origin": "imported",
+          "references": [
+            "foodon"
+          ]
+        }
+      },
+      "category": "outside_kitchen_scope",
+      "reason": "Connective-tissue / cosmetic supplement compound rather than a kitchen ingredient.",
+      "retained_alternatives": []
+    },
+    "52037cf5-776e-4cf3-96fb-52478e0ad364": {
+      "before": {
+        "id": "52037cf5-776e-4cf3-96fb-52478e0ad364",
+        "label": "Creamogen",
+        "aliases": [],
+        "description": "Product in the food industry",
+        "locale": "en",
+        "status": "active",
+        "source_mappings": [
+          {
+            "source": "wikidata-2026-10-23",
+            "external_id": "Q11748113",
+            "relationship": "exact"
+          }
+        ],
+        "provenance": {
+          "origin": "imported",
+          "references": [
+            "wikidata-2026-10-23"
+          ]
+        }
+      },
+      "category": "outside_kitchen_scope",
+      "reason": "Industrial food-processing product rather than a home-cooking ingredient.",
+      "retained_alternatives": []
+    },
+    "11b15616-8e22-4430-873b-9a06b9883187": {
+      "before": {
+        "id": "11b15616-8e22-4430-873b-9a06b9883187",
+        "label": "kyungyook",
+        "aliases": [],
+        "description": "",
+        "locale": "en",
+        "status": "active",
+        "source_mappings": [
+          {
+            "source": "foodon",
+            "external_id": "FOODON_03315355",
+            "relationship": "exact"
+          }
+        ],
+        "provenance": {
+          "origin": "imported",
+          "references": [
+            "foodon"
+          ]
+        }
+      },
+      "category": "outside_kitchen_scope",
+      "reason": "Unverified FoodOn transliteration with no description or aliases; unsuitable for active kitchen suggestions.",
+      "retained_alternatives": []
     }
   },
   "reviewed_names": {
@@ -813,6 +995,48 @@
       "action": "hold",
       "canonical_id": null,
       "note": "Retired from active suggestions, review complete. Industrial processing/use-purpose category rather than a kitchen ingredient.",
+      "related_ids": []
+    },
+    "formulas for metabolic disorders": {
+      "action": "hold",
+      "canonical_id": null,
+      "note": "Retired from active suggestions, review complete. Clinical medical-food category for genetic metabolic disorders, not a home-cooking ingredient.",
+      "related_ids": []
+    },
+    "formulated liquid diets": {
+      "action": "hold",
+      "canonical_id": null,
+      "note": "Retired from active suggestions, review complete. Clinical formulated liquid diet category, not a cooking ingredient.",
+      "related_ids": []
+    },
+    "special dietry use": {
+      "action": "hold",
+      "canonical_id": null,
+      "note": "Retired from active suggestions, review complete. Regulatory food-classification label (with source typo 'dietry'), not a cooking ingredient.",
+      "related_ids": []
+    },
+    "sustainable agriculture": {
+      "action": "hold",
+      "canonical_id": null,
+      "note": "Retired from active suggestions, review complete. Agricultural production-practice label, not a recipe ingredient.",
+      "related_ids": []
+    },
+    "hyaluronic acid": {
+      "action": "hold",
+      "canonical_id": null,
+      "note": "Retired from active suggestions, review complete. Connective-tissue / cosmetic supplement compound rather than a kitchen ingredient.",
+      "related_ids": []
+    },
+    "creamogen": {
+      "action": "hold",
+      "canonical_id": null,
+      "note": "Retired from active suggestions, review complete. Industrial food-processing product rather than a home-cooking ingredient.",
+      "related_ids": []
+    },
+    "kyungyook": {
+      "action": "hold",
+      "canonical_id": null,
+      "note": "Retired from active suggestions, review complete. Unverified FoodOn transliteration with no description or aliases; unsuitable for active kitchen suggestions.",
       "related_ids": []
     }
   },
