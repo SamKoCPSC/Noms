@@ -131,7 +131,10 @@ pub fn Notifications() -> Element {
         section { class: "container notif-page", aria_label: "Notifications",
             header { class: "notif-page__head",
                 div {
-                    h1 { class: "brand-title", "Notifications" }
+                    h1 { class: "brand-title",
+                        crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Notifications }
+                        span { "Notifications" }
+                    }
                     p { class: "notif-page__sub", "Activity on your recipes, achievements, and account updates." }
                 }
                 div { class: "notif-page__actions",
@@ -211,6 +214,7 @@ pub fn Notifications() -> Element {
                 p { role: "status", class: "notif-status", "Loading notifications…" }
             } else if items.read().is_empty() {
                 div { class: "neumo-card notif-empty-card",
+                    crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Notifications }
                     h2 {
                         if filter() == NotificationFilter::Unread {
                             "No unread notifications"

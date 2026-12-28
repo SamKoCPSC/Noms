@@ -25,8 +25,6 @@ pub enum PageIconKind {
     Artwork,
     Lock,
     Drafts,
-    /// Reserved for Notifications (NOMS-032).
-    #[allow(dead_code)]
     Notifications,
     Album,
     Editor,

@@ -287,6 +287,10 @@
     text-align: center;
 }
 
+.notif-empty-card .page-identity-icon {
+    margin: 0 auto 12px;
+}
+
 .notif-empty-card h2 {
     margin: 0 0 6px;
     font-size: 1.15rem;
