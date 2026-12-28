@@ -59,13 +59,15 @@ similar items even when small details disappear.
 - [x] Illustrate [31 drink preparation tools](../assets/NOMS-034/drinks.png).
 - [x] Illustrate [33 preserving and grilling tools](../assets/NOMS-034/preserving-and-grilling.png).
 - [x] Integrate 13,472 non-provisional ingredient illustrations into the manifest.
-- [ ] Review the 14 remaining provisional ingredients in `/admin/artwork` and reuse artwork throughout Noms.
+- [x] Review the 14 remaining provisional ingredients in `/admin/artwork` (7 culinary items illustrated, 7 non-ingredient/medical/typo entries retired) and reuse artwork throughout Noms.
 
-The [manifest](../../data/vocabulary/icons/manifest.json) now maps 13,940
+The [manifest](../../data/vocabulary/icons/manifest.json) now maps 13,947
 distinct designs to all 427 equipment entries, all 16 related supplies and
-13,497 of 13,511 active ingredients (99.9%). Fourteen provisional/unresolved
-entries remain unmapped so they surface under the **Missing** filter in the
-[artwork library](../../docs/admin-artwork.md) for follow-up.
+all 13,504 active ingredients (100%). Seven non-ingredient FoodOn/Wikidata
+entries (`formulas for metabolic disorders`, `formulated liquid diets`,
+`special dietry use`, `sustainable agriculture`, `hyaluronic acid`,
+`Creamogen`, `kyungyook`) were retired via the kitchen-suitability review
+policy, leaving zero missing active entries in `/admin/artwork`.
 
 See the [implementation plan](../implementation-plans/NOMS-034-vocabulary-illustrations.md)
 for sequencing, ownership of artwork and checks for each phase.
