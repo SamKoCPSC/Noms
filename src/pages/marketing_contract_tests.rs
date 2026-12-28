@@ -301,7 +301,13 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
             hero_actions
                 .matches("class=\"btn btn-primary touch-target\"")
                 .count(),
-            3
+            1
+        );
+        assert_eq!(
+            hero_actions
+                .matches("class=\"btn btn-secondary touch-target\"")
+                .count(),
+            2
         );
         assert!(!hero_actions.contains("Start your recipe book"));
         let stories = html
