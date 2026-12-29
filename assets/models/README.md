@@ -5,6 +5,7 @@ rebuild sources. Multi-scene collections also include an offline gallery.
 
 | Collection | Scenes | Preview |
 | --- | --- | --- |
+| [Fresh Pot Coffee](fresh-pot-coffee/README.md) | Explore coffee shop in the village master, in the open Southwest Meadow off Noms Lane | [Street view](fresh-pot-coffee/previews/street.jpg) · [Interior](fresh-pot-coffee/previews/interior.jpg) |
 | [Just One More Slice](just-one-more-slice/README.md) | Explore pizza shop in the village master, north of Bouillon Boulevard across Bluebell Footbridge | [Street view](just-one-more-slice/previews/street.jpg) · [Interior](just-one-more-slice/previews/interior.jpg) |
 | [Immeasurable Chicken](immeasurable-chicken/README.md) | Explore fried chicken shop in the village master, south of Bouillon Boulevard across from Just One More Slice | [Street view](immeasurable-chicken/previews/street.jpg) · [Interior](immeasurable-chicken/previews/interior.jpg) |
 | [Explore mascot stations](../../tools/about/three/README.md#maintaining-the-mascots) | Bakery, garden, grill, reading desk and fishing tackle | [Editing and export guide](../../tools/about/three/README.md#maintaining-the-mascots) |

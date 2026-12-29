@@ -34,6 +34,7 @@ const interiorsByBuilding = {
     prefix: 'Immeasurable Chicken',
     batches: ['Interior', 'Box', 'Box lid', 'Shrimp and biscuit', 'Scorecard'],
   },
+  'fresh-pot-coffee': { prefix: 'Fresh Pot Coffee', batches: ['Interior', 'Interior lettering', 'Carafe', 'Mugs'] },
 };
 
 export async function extractInteriors(world) {
