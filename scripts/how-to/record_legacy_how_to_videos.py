@@ -42,7 +42,6 @@ SHARED_HEAD = build_head(
     "/assets/main.css",
     "/assets/tailwind.css",
     "/assets/brand/ui.css",
-    allow_vertical_scroll=True,
 )
 
 SIGN_IN_HTML = SHARED_HEAD + """
@@ -75,21 +74,21 @@ SIGN_IN_HTML = SHARED_HEAD + """
 
 COOK_PROFILE_HTML = SHARED_HEAD + """
 <body>
-  <div style="padding:18px;background:var(--bg-base);min-height:100vh;box-sizing:border-box;">
-    <article id="card" class="neumo-card" style="padding:20px;border-radius:22px;display:flex;flex-direction:column;gap:16px;transition:transform .2s ease,border-color .2s ease;border:1.5px solid transparent;">
-      <div style="height:210px;border-radius:16px;background:var(--bg-base);box-shadow:var(--elevation-inset);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:18px;">No recipe photo</div>
-      <h2 style="margin:0;font:700 26px/1.2 var(--font-display);color:var(--text-primary);">Brown-butter chocolate chip cookies</h2>
-      <p style="margin:0;font-size:17px;line-height:1.5;color:var(--text-secondary);">Nutty brown butter, a soft middle, and crisp golden edges.</p>
-      <div style="font-size:15px;color:var(--text-secondary);">12 servings</div>
-      <div style="display:flex;align-items:center;gap:18px;font-size:16px;color:var(--text-secondary);">
+  <div style="padding:14px;background:var(--bg-base);min-height:100vh;box-sizing:border-box;display:flex;align-items:center;">
+    <article id="card" class="neumo-card" style="width:100%;padding:16px;border-radius:20px;display:flex;flex-direction:column;gap:12px;transition:transform .2s ease,border-color .2s ease;border:1.5px solid transparent;box-sizing:border-box;">
+      <div style="height:168px;border-radius:14px;background:var(--bg-base);box-shadow:var(--elevation-inset);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:17px;">No recipe photo</div>
+      <h2 style="margin:0;font:700 23px/1.2 var(--font-display);color:var(--text-primary);">Brown-butter chocolate chip cookies</h2>
+      <p style="margin:0;font-size:15px;line-height:1.45;color:var(--text-secondary);">Nutty brown butter, a soft middle, and crisp golden edges.</p>
+      <div style="font-size:14px;color:var(--text-secondary);">12 servings</div>
+      <div style="display:flex;align-items:center;gap:18px;font-size:15px;color:var(--text-secondary);">
         <button id="like-btn" type="button" style="border:0;background:transparent;cursor:pointer;font:inherit;color:inherit;padding:0;">♡ <span id="like-cnt">0</span></button>
         <span>💬 0</span>
         <span id="copied" style="margin-left:auto;font-size:13px;font-weight:700;color:var(--accent-ink);opacity:0;transition:opacity .2s;">Link copied ✓</span>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;padding-top:4px;">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span style="width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;font:800 15px var(--font-body);display:inline-flex;align-items:center;justify-content:center;">PP</span>
-          <strong style="font-size:17px;color:var(--text-primary);">@penguini</strong>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-top:2px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;font:800 14px var(--font-body);display:inline-flex;align-items:center;justify-content:center;">PP</span>
+          <strong style="font-size:16px;color:var(--text-primary);">@penguini</strong>
         </div>
         <button id="open-btn" type="button" class="btn btn-secondary" style="padding:7px 14px;font-size:13px;">Open →</button>
       </div>
@@ -178,13 +177,13 @@ LIBRARY_HTML = SHARED_HEAD + """
     const gridBox = document.getElementById('grid-box');
     vGrid.addEventListener('click', () => {
       listBox.style.display = 'none'; gridBox.style.display = 'grid';
-      vGrid.style.background = 'var(--neumo-surface)'; vGrid.style.color = 'var(--text-primary)';
-      vList.style.background = 'transparent'; vList.style.color = 'var(--text-secondary)';
+      vGrid.style.background = 'var(--neumo-surface)'; vGrid.style.color = 'var(--text-primary)'; vGrid.style.boxShadow = 'var(--elevation-raised-compact)';
+      vList.style.background = 'transparent'; vList.style.color = 'var(--text-secondary)'; vList.style.boxShadow = 'none';
     });
     vList.addEventListener('click', () => {
       listBox.style.display = 'block'; gridBox.style.display = 'none';
-      vList.style.background = 'var(--neumo-surface)'; vList.style.color = 'var(--text-primary)';
-      vGrid.style.background = 'transparent'; vGrid.style.color = 'var(--text-secondary)';
+      vList.style.background = 'var(--neumo-surface)'; vList.style.color = 'var(--text-primary)'; vList.style.boxShadow = 'var(--elevation-raised-compact)';
+      vGrid.style.background = 'transparent'; vGrid.style.color = 'var(--text-secondary)'; vGrid.style.boxShadow = 'none';
     });
     document.getElementById('lib-q').addEventListener('input', (e) => {
       const q = e.target.value.trim().toLowerCase();
@@ -416,18 +415,19 @@ RESTORED_HTML = SHARED_HEAD + """
 
 LINEAGE_HTML = SHARED_HEAD + """
 <body>
-  <div style="padding:26px 32px;background:var(--bg-base);min-height:100vh;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:24px;">
-    <article id="node-1" class="neumo-card" style="width:310px;padding:20px;border-radius:20px;border:2px solid #6b9a6f;cursor:pointer;transition:transform .2s,box-shadow .2s;">
-      <strong style="font:700 18px var(--font-display);display:block;">Brown-butter chocolate chip…</strong>
+  <div style="padding:26px 26px;background:var(--bg-base);min-height:100vh;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+    <article id="node-1" class="neumo-card" style="flex:0 0 272px;padding:18px;border-radius:20px;border:2px solid #6b9a6f;cursor:pointer;transition:transform .2s,box-shadow .2s;box-sizing:border-box;">
+      <strong style="font:700 17px/1.25 var(--font-display);display:block;">Brown-butter chocolate chip…</strong>
       <div style="font-size:13px;color:var(--text-secondary);margin:4px 0 10px;">@penguini · Version 1</div>
       <div style="font-size:14px;margin-bottom:14px;">Initial version</div>
       <span style="padding:4px 10px;border-radius:999px;background:#dfe9dc;color:#2b5537;font:700 12px var(--font-body);">Main recipe</span>
     </article>
-    <div style="flex:1;height:3px;background:#985436;position:relative;">
-      <span style="position:absolute;right:-4px;top:-9px;color:#985436;font-size:18px;">▶</span>
-    </div>
-    <article id="node-2" class="neumo-card" style="width:310px;padding:20px;border-radius:20px;border:2px solid #6b9a6f;cursor:pointer;transition:transform .2s,box-shadow .2s;">
-      <strong style="font:700 18px var(--font-display);display:block;">Brown-butter chocolate chip…</strong>
+    <svg style="flex:1;min-width:60px;height:28px;overflow:visible;" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" y1="14" x2="84" y2="14" stroke="#985436" stroke-width="3" vector-effect="non-scaling-stroke" />
+      <polygon points="82,6 100,14 82,22" fill="#985436" />
+    </svg>
+    <article id="node-2" class="neumo-card" style="flex:0 0 272px;padding:18px;border-radius:20px;border:2px solid #6b9a6f;cursor:pointer;transition:transform .2s,box-shadow .2s;box-sizing:border-box;">
+      <strong style="font:700 17px/1.25 var(--font-display);display:block;">Brown-butter chocolate chip…</strong>
       <div style="font-size:13px;color:var(--text-secondary);margin:4px 0 10px;">@penguini · Version 2</div>
       <div style="font-size:14px;margin-bottom:14px;">Updated instructions</div>
       <div style="display:flex;gap:8px;">
@@ -435,11 +435,12 @@ LINEAGE_HTML = SHARED_HEAD + """
         <span style="padding:4px 10px;border-radius:999px;background:#e6e2d9;color:var(--text-primary);font:700 12px var(--font-body);">Current</span>
       </div>
     </article>
-    <div style="flex:1;height:3px;background:#985436;position:relative;">
-      <span style="position:absolute;right:-4px;top:-9px;color:#985436;font-size:18px;">▶</span>
-    </div>
-    <article id="node-3" class="neumo-card" style="width:310px;padding:20px;border-radius:20px;border:2px solid var(--border-color);cursor:pointer;transition:transform .2s,box-shadow .2s;">
-      <strong style="font:700 18px var(--font-display);display:block;">Espresso brown-butter cookies</strong>
+    <svg style="flex:1;min-width:60px;height:28px;overflow:visible;" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" y1="14" x2="84" y2="14" stroke="#985436" stroke-width="3" vector-effect="non-scaling-stroke" />
+      <polygon points="82,6 100,14 82,22" fill="#985436" />
+    </svg>
+    <article id="node-3" class="neumo-card" style="flex:0 0 272px;padding:18px;border-radius:20px;border:2px solid var(--border-color);cursor:pointer;transition:transform .2s,box-shadow .2s;box-sizing:border-box;">
+      <strong style="font:700 17px/1.25 var(--font-display);display:block;">Espresso brown-butter cookies</strong>
       <div style="font-size:13px;color:var(--text-secondary);margin:4px 0 10px;">@robin · Forked from v2</div>
       <div style="font-size:14px;margin-bottom:14px;">Added 1 tsp espresso powder</div>
       <span style="padding:4px 10px;border-radius:999px;background:#f3e1d4;color:#8a4326;font:700 12px var(--font-body);">Fork</span>
@@ -568,25 +569,67 @@ DISCUSSIONS_MOBILE_HTML = SHARED_HEAD + """
     <textarea id="m-comment" rows="3" placeholder="Ask a question or leave a cooking note…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:1px solid var(--border-color);background:var(--neumo-surface);font:400 14px/1.45 var(--font-body);color:var(--text-primary);"></textarea>
     <button id="m-post" type="button" class="btn btn-primary" style="align-self:flex-start;padding:8px 18px;font-size:14px;">Publish</button>
 
-    <article class="neumo-card" style="padding:14px;border-radius:16px;display:flex;flex-direction:column;gap:10px;">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span style="width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font:800 12px var(--font-body);display:inline-flex;align-items:center;justify-content:center;">JJ</span>
-        <strong style="font-size:14px;">juniper</strong>
-        <span style="padding:2px 8px;border-radius:999px;background:#dfe2d5;font:700 11px var(--font-body);">Version 1</span>
+    <article class="neumo-card" style="padding:16px 14px;border-radius:18px;display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <span style="width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font:800 12px var(--font-body);display:inline-flex;align-items:center;justify-content:center;">JJ</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <strong style="font-size:15px;">juniper</strong>
+          <span style="padding:2px 9px;border-radius:999px;background:#dfe2d5;font:700 11px var(--font-body);">Version 1</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);">Nov 21, 2026 · 16:05 UTC</div>
+        <div style="text-align:right;font-size:12.5px;font-weight:700;color:var(--accent-ink);">Collapse thread ^</div>
       </div>
-      <p style="margin:0;font-size:14px;line-height:1.5;">I followed the recipe exactly. All I did was substitute every ingredient with applesauce and the texture was very unpleasant.</p>
+      <p style="margin:0;font-size:14.5px;line-height:1.55;">I followed the recipe exactly. All I did was I substituted every ingredient with applesauce and the texture was very unpleasant. I don’t know what went wrong since I followed the instructions carefully.</p>
       <div style="display:flex;gap:14px;font-size:13px;color:var(--accent-ink);">
         <button id="dm-like" type="button" style="border:0;background:transparent;cursor:pointer;color:inherit;font:700 13px var(--font-body);padding:0;">1 like</button>
         <button id="dm-toggle" type="button" style="border:0;background:transparent;cursor:pointer;color:inherit;font:700 13px var(--font-body);padding:0;">Hide replies ^</button>
       </div>
-      <div id="dm-replies" style="border-left:2px solid #b5c3ae;padding-left:12px;display:flex;flex-direction:column;gap:12px;">
-        <div>
-          <strong style="font-size:13px;">robin</strong>
-          <p style="margin:4px 0 0;font-size:13.5px;line-height:1.45;">you substituted EVERY ingredient with applesauce??</p>
+
+      <div id="dm-replies" style="border-left:2px solid #b5c3ae;padding-left:14px;display:flex;flex-direction:column;gap:22px;">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <span style="width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font:800 11px var(--font-body);display:inline-flex;align-items:center;justify-content:center;">OO</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong style="font-size:14px;">olive</strong>
+            <span style="padding:2px 8px;border-radius:999px;background:#dfe2d5;font:700 11px var(--font-body);">Version 1</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-secondary);">Nov 21, 2026 · 16:09 UTC</div>
+          <div style="text-align:right;font-size:12px;font-weight:700;color:var(--accent-ink);">Collapse thread ^</div>
+          <p style="margin:0;font-size:14px;line-height:1.45;">...</p>
+          <div style="display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);"><span>2 likes</span><span style="color:var(--accent-ink);font-weight:700;">Hide replies ^</span></div>
+          <div style="border-left:2px solid #b5c3ae;padding-left:14px;display:flex;flex-direction:column;gap:8px;">
+            <span style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font:800 11px var(--font-body);display:inline-flex;align-items:center;justify-content:center;">SS</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong style="font-size:14px;">sage</strong>
+              <span style="padding:2px 8px;border-radius:999px;background:#dfe2d5;font:700 11px var(--font-body);">Version 1</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-secondary);">Nov 21, 2026 · 16:11 UTC</div>
+            <div style="text-align:right;font-size:12px;font-weight:700;color:var(--accent-ink);">Collapse thread ^</div>
+            <p style="margin:0;font-size:16px;">🤔</p>
+            <div style="font-size:12.5px;color:var(--text-secondary);">1 like</div>
+          </div>
         </div>
-        <div>
-          <strong style="font-size:13px;">juniper</strong>
-          <p style="margin:4px 0 0;font-size:13.5px;line-height:1.45;">yeah I’m trying to limit my intake of carbs and fats</p>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <span style="width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font:800 11px var(--font-body);display:inline-flex;align-items:center;justify-content:center;">RR</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong style="font-size:14px;">robin</strong>
+            <span style="padding:2px 8px;border-radius:999px;background:#dfe2d5;font:700 11px var(--font-body);">Version 1</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-secondary);">Nov 21, 2026 · 17:28 UTC</div>
+          <div style="text-align:right;font-size:12px;font-weight:700;color:var(--accent-ink);">Collapse thread ^</div>
+          <p style="margin:0;font-size:14px;line-height:1.5;">you substituted EVERY ingredient with applesauce??</p>
+          <div style="display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);"><span>1 like</span><span style="color:var(--accent-ink);font-weight:700;">Hide replies ^</span></div>
+          <div style="border-left:2px solid #b5c3ae;padding-left:14px;display:flex;flex-direction:column;gap:8px;">
+            <span style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font:800 11px var(--font-body);display:inline-flex;align-items:center;justify-content:center;">JJ</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong style="font-size:14px;">juniper</strong>
+              <span style="padding:2px 8px;border-radius:999px;background:#dfe2d5;font:700 11px var(--font-body);">Version 1</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-secondary);">Nov 21, 2026 · 18:02 UTC</div>
+            <div style="text-align:right;font-size:12px;font-weight:700;color:var(--accent-ink);">Collapse thread ^</div>
+            <p style="margin:0;font-size:14px;line-height:1.5;">yeah I’m trying to limit my intake of carbs and fats</p>
+            <div style="font-size:12.5px;color:var(--text-secondary);">2 likes</div>
+          </div>
         </div>
       </div>
     </article>
@@ -633,19 +676,28 @@ IMPORT_HTML = SHARED_HEAD + """
       </select>
     </label>
     <label style="display:flex;flex-direction:column;gap:6px;font:700 15px var(--font-body);">Copied recipe page
-      <textarea id="imp-text" rows="10" placeholder="Paste the whole recipe page here…" style="padding:14px 16px;border-radius:16px;border:0;background:var(--bg-base);box-shadow:var(--elevation-inset);font:400 14px/1.5 var(--font-body);color:var(--text-primary);resize:none;"></textarea>
+      <textarea id="imp-text" rows="9" placeholder="Paste the whole recipe page here…" style="padding:14px 16px;border-radius:16px;border:0;background:var(--bg-base);box-shadow:var(--elevation-inset);font:400 14px/1.5 var(--font-body);color:var(--text-primary);resize:none;"></textarea>
     </label>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px;border-top:1px solid var(--border-color);">
+    <div style="font-size:14px;color:var(--accent-ink);font-weight:700;">▸ Source details · optional</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--border-color);">
       <span id="imp-status" style="font-size:14px;color:var(--text-secondary);">Import opens a private draft in the editor.</span>
       <button id="imp-btn" type="button" class="btn btn-primary" style="padding:11px 20px;font-size:15px;">Import recipe →</button>
     </div>
+    <div style="font-size:13px;color:var(--text-secondary);">Parsing happens in your browser. NOMS does not fetch the source page.</div>
+    <section style="padding-top:14px;border-top:1px solid var(--border-color);display:flex;flex-direction:column;gap:12px;">
+      <h2 style="margin:0;font:700 19px var(--font-display);">Or import a Noms JSON file</h2>
+      <p style="margin:0;font-size:14px;line-height:1.5;color:var(--text-secondary);">Choose a recipe exported from Noms (up to 2 MiB). Import creates a new private draft; existing recipes stay as they are.</p>
+      <div style="font:700 15px var(--font-body);">Noms recipe JSON</div>
+      <div style="font-size:14px;color:var(--text-primary);">Choose File &nbsp;<span style="color:var(--text-secondary);">No file chosen</span></div>
+      <div style="padding:12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);text-align:center;font:600 14px var(--font-body);color:color-mix(in srgb,var(--accent-ink) 55%,transparent);">Import JSON as private draft</div>
+    </section>
   </div>
 """ + CURSOR_HTML + """
   <script>
     document.getElementById('imp-btn').addEventListener('click', () => {
       document.getElementById('imp-status').style.color = '#2b6c3e';
       document.getElementById('imp-status').style.fontWeight = '700';
-      document.getElementById('imp-status').textContent = 'Parsed 5 ingredients & 3 steps — opening private draft ✓';
+      document.getElementById('imp-status').textContent = 'Parsed 3 ingredients & 2 steps — opening private draft ✓';
     });
   </script>
 </body></html>
@@ -669,6 +721,11 @@ SETTINGS_HTML = SHARED_HEAD + """
       <label style="display:flex;flex-direction:column;gap:6px;font:700 15px var(--font-body);">Bio
         <textarea id="set-bio" rows="3" placeholder="Tell us about yourself…" style="padding:12px 16px;border-radius:14px;border:0;background:var(--bg-base);box-shadow:var(--elevation-inset);font:400 15px/1.5 var(--font-body);resize:none;"></textarea>
       </label>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="font:600 15px var(--font-body);color:var(--text-primary);">Email</div>
+        <div style="padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--neumo-surface) 75%,var(--bg-base));font:500 15px var(--font-body);color:var(--text-secondary);">penguini@example.test</div>
+        <div style="font-size:13px;color:var(--text-secondary);">Private account information. Not shown on your public profile.</div>
+      </div>
       <div style="display:flex;align-items:center;gap:18px;padding-top:6px;">
         <button id="set-save" type="button" class="btn btn-primary" style="padding:10px 20px;font-size:15px;">Save changes</button>
         <span id="set-msg" style="font:700 14px var(--font-body);color:#2b6c3e;opacity:0;transition:opacity .2s;">Profile saved ✓</span>
@@ -762,7 +819,13 @@ def main():
         glide_click(pg, "#dm-toggle", post_wait=950)
 
     def act_import(pg):
-        glide_type(pg, "#imp-text", "Brown-butter chocolate chip cookies\n200 g butter\n300 g flour\n180 g brown sugar", delay=24, post_wait=400)
+        glide_type(
+            pg,
+            "#imp-text",
+            "Brown-butter cookies\n200 g butter\n300 g flour\n180 g brown sugar\n1. Brown butter.\n2. Bake 12 min.",
+            delay=22,
+            post_wait=400,
+        )
         glide_click(pg, "#imp-btn", post_wait=1500)
 
     def act_settings(pg):

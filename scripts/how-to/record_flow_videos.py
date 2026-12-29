@@ -49,7 +49,7 @@ FLOW_ING_HTML = SHARED_HEAD + f"""
     <div style="display:flex;align-items:center;gap:10px;padding-left:56px;flex-wrap:wrap;">
       <span style="{CHIP_STYLE}">Cream cheese ×</span>
       <span id="chip-sugar" style="{CHIP_STYLE}display:none;">Sugar ×</span>
-      <button id="add-ing" type="button" style="border:0;background:transparent;cursor:pointer;color:var(--accent-ink);font:700 15px var(--font-body);padding:6px 10px;">+ Link Sugar</button>
+      <button id="add-ing" type="button" style="border:0;background:transparent;cursor:pointer;color:var(--accent-ink);font:700 15px var(--font-body);padding:6px 10px;">+ Add input</button>
     </div>
   </div>
 """ + CURSOR_HTML + """
@@ -140,7 +140,7 @@ FLOW_PORTION_HTML = SHARED_HEAD + f"""
       document.getElementById('fp-left').textContent = left > 0 ? `${left} g left` : '✓ Fully allocated';
       document.getElementById('fp-left').style.color = left > 0 ? '#8c530b' : '#2b5537';
       document.getElementById('bar-1').style.width = (v / 2) + '%';
-      document.getElementById('fp-legend').textContent = `● Step 1 · ${v} g    ● Step 2 · 100 g`;
+      document.getElementById('fp-legend').textContent = `● Step 1 · ${v} g \u00a0\u00a0 ● Step 2 · 100 g`;
     });
   </script>
 </body></html>
@@ -192,9 +192,13 @@ FLOW_BREAKDOWN_HTML = SHARED_HEAD + """
       document.getElementById('fb-alloc').textContent = '200 / 200 g allocated';
       document.getElementById('fb-status').textContent = '✓ Fully allocated';
       document.getElementById('fb-status').style.color = '#2b5537';
-      document.getElementById('fb-leg').textContent = '● Step 1 · 40 g    ● Step 2 · 160 g';
+      document.getElementById('fb-leg').textContent = '● Step 1 · 40 g \u00a0\u00a0 ● Step 2 · 160 g';
       const b = document.getElementById('fb-rem');
       b.style.background = '#dfe9dc'; b.style.color = '#213524'; b.textContent = '✓ Remaining';
+    });
+    document.getElementById('fb-done').addEventListener('click', () => {
+      const btn = document.getElementById('fb-done');
+      btn.textContent = 'Saved ✓';
     });
   </script>
 </body></html>
@@ -215,24 +219,35 @@ FLOW_PICKER_HTML = SHARED_HEAD + f"""
     </div>
     <div class="neumo-card" style="margin-left:56px;padding:18px;border-radius:20px;display:flex;flex-direction:column;gap:12px;">
       <input id="pk-q" value="" placeholder="Search steps or ingredients…" style="padding:12px 16px;border-radius:14px;border:0;background:var(--bg-base);box-shadow:var(--elevation-inset);font:500 16px var(--font-body);" />
-      <label style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:#dfe9dc;cursor:pointer;font-size:16px;">
+      <label id="row-s2" data-hay="step 2 beat the cream cheese and sugar until smooth" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:var(--bg-base);cursor:pointer;font-size:16px;transition:background .15s;">
         <span><input id="chk-s2" type="checkbox" style="width:18px;height:18px;margin-right:10px;" /><strong>Step 2</strong></span>
         <span style="color:var(--text-secondary);">Beat the cream cheese and sugar until smooth.</span>
       </label>
-      <label style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:var(--bg-base);font-size:16px;">
+      <label data-hay="cream cheese 900 g" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:var(--bg-base);font-size:16px;">
         <span><input type="checkbox" style="width:18px;height:18px;margin-right:10px;" /><strong>Cream cheese</strong></span>
         <span style="color:var(--text-secondary);">900 g</span>
       </label>
-      <label style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:#dfe9dc;font-size:16px;">
+      <label data-hay="sour cream 180 g" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:#dfe9dc;font-size:16px;">
         <span><input type="checkbox" checked style="width:18px;height:18px;margin-right:10px;" /><strong>Sour cream</strong></span>
         <span style="color:var(--text-secondary);">180 g</span>
+      </label>
+      <label data-hay="vanilla 10 g" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:#dfe9dc;font-size:16px;">
+        <span><input type="checkbox" checked style="width:18px;height:18px;margin-right:10px;" /><strong>Vanilla</strong></span>
+        <span style="color:var(--text-secondary);">10 g</span>
       </label>
     </div>
   </div>
 """ + CURSOR_HTML + """
   <script>
+    document.getElementById('pk-q').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      for (const row of document.querySelectorAll('label[data-hay]')) {
+        row.style.display = (!q || row.dataset.hay.includes(q)) ? 'flex' : 'none';
+      }
+    });
     document.getElementById('chk-s2').addEventListener('change', (e) => {
       document.getElementById('pk-s2').style.display = e.target.checked ? 'inline-flex' : 'none';
+      document.getElementById('row-s2').style.background = e.target.checked ? '#dfe9dc' : 'var(--bg-base)';
     });
   </script>
 </body></html>
@@ -242,37 +257,34 @@ FLOW_DIAGRAM_HTML = SHARED_HEAD + """
 <body>
   <div style="padding:20px 24px;background:var(--bg-base);min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;">
     <div class="neumo-card" style="padding:14px 18px;border-radius:16px;font:700 18px var(--font-display);">▼ Visual flow</div>
-    <p style="margin:0;font-size:15px;color:var(--text-secondary);">Read from left to right. Select a step for details.</p>
-    <div class="neumo-card" style="padding:14px;border-radius:20px;display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr 1fr 1fr;gap:8px;min-height:660px;">
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <div style="flex:1;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px var(--font-body);">900 g Cream cheese</div>
-        <div style="flex:1;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px var(--font-body);">160 g Sugar</div>
-        <div style="flex:1;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px var(--font-body);">180 g Sour cream</div>
-        <div style="flex:1;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px var(--font-body);">10 g Vanilla</div>
-        <div style="flex:1;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px var(--font-body);">200 g Eggs</div>
-        <div style="flex:1;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px var(--font-body);">180 g Cracker crumbs</div>
-        <div style="flex:1;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px var(--font-body);">75 g Butter</div>
-        <div style="flex:1;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px var(--font-body);">40 g Sugar</div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <button id="fs-2" type="button" style="flex:1;border:2px solid transparent;border-radius:14px;background:#f0ece3;padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:600 14px var(--font-body);">
-          <span style="padding:4px 10px;border-radius:999px;background:#dfe9dc;font:700 13px var(--font-body);">Step 2</span>Beat cream cheese &amp; sugar
-        </button>
-        <button id="fs-1" type="button" style="flex:1;border:2px solid transparent;border-radius:14px;background:#c5d8bf;padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:600 14px var(--font-body);">
-          <span style="padding:4px 10px;border-radius:999px;background:#f3dad3;font:700 13px var(--font-body);">Step 1</span>Mix crumbs, butter &amp; sugar
-        </button>
-      </div>
-      <button id="fs-3" type="button" style="border:2px solid transparent;border-radius:14px;background:#f0ece3;padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:600 14px var(--font-body);">
-        <span style="padding:4px 10px;border-radius:999px;background:#dfe9dc;font:700 13px var(--font-body);">Step 3</span>Blend sour cream &amp; vanilla
+    <p style="margin:0;font-size:15px;color:var(--text-secondary);">Read from left to right. Select a step for details. Repeated inputs refer to the same preparation.</p>
+    <div class="neumo-card" style="padding:12px;border-radius:20px;display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr 1fr 1fr;grid-template-rows:repeat(8,minmax(74px,1fr));gap:6px;">
+      <div id="ing-cc" style="grid-column:1;grid-row:1;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px/1.3 var(--font-body);display:flex;align-items:center;">900 g Cream cheese</div>
+      <div id="ing-s160" style="grid-column:1;grid-row:2;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px/1.3 var(--font-body);display:flex;align-items:center;">160 g Sugar</div>
+      <div id="ing-sc" style="grid-column:1 / 3;grid-row:3;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px/1.3 var(--font-body);display:flex;align-items:center;">180 g Sour cream</div>
+      <div id="ing-van" style="grid-column:1 / 3;grid-row:4;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px/1.3 var(--font-body);display:flex;align-items:center;">10 g Vanilla</div>
+      <div id="ing-eggs" style="grid-column:1 / 4;grid-row:5;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px/1.3 var(--font-body);display:flex;align-items:center;">200 g Eggs</div>
+      <div id="ing-crumbs" style="grid-column:1;grid-row:6;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px/1.3 var(--font-body);display:flex;align-items:center;">180 g Cracker crumbs</div>
+      <div id="ing-butter" style="grid-column:1;grid-row:7;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px/1.3 var(--font-body);display:flex;align-items:center;">75 g Butter</div>
+      <div id="ing-s40" style="grid-column:1;grid-row:8;padding:10px;border-radius:12px;background:#dfe9dc;font:700 14px/1.3 var(--font-body);display:flex;align-items:center;">40 g Sugar</div>
+
+      <button id="fs-2" type="button" style="grid-column:2;grid-row:1 / 3;border:2px solid transparent;border-radius:14px;background:#f0ece3;padding:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font:600 14px/1.35 var(--font-body);">
+        <span class="fs-badge" style="padding:4px 10px;border-radius:999px;background:#dfe9dc;color:#213524;font:700 13px var(--font-body);">Step 2</span>Beat the cream cheese and sugar until smooth.
       </button>
-      <button id="fs-4" type="button" style="border:2px solid transparent;border-radius:14px;background:#c5d8bf;padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:600 14px var(--font-body);">
-        <span style="padding:4px 10px;border-radius:999px;background:#f3dad3;font:700 13px var(--font-body);">Step 4</span>Beat in eggs one at a time
+      <button id="fs-3" type="button" style="grid-column:3;grid-row:1 / 5;border:2px solid transparent;border-radius:14px;background:#f0ece3;padding:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font:600 14px/1.35 var(--font-body);">
+        <span class="fs-badge" style="padding:4px 10px;border-radius:999px;background:#dfe9dc;color:#213524;font:700 13px var(--font-body);">Step 3</span>Blend in the sour cream and vanilla.
       </button>
-      <button id="fs-5" type="button" style="border:2px solid #c96f53;border-radius:14px;background:#f3dad3;padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:600 14px var(--font-body);">
-        <span style="padding:4px 10px;border-radius:999px;background:#d66e50;color:#fff;font:700 13px var(--font-body);">Step 5</span>Pour filling over crust
+      <button id="fs-4" type="button" style="grid-column:4;grid-row:1 / 6;border:2px solid transparent;border-radius:14px;background:#c5d8bf;padding:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font:600 14px/1.35 var(--font-body);">
+        <span class="fs-badge" style="padding:4px 10px;border-radius:999px;background:#f3dad3;color:#2a241f;font:700 13px var(--font-body);">Step 4</span>Beat in the eggs one at a time.
       </button>
-      <button id="fs-6" type="button" style="border:2px solid transparent;border-radius:14px;background:#f0ece3;padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:600 14px var(--font-body);">
-        <span style="padding:4px 10px;border-radius:999px;background:#dfe9dc;font:700 13px var(--font-body);">Step 6</span>Bake at 160°C for 60 min
+      <button id="fs-1" type="button" style="grid-column:2 / 5;grid-row:6 / 9;border:2px solid transparent;border-radius:14px;background:#c5d8bf;padding:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font:600 14px/1.35 var(--font-body);">
+        <span class="fs-badge" style="padding:4px 10px;border-radius:999px;background:#f3dad3;color:#2a241f;font:700 13px var(--font-body);">Step 1</span>Mix the crumbs, butter and sugar. Press into the pan.
+      </button>
+      <button id="fs-5" type="button" style="grid-column:5;grid-row:1 / 9;border:2px solid #c96f53;border-radius:14px;background:#f3dad3;padding:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font:600 14px/1.35 var(--font-body);">
+        <span class="fs-badge" style="padding:4px 10px;border-radius:999px;background:#d66e50;color:#fff;font:700 13px var(--font-body);">Step 5</span>Pour the filling over the crust.
+      </button>
+      <button id="fs-6" type="button" style="grid-column:6;grid-row:1 / 9;border:2px solid transparent;border-radius:14px;background:#f0ece3;padding:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font:600 14px/1.35 var(--font-body);">
+        <span class="fs-badge" style="padding:4px 10px;border-radius:999px;background:#dfe9dc;color:#213524;font:700 13px var(--font-body);">Step 6</span>Bake at 160°C for 60 minutes.
       </button>
     </div>
     <div id="fd-detail" style="padding:10px 4px;display:flex;flex-direction:column;gap:8px;">
@@ -280,29 +292,60 @@ FLOW_DIAGRAM_HTML = SHARED_HEAD + """
       <div id="fd-body" style="font-size:16px;">Pour the filling over the crust.</div>
       <div id="fd-inputs" style="display:flex;gap:10px;flex-wrap:wrap;">
         <span style="padding:6px 12px;border-radius:10px;background:#f3dad3;font-size:14px;">Step 4 · Beat in the eggs one at a time.</span>
-        <span style="padding:6px 12px;border-radius:10px;background:#f3dad3;font-size:14px;">Step 1 · Mix the crumbs, butter and sugar.</span>
+        <span style="padding:6px 12px;border-radius:10px;background:#f3dad3;font-size:14px;">Step 1 · Mix the crumbs, butter and sugar. Press into the pan.</span>
       </div>
     </div>
   </div>
 """ + CURSOR_HTML + """
   <script>
+    const STEPS = ['fs-1', 'fs-2', 'fs-3', 'fs-4', 'fs-5', 'fs-6'];
+    const INGS = ['ing-cc', 'ing-s160', 'ing-sc', 'ing-van', 'ing-eggs', 'ing-crumbs', 'ing-butter', 'ing-s40'];
     const INFO = {
-      'fs-2': ['Step 2 of 6', 'Beat the cream cheese and sugar until smooth.', ['900 g Cream cheese', '160 g Sugar']],
-      'fs-5': ['Step 5 of 6', 'Pour the filling over the crust.', ['Step 4 · Beat in the eggs one at a time.', 'Step 1 · Mix the crumbs, butter and sugar.']],
-      'fs-6': ['Step 6 of 6', 'Bake at 160°C for 60 minutes.', ['Step 5 · Pour the filling over the crust.']],
+      'fs-2': {
+        title: 'Step 2 of 6',
+        body: 'Beat the cream cheese and sugar until smooth.',
+        upstreamSteps: [],
+        upstreamIngs: ['ing-cc', 'ing-s160'],
+        pills: [['ing', '900 g Cream cheese'], ['ing', '160 g Sugar']],
+      },
+      'fs-5': {
+        title: 'Step 5 of 6',
+        body: 'Pour the filling over the crust.',
+        upstreamSteps: ['fs-4', 'fs-1'],
+        upstreamIngs: [],
+        pills: [['step', 'Step 4 · Beat in the eggs one at a time.'], ['step', 'Step 1 · Mix the crumbs, butter and sugar. Press into the pan.']],
+      },
+      'fs-6': {
+        title: 'Step 6 of 6',
+        body: 'Bake at 160°C for 60 minutes.',
+        upstreamSteps: ['fs-5'],
+        upstreamIngs: [],
+        pills: [['step', 'Step 5 · Pour the filling over the crust.']],
+      },
     };
-    for (const id of ['fs-2', 'fs-5', 'fs-6']) {
-      document.getElementById(id).addEventListener('click', () => {
-        for (const k of ['fs-1','fs-2','fs-3','fs-4','fs-5','fs-6']) {
-          const el = document.getElementById(k);
-          el.style.borderColor = k === id ? '#c96f53' : 'transparent';
-          el.style.background = k === id ? '#f3dad3' : (k === 'fs-1' || k === 'fs-4' ? '#c5d8bf' : '#f0ece3');
-        }
-        const [t, b, ins] = INFO[id];
-        document.getElementById('fd-title').textContent = t;
-        document.getElementById('fd-body').textContent = b;
-        document.getElementById('fd-inputs').innerHTML = ins.map(x => `<span style="padding:6px 12px;border-radius:10px;background:#f3dad3;font-size:14px;">${x}</span>`).join('');
-      });
+    function selectStep(id) {
+      const cfg = INFO[id];
+      for (const k of STEPS) {
+        const el = document.getElementById(k);
+        const badge = el.querySelector('.fs-badge');
+        const isSelected = k === id;
+        const isUpstream = cfg.upstreamSteps.includes(k);
+        el.style.borderColor = isSelected ? '#c96f53' : 'transparent';
+        el.style.background = isSelected ? '#f3dad3' : (isUpstream ? '#c5d8bf' : '#f0ece3');
+        badge.style.background = isSelected ? '#d66e50' : (isUpstream ? '#f3dad3' : '#dfe9dc');
+        badge.style.color = isSelected ? '#fff' : (isUpstream ? '#2a241f' : '#213524');
+      }
+      for (const ing of INGS) {
+        document.getElementById(ing).style.background = cfg.upstreamIngs.includes(ing) ? '#c5d8bf' : '#dfe9dc';
+      }
+      document.getElementById('fd-title').textContent = cfg.title;
+      document.getElementById('fd-body').textContent = cfg.body;
+      document.getElementById('fd-inputs').innerHTML = cfg.pills
+        .map(([kind, label]) => `<span style="padding:6px 12px;border-radius:10px;background:${kind === 'step' ? '#f3dad3' : '#dfe9dc'};font-size:14px;">${label}</span>`)
+        .join('');
+    }
+    for (const id of Object.keys(INFO)) {
+      document.getElementById(id).addEventListener('click', () => selectStep(id));
     }
   </script>
 </body></html>

@@ -297,6 +297,7 @@ fn how_to_videos_keep_webp_posters_and_reduced_motion_fallbacks() {
         .unwrap();
     assert!(reduced_motion.contains(".guide-video"));
     assert!(reduced_motion.contains(".guide-video-toggle"));
+    assert!(reduced_motion.contains("display: none"));
     let print_css = how_to_css
         .split("@media print")
         .nth(1)
@@ -306,6 +307,7 @@ fn how_to_videos_keep_webp_posters_and_reduced_motion_fallbacks() {
         .unwrap();
     assert!(print_css.contains(".guide-video"));
     assert!(print_css.contains(".guide-video-toggle"));
+    assert!(print_css.contains("display: none"));
 }
 
 #[test]
