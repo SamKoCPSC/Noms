@@ -20,6 +20,7 @@ HOUSES = {
     "onyo": ("French Alliums", "French Alliums"),
     "nino": ("Nino’s Ristorante & Cleaning", "Nino’s"),
     "pizza": ("Just One More Slice", "Just One More Slice"),
+    "chicken": ("Immeasurable Chicken", "Immeasurable Chicken"),
 }
 
 

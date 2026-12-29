@@ -30,6 +30,10 @@ const interiorsByBuilding = {
     batches: ['Interior', 'Interior lettering', 'Eggs', 'Plate', 'Tray 0', 'Tray 1', 'Tray 2'],
   },
   'just-one-more-slice': { prefix: 'Just One More Slice', batches: ['Interior', 'Pizza', 'Cutter'] },
+  'immeasurable-chicken': {
+    prefix: 'Immeasurable Chicken',
+    batches: ['Interior', 'Box', 'Box lid', 'Shrimp and biscuit', 'Scorecard'],
+  },
 };
 
 export async function extractInteriors(world) {

@@ -12,6 +12,7 @@ const urls = {
   onyoUrl: '/about/onyo.mp3',
   myNameIsNinoUrl: '/about/my-name-is-nino.mp3',
   justOneMoreSliceUrl: '/about/just-one-more-slice.mp3',
+  immeasurableChickenUrl: '/about/immeasurable-chicken.mp3',
 };
 
 // World-space geometry as exported by the village baker. Include both a
@@ -40,6 +41,12 @@ function setup(t, id, reduced = false) {
   } else if (id === 'just-one-more-slice') {
     prop(room, 'Just One More Slice · Pizza', 76.29, 2.149, -51.903, .5, .048, .5, true);
     prop(room, 'Just One More Slice · Cutter', 76.668, 2.124, -51.96, .1, .044, .28, true);
+  } else if (id === 'immeasurable-chicken') {
+    prop(room, 'Immeasurable Chicken · Box', 81.29, 1.694, -23.721, .2, .08, .16, true);
+    prop(room, 'Immeasurable Chicken · Box lid', 81.29, 1.731, -23.721, .206, .032, .166, true);
+    prop(room, 'Immeasurable Chicken · Shrimp and biscuit', 81.283, 1.687, -23.716, .156, .043, .078, true);
+    prop(room, 'Immeasurable Chicken · Scorecard', 80.83, 1.639, -23.75, .21, .027, .275, true);
+    prop(room, 'Immeasurable Chicken · Scorecard · ic-scorecard', 80.83, 1.648, -23.75, .178, .002, .237, false);
   } else {
     prop(room, 'Nino’s · Bell', .4, 1, 0, .2, .18, .2);
     prop(room, 'Nino’s · Photos', -.25, 1.1, 0, .8, .35, .12);
@@ -421,6 +428,67 @@ test('Just One More Slice jumps straight to the settled crumb pile with reduced 
   assert.equal(status.textContent, '');
 });
 
+test('Immeasurable Chicken opens the box, flips the 3.5 / 10 scorecard, and restores cleanly', t => {
+  const { controls, frame, aim, recordings, tap, status, room } = setup(t, 'immeasurable-chicken');
+  aim([81.29, 1.694, -23.721], [81.5, 2.31, -25.4]);
+  assert.equal(controls.focus?.name, 'Box');
+  assert.equal(controls.focus?.action, 'open the box');
+  tap();
+  const audio = recordings[0];
+  assert.equal(audio.src, '/about/immeasurable-chicken.mp3');
+  audio.duration = 5.62;
+  audio.currentTime = 0;
+  audio.onplaying();
+  assert.equal(status.textContent, 'My disappointment is immeasurable, and my day is ruined.');
+
+  const dust = room.getObjectByName('Biscuit dust');
+  const beam = room.getObjectByName('Solemn spotlight');
+  const lidHinge = room.getObjectByName('Box lid hinge');
+  const scorePivot = room.getObjectByName('Scorecard pivot');
+  const food = room.children.find(c => c.userData.name === 'Immeasurable Chicken · Shrimp and biscuit');
+  assert.ok(dust && beam && lidHinge && scorePivot && food);
+  assert.equal(scorePivot.children.length, 2, 'attaches both clipboard and printed scorecard sheet');
+
+  // Mid-quote: lid open upward (+X), biscuit dust rising, spotlight on, food lifted for inspection.
+  audio.currentTime = 1.2;
+  frame()();
+  assert.ok(lidHinge.rotation.x > 1.5, 'box lid swings open upward');
+  assert.equal(dust.visible, true);
+  assert.ok(beam.material.opacity > 0.05);
+  assert.ok(food.position.y > 0.02);
+
+  // After dramatic pause: scorecard tilted upright toward visitor (-X) for "and my day is ruined".
+  audio.currentTime = 3.6;
+  frame()();
+  assert.ok(scorePivot.rotation.x < -1.0, 'scorecard tilts upright facing visitor');
+  assert.ok(beam.material.opacity > 0.05);
+
+  // End of clip cleanly restores room hierarchy and clears status.
+  audio.onended();
+  assert.equal(room.getObjectByName('Biscuit dust'), undefined);
+  assert.equal(room.getObjectByName('Solemn spotlight'), undefined);
+  assert.equal(room.getObjectByName('Scorecard pivot'), undefined);
+  assert.ok(room.children.some(c => c.userData.name === 'Immeasurable Chicken · Scorecard'));
+  assert.ok(room.children.some(c => c.userData.name === 'Immeasurable Chicken · Scorecard · ic-scorecard'));
+  assert.equal(food.position.y, 0);
+  assert.equal(status.textContent, '');
+  assert.ok(!frame());
+});
+
+test('Immeasurable Chicken jumps straight to the open box with reduced motion', t => {
+  const { controls, frame, aim, recordings, tap, status, room } = setup(t, 'immeasurable-chicken', true);
+  aim([81.29, 1.694, -23.721], [81.5, 2.31, -25.4]);
+  assert.equal(controls.focus?.name, 'Box');
+  tap();
+  const audio = recordings[0];
+  audio.onplaying();
+  assert.ok(room.getObjectByName('Solemn spotlight').material.opacity > 0.05);
+  assert.ok(!frame(), 'reduced motion needs no animation loop');
+  audio.onended();
+  assert.equal(room.getObjectByName('Solemn spotlight'), undefined);
+  assert.equal(status.textContent, '');
+});
+
 // Real sight lines at adult eye height, including foreground utensils and signs.
 test('visitors can aim at each shipped kitchen prop without a wall or counter intercepting the ray', async t => {
   const world = await loadScene('world');
@@ -434,6 +502,7 @@ test('visitors can aim at each shipped kitchen prop without a wall or counter in
     ['ninos', 'Bell', [40.38, 1.213, 55.84], [40.778, .681, 57.199]],
     ['ninos', 'Photos', [40.82, 1.213, 55.68], [41.409, .798, 57.306]],
     ['just-one-more-slice', 'Pizza', [77.07, 2.775, -49.781], [76.29, 2.149, -51.903]],
+    ['immeasurable-chicken', 'Box', [81.5, 2.31, -25.4], [81.29, 1.694, -23.721]],
   ];
   for (const [id, name, eye, aim] of views) {
     await t.test(name, async t => {
