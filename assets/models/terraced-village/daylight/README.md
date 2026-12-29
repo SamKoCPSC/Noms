@@ -16,8 +16,8 @@ in the **Village painted scenery** collection of the native world. Its mesh obje
 a boolean `walkable` custom property. Set it to `true` for Explore collision on solid surfaces. Use `false`
 for water, foliage, painted shadows and the fence, whose boundary is defined by the tour layout.
 
-All nine metre-scale Explore buildings live in **Village painted scenery**. The Stock Pot
-Exchange and the five [Explore kitchens](../../explore-studies/README.md) retain editable objects,
+All ten metre-scale Explore buildings live in **Village painted scenery**. The Stock Pot
+Exchange and the six [Explore kitchens](../../explore-studies/README.md) retain editable objects,
 including live text and curves. The web export batches and shades them by room. Keep the material prefixes for compression.
 
 | Collection | Tour X, Z (m) | Approach | Material prefix |
@@ -31,6 +31,7 @@ including live text and curves. The web export batches and shades them by room. 
 | [Nino’s Ristorante & Cleaning](../../explore-studies/README.md) | 41, 56.55 | South from the bend between stops 6 and 7 | `Nino’s · ` |
 | [Apricot Villa](../../explore-studies/README.md) | −26.5, 69 | Curved path south from the Test Kitchen | `Apricot Villa · ` |
 | [Just One More Slice](../../just-one-more-slice/README.md) | 76.5, −51.5 | Limestone walk north from Bouillon Boulevard, across Bluebell Footbridge | `Just One More Slice · ` |
+| [Immeasurable Chicken](../../immeasurable-chicken/README.md) | 80.5, −23.0 | Limestone walk south from Bouillon Boulevard, across from Just One More Slice | `Immeasurable Chicken · ` |
 
 If a building moves, update the walk bounds in `tools/about/village/explore-buildings.js`
 and the grass exclusions in `tools/about/village/vegetation.py` to match. The five kitchens
