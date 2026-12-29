@@ -13,6 +13,7 @@ const urls = {
   myNameIsNinoUrl: '/about/my-name-is-nino.mp3',
   justOneMoreSliceUrl: '/about/just-one-more-slice.mp3',
   immeasurableChickenUrl: '/about/immeasurable-chicken.mp3',
+  freshPotCoffeeUrl: '/about/fresh-pot-coffee.mp3',
 };
 
 // World-space geometry as exported by the village baker. Include both a
@@ -47,6 +48,10 @@ function setup(t, id, reduced = false) {
     prop(room, 'Immeasurable Chicken · Shrimp and biscuit', 79.916, 1.662, -22.418, .145, .05, .144, true);
     prop(room, 'Immeasurable Chicken · Scorecard', 79.545, 1.616, -22.686, .21, .03, .275, true);
     prop(room, 'Immeasurable Chicken · Scorecard · ic-scorecard', 79.548, 1.619, -22.691, .178, .002, .237, false);
+  } else if (id === 'fresh-pot-coffee') {
+    prop(room, 'Fresh Pot Coffee · Carafe', -56.569, .786, 70.805, .266, .259, .226);
+    prop(room, 'Fresh Pot Coffee · Carafe · Glass', -56.549, .775, 70.806, .224, .252, .224);
+    prop(room, 'Fresh Pot Coffee · Mugs', -56.981, .649, 71.019, .468, .107, .316);
   } else {
     prop(room, 'Nino’s · Bell', .4, 1, 0, .2, .18, .2);
     prop(room, 'Nino’s · Photos', -.25, 1.1, 0, .8, .35, .12);
@@ -475,6 +480,65 @@ test('Immeasurable Chicken opens the box, flips the 3.5 / 10 scorecard, and rest
   assert.ok(!frame());
 });
 
+test('Fresh Pot Coffee pours into all 4 existing tray mugs over 10s and restores cleanly', t => {
+  const { controls, frame, aim, recordings, tap, status, room } = setup(t, 'fresh-pot-coffee');
+  aim([-56.569, .786, 70.805], [-57.05, 1.306, 69.55]);
+  assert.equal(controls.focus?.name, 'Carafe');
+  assert.equal(controls.focus?.action, 'ask who wants coffee');
+  assert.equal(controls.focus.meshes.length, 2, 'opaque carafe and glass shell share one unified target');
+
+  const carafe = controls.focus.node;
+  const origCarafeParent = carafe.parent;
+  const origCarafeMatrix = carafe.matrix.clone();
+
+  tap();
+  const audio = recordings[0];
+  assert.equal(audio.src, urls.freshPotCoffeeUrl);
+  audio.duration = 10.18;
+  audio.currentTime = 0;
+  audio.onplaying();
+  assert.match(status.textContent, /WHO WANTS COFFEE/);
+
+  const stage = room.getObjectByName('Fresh Pot Coffee stage');
+  assert.ok(stage, 'coffee animation stage is mounted');
+  const fillsGroup = stage.getObjectByName('Mug coffee fills');
+  const pourStream = stage.getObjectByName('Coffee pour stream');
+  const steam = stage.getObjectByName('Coffee steam');
+  const filledMugs = () => fillsGroup.children.filter(c => c.visible).length;
+
+  // Mug 1 (Terracotta) fills during the opening pour.
+  audio.currentTime = 1.3;
+  frame()();
+  assert.equal(filledMugs(), 1, 'first existing mug begins filling');
+  assert.equal(pourStream.visible, true, 'pour stream flows from carafe spout into mug');
+  assert.equal(steam.visible, true, 'steam rises from freshly poured mug');
+
+  // Mug 3 (Sage) fills past the halfway mark.
+  audio.currentTime = 5.4;
+  frame()();
+  assert.equal(filledMugs(), 3, 'three existing mugs have coffee by halfway');
+  assert.equal(pourStream.visible, true, 'pour stream active on third mug');
+
+  // All 4 existing mugs are filled as the carafe returns to the warmer near 10s.
+  audio.currentTime = 9.8;
+  frame()();
+  assert.equal(filledMugs(), 4, 'all 4 existing tray mugs are filled');
+  assert.equal(pourStream.visible, false, 'pour stream stops while returning to warmer');
+
+  // Seeking backward deterministically resets mug fills to Mug 1.
+  audio.currentTime = 1.3;
+  frame()();
+  assert.equal(filledMugs(), 1, 'seeking backward restores first-mug fill state');
+
+  // Ending playback cleanly restores carafe, room children, and clears status.
+  audio.onended();
+  assert.equal(carafe.parent, origCarafeParent);
+  assert.deepEqual(carafe.matrix.elements, origCarafeMatrix.elements);
+  assert.equal(room.getObjectByName('Fresh Pot Coffee stage'), undefined);
+  assert.equal(status.textContent, '');
+  assert.ok(!frame());
+});
+
 test('Immeasurable Chicken jumps straight to the open box with reduced motion', t => {
   const { controls, frame, aim, recordings, tap, status, room } = setup(t, 'immeasurable-chicken', true);
   aim([79.928, 1.654, -22.429], [81.1, 2.306, -24.039]);
@@ -486,6 +550,22 @@ test('Immeasurable Chicken jumps straight to the open box with reduced motion', 
   assert.ok(!frame(), 'reduced motion needs no animation loop');
   audio.onended();
   assert.equal(room.getObjectByName('Solemn spotlight'), undefined);
+  assert.equal(status.textContent, '');
+});
+
+test('Fresh Pot Coffee shows all 4 existing mugs filled statically with reduced motion', t => {
+  const { controls, frame, aim, recordings, tap, status, room } = setup(t, 'fresh-pot-coffee', true);
+  aim([-56.569, .786, 70.805], [-57.05, 1.306, 69.55]);
+  assert.equal(controls.focus?.name, 'Carafe');
+  tap();
+  const audio = recordings[0];
+  audio.onplaying();
+  const stage = room.getObjectByName('Fresh Pot Coffee stage');
+  const fillsGroup = stage.getObjectByName('Mug coffee fills');
+  assert.equal(fillsGroup.children.filter(c => c.visible).length, 4);
+  assert.ok(!frame(), 'reduced motion needs no animation loop');
+  audio.onended();
+  assert.equal(room.getObjectByName('Fresh Pot Coffee stage'), undefined);
   assert.equal(status.textContent, '');
 });
 
@@ -503,6 +583,7 @@ test('visitors can aim at each shipped kitchen prop without a wall or counter in
     ['ninos', 'Photos', [40.82, 1.213, 55.68], [41.409, .798, 57.306]],
     ['just-one-more-slice', 'Pizza', [77.07, 2.775, -49.781], [76.29, 2.149, -51.903]],
     ['immeasurable-chicken', 'Box', [81.1, 2.306, -24.039], [79.928, 1.654, -22.429]],
+    ['fresh-pot-coffee', 'Carafe', [-57.05, 1.306, 69.55], [-56.569, .786, 70.805]],
   ];
   for (const [id, name, eye, aim] of views) {
     await t.test(name, async t => {

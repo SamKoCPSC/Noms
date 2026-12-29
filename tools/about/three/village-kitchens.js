@@ -5,6 +5,7 @@ import { ninos } from './village-ninos.js';
 import { apricotVilla } from './village-apricot-villa.js';
 import { pizzaShop } from './village-pizza-shop.js';
 import { immeasurableChicken } from './village-immeasurable-chicken.js';
+import { coffeeShop } from './village-coffee-shop.js';
 
 const kitchens = {
   'ham-cheese': hamCheese,
@@ -13,6 +14,7 @@ const kitchens = {
   'apricot-villa': apricotVilla,
   'just-one-more-slice': pizzaShop,
   'immeasurable-chicken': immeasurableChicken,
+  'fresh-pot-coffee': coffeeShop,
 };
 
 const reach = 3.5;

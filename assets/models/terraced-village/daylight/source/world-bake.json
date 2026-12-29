@@ -99,9 +99,9 @@
     "chilli_jam_meadow_clumps_removed": 146,
     "the_sauce_meadow_clumps_removed": 112
   },
-  "triangles": 4174177,
+  "triangles": 4406277,
   "unused_unlit_lighting_attributes_omitted": 76,
-  "glb_bytes": 98912452,
+  "glb_bytes": 102891648,
   "uncompressed_bytes": 175560744,
   "display_texture_format": "PNG RGB8 sRGB, original resolution",
   "geometry_compression": {
@@ -111,10 +111,10 @@
     "uv_bits": 16,
     "triangles_removed": 0
   },
-  "packed_sha256": "c18cf99222b9d0228ea740e766569970b022fa9134a571e3472136a5cc92817e",
-  "baked_terrain_triangles": 1410138,
+  "packed_sha256": "41998759be262d7a21c30416d76ad327b279c75dab834ce8fbdfc72b633c29ca",
+  "baked_terrain_triangles": 1408767,
   "excluded_groundcover": {
-    "grass": 7101,
-    "flowers": 1012
+    "grass": 8208,
+    "flowers": 1276
   }
 }

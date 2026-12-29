@@ -2,12 +2,12 @@
   {
     "id": "world",
     "source": "assets/models/terraced-village/daylight/models/world.glb",
-    "source_sha256": "c18cf99222b9d0228ea740e766569970b022fa9134a571e3472136a5cc92817e",
-    "original_bytes": 98912452,
-    "original_triangles": 2449424,
-    "runtime_bytes": 18359856,
-    "runtime_triangles": 1256228,
-    "sha256": "b1e568b5e7ac7795b22bf519a731bc8bdf66202f51ed0b2b38d38c379ac6c8ed",
+    "source_sha256": "41998759be262d7a21c30416d76ad327b279c75dab834ce8fbdfc72b633c29ca",
+    "original_bytes": 102891648,
+    "original_triangles": 2629918,
+    "runtime_bytes": 18883796,
+    "runtime_triangles": 1304595,
+    "sha256": "e31dbbe810c878332515b2c994b2cb7691704c02f9621ad0f81ab64181f8c77f",
     "interiors": {
       "unmelted": {
         "original_triangles": 102240,
@@ -35,39 +35,45 @@
       },
       "ham-cheese": {
         "original_triangles": 131897,
-        "runtime_bytes": 371788,
+        "runtime_bytes": 371864,
         "runtime_triangles": 39697,
-        "sha256": "676fc78294f3d1115fd40dbc6a1eca02c7a1559a26db56b8ed6ead6c5e8ee170"
+        "sha256": "9ba07df0f2140747876604ac2b0c662e2c6c88189187dc219cf683669412a6b0"
       },
       "french-alliums": {
         "original_triangles": 44984,
-        "runtime_bytes": 270280,
+        "runtime_bytes": 270272,
         "runtime_triangles": 32338,
-        "sha256": "18d9bdc849bbdc7beee7d90a9c232a8187285f5e60d206d1c4f8a7f1cb6c7169"
+        "sha256": "a3440e6ba2a46b0388bb4888e8f19746d987982fd8b2caca075f743b4dea4f67"
       },
       "ninos": {
         "original_triangles": 69167,
-        "runtime_bytes": 332276,
-        "runtime_triangles": 30756,
-        "sha256": "0acd042fa30c0b89be432d5083f5b93e4bee4c583ceec5b9194884368c052c0f"
+        "runtime_bytes": 331916,
+        "runtime_triangles": 30743,
+        "sha256": "4bc7f3c07e90835ca26602580ce8e89291c2dea1861e3f449afe028240311374"
       },
       "apricot-villa": {
         "original_triangles": 90813,
-        "runtime_bytes": 628364,
+        "runtime_bytes": 628344,
         "runtime_triangles": 63303,
-        "sha256": "5ff3302d804d9f921d53f7784c5b8568968f2038b3af77abc09c6cb5d31829db"
+        "sha256": "7512f2796e58ade30e2b35bbf709085e9419fca7a92970d2c53a7879135c5441"
       },
       "just-one-more-slice": {
         "original_triangles": 301538,
-        "runtime_bytes": 726856,
-        "runtime_triangles": 98892,
-        "sha256": "5f384b3011ac1f1738230509a8fedce7b9f1b1e930baa97e4bd615c462387c8f"
+        "runtime_bytes": 727520,
+        "runtime_triangles": 98942,
+        "sha256": "62dd4812fb9f9cfa7143d7e28523d4b2a225c559b9c9188483a9d17763649cb2"
       },
       "immeasurable-chicken": {
         "original_triangles": 24404,
-        "runtime_bytes": 476132,
+        "runtime_bytes": 476032,
         "runtime_triangles": 18049,
-        "sha256": "92111d2112539098d0ffcaec7b3b27ec23647426370aef176bc90fe74e975148"
+        "sha256": "12d30d88d2437b0c50b6acdc1a267d0f1e11aaec45083aee901db0e926930697"
+      },
+      "fresh-pot-coffee": {
+        "original_triangles": 51606,
+        "runtime_bytes": 236884,
+        "runtime_triangles": 25940,
+        "sha256": "83a51433e2fc8a7829dccd1b27b52bc0a2b93199d80e930aca49ec3209747fa4"
       }
     }
   },
