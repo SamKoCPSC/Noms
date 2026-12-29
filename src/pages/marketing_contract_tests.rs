@@ -255,24 +255,40 @@ fn how_to_search_matches_divided_ingredient_copy_and_captions() {
 #[test]
 fn how_to_videos_keep_webp_posters_and_reduced_motion_fallbacks() {
     let html = dioxus_ssr::render_element(rsx! { super::how_to::HowTo {} });
-    assert_eq!(html.matches("class=\"guide-video\"").count(), 41);
-    assert_eq!(html.matches("class=\"guide-video-toggle\"").count(), 41);
+    assert_eq!(html.matches("class=\"guide-video\"").count(), 57);
+    assert_eq!(html.matches("class=\"guide-video-toggle\"").count(), 57);
     assert!(html.contains("preload=\"none\""));
     assert!(html.contains("type=\"video/mp4\""));
     assert!(html.contains("poster=\""));
     assert!(html.contains("Pause preview:"));
     for section_id in [
         "id=\"sign-in-provider\"",
+        "id=\"search-suggestions\"",
+        "id=\"search-scopes\"",
         "id=\"library\"",
+        "id=\"autocomplete\"",
+        "id=\"ingredient-options\"",
         "id=\"divided-ingredients\"",
         "id=\"read-flow\"",
+        "id=\"step-photo\"",
         "id=\"history-snapshot\"",
+        "id=\"merge-draft\"",
         "id=\"lineage\"",
         "id=\"butter-target\"",
+        "id=\"add-collection\"",
+        "id=\"nest\"",
+        "id=\"pantry-check\"",
+        "id=\"cookable\"",
+        "id=\"missing-list\"",
         "id=\"add-meal\"",
+        "id=\"calendar-views\"",
+        "id=\"meal-plan-grocery\"",
         "id=\"cooking-attempt\"",
+        "id=\"json-recipe\"",
+        "id=\"cookbook\"",
         "id=\"notifications-inbox\"",
         "id=\"notification-preferences\"",
+        "id=\"theme\"",
     ] {
         let slice = html
             .split_once(section_id)

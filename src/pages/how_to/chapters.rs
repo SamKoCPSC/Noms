@@ -73,13 +73,27 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "search-suggestions",
                 title: "Use search suggestions",
                 body: "Start typing in the search bar to see matching recipe titles right away. Click a suggestion to jump straight to that recipe, or press Enter to see all results.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/search-suggestions.webp"),
+                        video: asset!("/assets/how-to/search-suggestions.mp4"),
+                        size: (920, 440),
+                        caption: "Start typing in the search bar to see matching recipe titles right away.",
+                    },
+                ],
             },
             Task {
                 id: "search-scopes",
                 title: "Filter and sort results",
                 body: "On the **Search** page, switch between **Recipes**, **Collections**, and **Cooks**. Use the filters and sort menu to narrow down the list, and clear any filter to widen it again.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/search-scopes.webp"),
+                        video: asset!("/assets/how-to/search-scopes.mp4"),
+                        size: (1060, 580),
+                        caption: "Switch search scopes, apply time or serving filters, and sort results.",
+                    },
+                ],
             },
             Task {
                 id: "search-library",
@@ -178,13 +192,27 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "autocomplete",
                 title: "Use suggestions for ingredients, units, and equipment",
                 body: "Start typing and pick a matching suggestion, or finish typing your own wording. It’s worth glancing at both the unit and ingredient name before moving on.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/ingredient-autocomplete.webp"),
+                        video: asset!("/assets/how-to/ingredient-autocomplete.mp4"),
+                        size: (920, 520),
+                        caption: "Pick matching ingredients and units from suggestions as you type.",
+                    },
+                ],
             },
             Task {
                 id: "ingredient-options",
                 title: "Add prep notes, optional items, and substitutes",
                 body: "Open an ingredient’s extra options to note prep (like “melted” or “finely chopped”), mark an ingredient as optional, or list good swaps. Pantry checks treat optional ingredients separately so a missing garnish doesn’t hide a recipe you can cook.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/ingredient-options.webp"),
+                        video: asset!("/assets/how-to/ingredient-options.mp4"),
+                        size: (920, 620),
+                        caption: "Add prep modifiers, mark an ingredient optional, or list alternative substitutions.",
+                    },
+                ],
             },
             Task {
                 id: "method",
@@ -331,7 +359,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "step-photo",
                 title: "Attach a photo to a step",
                 body: "Add a photo directly on any step where a visual cue helps — like showing the toasted milk solids when browning butter.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/step-photo.webp"),
+                        video: asset!("/assets/how-to/step-photo.mp4"),
+                        size: (960, 560),
+                        caption: "Open a step’s actions menu to attach a visual cue photo right below the instruction.",
+                    },
+                ],
             },
             Task {
                 id: "adjust-photo",
@@ -463,7 +498,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "merge-draft",
                 title: "Resolve edits from two tabs or devices",
                 body: "If you edited the same draft in two places and Noms opens a merge review, pick which version to keep for each conflicting field, then click **Save merged draft**.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/draft-merge.webp"),
+                        video: asset!("/assets/how-to/draft-merge.mp4"),
+                        size: (1020, 640),
+                        caption: "Compare conflicting draft fields side by side and save the merged draft.",
+                    },
+                ],
             },
             Task {
                 id: "delete-recipe",
@@ -633,13 +675,27 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "add-collection",
                 title: "Add a recipe to collections",
                 body: "On any recipe, click **Add to Collection** and check the collections you want it in. A recipe can belong to as many collections as you like.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/add-to-collection.webp"),
+                        video: asset!("/assets/how-to/add-to-collection.mp4"),
+                        size: (780, 560),
+                        caption: "Expand nested collections and check every album you want the recipe in.",
+                    },
+                ],
             },
             Task {
                 id: "nest",
                 title: "Create and rearrange subcollections",
                 body: "Open a parent collection to add subcollections inside it, and use the move and reorder controls whenever you want to reorganize your hierarchy.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/subcollections.webp"),
+                        video: asset!("/assets/how-to/subcollections.mp4"),
+                        size: (1040, 540),
+                        caption: "Create subcollections inside a parent album and reorder folders with the arrow controls.",
+                    },
+                ],
             },
             Task {
                 id: "remove-membership",
@@ -691,13 +747,27 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "pantry-check",
                 title: "Check what a recipe needs",
                 body: "Open any recipe while signed in and run a pantry check against the pantry you’re cooking from. You’ll see what you already have and what’s missing before making a shopping list.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/pantry-check.webp"),
+                        video: asset!("/assets/how-to/pantry-check.mp4"),
+                        size: (820, 620),
+                        caption: "Compare a recipe against a pantry to see what you have and what’s missing.",
+                    },
+                ],
             },
             Task {
                 id: "cookable",
                 title: "Find recipes you can make right now",
                 body: "Open a pantry to browse matching recipes. Noms separates dishes where you have every ingredient from ones that are only missing optional extras.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/pantry-cookable.webp"),
+                        video: asset!("/assets/how-to/pantry-cookable.mp4"),
+                        size: (1060, 580),
+                        caption: "Browse recipes you can cook now or dishes missing only a couple of ingredients.",
+                    },
+                ],
             },
         ],
     },
@@ -718,7 +788,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "missing-list",
                 title: "Build a list from missing ingredients",
                 body: "After checking a recipe against your pantry, turn the missing items straight into a grocery list. You can tweak the suggested amounts and decide whether to include optional ingredients.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/missing-grocery-list.webp"),
+                        video: asset!("/assets/how-to/missing-grocery-list.mp4"),
+                        size: (960, 640),
+                        caption: "Build a grocery list from missing ingredients and choose whether to include optional items.",
+                    },
+                ],
             },
             Task {
                 id: "shop",
@@ -765,7 +842,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "calendar-views",
                 title: "Switch between Week, Month, Quarter, and Year views",
                 body: "Use the view switcher at the top of **Meal Plan** to zoom out from your daily **Week** grid to **Month**, **Quarter**, or **Year** views. Click any month to open **Month** view, or click a day to jump straight into its week.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/meal-plan-views.webp"),
+                        video: asset!("/assets/how-to/meal-plan-views.mp4"),
+                        size: (1080, 620),
+                        caption: "Switch between Week, Month, Quarter, and Year calendar views to plan ahead.",
+                    },
+                ],
             },
             Task {
                 id: "customize-slots",
@@ -777,7 +861,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "meal-plan-grocery",
                 title: "Send planned meals to a grocery list",
                 body: "Click **Generate grocery list** to turn a week of planned meals — or any custom date range up to 90 days — into a shopping list. Review the recipes in the grocery builder, subtract what’s already in your pantry, and start shopping.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/meal-plan-grocery.webp"),
+                        video: asset!("/assets/how-to/meal-plan-grocery.mp4"),
+                        size: (960, 580),
+                        caption: "Pick days from your meal plan and open the recipes directly in the grocery builder.",
+                    },
+                ],
             },
         ],
     },
@@ -871,7 +962,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "json-recipe",
                 title: "Back up or move a recipe with JSON",
                 body: "Open **Export recipe** and pick **JSON** for a clean copy you can re-import into Noms anytime. Check **Download saved images too** if you want a ZIP with both the JSON file and your photos.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/export-recipe-json.webp"),
+                        video: asset!("/assets/how-to/export-recipe-json.mp4"),
+                        size: (720, 560),
+                        caption: "Export a recipe as JSON for backup, or bundle its saved photos into a ZIP archive.",
+                    },
+                ],
             },
             Task {
                 id: "missing-images",
@@ -902,7 +1000,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "cookbook",
                 title: "Export a whole cookbook or separate pages",
                 body: "When exporting a collection as HTML, choose a single document to read everything in one file, or **Individual documents** for a ZIP with an index and one HTML page per recipe.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/export-cookbook.webp"),
+                        video: asset!("/assets/how-to/export-cookbook.mp4"),
+                        size: (720, 600),
+                        caption: "Export a collection as a single HTML cookbook or a ZIP with one page per recipe.",
+                    },
+                ],
             },
         ],
     },
@@ -968,7 +1073,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "theme",
                 title: "Switch between light and dark mode",
                 body: "Open the navigation menu and click the theme toggle to switch between light and dark mode across Noms.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/theme-toggle.webp"),
+                        video: asset!("/assets/how-to/theme-toggle.mp4"),
+                        size: (980, 560),
+                        caption: "Toggle light and dark mode anytime from the navigation menu.",
+                    },
+                ],
             },
             Task {
                 id: "sign-out",
