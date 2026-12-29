@@ -301,6 +301,33 @@ async fn update_with_protection(
                 .await
                 .map_err(db_error)?;
             }
+            let title = match kind {
+                RestrictionKind::Account => "Your account has been restricted",
+                RestrictionKind::Commenting => "Your commenting access has been restricted",
+                RestrictionKind::Publishing => "Your recipe publishing access has been restricted",
+            };
+            let body = match ends_at {
+                Some(end) => format!(
+                    "This restriction is active until {}. You can review our community standards in Terms.",
+                    end.format("%b %-d, %Y at %H:%M UTC")
+                ),
+                None => {
+                    "This restriction is currently in effect. You can review our community standards in Terms."
+                        .into()
+                }
+            };
+            crate::db::notifications::create_notification_in_tx(
+                &mut tx,
+                crate::db::notifications::NewNotification::new(
+                    user,
+                    crate::notifications::NotificationKind::ModerationNotice,
+                    title,
+                )
+                .body(&body)
+                .target_url("/terms"),
+            )
+            .await
+            .map_err(db_error)?;
         }
         Action::Lift { restriction } => {
             let saved = sqlx::query(&format!("UPDATE {} SET lifted_at=statement_timestamp(),lifted_by=$3,lift_reason=$4
@@ -309,6 +336,33 @@ async fn update_with_protection(
             if saved.rows_affected() == 0 {
                 return Err(changed());
             }
+            let (title, body) = match kind {
+                RestrictionKind::Account => (
+                    "Your account restriction has been lifted",
+                    "You can use your account normally again.",
+                ),
+                RestrictionKind::Commenting => (
+                    "Your commenting access has been restored",
+                    "You can use this feature normally again.",
+                ),
+                RestrictionKind::Publishing => (
+                    "Your recipe publishing access has been restored",
+                    "You can use this feature normally again.",
+                ),
+            };
+            let dedupe = format!("restriction_lift:{}:{restriction}", kind.table());
+            crate::db::notifications::create_notification_in_tx(
+                &mut tx,
+                crate::db::notifications::NewNotification::new(
+                    user,
+                    crate::notifications::NotificationKind::ModerationNotice,
+                    title,
+                )
+                .body(body)
+                .dedupe(&dedupe),
+            )
+            .await
+            .map_err(db_error)?;
         }
     }
     tx.commit().await.map_err(db_error)
@@ -814,5 +868,24 @@ mod tests {
         );
         assert_eq!(records[0].lift_reason.as_deref(), Some("Appeal accepted"));
         assert!(!records[0].active && records[0].lifted_at.is_some());
+
+        let notices = crate::db::notifications::list_notifications(
+            &pool,
+            cook,
+            crate::notifications::NotificationFilter::All,
+            None,
+            10,
+        )
+        .await
+        .unwrap();
+        assert!(notices.items.iter().any(|n| n.kind
+            == crate::notifications::NotificationKind::ModerationNotice
+            && n.title == "Your commenting access has been restricted"));
+        assert!(notices.items.iter().any(|n| n.kind
+            == crate::notifications::NotificationKind::ModerationNotice
+            && n.title == "Your commenting access has been restored"));
+        for item in &notices.items {
+            assert!(!item.body.contains("Appeal accepted"));
+        }
     }
 }

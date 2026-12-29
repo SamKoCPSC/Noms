@@ -885,6 +885,35 @@ CREATE UNIQUE INDEX IF NOT EXISTS notifications_user_dedupe_idx
     ON notifications (user_id, dedupe_key)
     WHERE dedupe_key IS NOT NULL;
 
+CREATE TABLE IF NOT EXISTS user_known_signin_contexts (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    context_hash TEXT NOT NULL,
+    country_code TEXT,
+    device_family TEXT NOT NULL DEFAULT 'Unknown device',
+    first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, context_hash),
+    CONSTRAINT signin_contexts_hash_len_check CHECK (char_length(context_hash) = 64),
+    CONSTRAINT signin_contexts_country_check CHECK (country_code IS NULL OR char_length(country_code) BETWEEN 2 AND 8),
+    CONSTRAINT signin_contexts_device_len_check CHECK (char_length(device_family) BETWEEN 1 AND 80)
+);
+
+CREATE INDEX IF NOT EXISTS user_known_signin_contexts_last_seen_idx
+    ON user_known_signin_contexts (user_id, last_seen_at DESC);
+
+CREATE TABLE IF NOT EXISTS app_announcements (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    target_url TEXT,
+    recipient_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT app_announcements_title_check CHECK (char_length(btrim(title)) BETWEEN 1 AND 160),
+    CONSTRAINT app_announcements_body_check CHECK (char_length(btrim(body)) BETWEEN 1 AND 500),
+    CONSTRAINT app_announcements_url_check CHECK (target_url IS NULL OR (target_url LIKE '/%' AND target_url NOT LIKE '//%'))
+);
+
 -- NOMS-017: maintained ingredient suggestions. The seed CLI owns these rows;
 -- authored recipe text and optional IDs remain in existing JSON snapshots.
 CREATE TABLE IF NOT EXISTS vocabulary_entries (

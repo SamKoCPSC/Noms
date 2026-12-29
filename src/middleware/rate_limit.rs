@@ -41,6 +41,11 @@ static X_REAL_IP: LazyLock<HeaderName> = LazyLock::new(|| HeaderName::from_stati
 pub(crate) static RESOLVED_CLIENT_IP: LazyLock<HeaderName> =
     LazyLock::new(|| HeaderName::from_static("x-noms-resolved-client-ip"));
 
+/// Internal header populated only from a trusted geo-terminating proxy
+/// (`TRUSTED_GEO_HEADERS=true` and peer in `TRUSTED_PROXIES`).
+pub(crate) static RESOLVED_CLIENT_COUNTRY: LazyLock<HeaderName> =
+    LazyLock::new(|| HeaderName::from_static("x-noms-resolved-client-country"));
+
 /// Maximum OAuth callback requests per IP per 60-second window.
 const CALLBACK_LIMIT_PER_MIN: usize = 5;
 
@@ -513,9 +518,11 @@ fn make_429_response(retry_after_secs: u64) -> Response<Body> {
 /// exceeded, otherwise passes the request through to the next handler.
 pub async fn rate_limit_middleware(
     State(app_state): State<AppState>,
-    req: Request<Body>,
+    mut req: Request<Body>,
     next: Next,
 ) -> Response<Body> {
+    req.headers_mut().remove(&*RESOLVED_CLIENT_IP);
+    req.headers_mut().remove(&*RESOLVED_CLIENT_COUNTRY);
     let path = req.uri().path().to_string();
 
     // Categorize the path — if it's not a rate-limited endpoint, pass through
@@ -538,9 +545,40 @@ pub async fn rate_limit_middleware(
     };
 
     match app_state.rate_limit.check(ip, category) {
-        Ok(()) => next.run(req).await,
+        Ok(()) => {
+            if let Ok(value) = HeaderValue::from_str(&ip.to_string()) {
+                req.headers_mut().insert(RESOLVED_CLIENT_IP.clone(), value);
+            }
+            if let Some(country) = resolve_trusted_geo_country(&app_state.rate_limit, &req) {
+                if let Ok(value) = HeaderValue::from_str(&country) {
+                    req.headers_mut()
+                        .insert(RESOLVED_CLIENT_COUNTRY.clone(), value);
+                }
+            }
+            next.run(req).await
+        }
         Err(retry_after) => make_429_response(retry_after),
     }
+}
+
+/// Read proxy geo-country headers only when the deployment explicitly opts into
+/// a geo-terminating edge proxy (`TRUSTED_GEO_HEADERS=true`) and the direct peer
+/// address is in `TRUSTED_PROXIES`.
+fn resolve_trusted_geo_country(rate_limit: &RateLimitState, req: &Request<Body>) -> Option<String> {
+    if std::env::var("TRUSTED_GEO_HEADERS").ok().as_deref() != Some("true") {
+        return None;
+    }
+    let peer_ip = req.extensions().get::<ConnectInfo<SocketAddr>>()?.0.ip();
+    if !rate_limit.trusted_proxies.is_trusted(&peer_ip) {
+        return None;
+    }
+    ["cf-ipcountry", "x-appengine-country", "x-cloud-country"]
+        .into_iter()
+        .find_map(|name| {
+            crate::notifications::normalize_country_code(
+                req.headers().get(name).and_then(|v| v.to_str().ok()),
+            )
+        })
 }
 
 /// Propagate the already-normalized client identity into Fullstack request
