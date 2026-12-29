@@ -1,6 +1,6 @@
 # NOMS-019 · Visual recipe flow
 
-**In progress** · 2026-12-20 · [Roadmap](../README.md)
+**Done** · 2026-12-29 · [Roadmap](../README.md)
 
 ## The cooking problem
 
@@ -144,6 +144,17 @@ and 11.25 g vanilla.
 | 5. Cooking | Show only the current step’s linked inputs alongside the existing full checklist. Check navigation and serving changes on mobile. |
 | 6. Release | Verify fork and version restore, keyboard and screen reader use, dark theme, print, 320 px phones, real device scrolling and performance. Add illustrated How-to guidance. |
 
-Timers, scheduling, attention levels, equipment constraints and a serve-at
-timeline are future work. Horizontal distance in this diagram indicates
-dependency order and carries no time estimate.
+## Closeout
+
+Delivered across PR #208 (recipe-local IDs, linked inputs, flow diagram, and
+cooking mode), PR #216 (contextual help and inline cheesecake example), PR #220
+(divided ingredients and balanced scaling), PR #228 (illustrated How-to
+walkthrough), and PR #231 (editorial pass across the How-to guide).
+Physical-device and assistive-technology release checks follow the same
+convention as [NOMS-022](../issues/NOMS-022-mobile-responsive-design.md).
+
+Step timers and per-step ingredient prep notes continue in
+[NOMS-036](NOMS-036-step-timers-and-prep-notes.md). Scheduling, attention
+levels, equipment constraints and a serve-at timeline remain future work.
+Horizontal distance in this diagram indicates dependency order and carries no
+time estimate.

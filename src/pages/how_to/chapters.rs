@@ -264,7 +264,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "read-flow",
                 title: "Read the flow diagram",
-                body: "In the recipe preview or on the published recipe, open **Visual flow** under **Method**. Read left to right, scrolling sideways on smaller screens. Click any step to highlight what feeds into it and read the full instruction below. For cooking times, follow the written instructions.",
+                body: "In the recipe preview or on the published recipe, open **Visual flow** under **Method**. Read left to right, scrolling sideways on smaller screens. Click any step to highlight what feeds into it, see any step timers, and read the full instruction below.",
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-diagram.webp"),
@@ -272,6 +272,18 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                         caption: "Selecting step 5 highlights the crust from step 1 and the filling from step 4.",
                     },
                 ],
+            },
+            Task {
+                id: "step-prep-notes",
+                title: "Add a per-step prep note",
+                body: "Need melted butter for the crust and softened butter for the filling? Inside the step’s **+ Add input** picker — or in **Edit split** under **Ingredients** — type a short **Step note** like “melted” or “room temp”. Each step shows the prep note alongside its portion while your main ingredient checklist stays uncluttered.",
+                shots: &[],
+            },
+            Task {
+                id: "step-timers",
+                title: "Attach and run step timers",
+                body: "Click **+ Add timer** on any step to set an exact duration or a min–max range like 15–20 min with an optional label. When your step text already mentions a time, Noms also offers a one-click suggestion chip to add it right away — and older recipes without structured timers still get tappable detected timers automatically. Tap any timer pill in the written method, **Visual flow**, or cooking mode to start a countdown in the floating timer bar. Range timers chime with a **Check now** alert at the minimum and keep counting until the maximum finishes. Use **Pause**, **+1 min**, **Reset**, **Mute**, or browser **Alerts** right from the bar — active timers stay with you across pages and reload safely, and step timers never change when you scale servings.",
+                shots: &[],
             },
             Task {
                 id: "scaled-portions",

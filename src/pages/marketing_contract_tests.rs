@@ -236,6 +236,9 @@ fn how_to_search_matches_divided_ingredient_copy_and_captions() {
     assert_eq!(ids("use remaining"), vec!["edit-split"]);
     assert_eq!(ids("remove split"), vec!["edit-split"]);
     assert_eq!(ids("fully allocated"), vec!["edit-split"]);
+    assert!(ids("step timers").contains(&"step-timers"));
+    assert!(ids("check now").contains(&"step-timers"));
+    assert!(ids("step note").contains(&"step-prep-notes"));
     assert!(ids("add to collection").contains(&"add-collection"));
     assert_eq!(ids("download saved images too"), vec!["json-recipe"]);
     assert!(ids("unmatchable").is_empty());
@@ -243,6 +246,8 @@ fn how_to_search_matches_divided_ingredient_copy_and_captions() {
     let html = dioxus_ssr::render_element(rsx! { super::how_to::HowTo {} });
     assert!(html.contains("<strong>Scale Recipe</strong>"));
     assert!(html.contains("<strong>Split evenly across 2 steps</strong>"));
+    assert!(html.contains("<strong>+ Add timer</strong>"));
+    assert!(html.contains("<strong>Step note</strong>"));
     assert!(!html.contains("**"));
 }
 
