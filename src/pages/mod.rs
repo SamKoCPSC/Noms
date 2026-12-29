@@ -72,6 +72,7 @@ mod recipe_version_graph;
 pub(crate) mod search;
 mod settings;
 mod terms;
+mod unsubscribe;
 mod user_profile;
 
 pub use about::About;
@@ -98,6 +99,7 @@ pub use settings::SettingsAccounts;
 pub use settings::SettingsNotifications;
 pub use settings::SettingsProfile;
 pub use terms::Terms;
+pub use unsubscribe::Unsubscribe;
 pub use user_profile::UserProfile;
 
 pub use crate::components::mobile::MobileYou;

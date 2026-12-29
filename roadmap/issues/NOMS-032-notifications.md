@@ -1,6 +1,6 @@
 # NOMS-032: In-app and email notifications
 
-**Status:** 🟡 In Progress (In-app notifications complete across PR #239 and PR 2: bell dropdown, `/notifications` inbox, `/settings/notifications`, welcome/community/achievement alerts, unfamiliar sign-in alerts, moderation & report notices, and `/admin/announcements` app updates; email delivery & newsletters remain)
+**Status:** 🟡 In Progress (In-app notifications complete across PR #239 & PR #247; transactional/security email delivery, Resend HTTP API outbox worker, account deletion confirmation email, and signed one-click unsubscribe complete in Email PR 1; admin newsletter composer remains for Email PR 2)
 
 ## Scope
 

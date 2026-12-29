@@ -914,6 +914,75 @@ CREATE TABLE IF NOT EXISTS app_announcements (
     CONSTRAINT app_announcements_url_check CHECK (target_url IS NULL OR (target_url LIKE '/%' AND target_url NOT LIKE '//%'))
 );
 
+CREATE TABLE IF NOT EXISTS email_outbox (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    recipient_email TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    heading TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    action_label TEXT,
+    target_url TEXT,
+    target_recipe_id UUID,
+    target_comment_id BIGINT,
+    unsubscribe_category TEXT,
+    dedupe_key TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    locked_until TIMESTAMPTZ,
+    last_error TEXT,
+    provider_message_id TEXT,
+    sent_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT email_outbox_kind_check CHECK (
+        kind IN (
+            'welcome',
+            'recipe_comment',
+            'comment_reply',
+            'cooking_attempt',
+            'recipe_fork',
+            'recipe_like',
+            'comment_like',
+            'unfamiliar_sign_in',
+            'moderation_notice',
+            'account_deleted',
+            'newsletter'
+        )
+    ),
+    CONSTRAINT email_outbox_status_check CHECK (
+        status IN ('pending', 'sending', 'sent', 'failed', 'skipped')
+    ),
+    CONSTRAINT email_outbox_unsub_cat_check CHECK (
+        unsubscribe_category IS NULL OR unsubscribe_category IN (
+            'recipe_comments',
+            'recipe_forks',
+            'likes',
+            'newsletter'
+        )
+    ),
+    CONSTRAINT email_outbox_subject_check CHECK (char_length(btrim(subject)) BETWEEN 1 AND 240),
+    CONSTRAINT email_outbox_heading_check CHECK (char_length(btrim(heading)) BETWEEN 1 AND 240),
+    CONSTRAINT email_outbox_body_len_check CHECK (char_length(body) <= 8000),
+    CONSTRAINT email_outbox_url_check CHECK (
+        target_url IS NULL OR (target_url LIKE '/%' AND target_url NOT LIKE '//%')
+    ),
+    CONSTRAINT email_outbox_attempts_check CHECK (attempts >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS email_outbox_due_idx
+    ON email_outbox (next_attempt_at ASC, id ASC)
+    WHERE status IN ('pending', 'sending');
+
+CREATE UNIQUE INDEX IF NOT EXISTS email_outbox_dedupe_idx
+    ON email_outbox (dedupe_key)
+    WHERE dedupe_key IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS email_outbox_user_id_idx
+    ON email_outbox (user_id)
+    WHERE user_id IS NOT NULL;
+
 -- NOMS-017: maintained ingredient suggestions. The seed CLI owns these rows;
 -- authored recipe text and optional IDs remain in existing JSON snapshots.
 CREATE TABLE IF NOT EXISTS vocabulary_entries (

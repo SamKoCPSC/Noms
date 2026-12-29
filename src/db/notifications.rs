@@ -159,9 +159,12 @@ pub async fn update_preferences(
     Ok(prefs)
 }
 
-/// Insert an in-app notification inside an existing connection/transaction.
-/// Suppresses self-notifications, respects the recipient's in-app preferences,
-/// deduplicates on `(user_id, dedupe_key)`, and prunes oldest rows beyond `MAX_NOTIFICATIONS_PER_USER`.
+/// Insert an in-app notification and/or enqueue the corresponding transactional email
+/// inside an existing connection/transaction.
+///
+/// In-app and email preferences are evaluated independently: disabling in-app alerts
+/// for a category still delivers email if email is enabled (and vice versa).
+/// Returns `Ok(true)` if an in-app notification row was inserted.
 pub async fn create_notification_in_tx(
     conn: &mut PgConnection,
     input: NewNotification<'_>,
@@ -170,11 +173,17 @@ pub async fn create_notification_in_tx(
         return Ok(false);
     }
 
-    if !input.kind.is_always_enabled() {
+    let (want_in_app, want_email) = if input.kind.is_always_enabled() {
+        (true, true)
+    } else {
         let prefs = get_preferences_in_conn(&mut *conn, input.recipient_id).await?;
-        if !input.kind.is_in_app_enabled(&prefs) {
-            return Ok(false);
-        }
+        (
+            input.kind.is_in_app_enabled(&prefs),
+            input.kind.is_email_enabled(&prefs),
+        )
+    };
+    if !want_in_app && !want_email {
+        return Ok(false);
     }
 
     let title = {
@@ -188,48 +197,65 @@ pub async fn create_notification_in_tx(
     let body = truncate_chars(input.body, MAX_NOTIFICATION_BODY_CHARS);
     let target_url = sanitize_target_url(input.target_url);
 
-    let inserted: Option<i64> = sqlx::query_scalar(
-        "INSERT INTO notifications (
-             user_id, kind, actor_id, title, body,
-             target_url, target_recipe_id, target_comment_id, dedupe_key
-         )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         ON CONFLICT (user_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
-         RETURNING id",
-    )
-    .bind(input.recipient_id)
-    .bind(input.kind.as_str())
-    .bind(input.actor_id)
-    .bind(&title)
-    .bind(&body)
-    .bind(&target_url)
-    .bind(input.target_recipe_id)
-    .bind(input.target_comment_id)
-    .bind(input.dedupe_key)
-    .fetch_optional(&mut *conn)
-    .await?;
+    let in_app_inserted = if want_in_app {
+        let inserted: Option<i64> = sqlx::query_scalar(
+            "INSERT INTO notifications (
+                 user_id, kind, actor_id, title, body,
+                 target_url, target_recipe_id, target_comment_id, dedupe_key
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+             ON CONFLICT (user_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
+             RETURNING id",
+        )
+        .bind(input.recipient_id)
+        .bind(input.kind.as_str())
+        .bind(input.actor_id)
+        .bind(&title)
+        .bind(&body)
+        .bind(&target_url)
+        .bind(input.target_recipe_id)
+        .bind(input.target_comment_id)
+        .bind(input.dedupe_key)
+        .fetch_optional(&mut *conn)
+        .await?;
 
-    if inserted.is_none() {
-        return Ok(false);
+        if inserted.is_some() {
+            // Enforce per-user retention cap using the (user_id, id DESC) index.
+            sqlx::query(
+                "DELETE FROM notifications
+                 WHERE user_id = $1
+                   AND id IN (
+                       SELECT id FROM notifications
+                       WHERE user_id = $1
+                       ORDER BY id DESC
+                       OFFSET $2
+                   )",
+            )
+            .bind(input.recipient_id)
+            .bind(MAX_NOTIFICATIONS_PER_USER)
+            .execute(&mut *conn)
+            .await?;
+            true
+        } else {
+            false
+        }
+    } else {
+        false
+    };
+
+    let deduped = want_in_app && !in_app_inserted && input.dedupe_key.is_some();
+    if want_email && !deduped {
+        let _ = crate::db::email_outbox::enqueue_notification_email_in_tx(
+            conn,
+            &input,
+            &title,
+            &body,
+            target_url.as_deref(),
+        )
+        .await?;
     }
 
-    // Enforce per-user retention cap using the (user_id, id DESC) index.
-    sqlx::query(
-        "DELETE FROM notifications
-         WHERE user_id = $1
-           AND id IN (
-               SELECT id FROM notifications
-               WHERE user_id = $1
-               ORDER BY id DESC
-               OFFSET $2
-           )",
-    )
-    .bind(input.recipient_id)
-    .bind(MAX_NOTIFICATIONS_PER_USER)
-    .execute(&mut *conn)
-    .await?;
-
-    Ok(true)
+    Ok(in_app_inserted)
 }
 
 pub async fn unread_count(pool: &PgPool, user_id: Uuid) -> Result<i64, sqlx::Error> {

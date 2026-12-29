@@ -172,3 +172,88 @@ pub async fn publish_app_announcement(
     })
     .await
 }
+
+#[cfg(feature = "server")]
+fn map_unsubscribe_token_error(
+    err: crate::email::unsubscribe::UnsubscribeTokenError,
+) -> ServerFnError {
+    use crate::email::unsubscribe::UnsubscribeTokenError;
+    match err {
+        UnsubscribeTokenError::Expired => ServerFnError::new(
+            "This unsubscribe link has expired. Open Notification settings to update your email preferences.",
+        ),
+        UnsubscribeTokenError::Malformed | UnsubscribeTokenError::InvalidSignature => {
+            ServerFnError::new(
+                "This unsubscribe link is invalid. Open Notification settings to update your email preferences.",
+            )
+        }
+        UnsubscribeTokenError::MissingSecret => {
+            tracing::error!("Unsubscribe signing key is unavailable");
+            ServerFnError::new(
+                "We couldn't verify this unsubscribe link right now. Please try again later or open Notification settings.",
+            )
+        }
+    }
+}
+
+#[server]
+pub async fn preview_email_unsubscribe(token: String) -> Result<UnsubscribePreview, ServerFnError> {
+    crate::security::enforce_request_budget(None, crate::security::RequestClass::PublicDiscovery)
+        .map_err(|_| ServerFnError::new("Too many requests. Wait a moment and retry."))?;
+    let claims = crate::email::unsubscribe::verify_unsubscribe_token(&token)
+        .map_err(map_unsubscribe_token_error)?;
+    let already_unsubscribed = crate::security::run_with_database_budget(
+        crate::security::DATABASE_EXECUTION_BUDGET,
+        async move {
+            let pool = crate::db::get_pool();
+            let exists: bool =
+                sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)")
+                    .bind(claims.uid)
+                    .fetch_one(&pool)
+                    .await?;
+            if !exists {
+                return Ok::<bool, sqlx::Error>(true);
+            }
+            let prefs = crate::db::notifications::get_preferences(&pool, claims.uid).await?;
+            Ok(!claims.cat.is_enabled(&prefs))
+        },
+    )
+    .await
+    .map_err(|_| ServerFnError::new("Request timed out. Please retry."))?
+    .map_err(|err| {
+        tracing::error!(error = %err, "Failed to preview email unsubscribe");
+        ServerFnError::new("Unable to verify unsubscribe link. Please retry.")
+    })?;
+    Ok(UnsubscribePreview {
+        category: claims.cat,
+        already_unsubscribed,
+    })
+}
+
+#[server]
+pub async fn confirm_email_unsubscribe(
+    token: String,
+) -> Result<EmailUnsubscribeCategory, ServerFnError> {
+    crate::security::enforce_request_budget(None, crate::security::RequestClass::Mutation)
+        .map_err(|_| ServerFnError::new("Too many requests. Wait a moment and retry."))?;
+    let claims = crate::email::unsubscribe::verify_unsubscribe_token(&token)
+        .map_err(map_unsubscribe_token_error)?;
+    crate::security::run_with_database_budget(
+        crate::security::DATABASE_EXECUTION_BUDGET,
+        async move {
+            crate::db::email_outbox::apply_unsubscribe(
+                &crate::db::get_pool(),
+                claims.uid,
+                claims.cat,
+            )
+            .await
+        },
+    )
+    .await
+    .map_err(|_| ServerFnError::new("Request timed out. Please retry."))?
+    .map_err(|err| {
+        tracing::error!(error = %err, "Failed to confirm email unsubscribe");
+        ServerFnError::new("Unable to update your email preferences. Please retry.")
+    })?;
+    Ok(claims.cat)
+}
