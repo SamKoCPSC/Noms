@@ -22,6 +22,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/sign-in.webp"),
+                        video: None,
                         size: (750, 305),
                         caption: "Choose a sign-in provider to open your recipe book.",
                     },
@@ -40,6 +41,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/mobile-browse.webp"),
+                        video: Some(asset!("/assets/landing/mobile-browse.mp4")),
                         size: (390, 780),
                         caption: "Browse recipes from a phone.",
                     },
@@ -61,6 +63,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/discover.webp"),
+                        video: Some(asset!("/assets/landing/discover.mp4")),
                         size: (1120, 780),
                         caption: "Open a public recipe from Explore.",
                     },
@@ -91,6 +94,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cook-profile.webp"),
+                        video: None,
                         size: (445, 545),
                         caption: "Penguini’s public profile lists the cookie recipe.",
                     },
@@ -112,6 +116,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/library.webp"),
+                        video: None,
                         size: (1317, 530),
                         caption: "The cookie recipe in Penguini’s dashboard library.",
                     },
@@ -157,6 +162,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/editor.webp"),
+                        video: None,
                         size: (1332, 800),
                         caption: "The Basics panel for Penguini’s cookies.",
                     },
@@ -187,6 +193,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/mobile-edit.webp"),
+                        video: Some(asset!("/assets/landing/mobile-edit.mp4")),
                         size: (390, 780),
                         caption: "Recipe editing on a phone.",
                     },
@@ -208,6 +215,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-ingredients.webp"),
+                        video: None,
                         size: (1402, 318),
                         caption: "Step 2 uses cream cheese and sugar to make the filling.",
                     },
@@ -220,6 +228,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-divide.webp"),
+                        video: None,
                         size: (1402, 676),
                         caption: "The step 1 input picker filtered to Sugar shows Split evenly across 2 steps. Screen readers announce that button as “Divide Sugar”. If you see “+ Divide amount”, link sugar to the second step first.",
                     },
@@ -232,6 +241,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-portion.webp"),
+                        video: None,
                         size: (1402, 870),
                         caption: "The crust uses 40 g and the filling has 100 g so far. Together they account for 140 of the 200 g.",
                     },
@@ -244,6 +254,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-breakdown.webp"),
+                        video: None,
                         size: (1402, 994),
                         caption: "Fully allocated means the 40 g for the crust and 160 g for the filling add up to 200 g. Remove split keeps the links and clears the portions.",
                     },
@@ -256,6 +267,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-picker.webp"),
+                        video: None,
                         size: (1402, 876),
                         caption: "Step 3 uses the mixture from step 2, sour cream and vanilla. The cream cheese is already in the mixture.",
                     },
@@ -268,6 +280,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-diagram.webp"),
+                        video: None,
                         size: (1398, 1562),
                         caption: "Selecting step 5 highlights the crust from step 1 and the filling from step 4.",
                     },
@@ -280,6 +293,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-scaled-sugar.webp"),
+                        video: None,
                         size: (780, 1688),
                         caption: "Step 2 calls for 180 g of sugar. The checklist includes the crust’s 45 g too, for a total of 225 g.",
                     },
@@ -292,6 +306,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-cooking.webp"),
+                        video: None,
                         size: (780, 1280),
                         caption: "Changing from 8 to 9 servings scales the sour cream from 180 g to 202.5 g and the vanilla from 10 g to 11.25 g.",
                     },
@@ -325,6 +340,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/image-editor.webp"),
+                        video: Some(asset!("/assets/landing/features/image-editor.mp4")),
                         size: (1084, 752),
                         caption: "Crop, rotate, and adjust a photo in the image editor.",
                     },
@@ -364,6 +380,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cook-profile.webp"),
+                        video: None,
                         size: (445, 545),
                         caption: "A visitor can find the public cookie recipe on Penguini’s profile.",
                     },
@@ -376,6 +393,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/visibility.webp"),
+                        video: None,
                         size: (720, 116),
                         caption: "Change who can view a recipe anytime under Recipe visibility.",
                     },
@@ -403,6 +421,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/history.webp"),
+                        video: None,
                         size: (1704, 999),
                         caption: "Two published batches in the cookie recipe’s version history.",
                     },
@@ -415,6 +434,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/compare.webp"),
+                        video: None,
                         size: (1548, 339),
                         caption: "Inspect differences between published versions of a cookie recipe.",
                     },
@@ -427,11 +447,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/restore.webp"),
+                        video: None,
                         size: (1608, 317),
                         caption: "Open any earlier batch and click Restore to make it current again.",
                     },
                     Shot {
                         image: asset!("/assets/how-to/restored.webp"),
+                        video: None,
                         size: (1704, 1344),
                         caption: "Restoring the first bake adds a third entry and preserves both earlier versions.",
                     },
@@ -477,6 +499,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/lineage.webp"),
+                        video: None,
                         size: (1332, 440),
                         caption: "Follow the cookie recipe’s published versions in the graph.",
                     },
@@ -504,6 +527,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/ingredient-checklist.webp"),
+                        video: Some(asset!("/assets/landing/features/ingredient-checklist.mp4")),
                         size: (440, 732),
                         caption: "Checked ingredients mark what is ready to cook.",
                     },
@@ -516,6 +540,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/cook-1.webp"),
+                        video: Some(asset!("/assets/landing/cook-mobile.mp4")),
                         size: (390, 780),
                         caption: "The first instruction for miso mushroom ramen in mobile cooking mode.",
                     },
@@ -537,6 +562,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cookie-ingredients.webp"),
+                        video: None,
                         size: (597, 450),
                         caption: "The original batch calls for 200 g butter and 300 g flour.",
                     },
@@ -549,6 +575,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/servings.webp"),
+                        video: Some(asset!("/assets/landing/features/servings.mp4")),
                         size: (440, 572),
                         caption: "The calculator scales noodles from two servings to four.",
                     },
@@ -561,6 +588,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cookie-target.webp"),
+                        video: None,
                         size: (597, 506),
                         caption: "Butter is selected and the desired amount is 150 g.",
                     },
@@ -573,6 +601,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cookie-scaled.webp"),
+                        video: None,
                         size: (549, 291),
                         caption: "The scaled list now calls for 150 g butter and 225 g flour.",
                     },
@@ -594,6 +623,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/collections.webp"),
+                        video: Some(asset!("/assets/landing/features/collections.mp4")),
                         size: (1108, 716),
                         caption: "Separate albums for weeknight dinners, baking, and cooking for friends.",
                     },
@@ -651,6 +681,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/pantry.webp"),
+                        video: Some(asset!("/assets/landing/features/pantry.mp4")),
                         size: (955, 600),
                         caption: "Pantry entries with their quantities and units.",
                     },
@@ -702,6 +733,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/grocery-list.webp"),
+                        video: Some(asset!("/assets/landing/features/grocery-list.mp4")),
                         size: (944, 590),
                         caption: "Check off items as you shop, then move purchased groceries straight into a pantry.",
                     },
@@ -723,6 +755,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/meal-plan.webp"),
+                        video: Some(asset!("/assets/how-to/meal-plan.mp4")),
                         size: (1120, 581),
                         caption: "Plan meals across your week, customize slots, and send planned recipes to a grocery list.",
                     },
@@ -768,6 +801,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/discussions-mobile.webp"),
+                        video: None,
                         size: (740, 3094),
                         caption: "Reading and posting in a recipe discussion on a phone.",
                     },
@@ -780,6 +814,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cooking-attempt.webp"),
+                        video: Some(asset!("/assets/how-to/cooking-attempt.mp4")),
                         size: (620, 601),
                         caption: "Log the version you cooked, jot down notes, and attach photos of your finished dish.",
                     },
@@ -792,6 +827,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/discussions.webp"),
+                        video: Some(asset!("/assets/landing/features/discussions.mp4")),
                         size: (1960, 1766),
                         caption: "Replies nest beneath the comment they answer.",
                     },
@@ -819,6 +855,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/import.webp"),
+                        video: None,
                         size: (1035, 1548),
                         caption: "Paste the copied recipe into the import form.",
                     },
@@ -855,6 +892,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/recipe-export.webp"),
+                        video: Some(asset!("/assets/landing/features/recipe-export.mp4")),
                         size: (640, 546),
                         caption: "Choose a file format and whether to include saved images.",
                     },
@@ -882,6 +920,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/settings.webp"),
+                        video: None,
                         size: (1704, 969),
                         caption: "Penguini’s editable public profile details.",
                     },
@@ -906,6 +945,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/notifications.webp"),
+                        video: Some(asset!("/assets/how-to/notifications.mp4")),
                         size: (920, 705),
                         caption: "Filter by unread, mark notifications read, or jump straight to a discussion or fork.",
                     },
@@ -918,6 +958,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/notification-preferences.webp"),
+                        video: Some(asset!("/assets/how-to/notification-preferences.mp4")),
                         size: (880, 846),
                         caption: "Toggle in-app and saved email alert preferences by category in Notification settings.",
                     },
