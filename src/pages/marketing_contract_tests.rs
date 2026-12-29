@@ -253,6 +253,49 @@ fn how_to_search_matches_divided_ingredient_copy_and_captions() {
 }
 
 #[test]
+fn how_to_videos_keep_webp_posters_and_reduced_motion_fallbacks() {
+    let html = dioxus_ssr::render_element(rsx! { super::how_to::HowTo {} });
+    assert_eq!(html.matches("class=\"guide-video\"").count(), 16);
+    assert_eq!(html.matches("class=\"guide-video-toggle\"").count(), 16);
+    assert!(html.contains("preload=\"none\""));
+    assert!(html.contains("type=\"video/mp4\""));
+    assert!(html.contains("poster=\""));
+    assert!(html.contains("Pause preview:"));
+    for section_id in [
+        "id=\"add-meal\"",
+        "id=\"cooking-attempt\"",
+        "id=\"notifications-inbox\"",
+        "id=\"notification-preferences\"",
+    ] {
+        let slice = html
+            .split_once(section_id)
+            .expect(section_id)
+            .1
+            .split_once("</article>")
+            .unwrap()
+            .0;
+        assert!(
+            slice.contains("class=\"guide-video\""),
+            "{section_id} missing video"
+        );
+    }
+
+    let how_to_css = include_str!("../../assets/how-to.css");
+    let reduced_motion = how_to_css
+        .split("@media (prefers-reduced-motion: reduce)")
+        .nth(1)
+        .expect("how-to.css should define prefers-reduced-motion fallback");
+    assert!(reduced_motion.contains(".guide-video"));
+    assert!(reduced_motion.contains(".guide-video-toggle"));
+    let print_css = how_to_css
+        .split("@media print")
+        .nth(1)
+        .expect("how-to.css should define print fallback");
+    assert!(print_css.contains(".guide-video"));
+    assert!(print_css.contains(".guide-video-toggle"));
+}
+
+#[test]
 fn public_page_copy_does_not_claim_unshipped_full_search() {
     let marketing_copy = include_str!("../../docs/design/NOMS-013/page-copy.md");
     let production_copy = [

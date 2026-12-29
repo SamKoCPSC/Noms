@@ -35,6 +35,7 @@ pub(super) struct Task {
 #[derive(Clone, Copy, PartialEq)]
 struct Shot {
     image: Asset,
+    video: Option<Asset>,
     size: (u32, u32),
     caption: &'static str,
 }
@@ -104,8 +105,87 @@ fn GuideSearch() -> Element {
 }
 
 #[component]
+fn GuideShot(shot: Shot, modal_open: bool, on_enlarge: EventHandler<Shot>) -> Element {
+    let mut ready = use_signal(|| false);
+    let mut local_paused = use_signal(|| false);
+    let mut video_failed = use_signal(|| false);
+    let video_id = use_hook(|| format!("guide-shot-{}-video", uuid::Uuid::new_v4()));
+    let active_video = shot.video.filter(|_| !video_failed());
+
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = modal_open;
+    #[cfg(target_arch = "wasm32")]
+    let paused = local_paused() || modal_open;
+    #[cfg(target_arch = "wasm32")]
+    let handle = use_hook(|| {
+        std::rc::Rc::new(std::cell::RefCell::new(
+            None::<super::home_video::VideoHandle>,
+        ))
+    });
+    #[cfg(target_arch = "wasm32")]
+    {
+        let handle = handle.clone();
+        use_effect(use_reactive(&paused, move |paused_now| {
+            if let Some(active) = handle.borrow().as_ref() {
+                active.set_paused(paused_now);
+            }
+        }));
+    }
+
+    rsx! {
+        figure {
+            button { r#type: "button", class: "guide-shot", aria_label: "Enlarge screenshot: {shot.caption}",
+                onclick: move |_| on_enlarge.call(shot),
+                span { class: "guide-shot-frame",
+                    img { src: shot.image, width: "{shot.size.0}", height: "{shot.size.1}", alt: shot.caption, loading: "lazy", decoding: "async" }
+                    if let Some(video_src) = active_video {
+                        video {
+                            id: "{video_id}",
+                            class: "guide-video",
+                            "data-ready": if ready() { "true" } else { "false" },
+                            poster: "{shot.image}",
+                            width: "{shot.size.0}",
+                            height: "{shot.size.1}",
+                            muted: true,
+                            r#loop: true,
+                            playsinline: true,
+                            preload: "none",
+                            aria_hidden: "true",
+                            onplaying: move |_| ready.set(true),
+                            onerror: move |_| video_failed.set(true),
+                            onmounted: move |_| {
+                                #[cfg(target_arch = "wasm32")]
+                                {
+                                    *handle.borrow_mut() = super::home_video::observe_video(&video_id, paused);
+                                }
+                            },
+                            source { src: "{video_src}", r#type: "video/mp4", onerror: move |_| video_failed.set(true) }
+                        }
+                    }
+                }
+            }
+            figcaption {
+                span { "{shot.caption}" }
+                if active_video.is_some() {
+                    button {
+                        class: "guide-video-toggle",
+                        r#type: "button",
+                        aria_pressed: local_paused(),
+                        aria_label: if local_paused() { format!("Play preview: {}", shot.caption) } else { format!("Pause preview: {}", shot.caption) },
+                        onclick: move |_| local_paused.toggle(),
+                        if local_paused() { "Play" } else { "Pause" }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
 fn ChapterGuide(chapter: &'static Chapter) -> Element {
     let mut enlarged = use_signal(|| None::<Shot>);
+    let mut modal_video_failed = use_signal(|| false);
+    let modal_open = enlarged().is_some();
     rsx! {
         details { class: "guide-chapter",
             summary {
@@ -122,12 +202,13 @@ fn ChapterGuide(chapter: &'static Chapter) -> Element {
                         h4 { a { href: "#{task.id}", "{task.title}" } }
                         GuideText { text: task.body }
                         for shot in task.shots {
-                            figure {
-                                button { r#type: "button", class: "guide-shot", aria_label: "Enlarge screenshot: {shot.caption}",
-                                    onclick: move |_| enlarged.set(Some(*shot)),
-                                    img { src: shot.image, width: "{shot.size.0}", height: "{shot.size.1}", alt: shot.caption, loading: "lazy", decoding: "async" }
-                                }
-                                figcaption { "{shot.caption}" }
+                            GuideShot {
+                                shot: *shot,
+                                modal_open,
+                                on_enlarge: move |selected| {
+                                    modal_video_failed.set(false);
+                                    enlarged.set(Some(selected));
+                                },
                             }
                         }
                     }
@@ -140,7 +221,24 @@ fn ChapterGuide(chapter: &'static Chapter) -> Element {
                 div { class: "guide-dialog", onclick: move |e| e.stop_propagation(),
                     header { h2 { id: "guide-shot-caption", "{shot.caption}" }
                         button { id: "guide-close", class: "btn btn-secondary", onclick: move |_| enlarged.set(None), "Close" } }
-                    div { class: "guide-full-image", img { src: shot.image, alt: shot.caption } }
+                    div { class: "guide-full-image",
+                        if let Some(video_src) = shot.video.filter(|_| !modal_video_failed() && !super::home_video::prefers_reduced_motion()) {
+                            video {
+                                class: "guide-full-video",
+                                poster: "{shot.image}",
+                                controls: true,
+                                autoplay: true,
+                                muted: true,
+                                r#loop: true,
+                                playsinline: true,
+                                aria_label: shot.caption,
+                                onerror: move |_| modal_video_failed.set(true),
+                                source { src: "{video_src}", r#type: "video/mp4", onerror: move |_| modal_video_failed.set(true) }
+                            }
+                        } else {
+                            img { src: shot.image, alt: shot.caption }
+                        }
+                    }
                 }
             }
         }

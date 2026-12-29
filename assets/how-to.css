@@ -54,9 +54,14 @@
 .guide-reading p, .guide-walks li { line-height: 1.65; max-width: 68ch; }
 .guide-reading figure { width: fit-content; max-width: 100%; margin: 16px 0 4px; }
 .guide-shot { display: block; max-width: 100%; padding: 5px; background: var(--neumo-surface); border: 1px solid var(--border-color); border-radius: 12px; cursor: zoom-in; }
+.guide-shot-frame { position: relative; display: block; }
 .guide-shot img { display: block; max-width: 100%; max-height: 330px; width: auto; height: auto; border-radius: 8px; }
+.guide-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.guide-video[data-ready="true"] { opacity: 1; }
 #visual-flow .guide-shot img { max-height: 640px; }
-.guide-reading figcaption { color: var(--text-secondary); margin-top: 8px; font-size: 14px; }
+.guide-reading figcaption { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; color: var(--text-secondary); margin-top: 8px; font-size: 14px; }
+.guide-video-toggle { padding: 3px 10px; border: 1px solid var(--border-color); border-radius: 999px; background: transparent; color: var(--text-secondary); font: 700 11px/1.2 var(--font-body); cursor: pointer; flex-shrink: 0; transition: color .18s ease, border-color .18s ease; }
+.guide-video-toggle:hover, .guide-video-toggle:focus-visible { color: var(--text-primary); border-color: var(--accent-ink); }
 .guide-index-link { display: inline-block; margin-top: 18px; }
 .guide-faq { display: grid; }
 .guide-faq a { padding: 12px 0; border-bottom: 1px solid var(--border-color); }
@@ -66,7 +71,7 @@
 .guide-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; }
 .guide-dialog header h2 { font-size: 18px; margin: 0; }
 .guide-full-image { overflow: auto; min-height: 0; padding: 8px; text-align: center; }
-.guide-full-image img { max-width: 100%; height: auto; margin: 0 auto; }
+.guide-full-image img, .guide-full-video { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 8px; }
 @media (max-width: 760px) {
     .feature-guide { width: calc(100% - 32px); }
     .guide-layout { grid-template-columns: minmax(0, 1fr); padding-top: 22px; gap: 20px; }
@@ -84,5 +89,11 @@
     .guide-chapter > summary { padding: 16px; gap: 12px; }
     .guide-chapter summary img { width: 34px; height: 34px; }
     .guide-group { margin-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .guide-video, .guide-video-toggle { display: none !important; }
+}
+@media print {
+    .guide-video, .guide-video-toggle { display: none !important; }
 }
 .guide-credits { margin-top: 40px; text-align: center; font-size: 13px; }
