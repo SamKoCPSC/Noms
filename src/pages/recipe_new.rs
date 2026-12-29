@@ -700,6 +700,10 @@ pub fn RecipeNew() -> Element {
             error.set(Some(message));
             return;
         }
+        if let Some(message) = crate::step_timers::publish_error(&instructions) {
+            error.set(Some(message));
+            return;
+        }
 
         // ── Early guard: images still processing ────────────────────────
         // Belt-and-suspenders — `ImageUpload::upload_all()` also checks
@@ -1302,6 +1306,7 @@ pub fn RecipeNew() -> Element {
                                         },
                                     }
                                     super::recipe_inputs::InputPicker { steps, ingredients, step_numbers, index: idx }
+                                    super::recipe_timers::StepTimersEditor { steps, step_numbers, index: idx }
                                     if !steps()[idx].photos.is_empty() {
                                         div {
                                             display: "flex",

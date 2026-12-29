@@ -59,6 +59,15 @@ pub(crate) mod render {
             out.push_str("<li>");
             paragraph(out, Some(&step.text), "authored");
             paragraph(out, portions.get(&step.id).map(String::as_str), "portion");
+            if !step.timers.is_empty() {
+                let timers = step
+                    .timers
+                    .iter()
+                    .map(crate::step_timers::format_timer_badge)
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                paragraph(out, Some(&format!("Timer: {timers}")), "portion");
+            }
             photos(out, &step.photos, embedded, &format!("Step {label}"));
             steps(
                 out,
@@ -240,5 +249,53 @@ mod tests {
         assert!(html.contains("form-action 'none'") && html.contains("base-uri 'none'"));
         assert!(html.contains("Cook") && html.contains("Stir"));
         assert!(!html.contains("src=\"https:"));
+    }
+
+    #[test]
+    fn offline_html_renders_step_timers_and_per_step_ingredient_notes() {
+        let butter = crate::types::RecipeIngredient {
+            name: "Butter".into(),
+            amount: "200".into(),
+            unit: "g".into(),
+            ..Default::default()
+        };
+        let recipe = crate::types::Recipe {
+            id: uuid::Uuid::new_v4(),
+            user_id: uuid::Uuid::new_v4(),
+            title: "Cheesecake".into(),
+            description: None,
+            commentary: None,
+            ingredients: vec![butter.clone()],
+            instructions: vec![crate::types::RecipeStep {
+                text: "Bake the crust.".into(),
+                inputs: vec![crate::types::StepInput::Ingredient {
+                    id: butter.id,
+                    allocation: None,
+                    note: Some("melted".into()),
+                }],
+                timers: vec![crate::types::StepTimer {
+                    id: crate::types::RecipeNodeId::default(),
+                    duration_seconds: 900,
+                    max_duration_seconds: Some(1200),
+                    label: "Bake".into(),
+                }],
+                ..Default::default()
+            }],
+            equipment: vec![],
+            images: vec![],
+            visibility: "public".into(),
+            visibility_after_restore: None,
+            prep_time_minutes: None,
+            cook_time_minutes: None,
+            servings: Some(8),
+            author_username: "penguini".into(),
+            author_avatar_url: None,
+            engagement: None,
+            created_at: chrono::Utc::now(),
+            updated_at: chrono::Utc::now(),
+        };
+        let html = article(&recipe, &[], &Default::default(), &[], None);
+        assert!(html.contains("200 g Butter · melted"));
+        assert!(html.contains("Bake · 15–20 min"));
     }
 }

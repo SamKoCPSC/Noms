@@ -640,7 +640,12 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             return;
         }
 
-        if let Some(message) = crate::portions::publish_error(&ings, &build_step_tree(&sts)) {
+        let instructions = build_step_tree(&sts);
+        if let Some(message) = crate::portions::publish_error(&ings, &instructions) {
+            form_error.set(Some(message));
+            return;
+        }
+        if let Some(message) = crate::step_timers::publish_error(&instructions) {
             form_error.set(Some(message));
             return;
         }
@@ -1404,6 +1409,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
                                         },
                                     }
                                     super::recipe_inputs::InputPicker { steps, ingredients, step_numbers, index: idx }
+                                    super::recipe_timers::StepTimersEditor { steps, step_numbers, index: idx }
                                     if !steps()[idx].photos.is_empty() {
                                         div {
                                             display: "flex",

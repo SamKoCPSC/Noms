@@ -331,6 +331,7 @@ pub(crate) fn labels(
 ) -> Labels {
     let ordered = crate::recipe_flow::numbered_steps(steps);
     let amounts = display_amounts(ingredients, &ordered, multiplier);
+    let scale = if multiplier > 0.0 { multiplier } else { 1.0 };
     let mut labels = Labels::new();
     for item in ordered {
         let parts: Vec<_> = item
@@ -338,9 +339,22 @@ pub(crate) fn labels(
             .inputs
             .iter()
             .filter_map(|input| {
-                let amount = amounts.get(&(item.step.id, input.id()))?;
+                let note = input.note();
+                let amount = amounts.get(&(item.step.id, input.id()));
+                if amount.is_none() && note.is_none() {
+                    return None;
+                }
                 let row = ingredients.iter().find(|row| row.id == input.id())?;
-                Some(row.display_line(amount))
+                let base = if let Some(amount) = amount {
+                    row.display_line(amount)
+                } else {
+                    let scaled = crate::utils::recipe_scaler::scaled_amount(&row.amount, scale);
+                    row.display_line(scaled.as_deref().unwrap_or(&row.amount))
+                };
+                Some(match note {
+                    Some(note) => format!("{base} · {note}"),
+                    None => base,
+                })
             })
             .collect();
         if !parts.is_empty() {
@@ -371,6 +385,7 @@ mod tests {
                     value: value.into(),
                 }
             }),
+            note: None,
         }
     }
     fn split(row: &RecipeIngredient, values: &[&str]) -> Split {

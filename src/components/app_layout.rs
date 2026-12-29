@@ -10,6 +10,7 @@ use crate::utils::theme::use_theme;
 pub fn AppLayout() -> Element {
     let theme = use_theme();
     use_context_provider(|| theme);
+    crate::components::active_timer_bar::use_active_timers_provider();
     let route = use_route::<crate::Route>();
     // The hook owns the registrations until this layout unmounts.
     #[cfg(target_arch = "wasm32")]
@@ -26,6 +27,7 @@ pub fn AppLayout() -> Element {
             }
             Footer {}
             crate::components::mobile::MobileNavigation {}
+            crate::components::active_timer_bar::ActiveTimerBar { in_modal: false }
             crate::pages::achievement_toast::AchievementToasts {}
         }
     }

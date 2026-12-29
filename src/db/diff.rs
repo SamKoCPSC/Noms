@@ -192,11 +192,20 @@ fn format_comparison_value(
             *value = label.into();
         }
         serde_json::Value::Object(row)
+            if row.contains_key("duration_seconds") && row.contains_key("id") =>
+        {
+            let timer: crate::types::StepTimer =
+                serde_json::from_value(value.take()).map_err(DbError::SerdeJson)?;
+            let label = crate::step_timers::format_timer_badge(&timer);
+            *label_bytes += label.len();
+            *value = label.into();
+        }
+        serde_json::Value::Object(row)
             if row.contains_key("sub_steps") || row.contains_key("amount") =>
         {
             row.remove("id");
             row.remove("vocabulary_id");
-            for key in ["inputs", "sub_steps", "substitutes"] {
+            for key in ["inputs", "timers", "sub_steps", "substitutes"] {
                 if let Some(child) = row.get_mut(key) {
                     format_comparison_value(child, ingredients, steps, label_bytes)?;
                 }
@@ -214,18 +223,18 @@ fn diff_values(
     changes: &mut Vec<SnapshotChange>,
 ) {
     match (old_value, new_value) {
-        // An input is one typed reference, even when both its kind and ID change.
+        // Inputs and timers are compared as atomic step entries rather than leaking sub-field IDs.
         (serde_json::Value::Object(old), serde_json::Value::Object(new))
-            if !path.contains("/inputs/") =>
+            if !path.contains("/inputs/") && !path.contains("/timers/") =>
         {
             let mut keys = old.keys().chain(new.keys()).collect::<Vec<_>>();
             keys.sort();
             keys.dedup();
             for key in keys {
                 let child_path = format!("{path}/{}", escape_json_pointer_token(key));
-                // Empty inputs are omitted on disk. Compare the first and last
-                // links individually just like edits to an existing list.
-                if key == "inputs" {
+                // Empty inputs and timers are omitted on disk. Compare the first and last
+                // entries individually just like edits to an existing list.
+                if key == "inputs" || key == "timers" {
                     let empty = serde_json::Value::Array(Vec::new());
                     diff_values(
                         &child_path,
@@ -500,11 +509,13 @@ mod tests {
         old.instructions[0].inputs = vec![StepInput::Ingredient {
             id,
             allocation: Some(Allocation::Amount { value: "2".into() }),
+            note: None,
         }];
         let mut new = old.clone();
         new.instructions[0].inputs[0] = StepInput::Ingredient {
             id,
             allocation: Some(Allocation::Remaining),
+            note: None,
         };
         let changes = comparison_diff(&old, &new).unwrap();
         assert_eq!(changes.len(), 1);
@@ -689,5 +700,56 @@ mod tests {
     #[test]
     fn change_summary_preserves_the_empty_diff_message() {
         assert_eq!(change_summary(&[]), "No content changes");
+    }
+
+    #[test]
+    fn comparison_diff_formats_step_timers_and_input_notes_without_leaking_ids() {
+        use crate::types::{Allocation, RecipeNodeId, StepInput, StepTimer};
+        let mut old = recipe_to_snapshot(&complete_recipe(), vec![]);
+        let ing_id = old.ingredients[0].id;
+        let timer_id = RecipeNodeId::default();
+        old.instructions[0].inputs = vec![StepInput::Ingredient {
+            id: ing_id,
+            allocation: Some(Allocation::Amount { value: "2".into() }),
+            note: Some("melted".into()),
+        }];
+        let mut new = old.clone();
+        new.instructions[0].inputs[0] = StepInput::Ingredient {
+            id: ing_id,
+            allocation: Some(Allocation::Amount { value: "2".into() }),
+            note: Some("softened".into()),
+        };
+        new.instructions[0].timers = vec![StepTimer {
+            id: timer_id,
+            duration_seconds: 900,
+            max_duration_seconds: Some(1200),
+            label: "Bake".into(),
+        }];
+
+        let changes = comparison_diff(&old, &new).unwrap();
+        let note_change = changes
+            .iter()
+            .find(|c| c.path == "/instructions/0/inputs/0")
+            .expect("expected input note change");
+        assert!(note_change
+            .old_value
+            .as_ref()
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| s.contains("melted")));
+        assert!(note_change
+            .value
+            .as_ref()
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| s.contains("softened")));
+
+        let timer_change = changes
+            .iter()
+            .find(|c| c.path == "/instructions/0/timers/0")
+            .expect("expected per-timer diff at /instructions/0/timers/0");
+        assert_eq!(
+            timer_change.value.as_ref().and_then(|v| v.as_str()),
+            Some("Bake · 15–20 min")
+        );
+        assert!(!format!("{changes:?}").contains(&timer_id.0.to_string()));
     }
 }

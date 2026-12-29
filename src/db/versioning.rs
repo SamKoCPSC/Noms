@@ -434,9 +434,27 @@ fn same_steps(a: &[crate::types::RecipeStep], b: &[crate::types::RecipeStep]) ->
         && a.iter().zip(b).all(|(a, b)| {
             a.text == b.text
                 && a.inputs == b.inputs
+                && a.timers == b.timers
                 && a.photos == b.photos
                 && same_steps(&a.sub_steps, &b.sub_steps)
         })
+}
+
+#[cfg(test)]
+#[test]
+fn same_steps_detects_step_timer_changes() {
+    let base = vec![crate::types::RecipeStep {
+        text: "Bake until golden.".into(),
+        ..Default::default()
+    }];
+    let mut updated = base.clone();
+    updated[0].timers.push(crate::types::StepTimer {
+        id: crate::types::RecipeNodeId::default(),
+        duration_seconds: 900,
+        max_duration_seconds: None,
+        label: "Bake".into(),
+    });
+    assert!(!same_steps(&base, &updated));
 }
 
 fn bounded_snapshot_change_summary(older: &RecipeSnapshot, newer: &RecipeSnapshot) -> String {
@@ -6252,6 +6270,7 @@ mod tests {
             allocation: Some(crate::types::Allocation::Amount {
                 value: "1/2".into(),
             }),
+            note: None,
         }];
         let id = Uuid::new_v4();
         original.content.ingredients[0].name = "chickpea".into();

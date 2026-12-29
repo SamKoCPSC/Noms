@@ -70,12 +70,16 @@ pub(super) fn InputPicker(
                 if let Some((_,label,_,food))=choices.iter().find(|(input,_,_,_)|input.id()==item.id()){
                     {
                         let portion=food.and_then(|row|super::recipe_portions::chip_amount(&rows,row,item));
+                        let note=item.note().map(str::to_owned);
                         let target=item.clone();
                         rsx!{
                             button { r#type:"button",class:if matches!(item,StepInput::Step{..}){"flow-chip from-step"}else{"flow-chip"},
                                 aria_label:"Remove {label} from step {number} inputs",
                                 onclick:move |_|toggle(steps,index,target.clone()),
-                                "{label}" if let Some(value)=portion {" · {value}"} " ×"
+                                "{label}"
+                                if let Some(value)=portion {" · {value}"}
+                                if let Some(note)=note {" · {note}"}
+                                " ×"
                             }
                         }
                     }
@@ -97,7 +101,9 @@ pub(super) fn InputPicker(
                 if matches.is_empty() { p { class:"recipe-editor__hint", "No matching ingredients or earlier steps." } }
                 for (item,label,description,food) in matches {
                     {
-                        let checked=row.inputs.iter().any(|link|link.id()==item.id());
+                        let linked = row.inputs.iter().find(|link| link.id() == item.id());
+                        let checked = linked.is_some();
+                        let current_note = linked.map(super::recipe_portions::raw_note).unwrap_or_default().to_owned();
                         let input=item.clone();
                         let id=input.id();
                         rsx!{
@@ -114,6 +120,24 @@ pub(super) fn InputPicker(
                                 }
                                 if checked {
                                     if let Some(ingredient)=food {
+                                        div { class: "step-note-field",
+                                            input {
+                                                r#type: "text",
+                                                class: "neumo-inset input",
+                                                maxlength: crate::types::MAX_STEP_INPUT_NOTE_CHARS as i64,
+                                                placeholder: "Step note (optional, e.g. melted)",
+                                                aria_label: "Step note for {label} in step {number}",
+                                                value: "{current_note}",
+                                                oninput: move |event| {
+                                                    super::recipe_portions::set_note(
+                                                        &mut steps.write(),
+                                                        id,
+                                                        index,
+                                                        event.value(),
+                                                    );
+                                                },
+                                            }
+                                        }
                                         super::recipe_portions::Portions {steps,step_numbers,row:(*ingredient).clone(),current:index}
                                     }
                                 }
@@ -155,7 +179,7 @@ fn InputHelp(label: String) -> Element {
             CheesecakeExample {}
             p { class: "input-guide-note",
                 strong { "Inputs are optional. " }
-                "To divide a measured ingredient, select it and choose Divide amount. Enter a number or fraction, then use Remaining on one other step. Adjust the split under Ingredients."
+                "To divide a measured ingredient, select it and choose + Divide amount (or Split evenly once linked to multiple steps). Enter a number or fraction, then choose Use remaining on one other step. Adjust the split under Ingredients."
             }
         }
     }

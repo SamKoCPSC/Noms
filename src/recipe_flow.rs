@@ -145,14 +145,19 @@ pub(crate) fn input_label(
             .iter()
             .find(|row| row.id == *id)
             .map(|row| {
-                if let Some(amount) = portion {
-                    return row.display_line(amount);
+                let base = if let Some(amount) = portion {
+                    row.display_line(amount)
+                } else {
+                    let amount = crate::utils::recipe_scaler::scaled_amount(
+                        &row.amount,
+                        if multiplier > 0.0 { multiplier } else { 1.0 },
+                    );
+                    row.display_line(amount.as_deref().unwrap_or(&row.amount))
+                };
+                match input.note() {
+                    Some(note) => format!("{base} · {note}"),
+                    None => base,
                 }
-                let amount = crate::utils::recipe_scaler::scaled_amount(
-                    &row.amount,
-                    if multiplier > 0.0 { multiplier } else { 1.0 },
-                );
-                row.display_line(amount.as_deref().unwrap_or(&row.amount))
             })
             .unwrap_or_default(),
         StepInput::Step { id } => steps

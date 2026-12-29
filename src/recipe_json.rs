@@ -298,15 +298,45 @@ mod server {
                 allocation: Some(Allocation::Amount {
                     value: "1/3".into(),
                 }),
+                note: None,
             }];
             first.sub_steps[0].inputs = vec![StepInput::Ingredient {
                 id,
                 allocation: Some(Allocation::Remaining),
+                note: None,
             }];
             let output = export_recipe(&original, vec![]).unwrap();
             let (_, editor) = parse_recipe(&output).unwrap();
             assert_eq!(editor.instructions, original.instructions);
             assert_eq!(editor.ingredients, original.ingredients);
+        }
+
+        #[test]
+        fn step_timers_and_input_notes_round_trip_in_v4_json() {
+            use crate::types::{Allocation, RecipeNodeId, StepInput, StepTimer};
+            let mut original = recipe();
+            let id = original.ingredients[0].id;
+            let timer = StepTimer {
+                id: RecipeNodeId::default(),
+                duration_seconds: 900,
+                max_duration_seconds: Some(1200),
+                label: "Bake".into(),
+            };
+            original.instructions[0].timers = vec![timer.clone()];
+            original.instructions[0].inputs = vec![StepInput::Ingredient {
+                id,
+                allocation: Some(Allocation::Amount { value: "75".into() }),
+                note: Some("melted".into()),
+            }];
+            let output = export_recipe(&original, vec![]).unwrap();
+            let (_, parsed) = parse_recipe(&output).unwrap();
+            assert_eq!(parsed.instructions[0].timers, vec![timer]);
+            assert_eq!(parsed.instructions[0].inputs[0].note(), Some("melted"));
+
+            let mut file: RecipeFile = serde_json::from_str(&output).unwrap();
+            file.snapshot["instructions"][0]["inputs"][0]["note"] = json!("   ");
+            file.snapshot_digest = digest(&file.snapshot).unwrap();
+            assert!(parse_recipe(&encode(&file)).is_err());
         }
 
         #[test]
