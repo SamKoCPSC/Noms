@@ -153,12 +153,12 @@ def build_site_library(ground, library_path):
     pivot.location = point(PLOT, 0, 0, level)
     pivot.rotation_euler.z = radians(PLOT.yaw)
 
-    # Curved full-width cool-limestone walk joining Bouillon Boulevard flush at (81.0, -36.55)
+    # Curved full-width cool-limestone walk joining Bouillon Boulevard flush at (81.6, -38.1)
     route = list(PLOT.walk(48))
     length = sum((Vector(a) - Vector(b)).length for a, b in itertools.pairwise(route))
     count = max(6, ceil(length / 0.64))
     route = [Vector(p) for p in PLOT.walk(count)]
-    # Bouillon Boulevard surface at (81.0, -36.55) is ~1.31 m; tuck 3 mm at t=0 to avoid z-fighting
+    # Bouillon Boulevard surface at (81.6, -38.1) is ~1.31 m; tuck 3 mm at t=0 to avoid z-fighting
     start_level = 1.307
     end_level = level - 0.018
     slab_sections = []

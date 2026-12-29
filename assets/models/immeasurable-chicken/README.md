@@ -30,5 +30,5 @@ All coordinates are in metres with the interior floor at `Z = 0` and visitors en
 
 Installed in [`terraced-village-daylight.blend`](../terraced-village/daylight/models/terraced-village-daylight.blend) under `Village painted scenery / Immeasurable Chicken` via [`source/install.py`](source/install.py):
 
-- **Plot:** Tour `X, Z = (81.5, −24.5)`, yaw `180°` (sun-lit south side of Bouillon Boulevard, across from *Just One More Slice* and west of *The Stock Pot Exchange*), with a level limestone apron and curved limestone walk joining Bouillon Boulevard flush at `(81.0, −36.55)`.
+- **Plot:** Tour `X, Z = (80.5, −23.0)`, yaw `150°` (sun-lit south clearing off Bouillon Boulevard, across from *Just One More Slice* and southwest of *The Stock Pot Exchange*, clear of surrounding spruces and shrubs), with a level limestone apron and curved limestone walk joining Bouillon Boulevard flush at `(81.6, −38.1)`.
 - **Explore interaction:** Aim at the takeout box on the `ORDER HERE` counter and press `F` (or tap) to play `assets/about/immeasurable-chicken.mp3` while the lid hinges open to reveal the comically tiny butterfly shrimp, flaky cheddar biscuit, and cocktail sauce cup, a puff of biscuit dust rises under a solemn spotlight, and the `3.5 / 10` scorecard clipboard tilts upright (`tools/about/three/village-immeasurable-chicken.js`).

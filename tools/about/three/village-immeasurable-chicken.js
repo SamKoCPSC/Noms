@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 const PREFIX = 'Immeasurable Chicken · ';
+const SHOP_YAW = THREE.MathUtils.degToRad(150 - 180);
 const smooth = THREE.MathUtils.smoothstep;
 
 function named(root, name) {
@@ -16,6 +17,33 @@ function namedAll(root, prefix) {
     if (n === prefix || (typeof n === 'string' && n.startsWith(prefix + ' · '))) found.push(object);
   });
   return found;
+}
+
+// Compute tight bounds in shop-aligned space (rotated by -yaw around Y) so hinge
+// and scorecard pivots follow the actual box edges when the shop is angled.
+function alignedBounds(objects, yaw) {
+  const c = Math.cos(-yaw), s = Math.sin(-yaw);
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  for (const root of objects) {
+    root.updateWorldMatrix(true, true);
+    root.traverse(node => {
+      const pos = node.isMesh && node.geometry?.attributes?.position;
+      if (!pos) return;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld);
+        const x = v.x * c + v.z * s;
+        const z = -v.x * s + v.z * c;
+        box.expandByPoint(v.set(x, v.y, z));
+      }
+    });
+  }
+  return box;
+}
+
+function toWorld(x, y, z, yaw) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return new THREE.Vector3(x * c + z * s, y, -x * s + z * c);
 }
 
 export const immeasurableChicken = {
@@ -35,15 +63,18 @@ export const immeasurableChicken = {
 // dry cheddar biscuit, releases a brief puff of biscuit dust under a solemn
 // spotlight, and tilts up the 3.5 / 10 scorecard right before "my day is ruined".
 function revealBox({ pivot: lidPivot, origin: lidOrigin }, room) {
-  const lidBox = new THREE.Box3().setFromObject(lidPivot);
-  // With shop yaw = 180 deg, local +Y (back hinge edge of the box) points along +Z.
-  const hingePos = new THREE.Vector3(
+  const lidBox = alignedBounds([lidPivot], SHOP_YAW);
+  // In shop-aligned coordinates, +Z points toward the back hinge edge of the box.
+  const hingePos = toWorld(
     (lidBox.min.x + lidBox.max.x) * 0.5,
     lidBox.min.y,
     lidBox.max.z,
+    SHOP_YAW,
   );
   const hinge = new THREE.Group();
   hinge.name = 'Box lid hinge';
+  hinge.rotation.order = 'YXZ';
+  hinge.rotation.y = SHOP_YAW;
   hinge.position.copy(hingePos);
   room.add(hinge);
   hinge.attach(lidPivot);
@@ -56,17 +87,19 @@ function revealBox({ pivot: lidPivot, origin: lidOrigin }, room) {
   const scoreNodes = namedAll(room, PREFIX + 'Scorecard');
   let scorePivot = null;
   if (scoreNodes.length) {
-    const sb = new THREE.Box3();
-    for (const node of scoreNodes) sb.expandByObject(node);
+    const sb = alignedBounds(scoreNodes, SHOP_YAW);
     scorePivot = new THREE.Group();
     scorePivot.name = 'Scorecard pivot';
-    // Pivot along front/bottom edge (min.z) so negative X rotation lifts the top
-    // upward while turning the printed scorecard face toward the visitor at -Z.
-    scorePivot.position.set(
+    scorePivot.rotation.order = 'YXZ';
+    scorePivot.rotation.y = SHOP_YAW;
+    // Pivot along front/bottom edge (min.z in shop space) so negative X rotation
+    // lifts the top upward while turning the printed scorecard face toward the visitor.
+    scorePivot.position.copy(toWorld(
       (sb.min.x + sb.max.x) * 0.5,
       sb.min.y,
       sb.min.z,
-    );
+      SHOP_YAW,
+    ));
     room.add(scorePivot);
     for (const node of scoreNodes) scorePivot.attach(node);
   }
@@ -99,10 +132,11 @@ function revealBox({ pivot: lidPivot, origin: lidOrigin }, room) {
   room.add(beam);
 
   const dummy = new THREE.Object3D();
-  const boxCenter = new THREE.Vector3(
+  const boxCenter = toWorld(
     (lidBox.min.x + lidBox.max.x) * 0.5,
     lidBox.min.y + 0.03,
     (lidBox.min.z + lidBox.max.z) * 0.5,
+    SHOP_YAW,
   );
 
   return {
@@ -110,7 +144,7 @@ function revealBox({ pivot: lidPivot, origin: lidOrigin }, room) {
       const sec = Number.isFinite(seconds) ? seconds : t * 5.62;
       // Open smoothly at start, stay open during the verdict, close cleanly at end.
       const open = smooth(sec, 0.05, 0.75) * (1 - smooth(sec, 5.10, 5.58));
-      // Positive X rotation around back edge (+Z) swings the front lip (-Z) up and back.
+      // Positive X rotation around back edge (+Z in shop space) swings the front lip up and back.
       hinge.rotation.x = open * THREE.MathUtils.degToRad(108);
 
       if (foodNode) {
@@ -149,12 +183,12 @@ function revealBox({ pivot: lidPivot, origin: lidOrigin }, room) {
       beamMat.opacity = 0.095 * open;
     },
     finish() {
-      hinge.rotation.set(0, 0, 0);
+      hinge.rotation.x = 0;
       room.attach(lidPivot);
       hinge.removeFromParent();
       if (foodNode) foodNode.position.y = foodOriginY;
       if (scorePivot) {
-        scorePivot.rotation.set(0, 0, 0);
+        scorePivot.rotation.x = 0;
         for (const node of scoreNodes) room.attach(node);
         scorePivot.removeFromParent();
       }

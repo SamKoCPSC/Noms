@@ -53,7 +53,7 @@ PLOTS = {
         offset=1.16, landing=2.09, approach=4.77, apron=2.30,
     ),
     "chicken": Plot(
-        (81.5, -24.5), 180, 7.60, 7.68, (81.0, -36.55), (81.2, -33.6),
-        offset=0.0, landing=2.09, approach=4.77, apron=2.30,
+        (80.5, -23.0), 150, 7.60, 7.68, (81.6, -38.1), (83.5, -34.8),
+        offset=0.0, landing=2.09, approach=3.80, apron=2.30,
     ),
 }

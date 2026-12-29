@@ -42,11 +42,11 @@ function setup(t, id, reduced = false) {
     prop(room, 'Just One More Slice · Pizza', 76.29, 2.149, -51.903, .5, .048, .5, true);
     prop(room, 'Just One More Slice · Cutter', 76.668, 2.124, -51.96, .1, .044, .28, true);
   } else if (id === 'immeasurable-chicken') {
-    prop(room, 'Immeasurable Chicken · Box', 81.29, 1.694, -23.721, .2, .08, .16, true);
-    prop(room, 'Immeasurable Chicken · Box lid', 81.29, 1.731, -23.721, .206, .032, .166, true);
-    prop(room, 'Immeasurable Chicken · Shrimp and biscuit', 81.283, 1.687, -23.716, .156, .043, .078, true);
-    prop(room, 'Immeasurable Chicken · Scorecard', 80.83, 1.639, -23.75, .21, .027, .275, true);
-    prop(room, 'Immeasurable Chicken · Scorecard · ic-scorecard', 80.83, 1.648, -23.75, .178, .002, .237, false);
+    prop(room, 'Immeasurable Chicken · Box', 79.928, 1.654, -22.429, .2, .06, .16, true);
+    prop(room, 'Immeasurable Chicken · Box lid', 79.928, 1.682, -22.430, .206, .034, .166, true);
+    prop(room, 'Immeasurable Chicken · Shrimp and biscuit', 79.916, 1.662, -22.418, .145, .05, .144, true);
+    prop(room, 'Immeasurable Chicken · Scorecard', 79.545, 1.616, -22.686, .21, .03, .275, true);
+    prop(room, 'Immeasurable Chicken · Scorecard · ic-scorecard', 79.548, 1.619, -22.691, .178, .002, .237, false);
   } else {
     prop(room, 'Nino’s · Bell', .4, 1, 0, .2, .18, .2);
     prop(room, 'Nino’s · Photos', -.25, 1.1, 0, .8, .35, .12);
@@ -430,7 +430,7 @@ test('Just One More Slice jumps straight to the settled crumb pile with reduced 
 
 test('Immeasurable Chicken opens the box, flips the 3.5 / 10 scorecard, and restores cleanly', t => {
   const { controls, frame, aim, recordings, tap, status, room } = setup(t, 'immeasurable-chicken');
-  aim([81.29, 1.694, -23.721], [81.5, 2.31, -25.4]);
+  aim([79.928, 1.654, -22.429], [81.1, 2.306, -24.039]);
   assert.equal(controls.focus?.name, 'Box');
   assert.equal(controls.focus?.action, 'open the box');
   tap();
@@ -477,7 +477,7 @@ test('Immeasurable Chicken opens the box, flips the 3.5 / 10 scorecard, and rest
 
 test('Immeasurable Chicken jumps straight to the open box with reduced motion', t => {
   const { controls, frame, aim, recordings, tap, status, room } = setup(t, 'immeasurable-chicken', true);
-  aim([81.29, 1.694, -23.721], [81.5, 2.31, -25.4]);
+  aim([79.928, 1.654, -22.429], [81.1, 2.306, -24.039]);
   assert.equal(controls.focus?.name, 'Box');
   tap();
   const audio = recordings[0];
@@ -502,7 +502,7 @@ test('visitors can aim at each shipped kitchen prop without a wall or counter in
     ['ninos', 'Bell', [40.38, 1.213, 55.84], [40.778, .681, 57.199]],
     ['ninos', 'Photos', [40.82, 1.213, 55.68], [41.409, .798, 57.306]],
     ['just-one-more-slice', 'Pizza', [77.07, 2.775, -49.781], [76.29, 2.149, -51.903]],
-    ['immeasurable-chicken', 'Box', [81.5, 2.31, -25.4], [81.29, 1.694, -23.721]],
+    ['immeasurable-chicken', 'Box', [81.1, 2.306, -24.039], [79.928, 1.654, -22.429]],
   ];
   for (const [id, name, eye, aim] of views) {
     await t.test(name, async t => {
