@@ -35,7 +35,7 @@ pub(super) struct Task {
 #[derive(Clone, Copy, PartialEq)]
 struct Shot {
     image: Asset,
-    video: Option<Asset>,
+    video: Asset,
     size: (u32, u32),
     caption: &'static str,
 }
@@ -110,7 +110,7 @@ fn GuideShot(shot: Shot, modal_open: bool, on_enlarge: EventHandler<Shot>) -> El
     let mut local_paused = use_signal(|| false);
     let mut video_failed = use_signal(|| false);
     let video_id = use_hook(|| format!("guide-shot-{}-video", uuid::Uuid::new_v4()));
-    let active_video = shot.video.filter(|_| !video_failed());
+    let active_video = (!video_failed()).then_some(shot.video);
 
     #[cfg(not(target_arch = "wasm32"))]
     let _ = modal_open;
@@ -125,11 +125,17 @@ fn GuideShot(shot: Shot, modal_open: bool, on_enlarge: EventHandler<Shot>) -> El
     #[cfg(target_arch = "wasm32")]
     {
         let handle = handle.clone();
-        use_effect(use_reactive(&paused, move |paused_now| {
-            if let Some(active) = handle.borrow().as_ref() {
-                active.set_paused(paused_now);
-            }
-        }));
+        let failed = video_failed();
+        use_effect(use_reactive(
+            (&paused, &failed),
+            move |(paused_now, failed_now)| {
+                if failed_now {
+                    *handle.borrow_mut() = None;
+                } else if let Some(active) = handle.borrow().as_ref() {
+                    active.set_paused(paused_now);
+                }
+            },
+        ));
     }
 
     rsx! {
@@ -222,7 +228,7 @@ fn ChapterGuide(chapter: &'static Chapter) -> Element {
                     header { h2 { id: "guide-shot-caption", "{shot.caption}" }
                         button { id: "guide-close", class: "btn btn-secondary", onclick: move |_| enlarged.set(None), "Close" } }
                     div { class: "guide-full-image",
-                        if let Some(video_src) = shot.video.filter(|_| !modal_video_failed() && !super::home_video::prefers_reduced_motion()) {
+                        if !modal_video_failed() && !super::home_video::prefers_reduced_motion() {
                             video {
                                 class: "guide-full-video",
                                 poster: "{shot.image}",
@@ -233,7 +239,7 @@ fn ChapterGuide(chapter: &'static Chapter) -> Element {
                                 playsinline: true,
                                 aria_label: shot.caption,
                                 onerror: move |_| modal_video_failed.set(true),
-                                source { src: "{video_src}", r#type: "video/mp4", onerror: move |_| modal_video_failed.set(true) }
+                                source { src: "{shot.video}", r#type: "video/mp4", onerror: move |_| modal_video_failed.set(true) }
                             }
                         } else {
                             img { src: shot.image, alt: shot.caption }
