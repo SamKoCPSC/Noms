@@ -58,3 +58,4 @@
 .drawer-model-icon > canvas { position: absolute; visibility: hidden; }
 .drawer-model-icon[data-ready] > canvas { visibility: visible; }
 .drawer-model-icon[data-ready] > img { visibility: hidden; }
+.ui-icon { display: inline-block; width: 1em; height: 1em; vertical-align: -0.15em; flex: none; }

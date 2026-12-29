@@ -1005,7 +1005,7 @@ pub fn ImageUpload(props: ImageUploadProps) -> Element {
                         handle_files(evt.files()).await;
                     },
                 }
-                span { "📷  Choose or drag images here" }
+                span { super::CameraIcon {} " Choose or drag images here" }
                 span { class: "image-upload__hint", "JPEG, PNG, or WebP · max 10 MB each" }
             }
 
@@ -1123,7 +1123,7 @@ pub fn ImageUpload(props: ImageUploadProps) -> Element {
                             } else {
                                 div {
                                     class: "image-upload__thumb image-upload__thumb--placeholder",
-                                    "🖼"
+                                    super::ImageIcon {}
                                 }
                             }
                             // Meta: name + size readout

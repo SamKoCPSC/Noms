@@ -24,6 +24,7 @@ pub use recipe_visibility::RecipeVisibilityField;
 pub use reorder_handle::*;
 pub use settings_tabs::{SettingsTab, SettingsTabs};
 pub use shared_modal::SharedModal;
+pub use ui_icons::*;
 
 mod action_menu;
 mod add_to_collection_dropdown;
@@ -58,6 +59,7 @@ mod recipe_visibility;
 mod reorder_handle;
 mod settings_tabs;
 mod shared_modal;
+mod ui_icons;
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) mod account_menu;

@@ -203,7 +203,7 @@ pub fn Navbar(theme: UseTheme) -> Element {
                     button {
                         r#type: "button", class: "navbar-theme-toggle btn btn-primary navbar-contained-action touch-target",
                         onclick: move |_| theme.toggle(), aria_label: "Toggle theme",
-                        if theme.is_dark() { "☀️" } else { "🌙" }
+                        if theme.is_dark() { crate::components::base::SunIcon {} } else { crate::components::base::MoonIcon {} }
                     }
                 }
                 button {
@@ -273,7 +273,7 @@ pub fn Navbar(theme: UseTheme) -> Element {
                             Link { to: Route::Login {}, class: "navbar-link", onclick: move |_| menu_open.set(false), "Sign In" }
                         }
                         button { r#type: "button", class: "navbar-link", onclick: move |_| theme.toggle(),
-                            if theme.is_dark() { "☀️ Light Mode" } else { "🌙 Dark Mode" }
+                            if theme.is_dark() { crate::components::base::SunIcon {} span { "Light Mode" } } else { crate::components::base::MoonIcon {} span { "Dark Mode" } }
                         }
                     }
                 }

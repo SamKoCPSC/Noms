@@ -214,7 +214,7 @@ pub fn MobileYou() -> Element {
                 }
             }
             section { class: "neumo-card mobile-hub-group", aria_label: "Appearance and help",
-                button { class: "mobile-hub-row", r#type: "button", role: "switch", aria_checked: theme.is_dark(), onclick: move |_| theme.toggle(), NavigationArtwork { kind: Some(PageIconKind::Settings) } div { strong { "Dark appearance" } small { if theme.is_dark() { "On" } else { "Off" } } } span { aria_hidden: "true", if theme.is_dark() { "☾" } else { "☼" } } }
+                button { class: "mobile-hub-row", r#type: "button", role: "switch", aria_checked: theme.is_dark(), onclick: move |_| theme.toggle(), NavigationArtwork { kind: Some(PageIconKind::Settings) } div { strong { "Dark appearance" } small { if theme.is_dark() { "On" } else { "Off" } } } span { aria_hidden: "true", if theme.is_dark() { crate::components::base::MoonIcon {} } else { crate::components::base::SunIcon {} } } }
                 for (label, detail, kind, destination) in [
                     ("How to use Noms", "Create, organize, and evolve recipes", PageIconKind::HowTo, Route::HowTo {}), ("About Noms", "Good recipes deserve a home", PageIconKind::About, Route::About {}),
                     ("Terms & usage guidelines", "Sharing, safety, and community standards", PageIconKind::Terms, Route::Terms {}),
