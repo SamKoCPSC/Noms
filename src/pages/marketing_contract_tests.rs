@@ -255,13 +255,20 @@ fn how_to_search_matches_divided_ingredient_copy_and_captions() {
 #[test]
 fn how_to_videos_keep_webp_posters_and_reduced_motion_fallbacks() {
     let html = dioxus_ssr::render_element(rsx! { super::how_to::HowTo {} });
-    assert_eq!(html.matches("class=\"guide-video\"").count(), 16);
-    assert_eq!(html.matches("class=\"guide-video-toggle\"").count(), 16);
+    assert_eq!(html.matches("class=\"guide-video\"").count(), 41);
+    assert_eq!(html.matches("class=\"guide-video-toggle\"").count(), 41);
     assert!(html.contains("preload=\"none\""));
     assert!(html.contains("type=\"video/mp4\""));
     assert!(html.contains("poster=\""));
     assert!(html.contains("Pause preview:"));
     for section_id in [
+        "id=\"sign-in-provider\"",
+        "id=\"library\"",
+        "id=\"divided-ingredients\"",
+        "id=\"read-flow\"",
+        "id=\"history-snapshot\"",
+        "id=\"lineage\"",
+        "id=\"butter-target\"",
         "id=\"add-meal\"",
         "id=\"cooking-attempt\"",
         "id=\"notifications-inbox\"",
@@ -284,13 +291,19 @@ fn how_to_videos_keep_webp_posters_and_reduced_motion_fallbacks() {
     let reduced_motion = how_to_css
         .split("@media (prefers-reduced-motion: reduce)")
         .nth(1)
-        .expect("how-to.css should define prefers-reduced-motion fallback");
+        .expect("how-to.css should define prefers-reduced-motion fallback")
+        .split("\n}")
+        .next()
+        .unwrap();
     assert!(reduced_motion.contains(".guide-video"));
     assert!(reduced_motion.contains(".guide-video-toggle"));
     let print_css = how_to_css
         .split("@media print")
         .nth(1)
-        .expect("how-to.css should define print fallback");
+        .expect("how-to.css should define print fallback")
+        .split("\n}")
+        .next()
+        .unwrap();
     assert!(print_css.contains(".guide-video"));
     assert!(print_css.contains(".guide-video-toggle"));
 }
