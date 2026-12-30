@@ -247,10 +247,13 @@ mod tests {
         assert_eq!(verified.uid, uid);
         assert_eq!(verified.cat, EmailUnsubscribeCategory::Newsletter);
 
-        // Tampering with signature fails verification.
-        let mut tampered = token.clone();
-        let last = tampered.pop().unwrap();
-        tampered.push(if last == 'A' { 'B' } else { 'A' });
+        // Tampering with signature fails verification (flip the first signature char so
+        // trailing base64url padding bits remain valid and decoding reaches signature check).
+        let (payload_part, sig_part) = token.split_once('.').unwrap();
+        let mut sig_chars = sig_part.chars();
+        let first = sig_chars.next().unwrap();
+        let flipped = if first == 'A' { 'B' } else { 'A' };
+        let tampered = format!("{payload_part}.{flipped}{}", sig_chars.as_str());
         assert_eq!(
             verify_unsubscribe_token(&tampered),
             Err(UnsubscribeTokenError::InvalidSignature)
