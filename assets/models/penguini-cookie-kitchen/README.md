@@ -87,14 +87,20 @@ blender -b -t 4 --python build_preview_lod.py
 Then from the repo root:
 
 ```sh
-node tools/home/three/pack.mjs WORK/preview-lite.glb assets/landing/kitchen/penguini-kitchen.glb
+node tools/home/three/optimize-kitchen.mjs WORK/preview-lite.glb assets/landing/kitchen/penguini-kitchen.glb
 ```
 
-Copy `WORK/lighting-bake.json` to `assets/landing/kitchen/lighting.json` after a
-rebake. The source script records Three-coordinate softbox positions and Blender
-rotations for the shared reflection environment. Packing preserves all vertex
-and animation values; Meshopt may cyclically rotate triangle indices without
-changing winding. The pack command verifies this after decoding the export.
+For animation- or rig-only iterations that keep stationary kitchen surfaces and
+lighting unchanged, `source/polish_animation.py` applies the Tier 1–2 motion,
+facial, spring-physics, and IK polish pass and `source/reexport_animated.py`
+reuses the pre-baked 128-sample lighting atlases before packing with
+`tools/home/three/optimize-kitchen.mjs` (error-bounded keyframe decimation,
+WebP atlas compression via `EXT_texture_webp`, mesh quantization, and Meshopt
+compression). Copy `WORK/lighting-bake.json` to `assets/landing/kitchen/lighting.json`
+after a rebake or re-export. The source script records Three-coordinate softbox
+positions and Blender rotations for the shared reflection environment. The
+optimizer verifies skinned node count, clip duration, and per-frame keyframe
+error bounds after decoding the export.
 
 The GLB contains a single clip. The web renderer loops it with a brief fade as
 the tray and bowl reset. It handles pause/resume, reduced motion and offscreen

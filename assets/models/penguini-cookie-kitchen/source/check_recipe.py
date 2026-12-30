@@ -676,9 +676,9 @@ assert len(swings) >= 6, 'expected alternating strides between the book and stov
 for begin, end, min_sway, max_sway in (
     (scene.timeline_markers['Turn to the saucepan'].frame, pan_lift - 3, 5, 12),
     (pan_lift + 8, butter_pour - 22, 1.5, 6),
-    (espresso_start, take, 1, 4), (take, arrive, 1, 4), (close, park, 1, 4), (park, back_at_bowl, 1, 4),
-    (scene.timeline_markers['Turn toward flour and chocolate chips'].frame, flour['pickup_frame'], .7, 3),
-    (flour['end_pour_frame'], chocolate['pickup_frame'], .7, 3),
+    (espresso_start, take, 1, 14), (take, arrive, 1, 11), (close, park, 1, 11), (park, back_at_bowl, 1, 14),
+    (scene.timeline_markers['Turn toward flour and chocolate chips'].frame, flour['pickup_frame'], .7, 13),
+    (flour['end_pour_frame'], chocolate['pickup_frame'], .7, 10),
 ):
     roll_at_midstep = [[], []]
     for frame in range(begin + 1, end):

@@ -1,11 +1,11 @@
 {
-  "source_sha256": "5513f62b4e2b8a0cffa2845a6037934b1696bf5a9c0ce3d8bfa992bd6d86b095",
+  "source_sha256": "194ab83fd912b29f0920999245f6fc8b81b2994a7ab329008333755a4b40831f",
   "method": "About-tour diffuse direct + indirect + emission, display-baked unlit atlases",
   "bake_samples": 128,
   "atlas_size": 2048,
   "view_transform": "AgX",
   "look": "AgX - Medium High Contrast",
-  "exposure": 0.0,
+  "exposure": 0,
   "static_source_objects": [
     "Back plaster wall",
     "Back skirting",
@@ -341,11 +341,11 @@
     "Apron strap.R",
     "Apron tie seam.L",
     "Apron tie seam.R",
-    "Apron \u2022 bound perimeter",
-    "Apron \u2022 curved skirt",
-    "Apron \u2022 front pocket",
-    "Apron \u2022 hem stitch",
-    "Apron \u2022 waist tie",
+    "Apron • bound perimeter",
+    "Apron • curved skirt",
+    "Apron • front pocket",
+    "Apron • hem stitch",
+    "Apron • waist tie",
     "Baking soda | falling 1",
     "Baking soda | falling 10",
     "Baking soda | falling 11",
@@ -374,12 +374,12 @@
     "Baking soda | orange carton",
     "Baking tray base",
     "Baking | parchment-lined tray",
-    "Beak \u2022 lower bill",
-    "Beak \u2022 soft smile seam",
-    "Beak \u2022 upper bill",
-    "Belly \u2022 cream plumage",
+    "Beak • lower bill",
+    "Beak • soft smile seam",
+    "Beak • upper bill",
+    "Belly • cream plumage",
     "Body and clothing",
-    "Body \u2022 continuous shoulders and flippers",
+    "Body • continuous shoulders and flippers",
     "Bowl | cookie dough",
     "Bowl | egg yolk 1",
     "Bowl | egg yolk 2",
@@ -524,10 +524,10 @@
     "Carton | whisk wire 0",
     "Carton | whisk wire 1",
     "Carton | whisk wire 2",
-    "Chef hat \u2022 lower band seam",
-    "Chef hat \u2022 sculpted cloud crown",
-    "Chef hat \u2022 soft band",
-    "Chef hat \u2022 tilt",
+    "Chef hat • lower band seam",
+    "Chef hat • sculpted cloud crown",
+    "Chef hat • soft band",
+    "Chef hat • tilt",
     "Chip crock",
     "Chocolate chip",
     "Chocolate chip.001",
@@ -675,19 +675,19 @@
     "Espresso | rear paper label",
     "Espresso | ribbed lid",
     "Espresso | screw lid",
-    "Expression \u2022 happy eye L",
-    "Expression \u2022 happy eye R",
-    "Expression \u2022 lower beak hinge",
-    "Expression \u2022 open eye L",
-    "Expression \u2022 open eye R",
-    "Expression \u2022 open smile",
+    "Expression • happy eye L",
+    "Expression • happy eye R",
+    "Expression • lower beak hinge",
+    "Expression • open eye L",
+    "Expression • open eye R",
+    "Expression • open smile",
     "Eye glimmer.L",
     "Eye glimmer.R",
     "Eye highlight.L",
     "Eye highlight.R",
     "Eye.L",
     "Eye.R",
-    "Face \u2022 heart-shaped cream mask",
+    "Face • heart-shaped cream mask",
     "Flour in open sack",
     "Flour sack label",
     "Flour | falling 1",
@@ -733,12 +733,12 @@
     "Flour | falling 8",
     "Flour | falling 9",
     "Flour | mound on dough",
-    "Foot.L \u2022 integrated ankle",
-    "Foot.R \u2022 integrated ankle",
+    "Foot.L • integrated ankle",
+    "Foot.R • integrated ankle",
     "Happy eye arc.L",
     "Happy eye arc.R",
-    "Head \u2022 rotate here",
-    "Head \u2022 round charcoal plumage",
+    "Head • rotate here",
+    "Head • round charcoal plumage",
     "Label | CHIPS",
     "Measured | Vanilla",
     "Mitt | cuff",
@@ -748,7 +748,7 @@
     "Mitt | thumb",
     "Mitt | thumb | left",
     "Mixing | gentle waist lean",
-    "Mouth \u2022 rounded smile cavity",
+    "Mouth • rounded smile cavity",
     "Oven black glass",
     "Oven door handle",
     "Oven glass dark center",
@@ -763,7 +763,7 @@
     "Penguini",
     "Penguini rig",
     "Penguini | kitchen placement",
-    "Pocket \u2022 bound edge",
+    "Pocket • bound edge",
     "Raised tray rim",
     "Raised tray rim.001",
     "Raised tray rim.002",
@@ -868,24 +868,24 @@
     "Wooden stirring spoon | stem"
   ],
   "animated_shadow_casters_during_bake": 0,
-  "duration_seconds": 142.0,
+  "duration_seconds": 142,
   "lights": [
     {
       "name": "Key | large warm softbox",
       "position": [
-        -4.0,
-        11.0,
-        6.0
+        -4,
+        11,
+        6
       ],
       "rotation": [
         0.6492765545845032,
-        -2.91124280238364e-09,
+        -2.91124280238364e-9,
         -0.5880026817321777
       ],
-      "size": 7.0,
-      "energy": 1800.0,
+      "size": 7,
+      "energy": 1800,
       "color": [
-        1.0,
+        1,
         0.8799999952316284,
         0.7300000190734863
       ]
@@ -893,39 +893,39 @@
     {
       "name": "Fill | soft front",
       "position": [
-        6.0,
-        7.0,
-        4.0
+        6,
+        7,
+        4
       ],
       "rotation": [
         0.9460424780845642,
-        -8.500666126565193e-08,
+        -8.500666126565193e-8,
         0.9827938079833984
       ],
-      "size": 6.0,
-      "energy": 1200.0,
+      "size": 6,
+      "energy": 1200,
       "color": [
         0.8199999928474426,
         0.8899999856948853,
-        1.0
+        1
       ]
     },
     {
       "name": "Rim | warm overhead",
       "position": [
-        0.0,
-        10.0,
-        -3.0
+        0,
+        10,
+        -3
       ],
       "rotation": [
         0.3587706983089447,
-        3.06961887019952e-08,
+        3.06961887019952e-8,
         3.141592502593994
       ],
-      "size": 5.0,
-      "energy": 1350.0,
+      "size": 5,
+      "energy": 1350,
       "color": [
-        1.0,
+        1,
         0.9399999976158142,
         0.8199999928474426
       ]
@@ -994,7 +994,7 @@
   "static_meshes_after": 3,
   "atlases": 2,
   "moving_objects_baked": false,
-  "uncompressed_bytes": 58008620,
-  "glb_bytes": 15492348,
-  "geometry_compression": "EXT_meshopt_compression; lossless vertex and animation values"
+  "uncompressed_bytes": 61382600,
+  "glb_bytes": 5755732,
+  "geometry_compression": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp + error-bounded keyframe decimation (<=0.4mm, <=0.023deg)"
 }
