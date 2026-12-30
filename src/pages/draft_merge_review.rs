@@ -410,6 +410,14 @@ fn StepList(steps: Vec<RecipeStep>, ingredients: Vec<RecipeIngredient>) -> Eleme
                                 }
                             }
                         }
+                        if !item.step.timers.is_empty() {
+                            strong { "Timers" }
+                            ul {
+                                for timer in &item.step.timers {
+                                    li { {crate::step_timers::format_timer_badge(timer)} }
+                                }
+                            }
+                        }
                         if !item.step.photos.is_empty() {
                             PhotoList { photos: item.step.photos.clone() }
                         }
@@ -769,5 +777,35 @@ mod tests {
             .unwrap();
         assert_eq!(saved.revision, 3);
         assert_eq!(saved.decoded_snapshot().unwrap(), payload(&merged));
+    }
+
+    #[test]
+    fn step_list_merge_preview_renders_step_timers_and_input_notes() {
+        let butter = RecipeIngredient {
+            name: "Butter".into(),
+            amount: "200".into(),
+            unit: "g".into(),
+            ..Default::default()
+        };
+        let steps = vec![RecipeStep {
+            text: "Bake crust.".into(),
+            inputs: vec![crate::types::StepInput::Ingredient {
+                id: butter.id,
+                allocation: Some(crate::types::Allocation::Amount { value: "75".into() }),
+                note: Some("melted".into()),
+            }],
+            timers: vec![crate::types::StepTimer {
+                id: crate::types::RecipeNodeId::default(),
+                duration_seconds: 900,
+                max_duration_seconds: Some(1200),
+                label: "Bake".into(),
+            }],
+            ..Default::default()
+        }];
+        let html = dioxus_ssr::render_element(rsx! {
+            StepList { steps, ingredients: vec![butter] }
+        });
+        assert!(html.contains("75 g Butter · melted"));
+        assert!(html.contains("Bake · 15–20 min"));
     }
 }

@@ -40,6 +40,7 @@ pub(super) fn new_link(rows: &[StepForm], row: &RecipeIngredient) -> StepInput {
         input = StepInput::Ingredient {
             id: row.id,
             allocation: Some(allocation),
+            note: None,
         };
     }
     input
@@ -54,12 +55,35 @@ fn update(rows: &mut [StepForm], id: RecipeNodeId, index: usize, next: Allocatio
     }
 }
 
+pub(super) fn set_note(rows: &mut [StepForm], id: RecipeNodeId, index: usize, value: String) {
+    if let Some(StepInput::Ingredient { note, .. }) = rows
+        .get_mut(index)
+        .and_then(|row| row.inputs.iter_mut().find(|link| link.id() == id))
+    {
+        *note = if value.trim().is_empty() {
+            None
+        } else {
+            Some(value)
+        };
+    }
+}
+
+pub(super) fn raw_note(input: &StepInput) -> &str {
+    match input {
+        StepInput::Ingredient {
+            note: Some(value), ..
+        } => value.as_str(),
+        _ => "",
+    }
+}
+
 fn set_all(rows: &mut [StepForm], id: RecipeNodeId, value: Option<String>) {
     for step in rows {
         for input in &mut step.inputs {
             if let StepInput::Ingredient {
                 id: target,
                 allocation,
+                ..
             } = input
             {
                 if *target == id {
@@ -205,20 +229,36 @@ pub(super) fn Portions(
                     div {class:"portion-breakdown",
                         h4 {"Where is {row.name} used?"}
                         for (index,link) in entries.iter().copied() {
-                            div { key:"{rows[index].id.0}", class:"portion-line",
-                                label { class:"portion-step",
-                                    input {
-                                        r#type:"checkbox", checked:true,
-                                        aria_label:"Link {row.name} to step {numbers[index]}",
-                                        onchange:move |event| {
-                                            if !event.checked() {
-                                                steps.write()[index].inputs.retain(|link|link.id()!=id);
+                            {
+                                let current_note = raw_note(link).to_owned();
+                                rsx! {
+                                    div { key:"{rows[index].id.0}", class:"portion-line",
+                                        label { class:"portion-step",
+                                            input {
+                                                r#type:"checkbox", checked:true,
+                                                aria_label:"Link {row.name} to step {numbers[index]}",
+                                                onchange:move |event| {
+                                                    if !event.checked() {
+                                                        steps.write()[index].inputs.retain(|link|link.id()!=id);
+                                                    }
+                                                }
+                                            }
+                                            strong {"Step {numbers[index]}"} span {"{rows[index].text}"}
+                                        }
+                                        {field(index,link)}
+                                        div { class:"step-note-field step-note-field--drawer",
+                                            input {
+                                                r#type:"text",
+                                                class:"neumo-inset input",
+                                                maxlength: crate::types::MAX_STEP_INPUT_NOTE_CHARS as i64,
+                                                placeholder:"Step note (optional, e.g. melted)",
+                                                aria_label:"Step note for {row.name} in step {numbers[index]}",
+                                                value:"{current_note}",
+                                                oninput:move |event| set_note(&mut steps.write(), id, index, event.value()),
                                             }
                                         }
                                     }
-                                    strong {"Step {numbers[index]}"} span {"{rows[index].text}"}
                                 }
-                                {field(index,link)}
                             }
                         }
                         if entries.len()<rows.len() {
@@ -232,13 +272,13 @@ pub(super) fn Portions(
                                             r#type:"checkbox", checked:false,
                                             aria_label:"Link {row.name} to step {numbers[index]}",
                                             onchange:{
-                                                let input=new_link(&rows,&row);
+                                                let row_for_link = row.clone();
                                                 move |event: FormEvent| {
                                                     if event.checked() {
-                                                        let mut rows=steps.write();
-                                                        let inputs=&mut rows[index].inputs;
-                                                        if !inputs.iter().any(|link|link.id()==id) {
-                                                            inputs.push(input.clone());
+                                                        let mut rows = steps.write();
+                                                        if !rows[index].inputs.iter().any(|link| link.id() == id) {
+                                                            let input = new_link(&rows, &row_for_link);
+                                                            rows[index].inputs.push(input);
                                                         }
                                                     }
                                                 }

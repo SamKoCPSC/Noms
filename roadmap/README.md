@@ -36,7 +36,7 @@ The [November delivery review](reviews/2026-11-18-delivery-reconciliation.md) li
 | [NOMS-016](implementation-plans/NOMS-016-recipe-import-export.md) | Recipe and collection portability | ✅ Done | Clipboard/provider import, JSON/ZIP round trips, offline HTML and collection import name recovery (NOMS-025). |
 | [NOMS-017](implementation-plans/NOMS-017-recipe-metadata-autocomplete-vocabulary.md) | Metadata and autocomplete | ✅ Done | Ingredient vocabulary and cache, unit and equipment suggestions, and structured ingredient options. |
 | [NOMS-018](implementation-plans/NOMS-018-pantry-meal-planner-grocery-list.md) | Kitchen, pantries and groceries | ✅ Done | Persistent pantries and lists, cookable recipes, optional-aware presence checks, missing-ingredient lists, and purchased grocery transfer with keep/remove choices. |
-| [NOMS-019](implementation-plans/NOMS-019-visual-recipe-flow.md) | Visual recipe flow | 🟡 In Progress | Link ingredients and earlier steps, divide quantities across steps, and follow scaled portions in the diagram and cooking mode. Scheduling is deferred. |
+| [NOMS-019](implementation-plans/NOMS-019-visual-recipe-flow.md) | Visual recipe flow | ✅ Done | Linked inputs, divided quantities, scaled flow diagram, cooking mode, and illustrated How-to walkthrough delivered (PRs #208, #216, #220, #228, #231). Physical-device/assistive-technology release checks follow NOMS-022; step timers and prep notes continue in NOMS-036. |
 | [NOMS-020](implementation-plans/NOMS-020-checkpoint-0-baseline.md) | Visual design refinement | ✅ Done | Redesigned pages, overlays, painted icons, inset rim shadows and Introduction menu alignment. Reusable art is indexed in NOMS-028. |
 | [NOMS-021](issues/NOMS-021-production-readiness-follow-ups.md) | Production readiness and reliability | ✅ Done | Public Search, aggregate term limits, private PostgreSQL fixture sockets, and CI audit and image fixes. |
 | [NOMS-022](issues/NOMS-022-mobile-responsive-design.md) | Mobile responsive baseline | ✅ Done | PR #6 merged; compact continuous editor and keyboard-aware popovers also merged. Physical-device/assistive-technology release checks remain. |
@@ -52,10 +52,11 @@ The [November delivery review](reviews/2026-11-18-delivery-reconciliation.md) li
 | [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | 🟡 In Progress | All in-app notifications complete (bell dropdown, `/notifications` inbox, `/settings/notifications`, welcome/community/achievement alerts, unfamiliar sign-in alerts, moderation & report notices, `/admin/announcements` app updates). Email delivery & newsletters remain open. |
 | [NOMS-033](issues/NOMS-033-gcp-vm-deployment.md) | GCP VM deployment and Railway migration | 🟡 In Progress | Canonical staging cutover complete. Railway staging remains available for rollback during observation. Production remains open. |
 | [NOMS-034](issues/NOMS-034-vocabulary-illustrations.md) | SVG illustrations for ingredients and equipment | 🟡 In Progress | All equipment, supplies and all 13,504 active ingredients (100%) are illustrated and reused across the UI (including signed-out viewers). Staging and screen-reader checks remain open. |
+| [NOMS-036](implementation-plans/NOMS-036-step-timers-and-prep-notes.md) | Step timers and per-step ingredient prep notes | 🟡 In Progress | Structured and auto-detected step timers, two-stage range countdowns, app-wide persistent timer bar, and per-step ingredient prep notes. Live browser/device checks remain open. |
 
 ## Open work
 
-NOMS-032 is In Progress; NOMS-029 is in Backlog. Give future work a new
+NOMS-032 and NOMS-036 are In Progress; NOMS-029 is in Backlog. Give future work a new
 NOMS ID and link back to related delivery records as needed. NOMS-033 tracks the [checks before retiring Railway staging](issues/NOMS-033-gcp-vm-deployment.md#before-retiring-railway-staging).
 
 ## Conventions

@@ -142,7 +142,7 @@ pub(super) fn DraftPreview(
                             Card {
                                 h2 { class: "recipe-detail__section-title", "Method" }
                                 MethodFlow { steps: steps.clone(), ingredients: ingredients.clone(), session }
-                                {written_method(&steps, &ingredients, session.read().multiplier)}
+                                {written_method(&steps, &ingredients, session.read().multiplier, None)}
                             }
                         }
                     }
@@ -814,6 +814,192 @@ mod layout_tests {
         }
     }
 
+    #[test]
+    fn written_method_and_flow_diagram_render_step_timers_fallback_and_prep_notes() {
+        let recipe_id = uuid::Uuid::new_v4();
+        let butter = crate::types::RecipeIngredient {
+            id: crate::types::RecipeNodeId::default(),
+            name: "Butter".into(),
+            amount: "150".into(),
+            unit: "g".into(),
+            text_before: String::new(),
+            text_after: String::new(),
+            optional: false,
+            substitutes: Vec::new(),
+            vocabulary_id: None,
+        };
+        let step1_id = crate::types::RecipeNodeId::default();
+        let steps = vec![
+            crate::types::RecipeStep {
+                id: step1_id,
+                text: "Bake until set around the edges.".into(),
+                photos: Vec::new(),
+                inputs: vec![crate::types::StepInput::Ingredient {
+                    id: butter.id,
+                    allocation: Some(crate::types::Allocation::Amount { value: "75".into() }),
+                    note: Some("melted".into()),
+                }],
+                timers: vec![crate::types::StepTimer {
+                    id: crate::types::RecipeNodeId::default(),
+                    duration_seconds: 900,
+                    max_duration_seconds: Some(1200),
+                    label: "Bake".into(),
+                }],
+                sub_steps: Vec::new(),
+            },
+            crate::types::RecipeStep {
+                id: crate::types::RecipeNodeId::default(),
+                text: "Let rest 10 minutes before slicing.".into(),
+                photos: Vec::new(),
+                inputs: vec![crate::types::StepInput::Step { id: step1_id }],
+                timers: Vec::new(),
+                sub_steps: Vec::new(),
+            },
+        ];
+        let ingredients = vec![butter];
+        let target = super::TimerTarget {
+            recipe_id,
+            recipe_title: "Cheesecake".into(),
+        };
+
+        let method_1x = dioxus_ssr::render_element(super::written_method(
+            &steps,
+            &ingredients,
+            1.0,
+            Some(&target),
+        ));
+        assert!(method_1x.contains("Bake · 15–20 min"), "{method_1x}");
+        assert!(method_1x.contains("10 min"), "{method_1x}");
+        assert!(method_1x.contains("75 g Butter · melted"), "{method_1x}");
+
+        // Scaling servings scales ingredient portions but never scales timers.
+        let method_2x = dioxus_ssr::render_element(super::written_method(
+            &steps,
+            &ingredients,
+            2.0,
+            Some(&target),
+        ));
+        assert!(method_2x.contains("150 g Butter · melted"), "{method_2x}");
+        assert!(method_2x.contains("Bake · 15–20 min"), "{method_2x}");
+        assert!(method_2x.contains("10 min"), "{method_2x}");
+
+        let mut dom = VirtualDom::new_with_props(
+            super::FlowDiagram,
+            super::FlowDiagramProps {
+                steps,
+                ingredients,
+                multiplier: 1.0,
+                inline: true,
+                initial_step: 0,
+                timer_target: Some(target),
+            },
+        );
+        dom.rebuild_in_place();
+        let flow_html = dioxus_ssr::render(&dom);
+        assert!(flow_html.contains("flow-step-timer"), "{flow_html}");
+        assert!(flow_html.contains("Bake · 15–20 min"), "{flow_html}");
+        assert!(flow_html.contains("75 g Butter · melted"), "{flow_html}");
+    }
+
+    #[test]
+    fn cooking_reader_renders_step_timers_notes_and_in_modal_timer_bar() {
+        let recipe_id = uuid::Uuid::new_v4();
+        let butter = crate::types::RecipeIngredient {
+            id: crate::types::RecipeNodeId::default(),
+            name: "Butter".into(),
+            amount: "75".into(),
+            unit: "g".into(),
+            text_before: String::new(),
+            text_after: String::new(),
+            optional: false,
+            substitutes: Vec::new(),
+            vocabulary_id: None,
+        };
+        let step_id = crate::types::RecipeNodeId::default();
+        let steps = vec![crate::types::RecipeStep {
+            id: step_id,
+            text: "Bake until golden.".into(),
+            photos: Vec::new(),
+            inputs: vec![crate::types::StepInput::Ingredient {
+                id: butter.id,
+                allocation: None,
+                note: Some("melted".into()),
+            }],
+            timers: vec![crate::types::StepTimer {
+                id: crate::types::RecipeNodeId::default(),
+                duration_seconds: 900,
+                max_duration_seconds: Some(1200),
+                label: "Bake".into(),
+            }],
+            sub_steps: Vec::new(),
+        }];
+        let ingredients = vec![butter];
+
+        #[component]
+        fn CookingHost(
+            recipe_id: uuid::Uuid,
+            ingredients: Vec<crate::types::RecipeIngredient>,
+            steps: Vec<crate::types::RecipeStep>,
+        ) -> Element {
+            let auth = use_signal(|| crate::auth::context::AuthContext {
+                is_authenticated: true,
+                ..Default::default()
+            });
+            use_context_provider(|| auth);
+            let mut active = crate::components::active_timer_bar::use_active_timers_provider();
+            use_hook(|| {
+                active.store.write().start(
+                    crate::step_timers::StartTimer {
+                        key: crate::step_timers::TimerKey {
+                            recipe_id,
+                            step_id: steps[0].id,
+                            timer_id: "active-1".into(),
+                        },
+                        recipe_title: "Cheesecake".into(),
+                        step_label: "Step 1".into(),
+                        label: "Bake".into(),
+                        duration_seconds: 900,
+                        max_duration_seconds: Some(1200),
+                    },
+                    0,
+                );
+                active.now_ms.set(0);
+            });
+            let open = use_signal(|| true);
+            let session = use_signal(|| super::CookingAmounts {
+                multiplier: 1.0,
+                ..Default::default()
+            });
+            rsx! {
+                dioxus::router::components::HistoryProvider {
+                    history: |_| std::rc::Rc::new(dioxus::history::MemoryHistory::with_initial_path("/")) as std::rc::Rc<dyn History>,
+                    super::CookingReader {
+                        recipe_id: recipe_id.to_string(),
+                        open,
+                        session,
+                        title: "Cheesecake",
+                        ingredients,
+                        steps,
+                    }
+                }
+            }
+        }
+
+        let mut dom = VirtualDom::new_with_props(
+            CookingHost,
+            CookingHostProps {
+                recipe_id,
+                ingredients,
+                steps,
+            },
+        );
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("75 g Butter · melted"), "{html}");
+        assert!(html.contains("Bake · 15–20 min"), "{html}");
+        assert!(html.contains("active-timer-bar--modal"), "{html}");
+    }
+
     fn lineage_branch(children: Vec<RecipeLineageBranch>, truncated: bool) -> RecipeLineageBranch {
         named_lineage_branch("Branch", children, truncated)
     }
@@ -1289,14 +1475,138 @@ mod layout_tests {
 
 // ── Recursive Step Rendering ─────────────────────────────────────────────────
 
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct TimerTarget {
+    pub recipe_id: uuid::Uuid,
+    pub recipe_title: String,
+}
+
 #[component]
 fn MethodFlow(
     steps: Vec<RecipeStep>,
     ingredients: Vec<RecipeIngredient>,
     session: Signal<CookingAmounts>,
+    #[props(default)] timer_target: Option<TimerTarget>,
 ) -> Element {
     let multiplier = session.read().multiplier;
-    rsx! { FlowDiagram { steps, ingredients, multiplier } }
+    rsx! { FlowDiagram { steps, ingredients, multiplier, timer_target } }
+}
+
+#[component]
+fn StepTimerPills(step: RecipeStep, step_label: String, target: Option<TimerTarget>) -> Element {
+    let active_ctx = crate::components::active_timer_bar::try_active_timers();
+    let recipe_id = target
+        .as_ref()
+        .map_or_else(uuid::Uuid::nil, |t| t.recipe_id);
+    let timers = crate::step_timers::step_timers_for_reader(recipe_id, &step);
+    if timers.is_empty() {
+        return rsx! {};
+    }
+
+    rsx! {
+        div { class: "step-timers",
+            for timer in timers {
+                {
+                    let base = timer.badge();
+                    if let Some(target) = target.clone() {
+                        let running_entry = active_ctx.and_then(|ctx| {
+                            ctx.store
+                                .read()
+                                .timers
+                                .iter()
+                                .find(|entry| entry.key == timer.key)
+                                .cloned()
+                        });
+                        let (phase_attr, display_text, action_label) = match running_entry {
+                            Some(entry) => {
+                                let now_ms = active_ctx.map_or(0, |ctx| (ctx.now_ms)());
+                                let phase = entry.phase(now_ms);
+                                let countdown =
+                                    crate::step_timers::format_countdown(entry.remaining_ms(now_ms));
+                                let (display_text, action_label) = match phase {
+                                    crate::step_timers::TimerPhase::Running => (
+                                        format!("{base} · {countdown}"),
+                                        format!("Pause timer {base}"),
+                                    ),
+                                    crate::step_timers::TimerPhase::CheckNow => (
+                                        format!("Check now · {base} · {countdown}"),
+                                        format!("Pause timer {base}"),
+                                    ),
+                                    crate::step_timers::TimerPhase::Paused => (
+                                        format!("Paused · {base} · {countdown}"),
+                                        format!("Resume timer {base}"),
+                                    ),
+                                    crate::step_timers::TimerPhase::Finished => (
+                                        format!("Done · {base}"),
+                                        format!("Restart timer {base}"),
+                                    ),
+                                };
+                                (phase.as_str(), display_text, action_label)
+                            }
+                            None => ("idle", base.clone(), format!("Start timer {base}")),
+                        };
+                        let start_request = crate::step_timers::StartTimer {
+                            key: timer.key.clone(),
+                            recipe_title: target.recipe_title,
+                            step_label: step_label.clone(),
+                            label: timer.label.clone(),
+                            duration_seconds: timer.duration_seconds,
+                            max_duration_seconds: timer.max_duration_seconds,
+                        };
+                        let key_for_click = timer.key.clone();
+                        rsx! {
+                            button {
+                                key: "{timer.key.timer_id}",
+                                r#type: "button",
+                                class: "step-timer-pill",
+                                "data-phase": phase_attr,
+                                "data-detected": timer.detected.to_string(),
+                                aria_label: "{action_label}",
+                                onclick: move |_| {
+                                    let Some(mut ctx) = active_ctx else {
+                                        return;
+                                    };
+                                    let phase = {
+                                        let now = (ctx.now_ms)();
+                                        ctx.store
+                                            .read()
+                                            .timers
+                                            .iter()
+                                            .find(|entry| entry.key == key_for_click)
+                                            .map(|entry| entry.phase(now))
+                                    };
+                                    match phase {
+                                        Some(
+                                            crate::step_timers::TimerPhase::Running
+                                            | crate::step_timers::TimerPhase::CheckNow,
+                                        ) => ctx.pause(&key_for_click),
+                                        Some(crate::step_timers::TimerPhase::Paused) => {
+                                            ctx.resume(&key_for_click);
+                                        }
+                                        Some(crate::step_timers::TimerPhase::Finished) | None => {
+                                            ctx.start(start_request.clone());
+                                        }
+                                    }
+                                },
+                                span { class: "step-timer-pill__icon", aria_hidden: "true", "⏱" }
+                                span { "{display_text}" }
+                            }
+                        }
+                    } else {
+                        rsx! {
+                            span {
+                                key: "{timer.key.timer_id}",
+                                class: "step-timer-badge",
+                                "data-detected": timer.detected.to_string(),
+                                span { class: "step-timer-pill__icon", aria_hidden: "true", "⏱" }
+                                span { "{base}" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// The same selectable grid powers the method view and embedded examples.
@@ -1307,6 +1617,7 @@ pub(super) fn FlowDiagram(
     #[props(default = 1.0)] multiplier: f64,
     #[props(default)] inline: bool,
     #[props(default)] initial_step: usize,
+    #[props(default)] timer_target: Option<TimerTarget>,
 ) -> Element {
     use crate::types::StepInput;
     let mut selected = use_signal(|| initial_step);
@@ -1328,7 +1639,11 @@ pub(super) fn FlowDiagram(
     };
     let current = selected().min(ordered.len() - 1);
     let active = ordered[current].step;
+    let active_step_label = format!("Step {}", ordered[current].label);
     let progress = ordered[current].progress(current, ordered.len());
+    let target_id = timer_target
+        .as_ref()
+        .map_or_else(uuid::Uuid::nil, |t| t.recipe_id);
     let diagram = rsx! {
         document::Stylesheet { href: asset!("/assets/recipe-flow.css") }
         div { class:"flow-scroll", tabindex:"0", role:"region", aria_label:"Recipe input diagram",
@@ -1350,11 +1665,33 @@ pub(super) fn FlowDiagram(
                                 let position=ordered.iter().position(|item| item.step.id == id).unwrap();
                                 let text = &ordered[position].step.text;
                                 let number = &ordered[position].label;
+                                let cell_timer_badge = if cell.reference {
+                                    None
+                                } else {
+                                    let step_timers = crate::step_timers::step_timers_for_reader(
+                                        target_id,
+                                        ordered[position].step,
+                                    );
+                                    step_timers.first().map(|first| {
+                                        let range = crate::step_timers::format_timer_range(
+                                            first.duration_seconds,
+                                            first.max_duration_seconds,
+                                        );
+                                        if step_timers.len() > 1 {
+                                            format!("⏱ {range} +{}", step_timers.len() - 1)
+                                        } else {
+                                            format!("⏱ {range}")
+                                        }
+                                    })
+                                };
                                 rsx!{
                                     button { r#type:"button", style:"{style}", class:"flow-step", aria_pressed:current==position,
                                         "data-related": "{related}", onclick:move |_| selected.set(position),
                                         strong { if cell.reference {"See "} "Step {number}" }
                                         if !cell.reference {span { "{text}" }}
+                                        if let Some(badge) = cell_timer_badge {
+                                            small { class: "flow-step-timer", "{badge}" }
+                                        }
                                     }
                                 }
                             }
@@ -1368,6 +1705,11 @@ pub(super) fn FlowDiagram(
             p {"{active.text}"}
             for input in &active.inputs {
                 span {class: "flow-source", "data-step": matches!(input, StepInput::Step{..}).to_string(), {source_label(input,Some(active.id))}}
+            }
+            StepTimerPills {
+                step: active.clone(),
+                step_label: active_step_label,
+                target: timer_target.clone(),
             }
             for photo in active.display_photos() {
                 EditedRecipeImage { image: photo, class:"recipe-step-photo", loading:"lazy", fallback_fit:"cover".to_string(), alt:"Step photo".to_string(), on_error:move |_| {} }
@@ -1393,20 +1735,27 @@ fn written_method(
     steps: &[RecipeStep],
     ingredients: &[RecipeIngredient],
     multiplier: f64,
+    timer_target: Option<&TimerTarget>,
 ) -> Element {
     let portions = crate::portions::labels(ingredients, steps, multiplier);
     rsx! {
         ol { class: "recipe-detail__steps-list",
             for (index,step) in steps.iter().enumerate() {
-                {step_node(step,vec![index],&portions)}
+                {step_node(step,vec![index],&portions,timer_target)}
             }
         }
     }
 }
 
-fn step_node(step: &RecipeStep, path: Vec<usize>, portions: &crate::portions::Labels) -> Element {
+fn step_node(
+    step: &RecipeStep,
+    path: Vec<usize>,
+    portions: &crate::portions::Labels,
+    timer_target: Option<&TimerTarget>,
+) -> Element {
     let level = path.len() - 1;
-    let label = format!("{}.", build_step_label(&path));
+    let step_num = build_step_label(&path);
+    let label = format!("{step_num}.");
     let indent = if level == 0 {
         0.0
     } else {
@@ -1429,6 +1778,11 @@ fn step_node(step: &RecipeStep, path: Vec<usize>, portions: &crate::portions::La
 
             if let Some(portion)=portions.get(&step.id) {
                 div { class:"step-portions", "{portion}" }
+            }
+            StepTimerPills {
+                step: step.clone(),
+                step_label: format!("Step {step_num}"),
+                target: timer_target.cloned(),
             }
             if !photos.is_empty() {
                 div {
@@ -1456,7 +1810,7 @@ fn step_node(step: &RecipeStep, path: Vec<usize>, portions: &crate::portions::La
                     margin_top: "var(--space-xs)",
                     list_style: "none",
                     for (idx, sub) in step.sub_steps.iter().enumerate() {
-                        {step_node(sub,[path.clone(),vec![idx]].concat(),portions)}
+                        {step_node(sub,[path.clone(),vec![idx]].concat(),portions,timer_target)}
                     }
                 }
             }
@@ -3184,8 +3538,21 @@ fn RecipeDetailContents(id: String) -> Element {
                         Card {
                             div { class: "recipe-detail__steps-section",
                                 h2 { id: "recipe-method", class: "recipe-detail__section-title", "Method" }
-                                MethodFlow { steps: recipe.instructions.clone(), ingredients: recipe.ingredients.clone(), session }
-                                {written_method(&recipe.instructions, &recipe.ingredients, session.read().multiplier)}
+                                {
+                                    let timer_target = TimerTarget {
+                                        recipe_id: recipe.id,
+                                        recipe_title: recipe.title.clone(),
+                                    };
+                                    rsx! {
+                                        MethodFlow {
+                                            steps: recipe.instructions.clone(),
+                                            ingredients: recipe.ingredients.clone(),
+                                            session,
+                                            timer_target: Some(timer_target.clone()),
+                                        }
+                                        {written_method(&recipe.instructions, &recipe.ingredients, session.read().multiplier, Some(&timer_target))}
+                                    }
+                                }
                             }
                         }
                     }
@@ -3803,8 +4170,21 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
                 Card {
                     div { class: "recipe-detail__steps-section",
                         h2 { class: "recipe-detail__section-title", "Method" }
-                        MethodFlow { steps: editor.instructions.clone(), ingredients: editor.ingredients.clone(), session }
-                        {written_method(&editor.instructions, &editor.ingredients, session.read().multiplier)}
+                        {
+                            let timer_target = uuid::Uuid::parse_str(&id).ok().map(|recipe_id| TimerTarget {
+                                recipe_id,
+                                recipe_title: editor.title.clone(),
+                            });
+                            rsx! {
+                                MethodFlow {
+                                    steps: editor.instructions.clone(),
+                                    ingredients: editor.ingredients.clone(),
+                                    session,
+                                    timer_target: timer_target.clone(),
+                                }
+                                {written_method(&editor.instructions, &editor.ingredients, session.read().multiplier, timer_target.as_ref())}
+                            }
+                        }
                     }
                 }
             }
@@ -3997,6 +4377,24 @@ fn CookingReader(
     let mut open = open;
     let mut current = use_signal(|| 0usize);
     let auth = crate::auth::context::use_auth();
+    let active_timers = crate::components::active_timer_bar::try_active_timers();
+    use_effect(move || {
+        let is_open = open();
+        if let Some(mut ctx) = active_timers {
+            ctx.modal_open.set(is_open);
+        }
+    });
+    use_drop(move || {
+        if let Some(mut ctx) = active_timers {
+            ctx.modal_open.set(false);
+        }
+    });
+    let timer_target = uuid::Uuid::parse_str(&recipe_id)
+        .ok()
+        .map(|id| TimerTarget {
+            recipe_id: id,
+            recipe_title: title.clone(),
+        });
     let mobile_vocab = crate::components::ingredient_vocabulary::state();
     let mobile_index = mobile_vocab.read().index.clone();
     let mobile_ing_ids: Vec<(Option<uuid::Uuid>, Vec<Option<uuid::Uuid>>)> = ingredients
@@ -4052,6 +4450,7 @@ fn CookingReader(
             SharedModal { aria_labelledby: "mobile-cooking-title", focus_selector: "#mobile-cooking-close", on_dismiss: move |_| close(),
                 section { class: "mobile-cooking", onclick: move |event| event.stop_propagation(),
                     header { class: "mobile-cooking-header", h2 { id: "mobile-cooking-title", "{title}" } button { id: "mobile-cooking-close", r#type: "button", class: "btn btn-secondary touch-target", onclick: move |_| close(), "Close" } }
+                    crate::components::active_timer_bar::ActiveTimerBar { in_modal: true }
                     p { class: "mobile-cooking-progress", aria_live: "polite", {ordered[position].progress(position, count)} }
                     if !ordered[position].step.inputs.is_empty() {
                         div { class:"flow-sources",
@@ -4067,6 +4466,11 @@ fn CookingReader(
                         }
                     }
                     div { class: "mobile-cooking-step", "{ordered[position].step.text}" }
+                    StepTimerPills {
+                        step: ordered[position].step.clone(),
+                        step_label: format!("Step {}", ordered[position].label),
+                        target: timer_target.clone(),
+                    }
                     if !ordered[position].step.photos.is_empty() {
                         div { class: "mobile-cooking-photos", for image in &ordered[position].step.photos { MobileCookingPhoto { image: image.clone() } } }
                     }

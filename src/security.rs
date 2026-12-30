@@ -393,7 +393,18 @@ pub fn validate_recipe_editor(
         if step_count > MAX_RECIPE_STEPS
             || depth > MAX_RECIPE_STEP_DEPTH
             || image_count > MAX_RECIPE_IMAGES
-            || step.inputs.iter().any(|input|matches!(input.allocation(),Some(crate::types::Allocation::Amount{value}) if !chars_within(value, MAX_INGREDIENT_AMOUNT_CHARS)))
+            || step.inputs.iter().any(|input| {
+                matches!(
+                    input.allocation(),
+                    Some(crate::types::Allocation::Amount { value })
+                        if !chars_within(value, MAX_INGREDIENT_AMOUNT_CHARS)
+                ) || matches!(
+                    input,
+                    crate::types::StepInput::Ingredient { note: Some(value), .. }
+                        if value.trim().is_empty()
+                            || !chars_within(value, crate::types::MAX_STEP_INPUT_NOTE_CHARS)
+                )
+            })
             || !chars_within(&step.text, MAX_RECIPE_STEP_TEXT_CHARS)
             || step_count
                 .saturating_add(steps.len())
@@ -413,7 +424,9 @@ pub fn validate_recipe_editor(
         );
     }
 
-    if !crate::recipe_flow::valid_inputs(&editor.ingredients, &editor.instructions) {
+    if !crate::recipe_flow::valid_inputs(&editor.ingredients, &editor.instructions)
+        || !crate::step_timers::valid_timers(&editor.instructions)
+    {
         return Err(SecurityLimitError::InvalidRecipePayload);
     }
 
@@ -434,6 +447,7 @@ pub fn validate_recipe_editor(
             || editor.instructions.is_empty()
             || !has_instruction
             || crate::portions::publish_error(&editor.ingredients, &editor.instructions).is_some()
+            || crate::step_timers::publish_error(&editor.instructions).is_some()
             || editor.prep_time_minutes.is_some_and(|value| value < 0)
             || editor.cook_time_minutes.is_some_and(|value| value < 0)
             || editor.servings.is_some_and(|value| value <= 0))
@@ -982,6 +996,7 @@ mod tests {
                 allocation: Some(Allocation::Amount {
                     value: amount.into(),
                 }),
+                note: None,
             }];
             assert!(validate_recipe_editor(&editor, RecipeValidationMode::Draft).is_ok());
             assert_eq!(
@@ -994,6 +1009,7 @@ mod tests {
             allocation: Some(Allocation::Amount {
                 value: "9".repeat(MAX_INGREDIENT_AMOUNT_CHARS + 1),
             }),
+            note: None,
         }];
         assert!(validate_recipe_editor(&editor, RecipeValidationMode::Draft).is_err());
     }

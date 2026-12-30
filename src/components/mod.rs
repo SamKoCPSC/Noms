@@ -11,6 +11,7 @@ pub use notifications::{
 pub mod base;
 pub mod informational;
 
+pub(crate) mod active_timer_bar;
 mod app_layout;
 mod auth_required;
 mod error_fallback;

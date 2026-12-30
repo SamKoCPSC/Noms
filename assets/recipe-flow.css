@@ -17,3 +17,4 @@
 .flow-focus p { margin:6px 0; }
 .flow-source { display:inline-block; font-size:14px; padding:6px 10px; border-radius:10px; margin:4px 6px 4px 0; background:color-mix(in srgb,#adc69d 26%,var(--surface)); }
 .flow-source[data-step=true] { background:color-mix(in srgb,var(--accent) 20%,var(--surface)); }
+.flow-step-timer { display:inline-block; font:800 11px/1.2 var(--font-body); padding:3px 7px; border-radius:999px; background:color-mix(in srgb,var(--accent) 16%,var(--surface)); color:var(--text-primary); }

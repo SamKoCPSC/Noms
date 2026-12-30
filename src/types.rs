@@ -184,6 +184,10 @@ pub const MAX_INGREDIENT_UNIT_CHARS: usize = 64;
 pub const MAX_INGREDIENT_NAME_CHARS: usize = 500;
 pub const MAX_INGREDIENT_MODIFIER_CHARS: usize = 500;
 pub const MAX_INGREDIENT_SUBSTITUTES: usize = 10;
+pub const MAX_STEP_TIMERS: usize = 5;
+pub const MAX_STEP_TIMER_LABEL_CHARS: usize = 80;
+pub const MAX_STEP_TIMER_SECONDS: u32 = 86_400;
+pub const MAX_STEP_INPUT_NOTE_CHARS: usize = 120;
 
 /// Identity within one recipe, independent of vocabulary, position and display text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -196,6 +200,19 @@ impl Default for RecipeNodeId {
     }
 }
 
+/// Optional structured duration or min-max range attached to a step.
+/// Durations are stored in integer seconds and never scale with servings.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StepTimer {
+    pub id: RecipeNodeId,
+    pub duration_seconds: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_duration_seconds: Option<u32>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+}
+
 /// Unallocated ingredient links retain the ordinary whole-ingredient behaviour.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -204,6 +221,8 @@ pub enum StepInput {
         id: RecipeNodeId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         allocation: Option<Allocation>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        note: Option<String>,
     },
     Step {
         id: RecipeNodeId,
@@ -224,6 +243,7 @@ impl StepInput {
         Self::Ingredient {
             id,
             allocation: None,
+            note: None,
         }
     }
 
@@ -240,6 +260,16 @@ impl StepInput {
     pub fn allocation(&self) -> Option<&Allocation> {
         match self {
             Self::Ingredient { allocation, .. } => allocation.as_ref(),
+            Self::Step { .. } => None,
+        }
+    }
+
+    pub fn note(&self) -> Option<&str> {
+        match self {
+            Self::Ingredient { note, .. } => note
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty()),
             Self::Step { .. } => None,
         }
     }
@@ -304,6 +334,8 @@ pub struct RecipeStep {
     pub id: RecipeNodeId,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inputs: Vec<StepInput>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub timers: Vec<StepTimer>,
     pub text: String,
     #[serde(default)]
     pub sub_steps: Vec<RecipeStep>,

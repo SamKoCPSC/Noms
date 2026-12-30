@@ -401,6 +401,7 @@ pub(super) fn RecipeEditorContents(
 pub(super) struct StepForm {
     pub(super) id: crate::types::RecipeNodeId,
     pub(super) inputs: Vec<crate::types::StepInput>,
+    pub(super) timers: Vec<crate::types::StepTimer>,
     pub(super) text: String,
     pub(super) depth: usize,
     pub(super) photos: Vec<RecipeImage>,
@@ -446,6 +447,7 @@ pub(super) fn flatten_steps(steps: &[RecipeStep]) -> Vec<StepForm> {
             flat.push(StepForm {
                 id: step.id,
                 inputs: step.inputs.clone(),
+                timers: step.timers.clone(),
                 text: step.text.clone(),
                 depth,
                 photos: step.photos.clone(),
@@ -489,11 +491,32 @@ pub(super) fn build_step_tree(flat: &[StepForm]) -> Vec<RecipeStep> {
             ancestors.pop();
         }
 
+        let inputs = form
+            .inputs
+            .iter()
+            .cloned()
+            .map(|input| match input {
+                crate::types::StepInput::Ingredient {
+                    id,
+                    allocation,
+                    note,
+                } => crate::types::StepInput::Ingredient {
+                    id,
+                    allocation,
+                    note: note.and_then(|value| {
+                        let trimmed = value.trim();
+                        (!trimmed.is_empty()).then(|| trimmed.to_owned())
+                    }),
+                },
+                other => other,
+            })
+            .collect();
         let node_index = nodes.len();
         nodes.push(StepNode {
             step: RecipeStep {
                 id: form.id,
-                inputs: form.inputs.clone(),
+                inputs,
+                timers: form.timers.clone(),
                 text: form.text.clone(),
                 sub_steps: Vec::new(),
                 photos: form.photos.clone(),
