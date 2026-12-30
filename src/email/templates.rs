@@ -89,6 +89,14 @@ pub fn render_outbox_email(
             escape_html(unsub),
             escape_html(&settings_url),
         )
+    } else if row.kind == "newsletter" {
+        format!(
+            r#"<p style="margin:0;font-size:12px;line-height:1.5;color:#7A6A5E;">
+                This is a moderator test preview of a Noms newsletter. Published newsletters include a one-click unsubscribe link and a link to
+                <a href="{}" style="color:#9E4225;text-decoration:underline;">notification settings</a>.
+            </p>"#,
+            escape_html(&settings_url),
+        )
     } else {
         format!(
             r#"<p style="margin:0;font-size:12px;line-height:1.5;color:#7A6A5E;">
@@ -154,6 +162,10 @@ pub fn render_outbox_email(
         text.push_str(&format!(
             "Unsubscribe from {}: {unsub}\nNotification settings: {settings_url}\n",
             cat.label()
+        ));
+    } else if row.kind == "newsletter" {
+        text.push_str(&format!(
+            "This is a moderator test preview of a Noms newsletter. Published newsletters include a one-click unsubscribe link.\nNotification settings: {settings_url}\n"
         ));
     } else {
         text.push_str(&format!(

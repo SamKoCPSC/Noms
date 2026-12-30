@@ -53,9 +53,9 @@ use auth::context::build_context_from_fullstack;
 use components::{AppLayout, ErrorFallback, KitchenLayout};
 use pages::{
     About, AdminAnnouncements, AdminArtwork, AdminCommentThread, AdminComments, AdminHistory,
-    AdminHome, AdminRecipes, AdminUser, AdminUserThread, AdminUsers, CollectionDetail,
-    CollectionEdit, CollectionList, CollectionNew, CommunityHome, Dashboard, Explore,
-    GroceryListDetail, GroceryListFromMealPlan, GroceryListFromMealPlanRange,
+    AdminHome, AdminNewsletters, AdminRecipes, AdminUser, AdminUserThread, AdminUsers,
+    CollectionDetail, CollectionEdit, CollectionList, CollectionNew, CommunityHome, Dashboard,
+    Explore, GroceryListDetail, GroceryListFromMealPlan, GroceryListFromMealPlanRange,
     GroceryListFromPantry, GroceryListNew, GroceryLists, Home, HowTo, Login, MealPlan, MobileYou,
     ModerationCase, ModerationQueue, NotFound, Notifications, Pantry, PantryDetail, PantryNew,
     RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew, RecipeReportCase,
@@ -86,6 +86,8 @@ enum GeneratedRoute {
         AdminHome {},
         #[route("/admin/announcements")]
         AdminAnnouncements {},
+        #[route("/admin/newsletters")]
+        AdminNewsletters {},
         #[route("/admin/artwork")]
         AdminArtwork {},
         #[route("/admin/history?:..query")]
@@ -502,6 +504,7 @@ mod server_tests {
         for path in [
             "/admin",
             "/admin/announcements",
+            "/admin/newsletters",
             "/admin/artwork",
             "/admin/history?moderator=baker",
             "/admin/users?q=baker",

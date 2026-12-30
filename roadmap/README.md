@@ -49,14 +49,14 @@ The [November delivery review](reviews/2026-11-18-delivery-reconciliation.md) li
 | [NOMS-029](issues/NOMS-029-pantry-near-matches-and-substitutions.md) | Almost-cookable recipes and pantry substitutions | ⚪ Backlog | Find recipes missing one or two required ingredients and confirm available authored swaps before shopping. |
 | [NOMS-030](issues/NOMS-030-weekly-meal-planning.md) | Weekly meal planning | ✅ Done | Private Kitchen meal planner with Week/Month/Quarter/Year calendar views, customizable slots, pinned recipe versions, copy week, recipe quick-add and up-to-90-day grocery handoff (PR #234, PR #235). |
 | [NOMS-031](issues/NOMS-031-community-interaction.md) | Recipe discussions and moderation | 🟡 In Progress | Cooking attempts with photos, nested replies, likes, reports, moderator tools and account restrictions. Unified moderation history and user reporting. Posts deferred. |
-| [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | 🟡 In Progress | All in-app notifications plus transactional/security email delivery (Resend outbox worker, account deletion confirmation email, and signed one-click unsubscribe). Admin newsletter composer remains open. |
+| [NOMS-032](issues/NOMS-032-notifications.md) | In-app and email notifications | ✅ Done | In-app inbox/bell, independent in-app & email preferences, welcome/community/achievement/unfamiliar sign-in/moderation/app-update notices, transactional Resend/log email outbox worker, account deletion email, signed one-click unsubscribe, and `/admin/newsletters` opt-in broadcasts (PR #239, PR #247, PR #253, Email PR 2). |
 | [NOMS-033](issues/NOMS-033-gcp-vm-deployment.md) | GCP VM deployment and Railway migration | 🟡 In Progress | Canonical staging cutover complete. Railway staging remains available for rollback during observation. Production remains open. |
 | [NOMS-034](issues/NOMS-034-vocabulary-illustrations.md) | SVG illustrations for ingredients and equipment | 🟡 In Progress | All equipment, supplies and all 13,504 active ingredients (100%) are illustrated and reused across the UI (including signed-out viewers). Staging and screen-reader checks remain open. |
 | [NOMS-036](implementation-plans/NOMS-036-step-timers-and-prep-notes.md) | Step timers and per-step ingredient prep notes | 🟡 In Progress | Structured and auto-detected step timers, two-stage range countdowns, app-wide persistent timer bar, and per-step ingredient prep notes. Live browser/device checks remain open. |
 
 ## Open work
 
-NOMS-032 and NOMS-036 are In Progress; NOMS-029 is in Backlog. Give future work a new
+NOMS-036 is In Progress; NOMS-029 is in Backlog. Give future work a new
 NOMS ID and link back to related delivery records as needed. NOMS-033 tracks the [checks before retiring Railway staging](issues/NOMS-033-gcp-vm-deployment.md#before-retiring-railway-staging).
 
 ## Conventions

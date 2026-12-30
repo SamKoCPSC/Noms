@@ -1,6 +1,6 @@
 # NOMS-032: In-app and email notifications
 
-**Status:** 🟡 In Progress (In-app notifications complete across PR #239 & PR #247; transactional/security email delivery, Resend HTTP API outbox worker, account deletion confirmation email, and signed one-click unsubscribe complete in Email PR 1; admin newsletter composer remains for Email PR 2)
+**Status:** ✅ Done (PR #239, PR #247, PR #253, and Email PR 2: in-app bell dropdown, `/notifications` inbox, `/settings/notifications`, welcome/community/achievement/unfamiliar sign-in/moderation/app-update alerts, transactional Resend/log email outbox worker, account deletion confirmation email, signed one-click unsubscribe, and `/admin/newsletters` opt-in broadcasts; follower alerts will wire in automatically if following is added later)
 
 ## Scope
 

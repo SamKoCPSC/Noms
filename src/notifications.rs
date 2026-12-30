@@ -385,6 +385,133 @@ pub fn validate_announcement_input(
     })
 }
 
+pub const MAX_NEWSLETTER_SUBJECT_CHARS: usize = 160;
+pub const MAX_NEWSLETTER_HEADING_CHARS: usize = 160;
+pub const MAX_NEWSLETTER_BODY_CHARS: usize = 8000;
+pub const MAX_NEWSLETTER_ACTION_LABEL_CHARS: usize = 60;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "server", derive(sqlx::FromRow))]
+pub struct NewsletterSummary {
+    pub id: i64,
+    pub subject: String,
+    pub heading: String,
+    pub body: String,
+    pub action_label: Option<String>,
+    pub target_url: Option<String>,
+    pub recipient_count: i32,
+    pub sent_count: i64,
+    pub pending_count: i64,
+    pub failed_count: i64,
+    pub skipped_count: i64,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NewsletterDashboard {
+    pub subscriber_count: i64,
+    pub newsletters: Vec<NewsletterSummary>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ValidatedNewsletter {
+    pub subject: String,
+    pub heading: String,
+    pub body: String,
+    pub action_label: Option<String>,
+    pub target_url: Option<String>,
+}
+
+fn clean_single_line_input(raw: &str) -> String {
+    let cleaned: String = raw
+        .chars()
+        .map(|c| {
+            if c == '\r' || c == '\n' || c == '\t' {
+                ' '
+            } else {
+                c
+            }
+        })
+        .filter(|c| !c.is_control())
+        .collect();
+    cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn clean_multiline_input(raw: &str) -> String {
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let cleaned: String = normalized
+        .chars()
+        .filter(|c| *c == '\n' || *c == '\t' || !c.is_control())
+        .collect();
+    cleaned.trim().to_string()
+}
+
+/// Validate and normalize newsletter composer inputs shared by client and server.
+pub fn validate_newsletter_input(
+    subject: &str,
+    heading: Option<&str>,
+    body: &str,
+    action_label: Option<&str>,
+    target_url: Option<&str>,
+) -> Result<ValidatedNewsletter, String> {
+    let clean_subject = clean_single_line_input(subject);
+    if clean_subject.is_empty() || clean_subject.chars().count() > MAX_NEWSLETTER_SUBJECT_CHARS {
+        return Err(format!(
+            "Subject must be between 1 and {MAX_NEWSLETTER_SUBJECT_CHARS} characters."
+        ));
+    }
+
+    let raw_heading = heading.map(clean_single_line_input).unwrap_or_default();
+    let clean_heading = if raw_heading.is_empty() {
+        clean_subject.clone()
+    } else if raw_heading.chars().count() > MAX_NEWSLETTER_HEADING_CHARS {
+        return Err(format!(
+            "Heading must be at most {MAX_NEWSLETTER_HEADING_CHARS} characters."
+        ));
+    } else {
+        raw_heading
+    };
+
+    let clean_body = clean_multiline_input(body);
+    if clean_body.is_empty() || clean_body.chars().count() > MAX_NEWSLETTER_BODY_CHARS {
+        return Err(format!(
+            "Message must be between 1 and {MAX_NEWSLETTER_BODY_CHARS} characters."
+        ));
+    }
+
+    let trimmed_url = target_url.map(str::trim).filter(|s| !s.is_empty());
+    let clean_url = match trimmed_url {
+        Some(raw) => Some(sanitize_target_url(Some(raw)).ok_or_else(|| {
+            "Destination link must be an internal path starting with '/'.".to_string()
+        })?),
+        None => None,
+    };
+
+    let clean_label = action_label
+        .map(clean_single_line_input)
+        .filter(|s| !s.is_empty());
+    if let Some(ref label) = clean_label {
+        if label.chars().count() > MAX_NEWSLETTER_ACTION_LABEL_CHARS {
+            return Err(format!(
+                "Button label must be at most {MAX_NEWSLETTER_ACTION_LABEL_CHARS} characters."
+            ));
+        }
+        if clean_url.is_none() {
+            return Err(
+                "Add a destination link starting with '/' when setting a button label.".to_string(),
+            );
+        }
+    }
+
+    Ok(ValidatedNewsletter {
+        subject: clean_subject,
+        heading: clean_heading,
+        body: clean_body,
+        action_label: clean_label,
+        target_url: clean_url,
+    })
+}
+
 /// Privacy-preserving network prefix: `/24` for IPv4 (including IPv4-mapped IPv6), `/48` for IPv6.
 #[cfg(any(feature = "server", test))]
 pub fn ip_network_prefix(ip: std::net::IpAddr) -> String {
@@ -676,5 +803,77 @@ mod tests {
         assert!(
             validate_announcement_input("Hello", "World", Some("https://evil.example")).is_err()
         );
+    }
+
+    #[test]
+    fn validate_newsletter_input_validates_fields_and_cta_pairing() {
+        // Heading defaults to subject when omitted/blank; single-line inputs strip CR/LF;
+        // multiline body normalizes CRLF and strips NUL/non-whitespace control chars.
+        assert_eq!(
+            validate_newsletter_input(
+                "  Winter\r\nPicks  ",
+                Some("   "),
+                "  Paragraph one.\r\n\r\nParagraph\0 two.  ",
+                Some("  Browse recipes  "),
+                Some("  /explore  "),
+            ),
+            Ok(ValidatedNewsletter {
+                subject: "Winter Picks".into(),
+                heading: "Winter Picks".into(),
+                body: "Paragraph one.\n\nParagraph two.".into(),
+                action_label: Some("Browse recipes".into()),
+                target_url: Some("/explore".into()),
+            })
+        );
+        // Destination link without an explicit button label is allowed (falls back to default CTA).
+        assert_eq!(
+            validate_newsletter_input("Winter Picks", None, "Hello cooks!", None, Some("/explore"),),
+            Ok(ValidatedNewsletter {
+                subject: "Winter Picks".into(),
+                heading: "Winter Picks".into(),
+                body: "Hello cooks!".into(),
+                action_label: None,
+                target_url: Some("/explore".into()),
+            })
+        );
+        // Button label without a destination URL is rejected.
+        assert!(validate_newsletter_input(
+            "Winter Picks",
+            None,
+            "Hello cooks!",
+            Some("Click here"),
+            None,
+        )
+        .is_err());
+        // External URL is rejected.
+        assert!(validate_newsletter_input(
+            "Winter Picks",
+            None,
+            "Hello cooks!",
+            None,
+            Some("https://evil.example"),
+        )
+        .is_err());
+        // Blank subject or body is rejected.
+        assert!(validate_newsletter_input("   ", None, "Hello", None, None).is_err());
+        assert!(validate_newsletter_input("Subject", None, "   ", None, None).is_err());
+        // Max-length boundaries are enforced on subject, heading, body, and button label.
+        let long_subject = "a".repeat(MAX_NEWSLETTER_SUBJECT_CHARS + 1);
+        let long_heading = "b".repeat(MAX_NEWSLETTER_HEADING_CHARS + 1);
+        let long_body = "c".repeat(MAX_NEWSLETTER_BODY_CHARS + 1);
+        let long_label = "d".repeat(MAX_NEWSLETTER_ACTION_LABEL_CHARS + 1);
+        assert!(validate_newsletter_input(&long_subject, None, "Body", None, None).is_err());
+        assert!(
+            validate_newsletter_input("Subject", Some(&long_heading), "Body", None, None).is_err()
+        );
+        assert!(validate_newsletter_input("Subject", None, &long_body, None, None).is_err());
+        assert!(validate_newsletter_input(
+            "Subject",
+            None,
+            "Body",
+            Some(&long_label),
+            Some("/explore"),
+        )
+        .is_err());
     }
 }
