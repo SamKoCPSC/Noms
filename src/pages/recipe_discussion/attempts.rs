@@ -155,8 +155,11 @@ pub(super) fn AttemptComposer(recipe: Uuid, title: String, current: i32) -> Elem
                 onclick: move |e| e.stop_propagation(),
                 onsubmit: submit,
                 div { class: "attempt-row",
-                    h2 { id: "attempt-heading",
-                        Hat {}
+                    h2 { id: "attempt-heading", class: "brand-title",
+                        crate::components::base::PageIcon {
+                            kind: crate::components::base::PageIconKind::Attempts,
+                            compact: true,
+                        }
                         "I made this"
                     }
                     button {

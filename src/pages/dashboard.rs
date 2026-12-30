@@ -97,13 +97,13 @@ pub(super) fn DashboardSidebar(
                 }
                 a { href: if stickers { "/dashboard#dashboard-drafts" } else { "#dashboard-drafts" },
                     onclick: move |_| { if let Some(handler) = on_drafts { handler.call(()); } },
-                    NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Drafts" }
+                    NavigationArtwork { kind: Some(PageIconKind::Drafts) } span { "Drafts" }
                     if let Some(count) = draft_count { span { class: "dashboard-nav-count", "{count}" } }
                 }
                 Link { to: Route::StickerBook {}, active_class: "dashboard-nav-current",
-                    NavigationArtwork { kind: Some(PageIconKind::Collections) } span { "Sticker book" }
+                    NavigationArtwork { kind: Some(PageIconKind::Stickers) } span { "Sticker book" }
                 }
-                Link { to: Route::RecipeImport {}, NavigationArtwork { kind: Some(PageIconKind::Editor) } span { "Import Recipe" } }
+                Link { to: Route::RecipeImport {}, NavigationArtwork { kind: Some(PageIconKind::Import) } span { "Import Recipe" } }
             }
             div { class: "dashboard-collections",
                 h2 { class: "dashboard-eyebrow navigation-artwork-label", NavigationArtwork { kind: Some(PageIconKind::Collections) } span { "Collections" } }

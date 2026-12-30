@@ -674,28 +674,90 @@ pub async fn start_handler(
 /// Validates the CSRF state, exchanges the authorization code for tokens,
 /// extracts user info, links or creates a local user, establishes a session,
 /// and redirects the user-agent to the stored redirect_uri with a session cookie.
+fn extract_signin_context(headers: &axum::http::HeaderMap) -> db::notifications::SignInContext {
+    let client_ip = headers
+        .get(&*crate::middleware::rate_limit::RESOLVED_CLIENT_IP)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<std::net::IpAddr>().ok());
+    let country_code = crate::notifications::normalize_country_code(
+        headers
+            .get(&*crate::middleware::rate_limit::RESOLVED_CLIENT_COUNTRY)
+            .and_then(|v| v.to_str().ok()),
+    );
+    let device_family = crate::notifications::parse_device_family(
+        headers
+            .get(axum::http::header::USER_AGENT)
+            .and_then(|v| v.to_str().ok()),
+    );
+    db::notifications::SignInContext {
+        client_ip,
+        country_code,
+        device_family,
+    }
+}
+
+#[cfg(test)]
 pub async fn callback_handler(
     State(state): State<AppState>,
     Path(provider): Path<String>,
     Query(params): Query<CallbackQuery>,
     jar: CookieJar,
 ) -> Result<axum::response::Response, OAuthError> {
+    callback_handler_with_headers(
+        State(state),
+        Path(provider),
+        Query(params),
+        axum::http::HeaderMap::new(),
+        jar,
+    )
+    .await
+}
+
+pub async fn callback_handler_with_headers(
+    State(state): State<AppState>,
+    Path(provider): Path<String>,
+    Query(params): Query<CallbackQuery>,
+    headers: axum::http::HeaderMap,
+    jar: CookieJar,
+) -> Result<axum::response::Response, OAuthError> {
     let clear_cookie = clear_browser_binding_cookie(&state, &provider, &params.state);
-    let mut response = callback_inner(&state, &provider, &params, &jar).await?;
+    let mut response = callback_inner(&state, &provider, &params, &headers, &jar).await?;
     append_set_cookie(&mut response, clear_cookie);
     Ok(response)
 }
 
 /// Router-facing callback wrapper that also clears the transaction cookie when
 /// the callback terminates with an error.
+#[cfg(test)]
 pub async fn callback_route_handler(
     State(state): State<AppState>,
     Path(provider): Path<String>,
     Query(params): Query<CallbackQuery>,
     jar: CookieJar,
 ) -> axum::response::Response {
+    callback_route_with_headers(
+        State(state),
+        Path(provider),
+        Query(params),
+        axum::http::HeaderMap::new(),
+        jar,
+    )
+    .await
+}
+
+/// Router-facing callback wrapper that extracts request headers (client IP, geo, user-agent)
+/// for unfamiliar sign-in detection and clears the transaction cookie on error.
+pub async fn callback_route_with_headers(
+    State(state): State<AppState>,
+    Path(provider): Path<String>,
+    Query(params): Query<CallbackQuery>,
+    headers: axum::http::HeaderMap,
+    jar: CookieJar,
+) -> axum::response::Response {
     let clear_cookie = clear_browser_binding_cookie(&state, &provider, &params.state);
-    match callback_handler(State(state), Path(provider), Query(params), jar).await {
+    match callback_handler_with_headers(State(state), Path(provider), Query(params), headers, jar)
+        .await
+    {
         Ok(response) => response,
         Err(error) => {
             let mut response = error.into_response();
@@ -709,6 +771,7 @@ async fn callback_inner(
     state: &AppState,
     provider: &str,
     params: &CallbackQuery,
+    headers: &axum::http::HeaderMap,
     jar: &CookieJar,
 ) -> Result<axum::response::Response, OAuthError> {
     let prov = validate_provider(provider)?;
@@ -866,6 +929,21 @@ async fn callback_inner(
                 }
                 Err(error) => return Err(OAuthError::SessionError(error.to_string())),
             };
+            let signin_ctx = extract_signin_context(headers);
+            if let Err(err) = db::notifications::record_signin_and_notify_if_unfamiliar(
+                &state.pool,
+                link_result.user_id,
+                link_result.is_new_user,
+                &signin_ctx,
+            )
+            .await
+            {
+                tracing::warn!(
+                    user_id = %link_result.user_id,
+                    error = %err,
+                    "Failed to record sign-in context for unfamiliar sign-in alert"
+                );
+            }
             let cookie = session::build_session_cookie(&jwt);
             Ok((
                 StatusCode::SEE_OTHER,

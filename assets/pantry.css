@@ -105,12 +105,22 @@
     display:flex;
     align-items:center;
     justify-content:center;
-    padding:10px 22px;
+    gap:8px;
+    padding:8px 20px;
     border-radius:13px;
     font-size:14px;
     font-weight:800;
     color:var(--text-secondary);
     text-decoration:none!important;
+}
+.kitchen-view .navigation-artwork {
+    width:26px;
+    height:26px;
+    flex:0 0 26px;
+}
+.kitchen-view .navigation-artwork .page-identity-icon {
+    width:26px;
+    height:26px;
 }
 .kitchen-view:hover { color:var(--text-primary); }
 .kitchen-view[aria-current=page] {

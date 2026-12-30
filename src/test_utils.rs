@@ -504,6 +504,10 @@ pub async fn apply_test_schema(pool: &PgPool) {
         .execute(pool)
         .await
         .expect("failed to create pantry tables");
+    sqlx::raw_sql(include_str!("../migrations/meal-plans.sql"))
+        .execute(pool)
+        .await
+        .expect("failed to create meal plan tables");
     sqlx::raw_sql(include_str!("../migrations/resource-owner-name-unique.sql"))
         .execute(pool)
         .await
@@ -518,9 +522,16 @@ pub async fn apply_test_schema(pool: &PgPool) {
         .execute(pool)
         .await
         .expect("failed to create achievement tables");
+    let notif_start = schema
+        .find("-- NOMS-032: In-app notifications")
+        .expect("notification schema marker");
     let start = schema
         .find("-- NOMS-017: maintained")
         .expect("vocabulary schema marker");
+    sqlx::raw_sql(&schema[notif_start..start])
+        .execute(pool)
+        .await
+        .expect("failed to create notification tables");
     sqlx::raw_sql(&schema[start..])
         .execute(pool)
         .await

@@ -90816,7 +90816,7 @@
       "aliases": [],
       "description": "The group includes any type of Formulas for metabolic disorders (usually genetic disorders). The part consumed/analysed is by default the whole marketed unit or a homogeneous representative portion.[https://en.wikipedia.org/wiki/Medical_food] and [https://www.google.co.uk/search?tbm=isch&q=Formula for metabolic disorder food for special medical purposes]",
       "locale": "en",
-      "status": "active",
+      "status": "retired",
       "source_mappings": [
         {
           "source": "foodon",
@@ -90837,7 +90837,7 @@
       "aliases": [],
       "description": "",
       "locale": "en",
-      "status": "active",
+      "status": "retired",
       "source_mappings": [
         {
           "source": "foodon",
@@ -116591,7 +116591,7 @@
       "aliases": [],
       "description": "The group includes Hyaluronic acid, i.e. a component of the connective tissue in animals. The part consumed/analysed is by default the whole or a portion of it representing the observed heterogeneity. ] and [https://en.wikipedia.org/wiki/Hyaluronic_acid] and [https://www.google.co.uk/search?tbm=isch&q=Hyaluronic acid edible]",
       "locale": "en",
-      "status": "active",
+      "status": "retired",
       "source_mappings": [
         {
           "source": "foodon",
@@ -126720,7 +126720,7 @@
       "aliases": [],
       "description": "",
       "locale": "en",
-      "status": "active",
+      "status": "retired",
       "source_mappings": [
         {
           "source": "foodon",
@@ -211302,7 +211302,7 @@
       "aliases": [],
       "description": "",
       "locale": "en",
-      "status": "active",
+      "status": "retired",
       "source_mappings": [
         {
           "source": "foodon",
@@ -218098,7 +218098,7 @@
       "aliases": [],
       "description": "Food material produced by sustainable agricultural practices.",
       "locale": "en",
-      "status": "active",
+      "status": "retired",
       "source_mappings": [
         {
           "source": "foodon",
@@ -276701,7 +276701,7 @@
       "aliases": [],
       "description": "Product in the food industry",
       "locale": "en",
-      "status": "active",
+      "status": "retired",
       "source_mappings": [
         {
           "source": "wikidata-2026-10-23",

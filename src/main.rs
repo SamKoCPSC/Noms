@@ -18,8 +18,10 @@ mod config;
 #[cfg(feature = "server")]
 mod db;
 mod grocery;
+mod meal_plan;
 #[cfg(feature = "server")]
 mod middleware;
+mod notifications;
 mod pages;
 mod pantry;
 mod portions;
@@ -48,14 +50,16 @@ mod worker;
 use auth::context::build_context_from_fullstack;
 use components::{AppLayout, ErrorFallback, KitchenLayout};
 use pages::{
-    About, AdminArtwork, AdminCommentThread, AdminComments, AdminHistory, AdminHome, AdminRecipes,
-    AdminUser, AdminUserThread, AdminUsers, CollectionDetail, CollectionEdit, CollectionList,
-    CollectionNew, CommunityHome, Dashboard, Explore, GroceryListDetail, GroceryListFromPantry,
-    GroceryListNew, GroceryLists, Home, HowTo, Login, MobileYou, ModerationCase, ModerationQueue,
-    NotFound, Pantry, PantryDetail, PantryNew, RecipeDetail, RecipeDraftEdit, RecipeEdit,
-    RecipeImport, RecipeNew, RecipeReportCase, RecipeReportQueue, RecipeVersionDetail,
-    RecipeVersionGraph, Search, SettingsAccounts, SettingsProfile, StickerBook, Terms, UserProfile,
-    UserReportCase, UserReportQueue,
+    About, AdminAnnouncements, AdminArtwork, AdminCommentThread, AdminComments, AdminHistory,
+    AdminHome, AdminRecipes, AdminUser, AdminUserThread, AdminUsers, CollectionDetail,
+    CollectionEdit, CollectionList, CollectionNew, CommunityHome, Dashboard, Explore,
+    GroceryListDetail, GroceryListFromMealPlan, GroceryListFromMealPlanRange,
+    GroceryListFromPantry, GroceryListNew, GroceryLists, Home, HowTo, Login, MealPlan, MobileYou,
+    ModerationCase, ModerationQueue, NotFound, Notifications, Pantry, PantryDetail, PantryNew,
+    RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew, RecipeReportCase,
+    RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search, SettingsAccounts,
+    SettingsNotifications, SettingsProfile, StickerBook, Terms, UserProfile, UserReportCase,
+    UserReportQueue,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -78,6 +82,8 @@ enum GeneratedRoute {
         Login {},
         #[route("/admin")]
         AdminHome {},
+        #[route("/admin/announcements")]
+        AdminAnnouncements {},
         #[route("/admin/artwork")]
         AdminArtwork {},
         #[route("/admin/history?:..query")]
@@ -143,9 +149,20 @@ enum GeneratedRoute {
         GroceryListNew {},
         #[route("/kitchen/grocery-lists/new/from-pantry/:pantry_id/:recipe_id")]
         GroceryListFromPantry { pantry_id: String, recipe_id: String },
+        #[route("/kitchen/grocery-lists/new/from-meal-plan/:week?:days")]
+        GroceryListFromMealPlan { week: String, days: Option<String> },
+        #[route("/kitchen/grocery-lists/new/from-meal-plan-range?:start&:end")]
+        GroceryListFromMealPlanRange { start: String, end: String },
         #[redirect("/grocery-lists/:id", |id: String| Self::GroceryListDetail { id })]
         #[route("/kitchen/grocery-lists/:id")]
         GroceryListDetail { id: String },
+        #[redirect("/meal-plan", || Self::MealPlan { week: None, view: None, date: None })]
+        #[route("/kitchen/meal-plan?:week&:view&:date")]
+        MealPlan {
+            week: Option<String>,
+            view: Option<String>,
+            date: Option<String>,
+        },
         #[end_layout]
         #[route("/collections")]
         CollectionList {},
@@ -161,6 +178,8 @@ enum GeneratedRoute {
         Search { query: crate::search_url::SearchRouteQuery },
         #[route("/u/:username")]
         UserProfile { username: String },
+        #[route("/notifications")]
+        Notifications {},
         #[redirect("/settings", || Self::SettingsProfile {})]
         #[route("/settings/profile")]
         #[route("/settings/profile")]
@@ -169,6 +188,8 @@ enum GeneratedRoute {
         MobileYou {},
         #[route("/settings/accounts")]
         SettingsAccounts {},
+        #[route("/settings/notifications")]
+        SettingsNotifications {},
         // Catch-all: matches any route not defined above
         #[route("/:..segments")]
         NotFound { segments: Vec<String> },
@@ -199,6 +220,14 @@ const GROCERY_CSS: Asset = asset!(
 );
 const PANTRY_CSS: Asset = asset!(
     "/assets/pantry.css",
+    CssAssetOptions::new().with_minify(false)
+);
+const MEAL_PLAN_CSS: Asset = asset!(
+    "/assets/meal-plan.css",
+    CssAssetOptions::new().with_minify(false)
+);
+const NOTIFICATIONS_CSS: Asset = asset!(
+    "/assets/notifications.css",
     CssAssetOptions::new().with_minify(false)
 );
 const MOBILE_CSS: Asset = asset!("/assets/mobile.css");
@@ -382,7 +411,7 @@ fn build_oauth_router(state: auth::oauth::AppState) -> axum::Router {
         )
         .route(
             "/auth/{provider}/callback",
-            axum::routing::get(auth::oauth::callback_route_handler),
+            axum::routing::get(auth::oauth::callback_route_with_headers),
         )
         .route(
             "/auth/logout",
@@ -452,6 +481,7 @@ mod server_tests {
         let app = production_dioxus_router(pool).await;
         for path in [
             "/admin",
+            "/admin/announcements",
             "/admin/artwork",
             "/admin/history?moderator=baker",
             "/admin/users?q=baker",
@@ -511,8 +541,10 @@ mod server_tests {
             "/collections".to_string(),
             "/collections/new".to_string(),
             format!("/collections/{RESOURCE_ID}/edit"),
+            "/notifications".to_string(),
             "/settings/profile".to_string(),
             "/settings/accounts".to_string(),
+            "/settings/notifications".to_string(),
         ];
 
         for path in owner_routes {
@@ -699,6 +731,8 @@ fn App() -> Element {
     let initial_auth_context = use_server_cached(build_context_from_fullstack);
     let auth_context = use_signal(move || initial_auth_context);
     provide_context(auth_context);
+    let notif_refresh = use_signal(|| 0_u64);
+    provide_context(components::NotificationRefresh(notif_refresh));
     #[cfg(target_arch = "wasm32")]
     achievement_client::use_achievements(auth_context);
     pages::use_dashboard_entry();
@@ -713,6 +747,8 @@ fn App() -> Element {
         document::Link { rel: "stylesheet", href: MOBILE_CSS }
         document::Link { rel: "stylesheet", href: GROCERY_CSS }
         document::Link { rel: "stylesheet", href: PANTRY_CSS }
+        document::Link { rel: "stylesheet", href: MEAL_PLAN_CSS }
+        document::Link { rel: "stylesheet", href: NOTIFICATIONS_CSS }
         document::Style { {format!("@font-face{{font-family:Fredoka;font-style:normal;font-weight:300 700;font-display:swap;src:url('{}') format('truetype')}}@font-face{{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url('{}') format('truetype')}}", FREDOKA, NUNITO)} }
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }
 

@@ -438,3 +438,53 @@ test('Bouillon Boulevard connects smoothly into Just One More Slice and back', (
  walk.move(inside, inside.x, inside.z, 3, 0);
  assert.ok(inside.feet > 2 && inside.feet + inside.height < 4.6, 'jump stops at the pizza shop ceiling');
 });
+
+test('Bouillon Boulevard connects smoothly into Immeasurable Chicken and back', () => {
+ const approach = [
+  [68.585,-35.991], [68.28,-35.42], [70.05,-34.24], [72.55,-35.55],
+  [76.8,-35.43], [79.18,-36], [81.6,-38.1], [82.813,-35.359],
+  [83.566,-32.436], [83.801,-29.853], [83.465,-28.136], [82.85,-27.07],
+  [82.42,-26.326], [81.8,-25.252], [81.1,-24.039],
+ ];
+ const walk = createWalkBody(surface, village);
+ const body = walk.spawn(49.6, -29.7);
+ for (const [x, z] of [...approach, ...approach.slice().reverse(), [49.6, -29.7]]) {
+  walk.move(body, x, z, 0, 0);
+  assert.ok(Math.hypot(body.x - x, body.z - z) < .01, `blocked on the way to ${x}, ${z}`);
+  if (z >= -26.0) {
+   assert.equal(body.height, 1.79, 'upright through the chicken shop doorway and lobby');
+   assert.ok(Math.abs(body.feet - 0.641) < .08, 'standing on the chicken shop floor');
+  }
+ }
+ const inside = walk.spawn(81.1, -24.039);
+ walk.move(inside, 79.9, -21.961, 0, 0);
+ assert.ok(Math.hypot(inside.x - 79.9, inside.z + 21.961) > .8, 'ORDER HERE counter blocks forward travel');
+ walk.move(inside, inside.x, inside.z, 3, 0);
+ assert.ok(inside.feet > 1.5 && inside.feet + inside.height < 4.2, 'jump stops at the chicken shop ceiling');
+});
+
+test('Noms Lane connects smoothly into Fresh Pot Coffee and back', () => {
+ const approach = [
+  [-47.0, 44.5], [-49.2, 43.4], [-50.8, 42.3],
+  [-54.921, 44.363], [-57.953, 46.514], [-60.029, 48.729], [-61.279, 50.982],
+  [-61.839, 53.249], [-61.838, 55.504], [-61.411, 57.723], [-60.69, 59.88],
+  [-59.806, 61.951], [-58.893, 63.91], [-58.701, 64.322], [-58.458, 64.843],
+  [-58.331, 65.115], [-58.024, 65.772], [-58.609, 66.293], [-58.271, 67.018],
+  [-57.553, 68.559],
+ ];
+ const walk = createWalkBody(surface, village);
+ const body = walk.spawn(-44.0, 45.2);
+ for (const [x, z] of [...approach, ...approach.slice().reverse(), [-44.0, 45.2]]) {
+  walk.move(body, x, z, 0, 0);
+  assert.ok(Math.hypot(body.x - x, body.z - z) < .01, `blocked on the way to ${x}, ${z}`);
+  if (z >= 67.0) {
+   assert.equal(body.height, 1.79, 'upright through the coffee shop doorway and lobby');
+   assert.ok(Math.abs(body.feet - (-0.344)) < .06, 'standing on the coffee shop floor');
+  }
+ }
+ const inside = walk.spawn(-57.553, 68.559);
+ walk.move(inside, -56.221, 71.414, 0, 0);
+ assert.ok(Math.hypot(inside.x - (-56.221), inside.z - 71.414) > .8, 'sage-tile coffee counter blocks forward travel');
+ walk.move(inside, inside.x, inside.z, 3, 0);
+ assert.ok(inside.feet > 0.5 && inside.feet + inside.height < 4.2, 'jump stops at the vaulted cedar ceiling');
+});

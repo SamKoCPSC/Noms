@@ -383,52 +383,124 @@ async fn decide(
                 "This report has no active recipe hide to restore.",
             ));
         }
-        let updated = sqlx::query(
+        let author_id: Option<Uuid> = sqlx::query_scalar(
             "UPDATE recipes SET visibility=visibility_after_restore, visibility_after_restore=NULL,
-             updated_at=now() WHERE id=$1 AND visibility_after_restore IS NOT NULL",
+             updated_at=now() WHERE id=$1 AND visibility_after_restore IS NOT NULL
+             RETURNING user_id",
         )
         .bind(recipe.map(|(id, _)| id))
-        .execute(&mut *tx)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(db_error)?;
-        if updated.rows_affected() != 1 {
+        let Some(author_id) = author_id else {
             return Err(ServerFnError::new(
                 "The hidden recipe is no longer available.",
             ));
+        };
+        if let Some((rid, _)) = recipe {
+            notify_recipe_author(
+                &mut tx,
+                rid,
+                author_id,
+                "Your recipe was restored",
+                "A moderator reviewed your recipe and restored its previous visibility.",
+                &format!("recipe_restored:{id}:{author_id}"),
+            )
+            .await?;
         }
     } else {
         let hide = matches!(decision, Decision::UpholdAndHide);
-        if hide {
-            let hidden = sqlx::query(
+        let hidden_author = if hide {
+            let author_id: Option<Uuid> = sqlx::query_scalar(
                 "UPDATE recipes SET visibility_after_restore=visibility, visibility='private',
-                 updated_at=now() WHERE id=$1 AND visibility='public'",
+                 updated_at=now() WHERE id=$1 AND visibility='public'
+                 RETURNING user_id",
             )
             .bind(reviewable_recipe)
-            .execute(&mut *tx)
+            .fetch_optional(&mut *tx)
             .await
             .map_err(db_error)?;
-            if latest.is_none() || hidden.rows_affected() != 1 {
+            if latest.is_none() || author_id.is_none() {
                 return Err(ServerFnError::new(
                     "Only a currently public recipe can be hidden.",
                 ));
             }
-        }
+            author_id
+        } else {
+            None
+        };
         let status = if matches!(decision, Decision::Dismiss) {
             "dismissed"
         } else {
             "upheld"
         };
-        let updated = sqlx::query(
+        let reporter_id: Option<Option<Uuid>> = sqlx::query_scalar(
             "UPDATE recipe_reports SET status=$2,reviewer_id=$3,rationale=$4,resolved_at=now(),hid_recipe=$5
-             WHERE id=$1 AND status='queued'",
+             WHERE id=$1 AND status='queued' RETURNING reporter_id",
         )
-        .bind(id).bind(status).bind(actor).bind(rationale).bind(hide)
-        .execute(&mut *tx).await.map_err(db_error)?;
-        if updated.rows_affected() != 1 {
+        .bind(id)
+        .bind(status)
+        .bind(actor)
+        .bind(rationale)
+        .bind(hide)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(db_error)?;
+        let Some(reporter_id) = reporter_id else {
             return Err(ServerFnError::new("This report has already been reviewed."));
+        };
+
+        if let (Some(rid), Some(author_id)) = (reviewable_recipe, hidden_author) {
+            notify_recipe_author(
+                &mut tx,
+                rid,
+                author_id,
+                "One of your recipes was hidden by a moderator",
+                "A moderator reviewed a report on your recipe and set it to private.",
+                &format!("recipe_hidden:{id}:{author_id}"),
+            )
+            .await?;
+        }
+
+        if let Some(reporter_id) = reporter_id {
+            crate::db::notifications::notify_report_resolved(
+                &mut tx,
+                reporter_id,
+                &format!("recipe_report_resolved:{id}:{reporter_id}"),
+                "the recipe you reported",
+            )
+            .await
+            .map_err(db_error)?;
         }
     }
     tx.commit().await.map_err(db_error)
+}
+
+#[cfg(feature = "server")]
+async fn notify_recipe_author(
+    tx: &mut sqlx::PgConnection,
+    recipe_id: Uuid,
+    author_id: Uuid,
+    title: &str,
+    body: &str,
+    dedupe: &str,
+) -> Result<(), ServerFnError> {
+    let url = format!("/recipes/{recipe_id}");
+    crate::db::notifications::create_notification_in_tx(
+        tx,
+        crate::db::notifications::NewNotification::new(
+            author_id,
+            crate::notifications::NotificationKind::ModerationNotice,
+            title,
+        )
+        .body(body)
+        .target_url(&url)
+        .recipe(recipe_id)
+        .dedupe(dedupe),
+    )
+    .await
+    .map_err(db_error)?;
+    Ok(())
 }
 
 #[cfg(all(test, feature = "server"))]

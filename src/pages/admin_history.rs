@@ -50,7 +50,7 @@ pub fn AdminHistory(query: SearchRouteQuery) -> Element {
     let filters = parse_filters(&query);
     rsx! {
         AdminShell {
-            h1 { "Moderation history" }
+            h1 { class: "brand-title", crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::History, compact: true } span { "Moderation history" } }
             p { class: "history-intro", "Review actions on comments, recipes and accounts. Dates are in UTC." }
             for actor in auth.current_user_id {
                 HistoryView { key: "{actor}-{query}", actor, filters: filters.clone() }

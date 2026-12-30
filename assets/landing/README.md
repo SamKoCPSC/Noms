@@ -27,8 +27,12 @@ listed above.
 `calculator-checklist.webp` composes captures of the actual calculator and mobile
 ingredient checklist: chili garlic oil noodles scaled from two to four servings,
 with two ingredients checked. `cook-1.webp` through `cook-3.webp` are successive
-steps in the real mobile cooking view for miso mushroom ramen. CSS animates these
-three frames; a pause control and reduced-motion fallback are provided.
+steps in the real mobile cooking view for miso mushroom ramen. Every landing
+screenshot now has a paired looping MP4 preview recorded via
+`scripts/landing/record_cooking_videos.py`,
+`scripts/landing/record_feature_videos.py`, and
+`scripts/landing/record_all_remaining_videos.py`, with its `.webp` screenshot
+kept as the poster and reduced-motion/print/error fallback.
 
 The desktop and mobile discussion images show five comments on a public skillet
 hot dog recipe in the local app. Juniper’s review about replacing every

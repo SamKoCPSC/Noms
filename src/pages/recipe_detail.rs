@@ -6,7 +6,7 @@
 //! Publicly accessible: tries `get_public_recipe` first (no auth needed),
 //! falls back to authenticated `get_recipe` for private/unlisted recipes.
 
-use crate::components::base::{PageIcon, PageIconKind};
+use crate::components::base::{ClockIcon, FlameIcon, PageIcon, PageIconKind, UtensilsIcon};
 use crate::portions::{ingredient_splits, IngredientSplits};
 use crate::recipe_flow::{build_step_label, input_label, numbered_steps};
 use chrono::{DateTime, Utc};
@@ -1721,7 +1721,10 @@ pub(super) fn FlowDiagram(
     }
     rsx! {
         details { class: "method-flow",
-            summary { "Visual flow" }
+            summary { class: "brand-title",
+                PageIcon { kind: PageIconKind::RecipeFlow, compact: true }
+                "Visual flow"
+            }
             p { class: "flow-help", "Read from left to right. Select a step for details. Repeated inputs refer to the same preparation." }
             {diagram}
         }
@@ -2155,13 +2158,13 @@ fn RecipeScaler(
                             color: "var(--text-secondary)",
 
                             if let Some(s) = scaled_servings {
-                                span { "🍽 " {serving_label(s)} }
+                                span { UtensilsIcon {} " " {serving_label(s)} }
                             }
                             if let Some(p) = scaled_prep {
-                                span { "⏱ Prep: {p} min" }
+                                span { ClockIcon {} " Prep: {p} min" }
                             }
                             if let Some(c) = scaled_cook {
-                                span { "🔥 Cook: {c} min" }
+                                span { FlameIcon {} " Cook: {c} min" }
                             }
                         }
                     }
@@ -2351,7 +2354,7 @@ fn RecipeAlbumPhoto(images: Vec<crate::types::RecipeImage>, title: String) -> El
     if images.is_empty() {
         return rsx! {
             div { class: "recipe-album__photo-placeholder", role: "img", aria_label: "No photo for {title}",
-                span { aria_hidden: "true", "🍽" }
+                UtensilsIcon {}
                 span { "No recipe photo yet" }
             }
         };
@@ -2379,7 +2382,7 @@ fn RecipeAlbumPhoto(images: Vec<crate::types::RecipeImage>, title: String) -> El
             div { class: "recipe-image-slider__viewport",
                 if failed_image_url().as_ref() == Some(&current_image_url) {
                     div { class: "recipe-album__photo-placeholder", role: "img", aria_label: "Photo unavailable for {title}",
-                        span { aria_hidden: "true", "🍽" }
+                        UtensilsIcon {}
                         span { "Recipe photo unavailable" }
                     }
                 } else {
@@ -2469,7 +2472,7 @@ fn LineageRecipeNode(node: RecipeLineageNode, is_current: bool) -> Element {
             div {
                 class: "recipe-lineage__thumbnail recipe-lineage__thumbnail-placeholder",
                 aria_hidden: "true",
-                "🍽"
+                UtensilsIcon {}
             }
         }
         div { class: "recipe-lineage__node-content",
@@ -2910,6 +2913,8 @@ fn RecipeDetailContents(id: String) -> Element {
     let form_account = crate::auth::account_binding::use_form_account();
     // ── Resources ────────────────────────────────────────────────────────
     let auth = use_auth();
+    let mut planning = use_signal(|| false);
+    let mut plan_feedback = use_signal(|| None::<(String, String)>);
     crate::components::ingredient_vocabulary::use_editor_vocabulary();
 
     // Clone id before each use_resource to avoid move issues.
@@ -3274,6 +3279,20 @@ fn RecipeDetailContents(id: String) -> Element {
             if exporting() {
                 super::recipe_json_controls::RecipeJsonExport { recipe_id: recipe.id.to_string(), open: exporting }
             }
+            if planning() {
+                super::meal_plan::QuickAddMealPlanModal {
+                    recipe_id: recipe.id,
+                    recipe_title: recipe.title.clone(),
+                    version_number: None,
+                    base_servings: recipe.servings,
+                    scale_multiplier: session.read().multiplier,
+                    on_close: move |_| planning.set(false),
+                    on_added: move |added: (String, String)| {
+                        planning.set(false);
+                        plan_feedback.set(Some(added));
+                    },
+                }
+            }
             CookingReader { open: cooking, session, recipe_id: recipe.id.to_string(), title: recipe.title.clone(), ingredients: recipe.ingredients.clone(), steps: recipe.instructions.clone() }
             header { class: "recipe-hero",
                 if !recipe.images.is_empty() {
@@ -3285,6 +3304,12 @@ fn RecipeDetailContents(id: String) -> Element {
                         p { class: "recipe-detail__description", "{desc}" }
                     }
                     {recipe_facts(recipe.prep_time_minutes, recipe.cook_time_minutes, recipe.servings, session)}
+                    if let Some((plan_week, msg)) = plan_feedback() {
+                        p { class: "meal-plan-banner", role: "status",
+                            span { "{msg}" }
+                            Link { to: crate::Route::MealPlan { week: Some(plan_week), view: None, date: None }, "View meal plan" }
+                        }
+                    }
                     div { class: "recipe-tools",
                                 if !recipe.instructions.is_empty() {
                                     button { r#type: "button", class: "btn btn-primary cook-start", onclick: move |_| cooking.set(true), "Start cooking" }
@@ -3302,6 +3327,15 @@ fn RecipeDetailContents(id: String) -> Element {
                                         key: "{recipe.id}",
                                         recipe_id: recipe.id.to_string(),
                                         recipe_title: recipe.title.clone(),
+                                    }
+                                    button {
+                                        r#type: "button",
+                                        class: "btn btn-secondary touch-target",
+                                        onclick: move |_| {
+                                            plan_feedback.set(None);
+                                            planning.set(true);
+                                        },
+                                        "Add to meal plan"
                                     }
                                 }
                                 ActionMenu {
@@ -3608,7 +3642,7 @@ fn RecipeDetailContents(id: String) -> Element {
                                                     div {
                                                         class: "recipe-version-history__thumbnail recipe-version-history__thumbnail-placeholder",
                                                         aria_hidden: "true",
-                                                        "🍽"
+                                                        UtensilsIcon {}
                                                     }
                                                 }
                                                 div { class: "recipe-version-history__details",
@@ -3935,6 +3969,9 @@ pub fn RecipeVersionDetail(id: String, version_number: i32) -> Element {
 
 #[component]
 fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
+    let auth = use_auth();
+    let mut planning = use_signal(|| false);
+    let mut plan_feedback = use_signal(|| None::<(String, String)>);
     crate::components::ingredient_vocabulary::use_editor_vocabulary();
     let session = use_signal(CookingAmounts::default);
     let recipe_id = id.clone();
@@ -4006,17 +4043,52 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
     rsx! {
         document::Link { rel: "stylesheet", href: asset!("/assets/recipe-detail.css") }
         div { class: "recipe-detail container",
+            if planning() {
+                if let Ok(parsed_recipe_id) = uuid::Uuid::parse_str(&id) {
+                    super::meal_plan::QuickAddMealPlanModal {
+                        recipe_id: parsed_recipe_id,
+                        recipe_title: editor.title.clone(),
+                        version_number: Some(detail.version_number),
+                        base_servings: editor.servings,
+                        scale_multiplier: session.read().multiplier,
+                        on_close: move |_| planning.set(false),
+                        on_added: move |added: (String, String)| {
+                            planning.set(false);
+                            plan_feedback.set(Some(added));
+                        },
+                    }
+                }
+            }
             RecipeAlbumPhoto { images: editor.images.clone(), title: editor.title.clone() }
             Card {
                 PageHeader {
                     title: "{editor.title}",
                     action: Some(rsx! {
-                        Link {
-                            to: crate::Route::RecipeDetail { id: id.clone() },
-                            class: "btn btn-secondary touch-target",
-                            "Back to current recipe"
+                        div { display: "flex", gap: "8px", flex_wrap: "wrap",
+                            if auth.is_authenticated {
+                                button {
+                                    r#type: "button",
+                                    class: "btn btn-primary touch-target",
+                                    onclick: move |_| {
+                                        plan_feedback.set(None);
+                                        planning.set(true);
+                                    },
+                                    "Add v{detail.version_number} to meal plan"
+                                }
+                            }
+                            Link {
+                                to: crate::Route::RecipeDetail { id: id.clone() },
+                                class: "btn btn-secondary touch-target",
+                                "Back to current recipe"
+                            }
                         }
                     }),
+                }
+                if let Some((plan_week, msg)) = plan_feedback() {
+                    p { class: "meal-plan-banner", role: "status",
+                        span { "{msg}" }
+                        Link { to: crate::Route::MealPlan { week: Some(plan_week), view: None, date: None }, "View meal plan" }
+                    }
                 }
 
                 div {
@@ -4052,13 +4124,13 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
 
                 div { class: "recipe-detail__meta-row",
                     if let Some(prep) = editor.prep_time_minutes {
-                        span { class: "recipe-detail__meta-item", "⏱ Prep: {prep} min" }
+                        span { class: "recipe-detail__meta-item", ClockIcon {} " Prep: {prep} min" }
                     }
                     if let Some(cook) = editor.cook_time_minutes {
-                        span { class: "recipe-detail__meta-item", "🔥 Cook: {cook} min" }
+                        span { class: "recipe-detail__meta-item", FlameIcon {} " Cook: {cook} min" }
                     }
                     if let Some(servings) = editor.servings {
-                        span { class: "recipe-detail__meta-item", "🍽 Servings: {servings}" }
+                        span { class: "recipe-detail__meta-item", UtensilsIcon {} " Servings: {servings}" }
                     }
                     span { class: "recipe-detail__meta-item", "Visibility: {editor.visibility}" }
                 }

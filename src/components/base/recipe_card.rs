@@ -118,16 +118,16 @@ fn CardEngagement(counts: crate::types::RecipeCounts) -> Element {
     rsx! {
         div { class: "recipe-card__counts",
             span { title: "{counts.likes} {like_label}",
-                span { aria_hidden: true, "♡" }
+                span { aria_hidden: true, super::HeartIcon {} }
                 "{counts.likes}" span { class: "sr-only", " {like_label}" }
             }
             span { title: "{counts.comments} {comment_label}",
-                span { aria_hidden: true, "💬︎" }
+                span { aria_hidden: true, super::CommentIcon {} }
                 "{counts.comments}" span { class: "sr-only", " {comment_label}" }
             }
             if counts.attempts > 0 {
                 span { title: "{counts.attempts} {attempt_label}",
-                    span { aria_hidden: true, "🍳" }
+                    span { aria_hidden: true, super::SkilletIcon {} }
                     "{counts.attempts}" span { class: "sr-only", " {attempt_label}" }
                 }
             }
@@ -291,7 +291,7 @@ pub fn RecipeCard(props: RecipeCardProps) -> Element {
                     disabled: true,
                     span {
                         class: "recipe-card__action-icon",
-                        "★"
+                        super::StarIcon {}
                     }
                 }
                 button {
@@ -299,7 +299,7 @@ pub fn RecipeCard(props: RecipeCardProps) -> Element {
                     disabled: true,
                     span {
                         class: "recipe-card__action-icon",
-                        "🔖"
+                        super::BookmarkIcon {}
                     }
                 }
             }

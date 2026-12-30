@@ -282,24 +282,36 @@ async fn decide(
         Decision::Uphold => "upheld",
         Decision::Dismiss => "dismissed",
     };
-    let result = sqlx::query(
+    let mut tx = pool.begin().await.map_err(db_error)?;
+    let reporter_id: Option<Option<Uuid>> = sqlx::query_scalar(
         "UPDATE user_reports SET reviewer_id=$2, status=$3, rationale=$4, resolved_at=now()
          WHERE id=$1 AND resolved_at IS NULL AND subject_id IS DISTINCT FROM $2
-            AND reporter_id IS DISTINCT FROM $2",
+            AND reporter_id IS DISTINCT FROM $2
+         RETURNING reporter_id",
     )
     .bind(id)
     .bind(actor)
     .bind(status)
     .bind(rationale)
-    .execute(pool)
+    .fetch_optional(&mut *tx)
     .await
     .map_err(db_error)?;
-    if result.rows_affected() == 0 {
+    let Some(reporter_id) = reporter_id else {
         return Err(ServerFnError::new(
             "This report is already resolved or unavailable for you to review.",
         ));
+    };
+    if let Some(reporter_id) = reporter_id {
+        crate::db::notifications::notify_report_resolved(
+            &mut tx,
+            reporter_id,
+            &format!("user_report_resolved:{id}:{reporter_id}"),
+            "the account report you submitted",
+        )
+        .await
+        .map_err(db_error)?;
     }
-    Ok(())
+    tx.commit().await.map_err(db_error)
 }
 
 #[cfg(all(test, feature = "server"))]
@@ -465,5 +477,49 @@ mod tests {
         assert!(report.subject_id.is_none() && report.reporter.is_none());
         assert_eq!(report.reviewer.as_deref(), Some(reviewer.username.as_str()));
         assert_eq!(report.rationale.as_deref(), Some("Verified original"));
+    }
+
+    #[tokio::test]
+    async fn resolved_report_notifies_reporter_without_leaking_rationale() {
+        let (_db, pool) = setup_test_db().await;
+        let reporter = insert_test_user(&pool).await;
+        let member = insert_test_user(&pool).await;
+        let reviewer = insert_test_user(&pool).await;
+        let view = observed(&pool, &member).await;
+        submit(
+            &pool,
+            reporter.id,
+            member.id,
+            &view,
+            "spam",
+            "Spam profile bio",
+        )
+        .await
+        .unwrap();
+        let id = list(&pool, reviewer.id, false, 0).await.unwrap()[0].id;
+        decide(
+            &pool,
+            reviewer.id,
+            id,
+            Decision::Dismiss,
+            "Internal moderator note: not spam",
+        )
+        .await
+        .unwrap();
+        let page = crate::db::notifications::list_notifications(
+            &pool,
+            reporter.id,
+            crate::notifications::NotificationFilter::All,
+            None,
+            10,
+        )
+        .await
+        .unwrap();
+        assert_eq!(page.items.len(), 1);
+        assert_eq!(
+            page.items[0].kind,
+            crate::notifications::NotificationKind::ModerationNotice
+        );
+        assert!(!page.items[0].body.contains("Internal moderator note"));
     }
 }

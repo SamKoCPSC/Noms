@@ -541,6 +541,64 @@ ON grocery_lists (owner_id, (lower(btrim(regexp_replace(name, '[[:space:]]+', ' 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_kitchen_profiles_owner_name_unique
 ON kitchen_profiles (owner_id, (lower(btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g')))));
 
+-- NOMS-030 weekly meal planning; shared with isolated PostgreSQL fixtures.
+-- Per-account meal slots start with Breakfast, Lunch, Dinner, Snack on first use;
+-- users can add, rename, reorder, or archive slots without orphaning past weeks.
+CREATE TABLE IF NOT EXISTS meal_plan_slots (
+    id BIGSERIAL PRIMARY KEY,
+    owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL
+        CONSTRAINT meal_plan_slots_name_length CHECK (char_length(btrim(name)) BETWEEN 1 AND 40),
+    position SMALLINT NOT NULL
+        CONSTRAINT meal_plan_slots_position_non_negative CHECK (position >= 0),
+    archived_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (id, owner_id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_meal_plan_slots_owner_active_name
+    ON meal_plan_slots (owner_id, lower(btrim(name)))
+    WHERE archived_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_meal_plan_slots_owner_order
+    ON meal_plan_slots (owner_id, position, id)
+    WHERE archived_at IS NULL;
+
+-- No FK to recipes: deleted or private recipes remain visible as Unavailable snapshots.
+CREATE TABLE IF NOT EXISTS meal_plan_entries (
+    id BIGSERIAL PRIMARY KEY,
+    owner_id UUID NOT NULL,
+    week_start DATE NOT NULL
+        CONSTRAINT meal_plan_entries_week_monday CHECK ((week_start - DATE '2000-01-03') % 7 = 0),
+    day_of_week SMALLINT NOT NULL
+        CONSTRAINT meal_plan_entries_day_range CHECK (day_of_week BETWEEN 1 AND 7),
+    slot_id BIGINT NOT NULL,
+    position INTEGER NOT NULL
+        CONSTRAINT meal_plan_entries_position_non_negative CHECK (position >= 0),
+    recipe_id UUID NOT NULL,
+    version_number INTEGER NOT NULL
+        CONSTRAINT meal_plan_entries_version_positive CHECK (version_number > 0),
+    recipe_title TEXT NOT NULL
+        CONSTRAINT meal_plan_entries_title_length CHECK (char_length(btrim(recipe_title)) BETWEEN 1 AND 500),
+    base_servings INTEGER
+        CONSTRAINT meal_plan_entries_base_servings_range CHECK (base_servings IS NULL OR base_servings BETWEEN 1 AND 10000),
+    target_servings INTEGER
+        CONSTRAINT meal_plan_entries_target_servings_range CHECK (target_servings IS NULL OR target_servings BETWEEN 1 AND 10000),
+    batch_count SMALLINT NOT NULL DEFAULT 1
+        CONSTRAINT meal_plan_entries_batch_range CHECK (batch_count BETWEEN 1 AND 100),
+    CONSTRAINT meal_plan_entries_servings_mode CHECK (
+        (base_servings IS NOT NULL AND target_servings IS NOT NULL AND batch_count = 1)
+        OR (base_servings IS NULL AND target_servings IS NULL)
+    ),
+    CONSTRAINT meal_plan_entries_slot_owner_fkey
+        FOREIGN KEY (slot_id, owner_id) REFERENCES meal_plan_slots(id, owner_id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_meal_plan_entries_owner_week
+    ON meal_plan_entries(owner_id, week_start, day_of_week, slot_id, position, id);
 
 CREATE TABLE IF NOT EXISTS recipe_comments (
     is_attempt BOOLEAN NOT NULL DEFAULT false
@@ -767,6 +825,94 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_user_reports_pending
 CREATE INDEX IF NOT EXISTS idx_user_reports_queue ON user_reports ((resolved_at IS NULL), id);
 CREATE INDEX IF NOT EXISTS idx_user_reports_avatar ON user_reports(avatar_asset_id)
     WHERE avatar_asset_id IS NOT NULL;
+
+-- NOMS-032: In-app notifications and delivery preferences
+CREATE TABLE IF NOT EXISTS notification_preferences (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    in_app_recipe_comments BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_recipe_forks BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_likes BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_achievements BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_app_updates BOOLEAN NOT NULL DEFAULT TRUE,
+    email_recipe_comments BOOLEAN NOT NULL DEFAULT TRUE,
+    email_recipe_forks BOOLEAN NOT NULL DEFAULT TRUE,
+    email_likes BOOLEAN NOT NULL DEFAULT FALSE,
+    email_newsletter BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    target_url TEXT,
+    target_recipe_id UUID,
+    target_comment_id BIGINT,
+    dedupe_key TEXT,
+    read_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT notifications_kind_check CHECK (
+        kind IN (
+            'welcome',
+            'recipe_comment',
+            'comment_reply',
+            'cooking_attempt',
+            'recipe_fork',
+            'recipe_like',
+            'comment_like',
+            'achievement_unlocked',
+            'unfamiliar_sign_in',
+            'moderation_notice',
+            'app_update'
+        )
+    ),
+    CONSTRAINT notifications_title_nonempty_check CHECK (char_length(btrim(title)) BETWEEN 1 AND 200),
+    CONSTRAINT notifications_body_len_check CHECK (char_length(body) <= 500),
+    CONSTRAINT notifications_target_url_check CHECK (target_url IS NULL OR (target_url LIKE '/%' AND target_url NOT LIKE '//%'))
+);
+
+CREATE INDEX IF NOT EXISTS notifications_user_id_idx
+    ON notifications (user_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS notifications_user_unread_idx
+    ON notifications (user_id, id DESC)
+    WHERE read_at IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS notifications_user_dedupe_idx
+    ON notifications (user_id, dedupe_key)
+    WHERE dedupe_key IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS user_known_signin_contexts (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    context_hash TEXT NOT NULL,
+    country_code TEXT,
+    device_family TEXT NOT NULL DEFAULT 'Unknown device',
+    first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, context_hash),
+    CONSTRAINT signin_contexts_hash_len_check CHECK (char_length(context_hash) = 64),
+    CONSTRAINT signin_contexts_country_check CHECK (country_code IS NULL OR char_length(country_code) BETWEEN 2 AND 8),
+    CONSTRAINT signin_contexts_device_len_check CHECK (char_length(device_family) BETWEEN 1 AND 80)
+);
+
+CREATE INDEX IF NOT EXISTS user_known_signin_contexts_last_seen_idx
+    ON user_known_signin_contexts (user_id, last_seen_at DESC);
+
+CREATE TABLE IF NOT EXISTS app_announcements (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    target_url TEXT,
+    recipient_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT app_announcements_title_check CHECK (char_length(btrim(title)) BETWEEN 1 AND 160),
+    CONSTRAINT app_announcements_body_check CHECK (char_length(btrim(body)) BETWEEN 1 AND 500),
+    CONSTRAINT app_announcements_url_check CHECK (target_url IS NULL OR (target_url LIKE '/%' AND target_url NOT LIKE '//%'))
+);
 
 -- NOMS-017: maintained ingredient suggestions. The seed CLI owns these rows;
 -- authored recipe text and optional IDs remain in existing JSON snapshots.

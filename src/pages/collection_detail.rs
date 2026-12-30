@@ -509,11 +509,11 @@ fn CollectionDetailContents(id: String) -> Element {
                     }
                     if collection_contents.recipes.recipes.is_empty() && collection_contents.child_collections.is_empty() {
                         if can_edit {
-                            EmptyState { icon: rsx! { "📂" }, title: "This collection is empty", description: "Add recipes or create a subcollection to start organizing.",
+                            EmptyState { icon: rsx! { PageIcon { kind: PageIconKind::Album } }, title: "This collection is empty", description: "Add recipes or create a subcollection to start organizing.",
                                 action: rsx! { Link { to: Route::Dashboard {}, class: "btn btn-primary touch-target", "Add recipes" } }
                             }
                         } else {
-                            EmptyState { icon: rsx! { "📂" }, title: "Nothing shared here yet", description: "This collection does not currently contain any recipes or subcollections you can view." }
+                            EmptyState { icon: rsx! { PageIcon { kind: PageIconKind::Album } }, title: "Nothing shared here yet", description: "This collection does not currently contain any recipes or subcollections you can view." }
                         }
                     } else if collection_contents.recipes.recipes.is_empty() { p { color: "var(--text-secondary)", "No recipes directly in this collection." } }
                     else { div { class: "collection-recipe-grid",

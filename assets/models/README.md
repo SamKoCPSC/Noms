@@ -5,7 +5,9 @@ rebuild sources. Multi-scene collections also include an offline gallery.
 
 | Collection | Scenes | Preview |
 | --- | --- | --- |
+| [Fresh Pot Coffee](fresh-pot-coffee/README.md) | Explore coffee shop in the village master, in the open Southwest Meadow off Noms Lane | [Street view](fresh-pot-coffee/previews/street.jpg) · [Interior](fresh-pot-coffee/previews/interior.jpg) |
 | [Just One More Slice](just-one-more-slice/README.md) | Explore pizza shop in the village master, north of Bouillon Boulevard across Bluebell Footbridge | [Street view](just-one-more-slice/previews/street.jpg) · [Interior](just-one-more-slice/previews/interior.jpg) |
+| [Immeasurable Chicken](immeasurable-chicken/README.md) | Explore fried chicken shop in the village master, south of Bouillon Boulevard across from Just One More Slice | [Street view](immeasurable-chicken/previews/street.jpg) · [Interior](immeasurable-chicken/previews/interior.jpg) |
 | [Explore mascot stations](../../tools/about/three/README.md#maintaining-the-mascots) | Bakery, garden, grill, reading desk and fishing tackle | [Editing and export guide](../../tools/about/three/README.md#maintaining-the-mascots) |
 | [The Sauce](lamb-sauce-restaurant/README.md) | Explore restaurant in the village master, south of Supper Lane | [Street view](lamb-sauce-restaurant/previews/explore-lane.png) · [Dining room](lamb-sauce-restaurant/previews/explore-dining.png) |
 | [Chilli Jam Kitchen](chilli-jam-kitchen/README.md) | Explore cookshop in the village master, east of Market Mews | [Street view](chilli-jam-kitchen/previews/explore-approach.png) · [Kitchen](chilli-jam-kitchen/previews/explore-inside.png) |

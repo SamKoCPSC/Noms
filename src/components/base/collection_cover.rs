@@ -36,7 +36,9 @@ pub fn CollectionCover(props: CollectionCoverProps) -> Element {
                     alt: props.alt,
                 }
             } else {
-                span { class: "collection-cover__fallback", aria_hidden: "true", "📁" }
+                span { class: "collection-cover__fallback", aria_hidden: "true",
+                    super::PageIcon { kind: super::PageIconKind::Album }
+                }
             }
         }
     }
@@ -93,7 +95,9 @@ fn CollectionRecipeMosaicTile(props: CollectionRecipeMosaicTileProps) -> Element
     rsx! {
         div { class: "collection-cover__mosaic-tile", aria_hidden: "true",
             if image_failed() {
-                span { class: "collection-cover__tile-fallback", aria_hidden: "true", "📁" }
+                span { class: "collection-cover__tile-fallback", aria_hidden: "true",
+                    super::PageIcon { kind: super::PageIconKind::Album, compact: true }
+                }
             } else {
                 EditedRecipeImage {
                     image: props.image,
@@ -118,7 +122,9 @@ fn CollectionCoverImage(props: CollectionCoverImageProps) -> Element {
     let mut image_failed = use_signal(|| false);
     if image_failed() {
         return rsx! {
-            span { class: "collection-cover__fallback", aria_hidden: "true", "📁" }
+            span { class: "collection-cover__fallback", aria_hidden: "true",
+                super::PageIcon { kind: super::PageIconKind::Album }
+            }
         };
     }
 

@@ -208,7 +208,7 @@ fn how_to_uses_stable_anchor_ids_for_every_documented_workflow() {
     ] {
         assert!(ids.contains(legacy), "Missing old bookmark {legacy}");
     }
-    assert_eq!(CHAPTERS.len(), 17);
+    assert_eq!(CHAPTERS.len(), 18);
 }
 
 #[test]
@@ -241,6 +241,10 @@ fn how_to_search_matches_divided_ingredient_copy_and_captions() {
     assert!(ids("step note").contains(&"step-prep-notes"));
     assert!(ids("add to collection").contains(&"add-collection"));
     assert_eq!(ids("download saved images too"), vec!["json-recipe"]);
+    assert!(ids("customize slots").contains(&"customize-slots"));
+    assert!(ids("90 days").contains(&"meal-plan-grocery"));
+    assert!(ids("i made this").contains(&"cooking-attempt"));
+    assert!(ids("mark all read").contains(&"notifications-inbox"));
     assert!(ids("unmatchable").is_empty());
 
     let html = dioxus_ssr::render_element(rsx! { super::how_to::HowTo {} });
@@ -248,7 +252,83 @@ fn how_to_search_matches_divided_ingredient_copy_and_captions() {
     assert!(html.contains("<strong>Split evenly across 2 steps</strong>"));
     assert!(html.contains("<strong>+ Add timer</strong>"));
     assert!(html.contains("<strong>Step note</strong>"));
+    assert!(html.contains("id=\"meal-plan\""));
+    assert!(html.contains("<strong>I made this</strong>"));
     assert!(!html.contains("**"));
+}
+
+#[test]
+fn how_to_videos_keep_webp_posters_and_reduced_motion_fallbacks() {
+    let html = dioxus_ssr::render_element(rsx! { super::how_to::HowTo {} });
+    assert_eq!(html.matches("class=\"guide-video\"").count(), 57);
+    assert_eq!(html.matches("class=\"guide-video-toggle\"").count(), 57);
+    assert!(html.contains("preload=\"none\""));
+    assert!(html.contains("type=\"video/mp4\""));
+    assert!(html.contains("poster=\""));
+    assert!(html.contains("Pause preview:"));
+    for section_id in [
+        "id=\"sign-in-provider\"",
+        "id=\"search-suggestions\"",
+        "id=\"search-scopes\"",
+        "id=\"library\"",
+        "id=\"autocomplete\"",
+        "id=\"ingredient-options\"",
+        "id=\"divided-ingredients\"",
+        "id=\"read-flow\"",
+        "id=\"step-photo\"",
+        "id=\"history-snapshot\"",
+        "id=\"merge-draft\"",
+        "id=\"lineage\"",
+        "id=\"butter-target\"",
+        "id=\"add-collection\"",
+        "id=\"nest\"",
+        "id=\"pantry-check\"",
+        "id=\"cookable\"",
+        "id=\"missing-list\"",
+        "id=\"add-meal\"",
+        "id=\"calendar-views\"",
+        "id=\"meal-plan-grocery\"",
+        "id=\"cooking-attempt\"",
+        "id=\"json-recipe\"",
+        "id=\"cookbook\"",
+        "id=\"notifications-inbox\"",
+        "id=\"notification-preferences\"",
+        "id=\"theme\"",
+    ] {
+        let slice = html
+            .split_once(section_id)
+            .expect(section_id)
+            .1
+            .split_once("</article>")
+            .unwrap()
+            .0;
+        assert!(
+            slice.contains("class=\"guide-video\""),
+            "{section_id} missing video"
+        );
+    }
+
+    let how_to_css = include_str!("../../assets/how-to.css");
+    let reduced_motion = how_to_css
+        .split("@media (prefers-reduced-motion: reduce)")
+        .nth(1)
+        .expect("how-to.css should define prefers-reduced-motion fallback")
+        .split("\n}")
+        .next()
+        .unwrap();
+    assert!(reduced_motion.contains(".guide-video"));
+    assert!(reduced_motion.contains(".guide-video-toggle"));
+    assert!(reduced_motion.contains("display: none"));
+    let print_css = how_to_css
+        .split("@media print")
+        .nth(1)
+        .expect("how-to.css should define print fallback")
+        .split("\n}")
+        .next()
+        .unwrap();
+    assert!(print_css.contains(".guide-video"));
+    assert!(print_css.contains(".guide-video-toggle"));
+    assert!(print_css.contains("display: none"));
 }
 
 #[test]
@@ -306,7 +386,13 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
             hero_actions
                 .matches("class=\"btn btn-primary touch-target\"")
                 .count(),
-            3
+            1
+        );
+        assert_eq!(
+            hero_actions
+                .matches("class=\"btn btn-secondary touch-target\"")
+                .count(),
+            2
         );
         assert!(!hero_actions.contains("Start your recipe book"));
         let stories = html
@@ -343,6 +429,9 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(
             screenshot.contains("Check off ingredients as you prepare chili garlic oil noodles")
         );
+        assert!(screenshot.contains("class=\"landing-video\""));
+        assert!(screenshot.contains("type=\"video/mp4\""));
+        assert!(screenshot.contains("Pause Ingredient checklist preview"));
         assert!(screenshot.contains("Pause cooking preview"));
         assert!(!cooking.contains("Scale your servings"));
         let create = chapter("Create your signature recipe.");
@@ -356,6 +445,7 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(intro.contains("Terrimisu tastes cookies from two batches."));
         assert!(intro.contains("loading=\"lazy\""));
         assert!(screenshot.contains("Compare two batches of chocolate chip cookies"));
+        assert!(screenshot.contains("class=\"landing-video\""));
         let anywhere = stories
             .split_once("id=\"landing-anywhere-title\"")
             .unwrap()
@@ -377,6 +467,7 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         ] {
             assert!(gallery.contains(&format!("Enlarge screenshot: {title}")));
         }
+        assert_eq!(gallery.matches("class=\"landing-video\"").count(), 3);
         assert!(gallery.contains("Pause cooking preview"));
         let share = chapter("Share your best creations.");
         let (intro, screenshot) = share.split_once("class=\"landing-app-window\"").unwrap();
@@ -384,6 +475,7 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(intro.contains("Pandacotta hands him the recipe card"));
         assert!(intro.contains("loading=\"lazy\""));
         assert!(screenshot.contains("Robert McRobertson’s public recipes and collections."));
+        assert!(screenshot.contains("class=\"landing-video\""));
         let community = stories
             .split("id=\"landing-community-title\"")
             .nth(1)
@@ -408,6 +500,8 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(preview.contains("replaced every ingredient with applesauce"));
         assert!(preview.contains("media=\"(max-width: 760px)\""));
         assert!(preview.contains("srcset="));
+        assert!(preview.contains("class=\"landing-video\""));
+        assert_eq!(stories.matches("class=\"landing-video\"").count(), 16);
         let pantry = stories
             .split("id=\"landing-pantry-title\"")
             .nth(1)
@@ -424,6 +518,9 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(copy.contains("Owlfredo unpacks a paper grocery bag"));
         assert!(copy.contains("loading=\"lazy\""));
         assert_eq!(previews.matches("class=\"landing-shot-button\"").count(), 2);
+        assert_eq!(previews.matches("class=\"landing-video\"").count(), 2);
+        assert!(previews.contains("Pause See what you have preview"));
+        assert!(previews.contains("Pause Build a grocery list preview"));
         let tools = stories
             .split("id=\"landing-features-title\"")
             .nth(1)
@@ -446,6 +543,11 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
             assert!(copy.contains(feature));
         }
         assert_eq!(previews.matches("class=\"landing-shot-button\"").count(), 4);
+        assert_eq!(previews.matches("class=\"landing-video\"").count(), 4);
+        assert!(previews.contains("Pause Built-in recipe image editor preview"));
+        assert!(previews.contains("Pause Scale your servings preview"));
+        assert!(previews.contains("Pause Organize your recipes preview"));
+        assert!(previews.contains("Pause Import and export preview"));
         assert!(previews.contains("The Export recipe dialog showing JSON and HTML formats"));
         assert_eq!(stories.matches(">Scale your servings</h3>").count(), 1);
         assert!(!html.contains("landing-chapter-number"));
@@ -474,9 +576,20 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(html.contains("Free to use."));
         assert!(html.contains("Your data is never shared or sold."));
         assert!(html.contains("loading=\"lazy\""));
+        assert!(!html.contains("data-reveal=\"pending\""));
         assert!(!html.contains("<iframe"));
         assert!(!html.contains("Maya Chen"));
     }
+    let home_css = include_str!("../../assets/home.css");
+    assert!(home_css.contains(r#"[data-reveal="pending"]"#));
+    assert!(home_css.contains(r#"[data-reveal="visible"]"#));
+    let reduced_motion = home_css
+        .split("@media (prefers-reduced-motion: reduce)")
+        .nth(1)
+        .unwrap();
+    assert!(reduced_motion.contains(r#"[data-reveal="pending"]"#));
+    let print_css = home_css.split("@media print").nth(1).unwrap();
+    assert!(print_css.contains(r#"[data-reveal="pending"]"#));
 }
 
 #[test]

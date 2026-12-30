@@ -110,13 +110,10 @@ and stovetop kettles with the fish kettle.
 
 ## Ingredient illustrations
 
-An additional 13,472 Cozy Sticker ingredient SVGs are stored by canonical
+An additional 13,479 Cozy Sticker ingredient SVGs are stored by canonical
 ingredient UUID (`<uuid>.svg`) alongside the 25 slug-named pilot ingredients,
-bringing active ingredient coverage to 13,497 of 13,511 entries (99.9%).
-These 13,472 SVGs total 11,037,723 bytes, or 5,248,825 bytes gzipped
-individually at level 9. The largest is the 1,989-byte vegetable fat shake
-(`d263533a-eccd-4536-b5e1-6a9b5c1e1756.svg`).
-
-Fourteen provisional/unresolved ingredient entries are intentionally left
-unmapped so they surface under the **Missing** filter in `/admin/artwork`
-for targeted review and follow-up.
+bringing active ingredient coverage to all 13,504 active entries (100%).
+The final 14 provisional entries were resolved by illustrating 7 culinary
+items (`antipasto`, `Hampen`, `meatless pemmican`, `konyakboon`, `Liklikî`,
+`Tepetep`, `noonsom`) and retiring 7 non-ingredient/medical/typo entries via
+`data/vocabulary/adapters/ingredient-kitchen-suitability-review.json`.

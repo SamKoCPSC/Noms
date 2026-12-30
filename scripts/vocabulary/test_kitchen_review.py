@@ -28,15 +28,15 @@ class KitchenReviewTest(unittest.TestCase):
         self.assertEqual(labels.restore_baseline(self.base,json.loads(labels.READABLE_POLICY.read_text())),
                          labels.maintained_next_gap_stage(self.seed))
         self.assertEqual(validate(self.seed,self.sources),[])
-        self.assertEqual((summary['added'],summary['retired_by_review'],summary['labels_renamed']), (0,21,3))
-        self.assertEqual((summary['active'],summary['retired']),(13511,106))
+        self.assertEqual((summary['added'],summary['retired_by_review'],summary['labels_renamed']), (0,28,3))
+        self.assertEqual((summary['active'],summary['retired']),(13504,113))
         self.assertEqual(sum(len(e['aliases']) for e in self.seed['entries'] if e['status']=='active'),10088)
         self.assertEqual(gaps.checksum(self.sources),self.policy['base_sources_checksum'])
 
-    def test_exactly_the_24_reviewed_entries_change_without_deleting_or_reassigning_ids(self):
+    def test_exactly_the_31_reviewed_entries_change_without_deleting_or_reassigning_ids(self):
         renamed=set(self.policy['label_renames']);retired=set(self.policy['retirements'])
         self.assertFalse(renamed & retired)
-        self.assertEqual(len(renamed|retired),24)
+        self.assertEqual(len(renamed|retired),31)
         self.assertEqual(set(self.policy['reviewed_names']),{normalize(self.old[i]['label']) for i in renamed|retired})
         self.assertEqual([e['id'] for e in self.base['entries']],[e['id'] for e in self.seed['entries']])
         for ident,old in self.old.items():
@@ -58,9 +58,12 @@ class KitchenReviewTest(unittest.TestCase):
             for target in review['retained_alternatives']:
                 self.assertEqual(self.entries[target]['status'],'active')
                 self.assertEqual(self.entries[target],self.old[target])
-        self.assertEqual(sum(d['category']=='outside_kitchen_scope' for d in self.policy['retirements'].values()),13)
+        self.assertEqual(sum(d['category']=='outside_kitchen_scope' for d in self.policy['retirements'].values()),20)
         for name in ['brewers grains (exhausted)','corn for degermination',
-                     'U.S. code of federal regulations, title 21 type']:
+                     'U.S. code of federal regulations, title 21 type',
+                     'special dietry use','sustainable agriculture',
+                     'formulas for metabolic disorders','formulated liquid diets',
+                     'hyaluronic acid','Creamogen','kyungyook']:
             self.assertNotIn(normalize(name),self.names)
         for name in ['dextrose monohydrate','lettuce head','sweet potato','red variety sweet potato',
                      'meat spread','canned meat','boneless chicken thigh','boneless skinless chicken thigh']:

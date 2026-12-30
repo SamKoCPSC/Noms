@@ -26,6 +26,7 @@ fn admin_section(route: &Route) -> &'static str {
         }
         Route::UserReportQueue { .. } | Route::UserReportCase { .. } => "User reports",
         Route::AdminArtwork {} => "Artwork",
+        Route::AdminAnnouncements {} => "Announcements",
         Route::AdminHistory { .. } => "Moderation history",
         Route::AdminRecipes { .. } => "Recipes",
         Route::AdminComments { .. } | Route::AdminCommentThread { .. } => "Comments",
@@ -44,17 +45,17 @@ fn AdminNavigation(route: Route) -> Element {
         (
             Some("Moderation"),
             queue_route(None, 0),
-            PageIconKind::Editor,
+            PageIconKind::Discussion,
         ),
         (
             None,
             super::recipe_reports::queue(false, 0),
-            PageIconKind::Import,
+            PageIconKind::Moderation,
         ),
         (
             None,
             super::user_reports::queue(false, 0),
-            PageIconKind::Accounts,
+            PageIconKind::Moderation,
         ),
         (
             None,
@@ -73,11 +74,20 @@ fn AdminNavigation(route: Route) -> Element {
             Directory::Recipes.route("", 0),
             PageIconKind::Collections,
         ),
-        (None, Directory::Comments.route("", 0), PageIconKind::Search),
+        (
+            None,
+            Directory::Comments.route("", 0),
+            PageIconKind::Discussion,
+        ),
         (
             Some("Library"),
             Route::AdminArtwork {},
-            PageIconKind::Explore,
+            PageIconKind::Artwork,
+        ),
+        (
+            None,
+            Route::AdminAnnouncements {},
+            PageIconKind::Notifications,
         ),
     ];
     rsx! {
@@ -148,7 +158,7 @@ pub fn AdminHome() -> Element {
     let auth = use_auth();
     rsx! {
         AdminShell {
-            h1 { "Admin dashboard" }
+            h1 { class: "brand-title", crate::components::base::PageIcon { kind: PageIconKind::Dashboard, compact: true } span { "Admin dashboard" } }
             SearchForm { directory: Directory::Users, term: String::new(), allow_switch: true }
             for actor in auth.current_user_id {
                 QueueList { key: "{actor}", actor, view: None, page: 0, overview: true }
@@ -231,7 +241,7 @@ fn QueueList(
     let limit = if overview { PREVIEW_SIZE } else { PAGE_SIZE };
     rsx! {
         if !overview {
-            h1 { "Comment moderation" }
+            h1 { class: "brand-title", crate::components::base::PageIcon { kind: PageIconKind::Discussion, compact: true } span { "Comment moderation" } }
             nav { class: "admin-filters admin-tabs", aria_label: "Case queues",
                 for (key, label, _) in FILTERS {
                     Link { to: queue_route(Some(key.into()), 0), aria_current: if key == slug { "page" } else { "false" }, "{label}" }

@@ -1115,7 +1115,7 @@ fn recipe_editor(id: String, id_is_draft: bool) -> Element {
             // HTML inert is enabled by presence, including inert="false" after hydration.
             div { class: "container recipe-editor", inert: reviewing_image().then_some(""),
                 header { class: "editor-heading",
-                    h1 { "Edit recipe" }
+                    h1 { class: "brand-title", crate::components::base::PageIcon { kind: crate::components::base::PageIconKind::Editor, compact: true } span { "Edit recipe" } }
                     textarea {
                         rows: "1",
                         onkeydown: move |event| { if event.key() == Key::Enter && !event.is_composing() { event.prevent_default(); } },

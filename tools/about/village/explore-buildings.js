@@ -20,4 +20,6 @@ export const exploreBuildings = [
   { id: 'ninos', minX: 34.75, maxX: 46.75, minZ: 49.75, maxZ: 62 },
   { id: 'apricot-villa', minX: -34, maxX: -19, minZ: 62, maxZ: 76 },
   { id: 'just-one-more-slice', minX: 70.5, maxX: 83, minZ: -57.25, maxZ: -43.25 },
+  { id: 'immeasurable-chicken', minX: 74.25, maxX: 87.75, minZ: -31.25, maxZ: -16.75 },
+  { id: 'fresh-pot-coffee', minX: -63.75, maxX: -52, minZ: 62.5, maxZ: 75.25 },
 ];

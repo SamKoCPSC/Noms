@@ -22,6 +22,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/sign-in.webp"),
+                        video: asset!("/assets/how-to/sign-in.mp4"),
                         size: (750, 305),
                         caption: "Choose a sign-in provider to open your recipe book.",
                     },
@@ -30,7 +31,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
             Task {
                 id: "navigate",
                 title: "Home, Dashboard, and Kitchen",
-                body: "**Community Home** shows what other cooks are sharing, **Dashboard** holds your own recipes and drafts, and **Kitchen** is where your pantries and grocery lists live.",
+                body: "**Community Home** shows what other cooks are sharing, **Dashboard** holds your own recipes and drafts, and **Kitchen** is where your pantries, grocery lists, and meal plans live.",
                 shots: &[],
             },
             Task {
@@ -40,6 +41,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/mobile-browse.webp"),
+                        video: asset!("/assets/landing/mobile-browse.mp4"),
                         size: (390, 780),
                         caption: "Browse recipes from a phone.",
                     },
@@ -61,6 +63,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/discover.webp"),
+                        video: asset!("/assets/landing/discover.mp4"),
                         size: (1120, 780),
                         caption: "Open a public recipe from Explore.",
                     },
@@ -70,13 +73,27 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "search-suggestions",
                 title: "Use search suggestions",
                 body: "Start typing in the search bar to see matching recipe titles right away. Click a suggestion to jump straight to that recipe, or press Enter to see all results.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/search-suggestions.webp"),
+                        video: asset!("/assets/how-to/search-suggestions.mp4"),
+                        size: (920, 440),
+                        caption: "Start typing in the search bar to see matching recipe titles right away.",
+                    },
+                ],
             },
             Task {
                 id: "search-scopes",
                 title: "Filter and sort results",
                 body: "On the **Search** page, switch between **Recipes**, **Collections**, and **Cooks**. Use the filters and sort menu to narrow down the list, and clear any filter to widen it again.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/search-scopes.webp"),
+                        video: asset!("/assets/how-to/search-scopes.mp4"),
+                        size: (1060, 580),
+                        caption: "Switch search scopes, apply time or serving filters, and sort results.",
+                    },
+                ],
             },
             Task {
                 id: "search-library",
@@ -91,6 +108,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cook-profile.webp"),
+                        video: asset!("/assets/how-to/cook-profile.mp4"),
                         size: (445, 545),
                         caption: "Penguini’s public profile lists the cookie recipe.",
                     },
@@ -112,6 +130,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/library.webp"),
+                        video: asset!("/assets/how-to/library.mp4"),
                         size: (1317, 530),
                         caption: "The cookie recipe in Penguini’s dashboard library.",
                     },
@@ -157,6 +176,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/editor.webp"),
+                        video: asset!("/assets/how-to/editor.mp4"),
                         size: (1332, 800),
                         caption: "The Basics panel for Penguini’s cookies.",
                     },
@@ -172,13 +192,27 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "autocomplete",
                 title: "Use suggestions for ingredients, units, and equipment",
                 body: "Start typing and pick a matching suggestion, or finish typing your own wording. It’s worth glancing at both the unit and ingredient name before moving on.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/ingredient-autocomplete.webp"),
+                        video: asset!("/assets/how-to/ingredient-autocomplete.mp4"),
+                        size: (920, 520),
+                        caption: "Pick matching ingredients and units from suggestions as you type.",
+                    },
+                ],
             },
             Task {
                 id: "ingredient-options",
                 title: "Add prep notes, optional items, and substitutes",
                 body: "Open an ingredient’s extra options to note prep (like “melted” or “finely chopped”), mark an ingredient as optional, or list good swaps. Pantry checks treat optional ingredients separately so a missing garnish doesn’t hide a recipe you can cook.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/ingredient-options.webp"),
+                        video: asset!("/assets/how-to/ingredient-options.mp4"),
+                        size: (920, 620),
+                        caption: "Add prep modifiers, mark an ingredient optional, or list alternative substitutions.",
+                    },
+                ],
             },
             Task {
                 id: "method",
@@ -187,6 +221,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/mobile-edit.webp"),
+                        video: asset!("/assets/landing/mobile-edit.mp4"),
                         size: (390, 780),
                         caption: "Recipe editing on a phone.",
                     },
@@ -208,6 +243,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-ingredients.webp"),
+                        video: asset!("/assets/how-to/flow-ingredients.mp4"),
                         size: (1402, 318),
                         caption: "Step 2 uses cream cheese and sugar to make the filling.",
                     },
@@ -220,6 +256,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-divide.webp"),
+                        video: asset!("/assets/how-to/flow-divide.mp4"),
                         size: (1402, 676),
                         caption: "The step 1 input picker filtered to Sugar shows Split evenly across 2 steps. Screen readers announce that button as “Divide Sugar”. If you see “+ Divide amount”, link sugar to the second step first.",
                     },
@@ -232,6 +269,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-portion.webp"),
+                        video: asset!("/assets/how-to/flow-portion.mp4"),
                         size: (1402, 870),
                         caption: "The crust uses 40 g and the filling has 100 g so far. Together they account for 140 of the 200 g.",
                     },
@@ -244,6 +282,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-breakdown.webp"),
+                        video: asset!("/assets/how-to/flow-breakdown.mp4"),
                         size: (1402, 994),
                         caption: "Fully allocated means the 40 g for the crust and 160 g for the filling add up to 200 g. Remove split keeps the links and clears the portions.",
                     },
@@ -256,6 +295,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-picker.webp"),
+                        video: asset!("/assets/how-to/flow-picker.mp4"),
                         size: (1402, 876),
                         caption: "Step 3 uses the mixture from step 2, sour cream and vanilla. The cream cheese is already in the mixture.",
                     },
@@ -268,6 +308,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-diagram.webp"),
+                        video: asset!("/assets/how-to/flow-diagram.mp4"),
                         size: (1398, 1562),
                         caption: "Selecting step 5 highlights the crust from step 1 and the filling from step 4.",
                     },
@@ -292,6 +333,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-scaled-sugar.webp"),
+                        video: asset!("/assets/how-to/flow-scaled-sugar.mp4"),
                         size: (780, 1688),
                         caption: "Step 2 calls for 180 g of sugar. The checklist includes the crust’s 45 g too, for a total of 225 g.",
                     },
@@ -304,6 +346,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/flow-cooking.webp"),
+                        video: asset!("/assets/how-to/flow-cooking.mp4"),
                         size: (780, 1280),
                         caption: "Changing from 8 to 9 servings scales the sour cream from 180 g to 202.5 g and the vanilla from 10 g to 11.25 g.",
                     },
@@ -328,7 +371,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "step-photo",
                 title: "Attach a photo to a step",
                 body: "Add a photo directly on any step where a visual cue helps — like showing the toasted milk solids when browning butter.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/step-photo.webp"),
+                        video: asset!("/assets/how-to/step-photo.mp4"),
+                        size: (960, 560),
+                        caption: "Open a step’s actions menu to attach a visual cue photo right below the instruction.",
+                    },
+                ],
             },
             Task {
                 id: "adjust-photo",
@@ -337,6 +387,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/image-editor.webp"),
+                        video: asset!("/assets/landing/features/image-editor.mp4"),
                         size: (1084, 752),
                         caption: "Crop, rotate, and adjust a photo in the image editor.",
                     },
@@ -376,6 +427,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cook-profile.webp"),
+                        video: asset!("/assets/how-to/cook-profile.mp4"),
                         size: (445, 545),
                         caption: "A visitor can find the public cookie recipe on Penguini’s profile.",
                     },
@@ -388,6 +440,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/visibility.webp"),
+                        video: asset!("/assets/how-to/visibility.mp4"),
                         size: (720, 116),
                         caption: "Change who can view a recipe anytime under Recipe visibility.",
                     },
@@ -415,6 +468,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/history.webp"),
+                        video: asset!("/assets/how-to/history.mp4"),
                         size: (1704, 999),
                         caption: "Two published batches in the cookie recipe’s version history.",
                     },
@@ -427,6 +481,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/compare.webp"),
+                        video: asset!("/assets/how-to/compare.mp4"),
                         size: (1548, 339),
                         caption: "Inspect differences between published versions of a cookie recipe.",
                     },
@@ -439,11 +494,13 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/restore.webp"),
+                        video: asset!("/assets/how-to/restore.mp4"),
                         size: (1608, 317),
                         caption: "Open any earlier batch and click Restore to make it current again.",
                     },
                     Shot {
                         image: asset!("/assets/how-to/restored.webp"),
+                        video: asset!("/assets/how-to/restored.mp4"),
                         size: (1704, 1344),
                         caption: "Restoring the first bake adds a third entry and preserves both earlier versions.",
                     },
@@ -453,7 +510,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "merge-draft",
                 title: "Resolve edits from two tabs or devices",
                 body: "If you edited the same draft in two places and Noms opens a merge review, pick which version to keep for each conflicting field, then click **Save merged draft**.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/draft-merge.webp"),
+                        video: asset!("/assets/how-to/draft-merge.mp4"),
+                        size: (1020, 640),
+                        caption: "Compare conflicting draft fields side by side and save the merged draft.",
+                    },
+                ],
             },
             Task {
                 id: "delete-recipe",
@@ -489,6 +553,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/lineage.webp"),
+                        video: asset!("/assets/how-to/lineage.mp4"),
                         size: (1332, 440),
                         caption: "Follow the cookie recipe’s published versions in the graph.",
                     },
@@ -516,6 +581,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/ingredient-checklist.webp"),
+                        video: asset!("/assets/landing/features/ingredient-checklist.mp4"),
                         size: (440, 732),
                         caption: "Checked ingredients mark what is ready to cook.",
                     },
@@ -528,6 +594,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/cook-1.webp"),
+                        video: asset!("/assets/landing/cook-mobile.mp4"),
                         size: (390, 780),
                         caption: "The first instruction for miso mushroom ramen in mobile cooking mode.",
                     },
@@ -549,6 +616,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cookie-ingredients.webp"),
+                        video: asset!("/assets/how-to/cookie-ingredients.mp4"),
                         size: (597, 450),
                         caption: "The original batch calls for 200 g butter and 300 g flour.",
                     },
@@ -561,6 +629,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/servings.webp"),
+                        video: asset!("/assets/landing/features/servings.mp4"),
                         size: (440, 572),
                         caption: "The calculator scales noodles from two servings to four.",
                     },
@@ -573,6 +642,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cookie-target.webp"),
+                        video: asset!("/assets/how-to/cookie-target.mp4"),
                         size: (597, 506),
                         caption: "Butter is selected and the desired amount is 150 g.",
                     },
@@ -585,6 +655,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/cookie-scaled.webp"),
+                        video: asset!("/assets/how-to/cookie-scaled.mp4"),
                         size: (549, 291),
                         caption: "The scaled list now calls for 150 g butter and 225 g flour.",
                     },
@@ -606,6 +677,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/collections.webp"),
+                        video: asset!("/assets/landing/features/collections.mp4"),
                         size: (1108, 716),
                         caption: "Separate albums for weeknight dinners, baking, and cooking for friends.",
                     },
@@ -615,13 +687,27 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "add-collection",
                 title: "Add a recipe to collections",
                 body: "On any recipe, click **Add to Collection** and check the collections you want it in. A recipe can belong to as many collections as you like.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/add-to-collection.webp"),
+                        video: asset!("/assets/how-to/add-to-collection.mp4"),
+                        size: (780, 560),
+                        caption: "Expand nested collections and check every album you want the recipe in.",
+                    },
+                ],
             },
             Task {
                 id: "nest",
                 title: "Create and rearrange subcollections",
                 body: "Open a parent collection to add subcollections inside it, and use the move and reorder controls whenever you want to reorganize your hierarchy.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/subcollections.webp"),
+                        video: asset!("/assets/how-to/subcollections.mp4"),
+                        size: (1040, 540),
+                        caption: "Create subcollections inside a parent album and reorder folders with the arrow controls.",
+                    },
+                ],
             },
             Task {
                 id: "remove-membership",
@@ -648,7 +734,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         group: "Cook and organize",
         title: "Manage your pantry",
         intro: "Keep tabs on what’s in your cupboards before deciding what to cook.",
-        icon: PageIconKind::Kitchen,
+        icon: PageIconKind::Pantry,
         tasks: &[
             Task {
                 id: "new-pantry",
@@ -663,6 +749,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/pantry.webp"),
+                        video: asset!("/assets/landing/features/pantry.mp4"),
                         size: (955, 600),
                         caption: "Pantry entries with their quantities and units.",
                     },
@@ -672,13 +759,27 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "pantry-check",
                 title: "Check what a recipe needs",
                 body: "Open any recipe while signed in and run a pantry check against the pantry you’re cooking from. You’ll see what you already have and what’s missing before making a shopping list.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/pantry-check.webp"),
+                        video: asset!("/assets/how-to/pantry-check.mp4"),
+                        size: (820, 620),
+                        caption: "Compare a recipe against a pantry to see what you have and what’s missing.",
+                    },
+                ],
             },
             Task {
                 id: "cookable",
                 title: "Find recipes you can make right now",
                 body: "Open a pantry to browse matching recipes. Noms separates dishes where you have every ingredient from ones that are only missing optional extras.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/pantry-cookable.webp"),
+                        video: asset!("/assets/how-to/pantry-cookable.mp4"),
+                        size: (1060, 580),
+                        caption: "Browse recipes you can cook now or dishes missing only a couple of ingredients.",
+                    },
+                ],
             },
         ],
     },
@@ -687,7 +788,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         group: "Cook and organize",
         title: "Build and use grocery lists",
         intro: "Take your missing ingredients straight from the kitchen to the store.",
-        icon: PageIconKind::Kitchen,
+        icon: PageIconKind::Grocery,
         tasks: &[
             Task {
                 id: "new-list",
@@ -699,7 +800,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "missing-list",
                 title: "Build a list from missing ingredients",
                 body: "After checking a recipe against your pantry, turn the missing items straight into a grocery list. You can tweak the suggested amounts and decide whether to include optional ingredients.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/missing-grocery-list.webp"),
+                        video: asset!("/assets/how-to/missing-grocery-list.mp4"),
+                        size: (960, 640),
+                        caption: "Build a grocery list from missing ingredients and choose whether to include optional items.",
+                    },
+                ],
             },
             Task {
                 id: "shop",
@@ -714,8 +822,63 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/grocery-list.webp"),
+                        video: asset!("/assets/landing/features/grocery-list.mp4"),
                         size: (944, 590),
                         caption: "Check off items as you shop, then move purchased groceries straight into a pantry.",
+                    },
+                ],
+            },
+        ],
+    },
+    Chapter {
+        id: "meal-plan",
+        group: "Cook and organize",
+        title: "Plan your meals",
+        intro: "Map out your week — or a whole month — and turn planned meals straight into a grocery list.",
+        icon: PageIconKind::MealPlan,
+        tasks: &[
+            Task {
+                id: "add-meal",
+                title: "Add recipes to your meal plan",
+                body: "Open **Meal Plan** in **Kitchen**, pick a day and meal slot, and click **+ Add** to choose a recipe and serving count. You can move meals around anytime or reuse a previous week’s lineup with **Copy week**.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/meal-plan.webp"),
+                        video: asset!("/assets/how-to/meal-plan.mp4"),
+                        size: (1120, 581),
+                        caption: "Plan meals across your week, customize slots, and send planned recipes to a grocery list.",
+                    },
+                ],
+            },
+            Task {
+                id: "calendar-views",
+                title: "Switch between Week, Month, Quarter, and Year views",
+                body: "Use the view switcher at the top of **Meal Plan** to zoom out from your daily **Week** grid to **Month**, **Quarter**, or **Year** views. Click any month to open **Month** view, or click a day to jump straight into its week.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/meal-plan-views.webp"),
+                        video: asset!("/assets/how-to/meal-plan-views.mp4"),
+                        size: (1080, 620),
+                        caption: "Switch between Week, Month, Quarter, and Year calendar views to plan ahead.",
+                    },
+                ],
+            },
+            Task {
+                id: "customize-slots",
+                title: "Customize your meal slots",
+                body: "Click **Customize slots** to rename, reorder, add, or hide meal slots so the planner matches how you actually eat — whether that’s breakfast, lunch, and dinner or weekend meal-prep batches.",
+                shots: &[],
+            },
+            Task {
+                id: "meal-plan-grocery",
+                title: "Send planned meals to a grocery list",
+                body: "Click **Generate grocery list** to turn a week of planned meals — or any custom date range up to 90 days — into a shopping list. Review the recipes in the grocery builder, subtract what’s already in your pantry, and start shopping.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/meal-plan-grocery.webp"),
+                        video: asset!("/assets/how-to/meal-plan-grocery.mp4"),
+                        size: (960, 580),
+                        caption: "Pick days from your meal plan and open the recipes directly in the grocery builder.",
                     },
                 ],
             },
@@ -725,7 +888,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "discussion",
         group: "Share and manage",
         title: "Join a recipe discussion",
-        intro: "Ask a question or share a tip where the cook and other readers can chime in.",
+        intro: "Ask a question, share a tip, or log how your batch turned out where other cooks can chime in.",
         icon: PageIconKind::Home,
         tasks: &[
             Task {
@@ -741,8 +904,22 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/discussions-mobile.webp"),
+                        video: asset!("/assets/how-to/discussions-mobile.mp4"),
                         size: (740, 3094),
                         caption: "Reading and posting in a recipe discussion on a phone.",
+                    },
+                ],
+            },
+            Task {
+                id: "cooking-attempt",
+                title: "Share a cooking attempt (“I made this”)",
+                body: "Click **I made this** in **Discussion** to log a batch you cooked. Pick the recipe version you followed, share what worked or what you tweaked, and attach photos of your dish. You can also filter a recipe’s discussion to browse cooking attempts on their own.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/cooking-attempt.webp"),
+                        video: asset!("/assets/how-to/cooking-attempt.mp4"),
+                        size: (620, 601),
+                        caption: "Log the version you cooked, jot down notes, and attach photos of your finished dish.",
                     },
                 ],
             },
@@ -753,6 +930,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/discussions.webp"),
+                        video: asset!("/assets/landing/features/discussions.mp4"),
                         size: (1960, 1766),
                         caption: "Replies nest beneath the comment they answer.",
                     },
@@ -780,6 +958,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/import.webp"),
+                        video: asset!("/assets/how-to/import.mp4"),
                         size: (1035, 1548),
                         caption: "Paste the copied recipe into the import form.",
                     },
@@ -795,7 +974,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "json-recipe",
                 title: "Back up or move a recipe with JSON",
                 body: "Open **Export recipe** and pick **JSON** for a clean copy you can re-import into Noms anytime. Check **Download saved images too** if you want a ZIP with both the JSON file and your photos.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/export-recipe-json.webp"),
+                        video: asset!("/assets/how-to/export-recipe-json.mp4"),
+                        size: (720, 560),
+                        caption: "Export a recipe as JSON for backup, or bundle its saved photos into a ZIP archive.",
+                    },
+                ],
             },
             Task {
                 id: "missing-images",
@@ -816,6 +1002,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/landing/features/recipe-export.webp"),
+                        video: asset!("/assets/landing/features/recipe-export.mp4"),
                         size: (640, 546),
                         caption: "Choose a file format and whether to include saved images.",
                     },
@@ -825,7 +1012,14 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 id: "cookbook",
                 title: "Export a whole cookbook or separate pages",
                 body: "When exporting a collection as HTML, choose a single document to read everything in one file, or **Individual documents** for a ZIP with an index and one HTML page per recipe.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/export-cookbook.webp"),
+                        video: asset!("/assets/how-to/export-cookbook.mp4"),
+                        size: (720, 600),
+                        caption: "Export a collection as a single HTML cookbook or a ZIP with one page per recipe.",
+                    },
+                ],
             },
         ],
     },
@@ -833,7 +1027,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
         id: "account",
         group: "Share and manage",
         title: "Manage your account",
-        intro: "Update how you show up to other cooks and manage how you sign in.",
+        intro: "Update how you show up to other cooks, manage notifications, and control how you sign in.",
         icon: PageIconKind::Profile,
         tasks: &[
             Task {
@@ -843,6 +1037,7 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[
                     Shot {
                         image: asset!("/assets/how-to/settings.webp"),
+                        video: asset!("/assets/how-to/settings.mp4"),
                         size: (1704, 969),
                         caption: "Penguini’s editable public profile details.",
                     },
@@ -861,10 +1056,43 @@ pub(in crate::pages) const CHAPTERS: &[Chapter] = &[
                 shots: &[],
             },
             Task {
+                id: "notifications-inbox",
+                title: "Check your notifications",
+                body: "Click the bell icon in the navigation bar to see recent comments, replies, cooking attempts, likes, forks, and unlocked stickers. Click **Mark all read** to clear the badge, or open **Notifications** to filter by **Unread** and browse your full inbox.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/notifications.webp"),
+                        video: asset!("/assets/how-to/notifications.mp4"),
+                        size: (920, 705),
+                        caption: "Filter by unread, mark notifications read, or jump straight to a discussion or fork.",
+                    },
+                ],
+            },
+            Task {
+                id: "notification-preferences",
+                title: "Choose what you get notified about",
+                body: "Open **Notification settings** (or click **Preferences** in the bell menu) to toggle in-app alerts by category — from recipe comments and forks to likes, achievements, and Noms updates. Changes save automatically, and any email preferences you set are saved ahead of email delivery.",
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/notification-preferences.webp"),
+                        video: asset!("/assets/how-to/notification-preferences.mp4"),
+                        size: (880, 846),
+                        caption: "Toggle in-app and saved email alert preferences by category in Notification settings.",
+                    },
+                ],
+            },
+            Task {
                 id: "theme",
                 title: "Switch between light and dark mode",
                 body: "Open the navigation menu and click the theme toggle to switch between light and dark mode across Noms.",
-                shots: &[],
+                shots: &[
+                    Shot {
+                        image: asset!("/assets/how-to/theme-toggle.webp"),
+                        video: asset!("/assets/how-to/theme-toggle.mp4"),
+                        size: (980, 560),
+                        caption: "Toggle light and dark mode anytime from the navigation menu.",
+                    },
+                ],
             },
             Task {
                 id: "sign-out",

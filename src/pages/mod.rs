@@ -1,3 +1,5 @@
+mod admin_announcements;
+pub use admin_announcements::AdminAnnouncements;
 mod admin_artwork;
 pub use admin_artwork::AdminArtwork;
 mod admin_history;
@@ -22,7 +24,12 @@ mod pantry_recipes;
 pub use pantry::{Pantry, PantryDetail, PantryNew};
 mod grocery;
 mod grocery_transfer;
-pub use grocery::{GroceryListDetail, GroceryListFromPantry, GroceryListNew, GroceryLists};
+pub use grocery::{
+    GroceryListDetail, GroceryListFromMealPlan, GroceryListFromMealPlanRange,
+    GroceryListFromPantry, GroceryListNew, GroceryLists,
+};
+pub(crate) mod meal_plan;
+pub use meal_plan::MealPlan;
 mod about;
 // The About route owns and disposes its client-side 3D runtime.
 mod about_tour;
@@ -41,12 +48,15 @@ mod draft_merge_review;
 mod draft_save;
 mod explore;
 mod home;
+mod home_reveal;
 mod home_scene;
+mod home_video;
 mod how_to;
 mod login;
 #[cfg(test)]
 mod marketing_contract_tests;
 mod not_found;
+mod notifications;
 mod recipe_detail;
 mod recipe_edit;
 mod recipe_editor_form;
@@ -78,6 +88,7 @@ pub use home::Home;
 pub use how_to::HowTo;
 pub use login::Login;
 pub use not_found::NotFound;
+pub use notifications::Notifications;
 pub use recipe_detail::{RecipeDetail, RecipeVersionDetail};
 pub use recipe_edit::{RecipeDraftEdit, RecipeEdit};
 pub use recipe_import::RecipeImport;
@@ -85,6 +96,7 @@ pub use recipe_new::RecipeNew;
 pub use recipe_version_graph::RecipeVersionGraph;
 pub use search::Search;
 pub use settings::SettingsAccounts;
+pub use settings::SettingsNotifications;
 pub use settings::SettingsProfile;
 pub use terms::Terms;
 pub use user_profile::UserProfile;

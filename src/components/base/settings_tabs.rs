@@ -8,6 +8,7 @@ pub enum SettingsTab {
     #[default]
     Profile,
     Accounts,
+    Notifications,
 }
 
 /// Horizontal neumorphic tab bar for navigating between settings pages.
@@ -26,6 +27,12 @@ pub fn SettingsTabs(active: SettingsTab) -> Element {
                 class: if active == SettingsTab::Accounts { "settings-tab settings-tab-active" } else { "settings-tab" },
                 aria_current: if active == SettingsTab::Accounts { Some("page") } else { None },
                 "Linked accounts"
+            }
+            Link {
+                to: Route::SettingsNotifications {},
+                class: if active == SettingsTab::Notifications { "settings-tab settings-tab-active" } else { "settings-tab" },
+                aria_current: if active == SettingsTab::Notifications { Some("page") } else { None },
+                "Notifications"
             }
         }
     }
