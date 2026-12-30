@@ -6,7 +6,7 @@
 //! Publicly accessible: tries `get_public_recipe` first (no auth needed),
 //! falls back to authenticated `get_recipe` for private/unlisted recipes.
 
-use crate::components::base::{PageIcon, PageIconKind};
+use crate::components::base::{ClockIcon, FlameIcon, PageIcon, PageIconKind, UtensilsIcon};
 use crate::portions::{ingredient_splits, IngredientSplits};
 use crate::recipe_flow::{build_step_label, input_label, numbered_steps};
 use chrono::{DateTime, Utc};
@@ -1379,7 +1379,10 @@ pub(super) fn FlowDiagram(
     }
     rsx! {
         details { class: "method-flow",
-            summary { "Visual flow" }
+            summary { class: "brand-title",
+                PageIcon { kind: PageIconKind::RecipeFlow, compact: true }
+                "Visual flow"
+            }
             p { class: "flow-help", "Read from left to right. Select a step for details. Repeated inputs refer to the same preparation." }
             {diagram}
         }
@@ -1801,13 +1804,13 @@ fn RecipeScaler(
                             color: "var(--text-secondary)",
 
                             if let Some(s) = scaled_servings {
-                                span { "🍽 " {serving_label(s)} }
+                                span { UtensilsIcon {} " " {serving_label(s)} }
                             }
                             if let Some(p) = scaled_prep {
-                                span { "⏱ Prep: {p} min" }
+                                span { ClockIcon {} " Prep: {p} min" }
                             }
                             if let Some(c) = scaled_cook {
-                                span { "🔥 Cook: {c} min" }
+                                span { FlameIcon {} " Cook: {c} min" }
                             }
                         }
                     }
@@ -1997,7 +2000,7 @@ fn RecipeAlbumPhoto(images: Vec<crate::types::RecipeImage>, title: String) -> El
     if images.is_empty() {
         return rsx! {
             div { class: "recipe-album__photo-placeholder", role: "img", aria_label: "No photo for {title}",
-                span { aria_hidden: "true", "🍽" }
+                UtensilsIcon {}
                 span { "No recipe photo yet" }
             }
         };
@@ -2025,7 +2028,7 @@ fn RecipeAlbumPhoto(images: Vec<crate::types::RecipeImage>, title: String) -> El
             div { class: "recipe-image-slider__viewport",
                 if failed_image_url().as_ref() == Some(&current_image_url) {
                     div { class: "recipe-album__photo-placeholder", role: "img", aria_label: "Photo unavailable for {title}",
-                        span { aria_hidden: "true", "🍽" }
+                        UtensilsIcon {}
                         span { "Recipe photo unavailable" }
                     }
                 } else {
@@ -2115,7 +2118,7 @@ fn LineageRecipeNode(node: RecipeLineageNode, is_current: bool) -> Element {
             div {
                 class: "recipe-lineage__thumbnail recipe-lineage__thumbnail-placeholder",
                 aria_hidden: "true",
-                "🍽"
+                UtensilsIcon {}
             }
         }
         div { class: "recipe-lineage__node-content",
@@ -3272,7 +3275,7 @@ fn RecipeDetailContents(id: String) -> Element {
                                                     div {
                                                         class: "recipe-version-history__thumbnail recipe-version-history__thumbnail-placeholder",
                                                         aria_hidden: "true",
-                                                        "🍽"
+                                                        UtensilsIcon {}
                                                     }
                                                 }
                                                 div { class: "recipe-version-history__details",
@@ -3754,13 +3757,13 @@ fn RecipeVersionDetailContents(id: String, version_number: i32) -> Element {
 
                 div { class: "recipe-detail__meta-row",
                     if let Some(prep) = editor.prep_time_minutes {
-                        span { class: "recipe-detail__meta-item", "⏱ Prep: {prep} min" }
+                        span { class: "recipe-detail__meta-item", ClockIcon {} " Prep: {prep} min" }
                     }
                     if let Some(cook) = editor.cook_time_minutes {
-                        span { class: "recipe-detail__meta-item", "🔥 Cook: {cook} min" }
+                        span { class: "recipe-detail__meta-item", FlameIcon {} " Cook: {cook} min" }
                     }
                     if let Some(servings) = editor.servings {
-                        span { class: "recipe-detail__meta-item", "🍽 Servings: {servings}" }
+                        span { class: "recipe-detail__meta-item", UtensilsIcon {} " Servings: {servings}" }
                     }
                     span { class: "recipe-detail__meta-item", "Visibility: {editor.visibility}" }
                 }

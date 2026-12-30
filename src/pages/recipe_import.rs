@@ -69,7 +69,7 @@ fn ImportLayout(children: Element) -> Element {
                     PageIcon { kind: PageIconKind::Import }
                     div { h1 { "Bring a recipe home." } p { "Copy a recipe you love. Make it part of your kitchen." } }
                 }
-                p { class: "recipe-import__privacy", span { aria_hidden: "true", "🔒" } "Private until you choose to share" }
+                p { class: "recipe-import__privacy", crate::components::base::LockIcon {} " Private until you choose to share" }
             }
             div { class: "recipe-import__grid",
                 section { class: "recipe-import__source neumo-card", aria_label: "Recipe source",
