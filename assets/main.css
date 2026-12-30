@@ -52,13 +52,13 @@ a:not(.btn):not(.navbar-link):hover {
     /* Shared desktop composition width; inner text measures remain independent. */
     --content-max-width: 1760px;
     /* Backgrounds */
-    --bg-base: #FAF7F2;
+    --bg-base: #F6EFE3;
     --hero-gradient: linear-gradient(to right, #f9eedf, #f4bcaa);
-    --surface: #F5F0E8;
+    --surface: #F1E8DA;
 
     /* Neumorphic shadows */
-    --shadow-light: #FAF7F1;
-    --shadow-dark: #C8C1B4;
+    --shadow-light: #FFFDF7;
+    --shadow-dark: #C6BCAC;
     --border-color: rgba(122, 117, 109, 0.28);
 
     /* Contrast roles keep the original coral fills and warm surfaces intact. */
@@ -82,7 +82,7 @@ a:not(.btn):not(.navbar-link):hover {
 
     /* M4 dialog material is independent of navigation's existing glass. */
     --overlay-opaque: var(--bg-base);
-    --overlay-fill: rgba(250, 247, 242, 0.94);
+    --overlay-fill: rgba(246, 239, 227, 0.94);
     --overlay-border: rgba(255, 255, 255, 0.80);
     --overlay-shadow: 0 20px 64px rgba(45, 42, 38, 0.24), 0 4px 16px rgba(45, 42, 38, 0.12);
     --overlay-blur: blur(20px) saturate(120%);
@@ -208,29 +208,6 @@ a:not(.btn):not(.navbar-link):hover {
         inset 2px 2px 4px color-mix(in srgb, var(--shadow-dark) 60%, transparent),
         inset -2px -2px 5px color-mix(in srgb, var(--shadow-light) 75%, transparent),
         1px 1px 3px color-mix(in srgb, var(--shadow-dark) 12%, transparent);
-}
-
-/* ============================================================
-   Animated Background Gradient (Layer 0)
-   ============================================================ */
-.bg-gradient-animated {
-    background: linear-gradient(
-        135deg,
-        var(--bg-gradient-1),
-        var(--bg-gradient-2),
-        var(--bg-gradient-3),
-        var(--bg-gradient-4)
-    );
-    background-size: 400% 400%;
-    animation: gradient-shift 30s ease infinite;
-}
-
-@keyframes gradient-shift {
-    0%   { background-position: 0% 50%; }
-    25%  { background-position: 100% 50%; }
-    50%  { background-position: 100% 100%; }
-    75%  { background-position: 0% 100%; }
-    100% { background-position: 0% 50%; }
 }
 
 /* ============================================================
@@ -514,6 +491,7 @@ select.input:focus-visible {
 
 .main-content {
     flex: 1;
+    background: var(--bg-base);
     padding-top: 112px; /* Space for the inset fixed navigation shell. */
     padding-bottom: var(--space-xl);
 }
@@ -5772,7 +5750,6 @@ dialog.shared-modal::backdrop { background: transparent; }
         scroll-behavior: auto;
     }
 
-    .bg-gradient-animated,
     .spinner,
     .modal-overlay,
     .modal-card:not(.modal-card--editor) {
