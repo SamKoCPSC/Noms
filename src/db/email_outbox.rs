@@ -440,20 +440,43 @@ pub async fn mark_retry_or_failed(
     Ok(res.rows_affected() == 1)
 }
 
-/// Delete completed (`sent`, `failed`, `skipped`) outbox rows older than `older_than_days`.
+/// Delete completed (`sent`, `failed`, `skipped`) outbox rows older than `older_than_days`,
+/// atomically rolling deleted newsletter delivery counts into `newsletters.archived_*_count`
+/// so historical newsletter stats remain accurate after pruning.
 pub async fn prune_old_outbox_rows(
     pool: &PgPool,
     older_than_days: i32,
 ) -> Result<u64, sqlx::Error> {
-    let res = sqlx::query(
-        "DELETE FROM email_outbox
-         WHERE status IN ('sent', 'failed', 'skipped')
-           AND created_at < NOW() - make_interval(days => $1)",
+    let deleted: i64 = sqlx::query_scalar(
+        "WITH deleted AS (
+             DELETE FROM email_outbox
+             WHERE status IN ('sent', 'failed', 'skipped')
+               AND created_at < NOW() - make_interval(days => $1)
+             RETURNING newsletter_id, status
+         ),
+         rollup AS (
+             SELECT newsletter_id,
+                    COUNT(*) FILTER (WHERE status = 'sent')::INTEGER AS sent_delta,
+                    COUNT(*) FILTER (WHERE status = 'failed')::INTEGER AS failed_delta,
+                    COUNT(*) FILTER (WHERE status = 'skipped')::INTEGER AS skipped_delta
+             FROM deleted
+             WHERE newsletter_id IS NOT NULL
+             GROUP BY newsletter_id
+         ),
+         updated AS (
+             UPDATE newsletters n
+             SET archived_sent_count = n.archived_sent_count + r.sent_delta,
+                 archived_failed_count = n.archived_failed_count + r.failed_delta,
+                 archived_skipped_count = n.archived_skipped_count + r.skipped_delta
+             FROM rollup r
+             WHERE n.id = r.newsletter_id
+         )
+         SELECT COUNT(*)::BIGINT FROM deleted",
     )
     .bind(older_than_days.max(1))
-    .execute(pool)
+    .fetch_one(pool)
     .await?;
-    Ok(res.rows_affected())
+    Ok(u64::try_from(deleted).unwrap_or(0))
 }
 
 /// Turn off a single email category preference for a user (used by one-click unsubscribe & `/unsubscribe`).
@@ -477,6 +500,194 @@ pub async fn apply_unsubscribe(
     );
     let res = sqlx::query(&sql).bind(user_id).execute(pool).await?;
     Ok(res.rows_affected() > 0)
+}
+
+async fn list_deliverable_newsletter_subscribers<'e, E>(
+    executor: E,
+) -> Result<Vec<(Uuid, String)>, sqlx::Error>
+where
+    E: sqlx::PgExecutor<'e>,
+{
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT u.id, u.email
+         FROM users u
+         JOIN notification_preferences p ON p.user_id = u.id
+         WHERE p.email_newsletter = TRUE
+         ORDER BY u.id ASC",
+    )
+    .fetch_all(executor)
+    .await?;
+
+    Ok(rows
+        .into_iter()
+        .filter_map(|(id, email)| deliverable_email(&email).map(|clean| (id, clean.to_string())))
+        .collect())
+}
+
+pub async fn get_newsletter_dashboard(
+    pool: &PgPool,
+    limit: i64,
+) -> Result<crate::notifications::NewsletterDashboard, sqlx::Error> {
+    let subscribers = list_deliverable_newsletter_subscribers(pool).await?;
+    let newsletters = list_newsletters(pool, limit).await?;
+    Ok(crate::notifications::NewsletterDashboard {
+        subscriber_count: subscribers.len() as i64,
+        newsletters,
+    })
+}
+
+pub async fn list_newsletters(
+    pool: &PgPool,
+    limit: i64,
+) -> Result<Vec<crate::notifications::NewsletterSummary>, sqlx::Error> {
+    let mut rows = sqlx::query_as::<_, crate::notifications::NewsletterSummary>(
+        "SELECT n.id,
+                n.subject,
+                n.heading,
+                n.body,
+                n.action_label,
+                n.target_url,
+                n.recipient_count,
+                (n.archived_sent_count + COALESCE(COUNT(*) FILTER (WHERE e.status = 'sent'), 0))::BIGINT AS sent_count,
+                COALESCE(COUNT(*) FILTER (WHERE e.status IN ('pending', 'sending')), 0)::BIGINT AS pending_count,
+                (n.archived_failed_count + COALESCE(COUNT(*) FILTER (WHERE e.status = 'failed'), 0))::BIGINT AS failed_count,
+                (n.archived_skipped_count + COALESCE(COUNT(*) FILTER (WHERE e.status = 'skipped'), 0))::BIGINT AS skipped_count,
+                n.created_at
+         FROM newsletters n
+         LEFT JOIN email_outbox e ON e.newsletter_id = n.id
+         GROUP BY n.id
+         ORDER BY n.id DESC
+         LIMIT $1",
+    )
+    .bind(limit.clamp(1, 50))
+    .fetch_all(pool)
+    .await?;
+
+    for row in &mut rows {
+        row.target_url = sanitize_target_url(row.target_url.as_deref());
+    }
+    Ok(rows)
+}
+
+/// Queue a single `[Test]` newsletter email to the moderator's own account email
+/// without recording a public broadcast or requiring the moderator to be subscribed.
+/// Returns `Ok(false)` if the moderator's account has no deliverable email address.
+pub async fn enqueue_newsletter_test_email(
+    pool: &PgPool,
+    moderator_id: Uuid,
+    input: &crate::notifications::ValidatedNewsletter,
+) -> Result<bool, sqlx::Error> {
+    let recipient_email: Option<String> =
+        sqlx::query_scalar("SELECT email FROM users WHERE id = $1")
+            .bind(moderator_id)
+            .fetch_optional(pool)
+            .await?;
+    let Some(recipient_email) = recipient_email else {
+        return Ok(false);
+    };
+    let test_subject = format!("[Test] {}", input.subject);
+    let mut conn = pool.acquire().await?;
+    enqueue_email_in_tx(
+        &mut conn,
+        NewOutboxEmail {
+            user_id: Some(moderator_id),
+            recipient_email: &recipient_email,
+            kind: "newsletter",
+            subject: &test_subject,
+            heading: &input.heading,
+            body: &input.body,
+            action_label: input.action_label.as_deref(),
+            target_url: input.target_url.as_deref(),
+            target_recipe_id: None,
+            target_comment_id: None,
+            unsubscribe_category: None,
+            dedupe_key: None,
+        },
+    )
+    .await
+}
+
+/// Publish a newsletter broadcast to all users with `email_newsletter = TRUE` and a
+/// deliverable email address. Enqueues all rows atomically in `email_outbox` with
+/// `unsubscribe_category = 'newsletter'` and `newsletter_id` linkage.
+pub async fn publish_newsletter(
+    pool: &PgPool,
+    author_id: Uuid,
+    input: &crate::notifications::ValidatedNewsletter,
+) -> Result<crate::notifications::NewsletterSummary, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    let (id, created_at): (i64, DateTime<Utc>) = sqlx::query_as(
+        "INSERT INTO newsletters (author_id, subject, heading, body, action_label, target_url)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id, created_at",
+    )
+    .bind(author_id)
+    .bind(&input.subject)
+    .bind(&input.heading)
+    .bind(&input.body)
+    .bind(&input.action_label)
+    .bind(&input.target_url)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    let subscribers = list_deliverable_newsletter_subscribers(&mut *tx).await?;
+    let recipient_count: i32 = if subscribers.is_empty() {
+        0
+    } else {
+        let mut user_ids = Vec::with_capacity(subscribers.len());
+        let mut emails = Vec::with_capacity(subscribers.len());
+        let mut dedupe_keys = Vec::with_capacity(subscribers.len());
+        for (uid, email) in subscribers {
+            user_ids.push(uid);
+            emails.push(email);
+            dedupe_keys.push(format!("newsletter:{id}:u:{uid}"));
+        }
+
+        let inserted = sqlx::query(
+            "INSERT INTO email_outbox (
+                 user_id, recipient_email, kind, subject, heading, body,
+                 action_label, target_url, newsletter_id, unsubscribe_category, dedupe_key
+             )
+             SELECT uid, email, 'newsletter', $4, $5, $6, $7, $8, $9, 'newsletter', dkey
+             FROM UNNEST($1::UUID[], $2::TEXT[], $3::TEXT[]) AS t(uid, email, dkey)
+             ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING",
+        )
+        .bind(&user_ids)
+        .bind(&emails)
+        .bind(&dedupe_keys)
+        .bind(&input.subject)
+        .bind(&input.heading)
+        .bind(&input.body)
+        .bind(&input.action_label)
+        .bind(&input.target_url)
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+        i32::try_from(inserted.rows_affected()).unwrap_or(i32::MAX)
+    };
+
+    sqlx::query("UPDATE newsletters SET recipient_count = $2 WHERE id = $1")
+        .bind(id)
+        .bind(recipient_count)
+        .execute(&mut *tx)
+        .await?;
+
+    tx.commit().await?;
+
+    Ok(crate::notifications::NewsletterSummary {
+        id,
+        subject: input.subject.clone(),
+        heading: input.heading.clone(),
+        body: input.body.clone(),
+        action_label: input.action_label.clone(),
+        target_url: input.target_url.clone(),
+        recipient_count,
+        sent_count: 0,
+        pending_count: i64::from(recipient_count),
+        failed_count: 0,
+        skipped_count: 0,
+        created_at,
+    })
 }
 
 #[cfg(test)]
@@ -938,5 +1149,179 @@ mod tests {
         assert_eq!(delivered[0].kind, "account_deleted");
         assert_eq!(delivered[0].to, user.email);
         assert_eq!(delivered[0].one_click_unsubscribe_url, None);
+    }
+
+    #[tokio::test]
+    async fn newsletter_test_send_broadcast_and_delivery_counts_work_end_to_end() {
+        crate::auth::session::set_test_secret("email-newsletter-test-secret-32-bytes!");
+        let (_db, pool) = setup_test_db().await;
+        let moderator = insert_test_user(&pool).await;
+        let subscriber_a = insert_test_user(&pool).await;
+        let subscriber_b = insert_test_user(&pool).await;
+        let subscriber_c = insert_test_user(&pool).await;
+        let _non_subscriber = insert_test_user(&pool).await;
+        let placeholder_subscriber = crate::db::insert_user(
+            &pool,
+            "placeholder_sub",
+            "Placeholder Sub",
+            &format!("noreply+{}@placeholder", Uuid::new_v4()),
+            None,
+        )
+        .await
+        .unwrap();
+
+        // Opt in subscriber_a, subscriber_b, subscriber_c, and placeholder_subscriber; leave moderator & non_subscriber opted out.
+        for uid in [
+            subscriber_a.id,
+            subscriber_b.id,
+            subscriber_c.id,
+            placeholder_subscriber.id,
+        ] {
+            let mut prefs = get_preferences(&pool, uid).await.unwrap();
+            prefs.email_newsletter = true;
+            update_preferences(&pool, uid, prefs).await.unwrap();
+        }
+
+        // Dashboard only counts deliverable opted-in subscribers (3, excluding placeholder & non-subscribers).
+        let dash = get_newsletter_dashboard(&pool, 10).await.unwrap();
+        assert_eq!(dash.subscriber_count, 3);
+        assert!(dash.newsletters.is_empty());
+
+        let validated = crate::notifications::validate_newsletter_input(
+            "Winter Comfort Dishes",
+            Some("Cozy recipes for January"),
+            "Warm up with roasted tomato soup.\n\nTry the new monthly meal planner!",
+            Some("Open meal planner"),
+            Some("/kitchen/meal-plan"),
+        )
+        .unwrap();
+
+        // 0. Placeholder-email moderator cannot receive a test send.
+        assert!(
+            !enqueue_newsletter_test_email(&pool, placeholder_subscriber.id, &validated)
+                .await
+                .unwrap()
+        );
+
+        // 1. Test-send works even though moderator is NOT opted into newsletters, without creating a broadcast record.
+        assert!(
+            enqueue_newsletter_test_email(&pool, moderator.id, &validated)
+                .await
+                .unwrap()
+        );
+        let (transport, sent) = RecordingTransport::ok();
+        let (claimed, stats) = run_delivery_batch(&pool, &transport, "https://nomsrecipes.com")
+            .await
+            .unwrap();
+        assert_eq!(claimed, 1);
+        assert_eq!(stats.sent, 1);
+        {
+            let delivered = sent.lock().unwrap();
+            assert_eq!(delivered[0].to, moderator.email);
+            assert_eq!(delivered[0].subject, "[Test] Winter Comfort Dishes");
+            assert_eq!(delivered[0].one_click_unsubscribe_url, None);
+            assert!(delivered[0].html.contains("moderator test preview"));
+            assert!(delivered[0].text.contains("moderator test preview"));
+            assert!(!delivered[0]
+                .html
+                .contains("essential account or security notice"));
+            assert!(!delivered[0]
+                .text
+                .contains("essential account or security notice"));
+        }
+        assert!(list_newsletters(&pool, 10).await.unwrap().is_empty());
+
+        // 2. Publish broadcast: queues 3 rows (subscriber_a/b/c), never non_subscriber or placeholder.
+        let created = publish_newsletter(&pool, moderator.id, &validated)
+            .await
+            .unwrap();
+        assert_eq!(created.recipient_count, 3);
+        assert_eq!(created.pending_count, 3);
+        assert_eq!(created.sent_count, 0);
+        assert_eq!(created.failed_count, 0);
+        assert_eq!(created.skipped_count, 0);
+
+        // subscriber_b unsubscribes before worker runs; defer subscriber_c so we can simulate a permanent failure on it.
+        apply_unsubscribe(&pool, subscriber_b.id, EmailUnsubscribeCategory::Newsletter)
+            .await
+            .unwrap();
+        sqlx::query(
+            "UPDATE email_outbox
+             SET next_attempt_at = NOW() + INTERVAL '1 hour'
+             WHERE newsletter_id = $1 AND user_id = $2",
+        )
+        .bind(created.id)
+        .bind(subscriber_c.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let (transport2, sent2) = RecordingTransport::ok();
+        let (claimed2, stats2) = run_delivery_batch(&pool, &transport2, "https://nomsrecipes.com")
+            .await
+            .unwrap();
+        assert_eq!(claimed2, 2);
+        assert_eq!(stats2.sent, 1);
+        assert_eq!(stats2.skipped, 1);
+        {
+            let delivered = sent2.lock().unwrap();
+            assert_eq!(delivered.len(), 1);
+            assert_eq!(delivered[0].to, subscriber_a.email);
+            assert_eq!(delivered[0].kind, "newsletter");
+            assert!(delivered[0].one_click_unsubscribe_url.is_some());
+            assert!(delivered[0]
+                .html
+                .contains("https://nomsrecipes.com/kitchen/meal-plan"));
+        }
+
+        // Now deliver subscriber_c with a permanent transport failure.
+        sqlx::query(
+            "UPDATE email_outbox
+             SET next_attempt_at = NOW() - INTERVAL '1 second'
+             WHERE newsletter_id = $1 AND user_id = $2",
+        )
+        .bind(created.id)
+        .bind(subscriber_c.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let failing = RecordingTransport::failing(SendError::Permanent("mailbox rejected".into()));
+        let (claimed3, stats3) = run_delivery_batch(&pool, &failing, "https://nomsrecipes.com")
+            .await
+            .unwrap();
+        assert_eq!(claimed3, 1);
+        assert_eq!(stats3.failed, 1);
+
+        // Dashboard reflects live delivery counts (1 sent, 0 pending, 1 failed, 1 skipped) and updated subscriber_count (now 2).
+        let after = get_newsletter_dashboard(&pool, 10).await.unwrap();
+        assert_eq!(after.subscriber_count, 2);
+        assert_eq!(after.newsletters.len(), 1);
+        assert_eq!(after.newsletters[0].id, created.id);
+        assert_eq!(after.newsletters[0].recipient_count, 3);
+        assert_eq!(after.newsletters[0].sent_count, 1);
+        assert_eq!(after.newsletters[0].pending_count, 0);
+        assert_eq!(after.newsletters[0].failed_count, 1);
+        assert_eq!(after.newsletters[0].skipped_count, 1);
+
+        // 3. 30-day outbox pruning deletes terminal rows but preserves historical newsletter delivery counts.
+        sqlx::query("UPDATE email_outbox SET created_at = NOW() - INTERVAL '31 days'")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let pruned = prune_old_outbox_rows(&pool, 30).await.unwrap();
+        assert_eq!(pruned, 4);
+        let remaining_outbox: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM email_outbox")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(remaining_outbox, 0);
+
+        let after_prune = list_newsletters(&pool, 10).await.unwrap();
+        assert_eq!(after_prune.len(), 1);
+        assert_eq!(after_prune[0].recipient_count, 3);
+        assert_eq!(after_prune[0].sent_count, 1);
+        assert_eq!(after_prune[0].pending_count, 0);
+        assert_eq!(after_prune[0].failed_count, 1);
+        assert_eq!(after_prune[0].skipped_count, 1);
     }
 }

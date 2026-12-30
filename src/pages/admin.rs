@@ -27,6 +27,7 @@ fn admin_section(route: &Route) -> &'static str {
         Route::UserReportQueue { .. } | Route::UserReportCase { .. } => "User reports",
         Route::AdminArtwork {} => "Artwork",
         Route::AdminAnnouncements {} => "Announcements",
+        Route::AdminNewsletters {} => "Newsletters",
         Route::AdminHistory { .. } => "Moderation history",
         Route::AdminRecipes { .. } => "Recipes",
         Route::AdminComments { .. } | Route::AdminCommentThread { .. } => "Comments",
@@ -87,6 +88,11 @@ fn AdminNavigation(route: Route) -> Element {
         (
             None,
             Route::AdminAnnouncements {},
+            PageIconKind::Notifications,
+        ),
+        (
+            None,
+            Route::AdminNewsletters {},
             PageIconKind::Notifications,
         ),
     ];

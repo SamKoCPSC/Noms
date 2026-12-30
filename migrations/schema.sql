@@ -914,6 +914,36 @@ CREATE TABLE IF NOT EXISTS app_announcements (
     CONSTRAINT app_announcements_url_check CHECK (target_url IS NULL OR (target_url LIKE '/%' AND target_url NOT LIKE '//%'))
 );
 
+CREATE TABLE IF NOT EXISTS newsletters (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    subject TEXT NOT NULL,
+    heading TEXT NOT NULL,
+    body TEXT NOT NULL,
+    action_label TEXT,
+    target_url TEXT,
+    recipient_count INTEGER NOT NULL DEFAULT 0,
+    archived_sent_count INTEGER NOT NULL DEFAULT 0,
+    archived_failed_count INTEGER NOT NULL DEFAULT 0,
+    archived_skipped_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT newsletters_subject_check CHECK (char_length(btrim(subject)) BETWEEN 1 AND 160),
+    CONSTRAINT newsletters_heading_check CHECK (char_length(btrim(heading)) BETWEEN 1 AND 160),
+    CONSTRAINT newsletters_body_check CHECK (char_length(btrim(body)) BETWEEN 1 AND 8000),
+    CONSTRAINT newsletters_action_label_check CHECK (
+        action_label IS NULL OR char_length(btrim(action_label)) BETWEEN 1 AND 60
+    ),
+    CONSTRAINT newsletters_url_check CHECK (
+        target_url IS NULL OR (target_url LIKE '/%' AND target_url NOT LIKE '//%')
+    ),
+    CONSTRAINT newsletters_counts_check CHECK (
+        recipient_count >= 0
+        AND archived_sent_count >= 0
+        AND archived_failed_count >= 0
+        AND archived_skipped_count >= 0
+    )
+);
+
 CREATE TABLE IF NOT EXISTS email_outbox (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id UUID REFERENCES users(id) ON DELETE SET NULL,
@@ -926,6 +956,7 @@ CREATE TABLE IF NOT EXISTS email_outbox (
     target_url TEXT,
     target_recipe_id UUID,
     target_comment_id BIGINT,
+    newsletter_id BIGINT REFERENCES newsletters(id) ON DELETE SET NULL,
     unsubscribe_category TEXT,
     dedupe_key TEXT,
     status TEXT NOT NULL DEFAULT 'pending',
@@ -982,6 +1013,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS email_outbox_dedupe_idx
 CREATE INDEX IF NOT EXISTS email_outbox_user_id_idx
     ON email_outbox (user_id)
     WHERE user_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS email_outbox_newsletter_id_idx
+    ON email_outbox (newsletter_id)
+    WHERE newsletter_id IS NOT NULL;
 
 -- NOMS-017: maintained ingredient suggestions. The seed CLI owns these rows;
 -- authored recipe text and optional IDs remain in existing JSON snapshots.

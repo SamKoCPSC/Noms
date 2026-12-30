@@ -257,3 +257,67 @@ pub async fn confirm_email_unsubscribe(
     })?;
     Ok(claims.cat)
 }
+
+#[server]
+pub async fn get_newsletter_dashboard(
+    expected_account_id: Option<Uuid>,
+) -> Result<NewsletterDashboard, ServerFnError> {
+    run_for_moderator(expected_account_id, false, |pool, _| async move {
+        crate::db::email_outbox::get_newsletter_dashboard(&pool, 30).await
+    })
+    .await
+}
+
+#[server]
+pub async fn send_test_newsletter(
+    expected_account_id: Option<Uuid>,
+    subject: String,
+    heading: Option<String>,
+    body: String,
+    action_label: Option<String>,
+    target_url: Option<String>,
+) -> Result<(), ServerFnError> {
+    let actor = crate::api::moderation::moderator(expected_account_id).await?;
+    let validated = validate_newsletter_input(
+        &subject,
+        heading.as_deref(),
+        &body,
+        action_label.as_deref(),
+        target_url.as_deref(),
+    )
+    .map_err(ServerFnError::new)?;
+    let queued = run_for_actor(actor, true, move |pool, actor| async move {
+        crate::db::email_outbox::enqueue_newsletter_test_email(&pool, actor, &validated).await
+    })
+    .await?;
+    if !queued {
+        return Err(ServerFnError::new(
+            "Your account does not have a verified deliverable email address for test sends.",
+        ));
+    }
+    Ok(())
+}
+
+#[server]
+pub async fn publish_newsletter(
+    expected_account_id: Option<Uuid>,
+    subject: String,
+    heading: Option<String>,
+    body: String,
+    action_label: Option<String>,
+    target_url: Option<String>,
+) -> Result<NewsletterSummary, ServerFnError> {
+    let actor = crate::api::moderation::moderator(expected_account_id).await?;
+    let validated = validate_newsletter_input(
+        &subject,
+        heading.as_deref(),
+        &body,
+        action_label.as_deref(),
+        target_url.as_deref(),
+    )
+    .map_err(ServerFnError::new)?;
+    run_for_actor(actor, true, move |pool, actor| async move {
+        crate::db::email_outbox::publish_newsletter(&pool, actor, &validated).await
+    })
+    .await
+}
