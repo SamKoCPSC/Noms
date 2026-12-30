@@ -13,6 +13,7 @@ use uuid::Uuid;
 
 pub mod achievements;
 pub mod diff;
+pub mod email_outbox;
 pub mod grocery;
 pub mod grocery_transfer;
 pub mod meal_plan;
@@ -3095,12 +3096,13 @@ async fn delete_user_inner(pool: &PgPool, user_id: Uuid) -> Result<(), DbError> 
     crate::auth::revoke::revoke_all_user_tokens(pool, user_id).await;
 
     let mut transaction = pool.begin().await.map_err(DbError::Query)?;
-    sqlx::query_scalar::<_, Uuid>("SELECT id FROM users WHERE id = $1 FOR UPDATE")
-        .bind(user_id)
-        .fetch_optional(&mut *transaction)
-        .await
-        .map_err(DbError::Query)?
-        .ok_or(DbError::Query(sqlx::Error::RowNotFound))?;
+    let (email, display_name): (String, String) =
+        sqlx::query_as("SELECT email, display_name FROM users WHERE id = $1 FOR UPDATE")
+            .bind(user_id)
+            .fetch_optional(&mut *transaction)
+            .await
+            .map_err(DbError::Query)?
+            .ok_or(DbError::Query(sqlx::Error::RowNotFound))?;
 
     // Serialize with attachment and cleanup. Holder rows cascade with their
     // recipes, drafts, collections, and avatar; uploader attribution becomes
@@ -3113,6 +3115,17 @@ async fn delete_user_inner(pool: &PgPool, user_id: Uuid) -> Result<(), DbError> 
     .await
     .map_err(DbError::Query)?;
     snapshot_owned_recipe_lineage(&mut transaction, user_id, None).await?;
+
+    // Enqueue the always-on deletion confirmation email inside the same
+    // transaction (`user_id = NULL` so the outbox row survives account deletion).
+    email_outbox::enqueue_account_deleted_email_in_tx(
+        &mut transaction,
+        user_id,
+        &email,
+        &display_name,
+    )
+    .await
+    .map_err(DbError::Query)?;
 
     // Now delete the user (oauth_accounts and recipes cascade automatically)
     let rows = sqlx::query("DELETE FROM users WHERE id = $1")

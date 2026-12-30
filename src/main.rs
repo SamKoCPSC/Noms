@@ -17,6 +17,8 @@ mod components;
 mod config;
 #[cfg(feature = "server")]
 mod db;
+#[cfg(feature = "server")]
+mod email;
 mod grocery;
 mod meal_plan;
 #[cfg(feature = "server")]
@@ -58,8 +60,8 @@ use pages::{
     ModerationCase, ModerationQueue, NotFound, Notifications, Pantry, PantryDetail, PantryNew,
     RecipeDetail, RecipeDraftEdit, RecipeEdit, RecipeImport, RecipeNew, RecipeReportCase,
     RecipeReportQueue, RecipeVersionDetail, RecipeVersionGraph, Search, SettingsAccounts,
-    SettingsNotifications, SettingsProfile, StickerBook, Terms, UserProfile, UserReportCase,
-    UserReportQueue,
+    SettingsNotifications, SettingsProfile, StickerBook, Terms, Unsubscribe, UserProfile,
+    UserReportCase, UserReportQueue,
 };
 
 // The route inventory is shared by the generated renderer and the raw-query boundary.
@@ -180,6 +182,8 @@ enum GeneratedRoute {
         UserProfile { username: String },
         #[route("/notifications")]
         Notifications {},
+        #[route("/unsubscribe?:token")]
+        Unsubscribe { token: Option<String> },
         #[redirect("/settings", || Self::SettingsProfile {})]
         #[route("/settings/profile")]
         #[route("/settings/profile")]
@@ -282,6 +286,14 @@ async fn build_application_router() -> axum::Router {
         worker::orphan_cleanup::spawn_orphan_cleanup(pool, storage, config);
     }
 
+    {
+        let email_config =
+            email::EmailConfig::from_env(runtime_config.base_url(), runtime_config.mode())
+                .unwrap_or_else(|error| panic!("invalid email configuration: {error}"));
+        let transport = email::build_transport(&email_config);
+        worker::email_delivery::spawn_email_delivery(pool.clone(), transport, email_config);
+    }
+
     let rate_limit = middleware::rate_limit::RateLimitState::from_environment()
         .unwrap_or_else(|error| panic!("invalid OAuth rate-limit configuration: {error}"));
     let state = auth::oauth::AppState {
@@ -378,6 +390,14 @@ fn build_dioxus_router(pool: sqlx::PgPool, storage_client: storage::StorageClien
         .route(
             "/api/collections/{id}/export-html",
             axum::routing::get(api::collection_html::download),
+        )
+        .route(
+            "/api/email/unsubscribe",
+            axum::routing::post(email::unsubscribe::handle_one_click_unsubscribe).layer(
+                axum::extract::DefaultBodyLimit::max(
+                    email::unsubscribe::ONE_CLICK_UNSUBSCRIBE_BODY_LIMIT,
+                ),
+            ),
         )
         .with_state(auth::user_profile::UserProfileState { pool: pool.clone() })
         .serve_dioxus_application(ServeConfig::new(), App);

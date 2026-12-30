@@ -144,6 +144,17 @@ fn read_secret() -> Result<Vec<u8>, SessionError> {
     std::env::var("SESSION_SECRET").map_or(Err(SessionError::MissingSecret), |s| Ok(s.into_bytes()))
 }
 
+/// Derive a domain-separated 32-byte key from `SESSION_SECRET` (or `TEST_SECRET` in tests).
+pub(crate) fn derive_purpose_key(purpose: &str) -> Result<[u8; 32], SessionError> {
+    use sha2::{Digest, Sha256};
+    let secret = read_secret()?;
+    let mut hasher = Sha256::new();
+    hasher.update(purpose.as_bytes());
+    hasher.update(b":");
+    hasher.update(&secret);
+    Ok(hasher.finalize().into())
+}
+
 /// Reads the cookie domain from the `COOKIE_DOMAIN` environment variable.
 /// Returns `None` if not set or if the value is empty/whitespace-only.
 #[cfg(not(test))]

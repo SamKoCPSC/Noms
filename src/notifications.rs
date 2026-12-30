@@ -149,6 +149,113 @@ impl NotificationKind {
             Self::AppUpdate => prefs.in_app_app_updates,
         }
     }
+
+    /// Whether this notification kind should also enqueue an outbound email for the user.
+    #[cfg(any(feature = "server", test))]
+    pub fn is_email_enabled(self, prefs: &NotificationPreferences) -> bool {
+        match self {
+            Self::Welcome | Self::UnfamiliarSignIn | Self::ModerationNotice => true,
+            Self::RecipeComment | Self::CommentReply | Self::CookingAttempt => {
+                prefs.email_recipe_comments
+            }
+            Self::RecipeFork => prefs.email_recipe_forks,
+            Self::RecipeLike | Self::CommentLike => prefs.email_likes,
+            Self::AchievementUnlocked | Self::AppUpdate => false,
+        }
+    }
+
+    /// Optional unsubscribe category attached to emails of this kind (None for always-on security/account emails).
+    #[cfg(any(feature = "server", test))]
+    pub fn email_unsubscribe_category(self) -> Option<EmailUnsubscribeCategory> {
+        match self {
+            Self::RecipeComment | Self::CommentReply | Self::CookingAttempt => {
+                Some(EmailUnsubscribeCategory::RecipeComments)
+            }
+            Self::RecipeFork => Some(EmailUnsubscribeCategory::RecipeForks),
+            Self::RecipeLike | Self::CommentLike => Some(EmailUnsubscribeCategory::Likes),
+            Self::Welcome
+            | Self::UnfamiliarSignIn
+            | Self::ModerationNotice
+            | Self::AchievementUnlocked
+            | Self::AppUpdate => None,
+        }
+    }
+}
+
+/// Optional email categories that users can unsubscribe from via one-click email links or settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EmailUnsubscribeCategory {
+    RecipeComments,
+    RecipeForks,
+    Likes,
+    Newsletter,
+}
+
+impl EmailUnsubscribeCategory {
+    #[cfg(any(feature = "server", test))]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::RecipeComments => "recipe_comments",
+            Self::RecipeForks => "recipe_forks",
+            Self::Likes => "likes",
+            Self::Newsletter => "newsletter",
+        }
+    }
+
+    #[cfg(any(feature = "server", test))]
+    pub fn from_db(raw: &str) -> Option<Self> {
+        match raw {
+            "recipe_comments" => Some(Self::RecipeComments),
+            "recipe_forks" => Some(Self::RecipeForks),
+            "likes" => Some(Self::Likes),
+            "newsletter" => Some(Self::Newsletter),
+            _ => None,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::RecipeComments => "Recipe comments, replies & cooking attempt emails",
+            Self::RecipeForks => "Recipe fork emails",
+            Self::Likes => "Like notification emails",
+            Self::Newsletter => "Noms newsletter emails",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::RecipeComments => {
+                "You will stop receiving emails when someone comments on your recipes, replies to you, or shares a cooking attempt. Your in-app alerts are unchanged."
+            }
+            Self::RecipeForks => {
+                "You will stop receiving emails when someone forks your recipes. Your in-app alerts are unchanged."
+            }
+            Self::Likes => {
+                "You will stop receiving emails when someone likes your recipes or comments. Your in-app alerts are unchanged."
+            }
+            Self::Newsletter => {
+                "You will be unsubscribed from future Noms newsletter emails. Essential account and security notices remain active."
+            }
+        }
+    }
+
+    #[cfg(any(feature = "server", test))]
+    pub fn is_enabled(self, prefs: &NotificationPreferences) -> bool {
+        match self {
+            Self::RecipeComments => prefs.email_recipe_comments,
+            Self::RecipeForks => prefs.email_recipe_forks,
+            Self::Likes => prefs.email_likes,
+            Self::Newsletter => prefs.email_newsletter,
+        }
+    }
+}
+
+/// Preview payload returned to the `/unsubscribe` confirmation page without mutating state on GET.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnsubscribePreview {
+    pub category: EmailUnsubscribeCategory,
+    pub already_unsubscribed: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

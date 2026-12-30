@@ -65,8 +65,8 @@ const IN_APP_PREF_ROWS: &[PrefRowSpec] = &[
 const EMAIL_PREF_ROWS: &[PrefRowSpec] = &[
     PrefRowSpec {
         id: "pref-email-comments",
-        title: "Email for recipe comments & replies",
-        description: "Receive an email when someone comments on your recipe or replies to you.",
+        title: "Email for recipe comments, replies & cooking attempts",
+        description: "Receive an email when someone comments on your recipe, replies to you, or shares a cooking attempt.",
         get: |p| p.email_recipe_comments,
         set: |p, v| p.email_recipe_comments = v,
     },
@@ -205,7 +205,7 @@ pub fn SettingsNotifications() -> Element {
                 section { class: "neumo-card notif-settings-card", aria_labelledby: "email-prefs-heading",
                     h2 { id: "email-prefs-heading", "Email & newsletter preferences" }
                     p { class: "notif-settings-desc",
-                        "Email delivery is coming next — your choices below are saved now and will apply automatically once email sends are enabled."
+                        "Choose which community updates and newsletters are sent to your account email. In-app and email preferences work independently, and every optional email includes a one-click unsubscribe link."
                     }
 
                     div { class: "notif-toggle-list",
@@ -233,10 +233,10 @@ pub fn SettingsNotifications() -> Element {
                         "To keep your account safe, essential account and security alerts cannot be turned off:"
                     }
                     ul { class: "notif-always-on-list",
-                        li { strong { "Welcome notice: " } "Sent once when your Noms account is created." }
-                        li { strong { "Unfamiliar sign-in alerts: " } "Alerts when a sign-in comes from an unfamiliar network or device." }
-                        li { strong { "Moderation & report updates: " } "Notices about account restrictions or reports you submitted." }
-                        li { strong { "Account deletion confirmation: " } "Delivered by email once email delivery is enabled (since account deletion immediately removes your in-app inbox)." }
+                        li { strong { "Welcome notice: " } "Sent in-app and by email once when your Noms account is created." }
+                        li { strong { "Unfamiliar sign-in alerts: " } "Alerts in-app and by email when a sign-in comes from an unfamiliar network or device." }
+                        li { strong { "Moderation & report updates: " } "Notices in-app and by email about account restrictions or reports you submitted." }
+                        li { strong { "Account deletion confirmation: " } "Sent by email when your account is permanently deleted." }
                     }
                 }
             }
