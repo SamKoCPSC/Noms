@@ -291,8 +291,8 @@
 @media screen { .method-flow[open] + .recipe-detail__steps-list { display:none; } }
 @media print { .method-flow { display:none; } }
 .step-portions { color:var(--text-secondary); font-size:14px; font-weight:700; margin:4px 0 8px 28px; overflow-wrap:anywhere; }
-.step-timers { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 8px 54px; }
-.flow-focus .step-timers, .mobile-cooking .step-timers { margin:12px 0 4px; }
+.recipe-detail__steps-list .step-timers { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 8px 54px; }
+.flow-focus .step-timers, .mobile-cooking .step-timers { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 4px; }
 .step-timer-pill, .step-timer-badge {
     display:inline-flex; align-items:center; gap:6px;
     min-height:36px; padding:6px 12px; border-radius:999px;
@@ -308,7 +308,7 @@
 .step-timer-pill[data-phase="finished"] { border-color:var(--accent); background:var(--accent); color:var(--on-accent); }
 .step-timer-pill__icon { font-size:14px; line-height:1; }
 @media (max-width:760px) {
-    .step-timers { margin-left:0; }
+    .recipe-detail__steps-list .step-timers { margin-left:0; }
     .step-timer-pill { min-height:44px; padding:8px 14px; }
 }
 @media print {

@@ -372,13 +372,15 @@
 
 /* Step timers and per-step ingredient prep notes */
 .step-timers { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:2px; }
+.step-timers .flow-add { font:800 14px var(--font-body); border:0; cursor:pointer; padding:7px 10px; border-radius:11px; background:transparent; color:var(--accent-ink); }
 .timer-chip, .timer-suggest { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 12px; border-radius:999px; font:600 13px var(--font-body); cursor:pointer; }
 .timer-chip { border:1px solid color-mix(in srgb, var(--accent) 42%, var(--border-color)); background:color-mix(in srgb, var(--accent) 14%, var(--surface)); color:var(--text-primary); }
 .timer-suggest { border:1px dashed var(--accent-ink); background:transparent; color:var(--accent-ink); }
 .timer-suggest:hover, .timer-chip:hover { text-decoration:underline; }
 .timer-editor { margin-top:6px; padding:12px; border-radius:16px; background:var(--surface); box-shadow:var(--elevation-raised-compact); }
 .timer-editor__fields { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.timer-editor__num { width:10ch; min-height:40px; padding:6px 10px; font-size:14px; }
+.timer-editor__num { width:9ch; min-height:40px; padding:6px 10px; font-size:14px; }
+.timer-editor__num--max { width:17ch; }
 .timer-editor__unit { width:auto; min-height:40px; padding:6px 10px; font-size:14px; }
 .timer-editor__label { flex:1 1 160px; min-height:40px; padding:6px 10px; font-size:14px; }
 .timer-editor__submit { min-height:40px; padding:6px 14px; font-size:14px; }
@@ -387,7 +389,8 @@
 .step-note-field input { width:100%; min-height:38px; padding:6px 12px; font-size:14px; }
 .step-note-field--drawer { padding:0; flex:1 1 220px; }
 @media (max-width:760px) {
-    .timer-chip, .timer-suggest { min-height:44px; }
+    .timer-chip, .timer-suggest, .step-timers .flow-add { min-height:44px; }
     .step-note-field { padding:0 10px 8px; }
     .timer-editor__num { width:8ch; }
+    .timer-editor__num--max { flex:1 1 140px; width:auto; }
 }

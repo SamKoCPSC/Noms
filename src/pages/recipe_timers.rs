@@ -184,7 +184,7 @@ pub(super) fn StepTimersEditor(
                     }
                     input {
                         r#type: "number",
-                        class: "neumo-inset input timer-editor__num",
+                        class: "neumo-inset input timer-editor__num timer-editor__num--max",
                         min: "1",
                         placeholder: "Max (optional)",
                         aria_label: "Maximum duration for step {number}",
