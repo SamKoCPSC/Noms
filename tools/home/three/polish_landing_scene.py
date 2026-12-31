@@ -298,18 +298,26 @@ def add_tail_spring(scene, body_obj, tail_objs, f0, f1, dt, amp_pitch_deg=6.0, a
 
 def close_stare_gaps(eye_objs, happy_obj, f0, f1, fps, max_gap_sec=3.6, squash_x=1.035):
     """Inject crisp periodic 5-frame natural blinks whenever open-eye stare gaps exceed max_gap_sec,
-    without modifying any existing blinks, happy-eye intervals, or loop boundary frames."""
+    without modifying any existing blinks, happy-eye intervals (scale or shape key), or loop boundary frames."""
     n = f1 - f0 + 1
     max_gap_f = int(round(max_gap_sec * fps))
 
-    # Sample reference open eye scale Z and happy eye scale X
+    # Sample reference open eye scale Z and happy eye activity (scale X or shape-key value)
     ref = eye_objs[0]
     ref_act = ref.animation_data.action
     sz_ref = sample_curve(ref_act, 'scale', 2, 1.0, f0, f1)
-    sx_ref = sample_curve(ref_act, 'scale', 0, 1.0, f0, f1)
-    happy_x = sample_curve(happy_obj.animation_data.action, 'scale', 0, 0.0, f0, f1) if (
-        happy_obj and happy_obj.animation_data and happy_obj.animation_data.action
-    ) else [0.0] * n
+    happy_x = [0.0] * n
+    if happy_obj:
+        if happy_obj.animation_data and happy_obj.animation_data.action:
+            sx_h = sample_curve(happy_obj.animation_data.action, 'scale', 0, 0.0, f0, f1)
+            for i in range(n):
+                happy_x[i] = max(happy_x[i], sx_h[i])
+        if happy_obj.type == 'MESH' and happy_obj.data.shape_keys and happy_obj.data.shape_keys.animation_data and happy_obj.data.shape_keys.animation_data.action:
+            sk_act = happy_obj.data.shape_keys.animation_data.action
+            for fc in sk_act.fcurves:
+                if fc.data_path.endswith('.value'):
+                    for i in range(n):
+                        happy_x[i] = max(happy_x[i], fc.evaluate(f0 + i))
 
     # Find continuous open-eye runs where sz > 0.65 and happy_x < 0.15
     runs = []
@@ -446,10 +454,12 @@ def relax_penguini_apron_bows(objs):
 
 
 def polish_scene(scene_id, scene):
+    """Apply Tier 1-2 polish and return optional export_f1 override (or None to use scene.frame_end)."""
     objs = scene.objects
     f0, f1 = scene.frame_start, scene.frame_end
     fps = scene.render.fps / scene.render.fps_base
     dt = 1.0 / fps
+    export_f1 = None
     print(f'=== Polishing {scene_id} (frames {f0}..{f1} @ {fps:.1f}fps = {(f1-f0)/fps:.3f}s) ===', flush=True)
 
     if scene_id == 'cattatouille-picnic':
@@ -501,11 +511,108 @@ def polish_scene(scene_id, scene):
         smooth_head_kinks(objs['Head • rotate here.001'], f0, f1)
         relax_penguini_apron_bows(objs)
 
+    elif scene_id == 'pandacotta-carbonara':
+        # Hat, ears, and eyes are already carefully animated and verified by verify_contacts.py;
+        # add subtle periodic cotton-tail bounce reacting to Pandacotta's walks and celebration hops.
+        add_tail_spring(scene, objs['Pandacotta'], [objs['Cotton tail']], f0, f1, dt, amp_pitch_deg=6.0, amp_yaw_deg=6.5)
+
+    elif scene_id == 'farmhouse-conversation':
+        # Actions span 1..1441 (exact 60.0s hard loop); sample and export across 1..1441 while keeping blend frame_end=1440.
+        loop_f1 = 1441
+        export_f1 = loop_f1
+
+        # All 5 mascots have static chef hats -> add calibrated periodic starched toque springs
+        for mascot, probe_z in (
+            ('Penguini', 0.95),
+            ('Cattatouille', 1.05),
+            ('Pandacotta', 1.12),
+            ('Owlfredo', 1.12),
+            ('Terrimisu', 1.31),
+        ):
+            add_chef_hat_spring(
+                scene,
+                objs[f'{mascot} | Head • rotate here'],
+                objs[f'{mascot} | Chef hat • tilt'],
+                f0, loop_f1, dt, probe_z=probe_z,
+            )
+
+        # Pandacotta ears (with velvet inserts) & cotton tail
+        reparent_keep_world(objs['Pandacotta | Ear velvet -1'], objs['Pandacotta | Rounded ear -1'])
+        reparent_keep_world(objs['Pandacotta | Ear velvet 1'], objs['Pandacotta | Rounded ear 1'])
+        add_ear_pair_spring(
+            scene, objs['Pandacotta | Head • rotate here'],
+            objs['Pandacotta | Rounded ear -1'], objs['Pandacotta | Rounded ear 1'],
+            f0, loop_f1, dt, amp_roll_deg=4.8, amp_pitch_deg=3.0,
+        )
+        add_tail_spring(
+            scene, objs['Pandacotta | Seated torso • breathing'],
+            [objs['Pandacotta | Cotton tail']],
+            f0, loop_f1, dt, amp_pitch_deg=5.5, amp_yaw_deg=5.5,
+        )
+
+        # Owlfredo inner ear tufts & 3-plume tail
+        owl_piv_l = create_pivot_for(objs['Owlfredo | Inner ear tuft -1'], 'Owlfredo | Ear tuft pivot -1', Vector((-0.78, -0.35, 0.65)))
+        owl_piv_r = create_pivot_for(objs['Owlfredo | Inner ear tuft 1'], 'Owlfredo | Ear tuft pivot 1', Vector((0.78, -0.35, 0.65)))
+        add_ear_pair_spring(
+            scene, objs['Owlfredo | Head • rotate here'], owl_piv_l, owl_piv_r,
+            f0, loop_f1, dt, amp_roll_deg=5.5, amp_pitch_deg=3.2,
+        )
+        add_tail_spring(
+            scene, objs['Owlfredo | Seated torso • breathing'],
+            [objs['Owlfredo | Tail plume -1'], objs['Owlfredo | Tail plume 0'], objs['Owlfredo | Tail plume 1']],
+            f0, loop_f1, dt, amp_pitch_deg=5.5, amp_yaw_deg=4.5,
+        )
+
+        # Cattatouille ears & curled tail (in Head/Body parent space)
+        cat_piv_l = create_pivot_for(objs['Cattatouille | Ear • left'], 'Cattatouille | Ear pivot • left', Vector((-0.55, -0.02, 0.50)))
+        cat_piv_r = create_pivot_for(objs['Cattatouille | Ear • right'], 'Cattatouille | Ear pivot • right', Vector((0.55, -0.02, 0.50)))
+        add_ear_pair_spring(
+            scene, objs['Cattatouille | Head • rotate here'], cat_piv_l, cat_piv_r,
+            f0, loop_f1, dt, amp_roll_deg=5.8, amp_pitch_deg=3.5,
+        )
+        cat_tail_piv = create_pivot_for(objs['Cattatouille | Tail • curled and ringed'], 'Cattatouille | Tail pivot', Vector((0.24, 0.32, 0.56)))
+        add_tail_spring(
+            scene, objs['Cattatouille | Seated torso • breathing'], [cat_tail_piv],
+            f0, loop_f1, dt, amp_pitch_deg=5.2, amp_yaw_deg=5.8,
+        )
+
+        # Close 4.0-4.7s stare gaps across all 5 mascots while strictly respecting shape-key smiling eyelids
+        for eye_pair, happy_name in (
+            (('Penguini | Expression • open eye L', 'Penguini | Expression • open eye R'), 'Penguini | Smiling eyelid -1'),
+            (('Cattatouille | Left blink', 'Cattatouille | Right blink'), 'Cattatouille | Smiling eyelid -1'),
+            (('Pandacotta | Left blink', 'Pandacotta | Right blink'), 'Pandacotta | Smiling eyelid -1'),
+            (('Owlfredo | Left blink', 'Owlfredo | Right blink'), 'Owlfredo | Smiling eyelid -1'),
+            (('Terrimisu | Left blink', 'Terrimisu | Right blink'), 'Terrimisu | Smiling eyelid -1'),
+        ):
+            close_stare_gaps(
+                [objs[eye_pair[0]], objs[eye_pair[1]]],
+                objs.get(happy_name),
+                f0, loop_f1, fps, max_gap_sec=3.5, squash_x=1.045,
+            )
+
+    elif scene_id == 'pandacotta-market-stand':
+        # Both hats are already animated; animate Pandacotta's static ears & cotton tail and smooth Penguini's head kinks
+        reparent_keep_world(objs['Pandacotta | Ear velvet -1'], objs['Pandacotta | Rounded ear -1'])
+        reparent_keep_world(objs['Pandacotta | Ear velvet 1'], objs['Pandacotta | Rounded ear 1'])
+        add_ear_pair_spring(
+            scene, objs['Pandacotta | Head • rotate here'],
+            objs['Pandacotta | Rounded ear -1'], objs['Pandacotta | Rounded ear 1'],
+            f0, f1, dt, amp_roll_deg=5.0, amp_pitch_deg=3.2,
+        )
+        add_tail_spring(
+            scene, objs['Pandacotta | Pandacotta'],
+            [objs['Pandacotta | Cotton tail']],
+            f0, f1, dt, amp_pitch_deg=6.0, amp_yaw_deg=6.5,
+        )
+        smooth_head_kinks(objs['Penguini | Head • rotate here'], f0, f1)
+
     else:
         raise ValueError(f'Unknown scene_id: {scene_id}')
 
+    return export_f1
 
-def export_clean_glb(scene, out_glb):
+
+def export_clean_glb(scene, out_glb, export_f1=None):
     studio = {o for c in bpy.data.collections if 'studio' in c.name.lower() for o in c.all_objects}
     bpy.ops.object.select_all(action='DESELECT')
     count = 0
@@ -514,32 +621,39 @@ def export_clean_glb(scene, out_glb):
             continue
         o.select_set(True)
         count += 1
-    scene.frame_set(scene.frame_start)
-    bpy.ops.export_scene.gltf(
-        filepath=str(out_glb),
-        export_format='GLB',
-        use_selection=True,
-        export_apply=True,
-        export_animations=True,
-        export_force_sampling=True,
-        export_frame_range=True,
-        export_frame_step=1,
-        export_cameras=False,
-        export_lights=False,
-        export_animation_mode='SCENE',
-        export_anim_scene_split_object=False,
-    )
-    print(f'  [Export] {count} objects -> {out_glb}', flush=True)
+    orig_f1 = scene.frame_end
+    if export_f1 is not None:
+        scene.frame_end = export_f1
+    try:
+        scene.frame_set(scene.frame_start)
+        bpy.ops.export_scene.gltf(
+            filepath=str(out_glb),
+            export_format='GLB',
+            use_selection=True,
+            export_apply=True,
+            export_animations=True,
+            export_force_sampling=True,
+            export_frame_range=True,
+            export_frame_step=1,
+            export_anim_slide_to_zero=True,
+            export_cameras=False,
+            export_lights=False,
+            export_animation_mode='SCENE',
+            export_anim_scene_split_object=False,
+        )
+    finally:
+        scene.frame_end = orig_f1
+    print(f'  [Export] {count} objects (frames {scene.frame_start}..{export_f1 or orig_f1}) -> {out_glb}', flush=True)
 
 
 def main():
     args = sys.argv[sys.argv.index('--') + 1:]
     scene_id, out_blend, out_glb = args[0], Path(args[1]), Path(args[2])
     scene = bpy.context.scene
-    polish_scene(scene_id, scene)
+    export_f1 = polish_scene(scene_id, scene)
     scene.frame_set(scene.frame_start)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_blend), compress=True)
-    export_clean_glb(scene, out_glb)
+    export_clean_glb(scene, out_glb, export_f1=export_f1)
     print(f'DONE {scene_id}', flush=True)
 
 
