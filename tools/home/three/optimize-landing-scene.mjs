@@ -366,7 +366,7 @@ await doc.transform(
 // aligned with repo gltfpack -se 0.003 on rigid meshes and tighter 0.002 on >1800-tri skinned/morph meshes)
 let trisBefore = 0;
 let trisAfter = 0;
-const SKIP_SIMP = /lettering|heading|recipe|ingredient|eye|label|text|noms|screen|display|baked|editor|title|checkbox|linen|tablecloth|tabletop|cloth|drape|runner/i;
+const SKIP_SIMP = /lettering|heading|recipe|ingredient|eye|label|text|noms|screen|display|baked|editor|title|checkbox|linen|tablecloth|tabletop|cloth|drape|runner|soft band|hat •/i;
 for (const mesh of root.listMeshes()) {
   const mName = mesh.getName() || '';
   for (const prim of mesh.listPrimitives()) {

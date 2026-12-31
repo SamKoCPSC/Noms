@@ -606,6 +606,94 @@ def polish_scene(scene_id, scene):
         )
         smooth_head_kinks(objs['Penguini | Head • rotate here'], f0, f1)
 
+    elif scene_id == 'kitchen-journal':
+        # Actions span 1..385 (exact 16.0s hard loop); keep blend frame_end=384, export 1..385 slid to 0..16.0s.
+        loop_f1 = 385
+        export_f1 = loop_f1
+        add_chef_hat_spring(
+            scene,
+            objs['Penguini | Head • rotate here'],
+            objs['Penguini | Chef hat • tilt'],
+            f0, loop_f1, dt, probe_z=0.95,
+        )
+        close_stare_gaps(
+            [objs['Penguini | Expression • open eye L'], objs['Penguini | Expression • open eye R']],
+            objs.get('Penguini | Smiling eyelid -1'),
+            f0, loop_f1, fps, max_gap_sec=3.5, squash_x=1.045,
+        )
+
+    elif scene_id == 'signature-recipe':
+        # Fix floating Alternate open eyes (-0.068m forward) and Alternate smiling lids (-0.035m forward) in source blend
+        # Keep Terrimisu's native eye at its original seated depth (already embedded 5.3cm) so downward glances never clip
+        # Seat Terrimisu's Alternate open eye flush (-3mm embedded) so it neither floats nor pinches on oblique head turns
+        for name in ('Alternate open eye', 'Alternate catchlight'):
+            objs[name].location.y = 0.5550
+        for name in ('Alternate open eye.001', 'Alternate catchlight.001'):
+            objs[name].location.y = -objs['Expression | open eye.003'].location.y
+        objs['Alternate smiling lid'].location.y = objs['Terrimisu | Eye • smiling wink'].location.y
+        objs['Alternate smiling lid.001'].location.y = objs['Owlfredo | Winking eye'].location.y
+        print('  [Eyes] Seated floating Alternate open eyes & smiling lids flush on Terrimisu and Owlfredo', flush=True)
+
+        # Terrimisu chef hat (Owlfredo's hat is already animated)
+        t_head = objs['Terrimisu | Head • rotate here']
+        add_chef_hat_spring(scene, t_head, objs['Terrimisu | Chef hat • tilt'], f0, f1, dt, probe_z=1.31)
+        # Terrimisu folded ears (base + drooping flap share hinge pivot matching terrimisu-cookie-study)
+        t_ear_l = create_pivot_for(objs['Terrimisu | Left ear • folded base'], 'Terrimisu | Left ear hinge', Vector((-0.61, 0.06, 1.25)))
+        reparent_keep_world(objs['Terrimisu | Left ear • drooping flap'], t_ear_l)
+        t_ear_r = create_pivot_for(objs['Terrimisu | Right ear • folded base'], 'Terrimisu | Right ear hinge', Vector((0.61, 0.06, 1.25)))
+        reparent_keep_world(objs['Terrimisu | Right ear • drooping flap'], t_ear_r)
+        add_ear_pair_spring(scene, t_head, t_ear_l, t_ear_r, f0, f1, dt, amp_roll_deg=5.2, amp_pitch_deg=3.0)
+        close_stare_gaps(
+            [objs['Expression | open eye'], objs['Expression | open eye.001']],
+            objs.get('Expression | curved eyelid'),
+            f0, f1, fps, max_gap_sec=3.6, squash_x=1.045,
+        )
+        # Owlfredo inner ear tufts, 3-plume tail, and smooth head kinks
+        o_head = objs['Owlfredo | Head • rotate here']
+        o_piv_l = create_pivot_for(objs['Owlfredo | Inner ear tuft -1'], 'Owlfredo | Ear tuft pivot -1', Vector((-0.78, -0.35, 0.65)))
+        o_piv_r = create_pivot_for(objs['Owlfredo | Inner ear tuft 1'], 'Owlfredo | Ear tuft pivot 1', Vector((0.78, -0.35, 0.65)))
+        add_ear_pair_spring(scene, o_head, o_piv_l, o_piv_r, f0, f1, dt, amp_roll_deg=5.2, amp_pitch_deg=3.2)
+        add_tail_spring(
+            scene, objs['Owlfredo | Body and clothing'],
+            [objs['Owlfredo | Tail plume -1'], objs['Owlfredo | Tail plume 0'], objs['Owlfredo | Tail plume 1']],
+            f0, f1, dt, amp_pitch_deg=5.5, amp_yaw_deg=4.5,
+        )
+        smooth_head_kinks(o_head, f0, f1)
+
+    elif scene_id == 'terrimisu-cookie-study':
+        # Seat Terrimisu's bead eyes slightly deeper into the head to match farmhouse-conversation
+        for name in ('Eye • dark amber', 'Eye • catchlight', 'Eye • dark amber • fellow eye', 'Eye • catchlight • fellow eye'):
+            objs[name].location.y += 0.016
+        print('  [Eyes] Seated Terrimisu eyes snugly into forehead', flush=True)
+
+        # Ear hinges and tail wag are already animated; add starched chef-hat spring, blink stare closer, head smooth
+        head = objs['Head • rotate here']
+        add_chef_hat_spring(scene, head, objs['Chef hat • tilt'], f0, f1, dt, probe_z=1.31)
+        close_stare_gaps(
+            [objs['Eye aperture -1'], objs['Eye aperture 1']],
+            None,
+            f0, f1, fps, max_gap_sec=3.5, squash_x=1.05,
+        )
+        smooth_head_kinks(head, f0, f1)
+
+    elif scene_id == 'owlfredo-pantry':
+        head = objs['Head • rotate here']
+        add_chef_hat_spring(scene, head, objs['Chef hat • tilt'], f0, f1, dt, probe_z=1.12)
+        piv_l = create_pivot_for(objs['Inner ear tuft -1'], 'Ear tuft pivot -1', Vector((-0.78, -0.35, 0.65)))
+        piv_r = create_pivot_for(objs['Inner ear tuft 1'], 'Ear tuft pivot 1', Vector((0.78, -0.35, 0.65)))
+        add_ear_pair_spring(scene, head, piv_l, piv_r, f0, f1, dt, amp_roll_deg=5.5, amp_pitch_deg=3.4)
+        add_tail_spring(
+            scene, objs['Body and clothing'],
+            [objs['Tail plume -1'], objs['Tail plume 0'], objs['Tail plume 1']],
+            f0, f1, dt, amp_pitch_deg=6.0, amp_yaw_deg=4.5,
+        )
+        close_stare_gaps(
+            [objs['Eye and glint | -1'], objs['Eye and glint | 1']],
+            objs.get('Happy eye | curved lid 0'),
+            f0, f1, fps, max_gap_sec=3.6, squash_x=1.05,
+        )
+        smooth_head_kinks(head, f0, f1)
+
     else:
         raise ValueError(f'Unknown scene_id: {scene_id}')
 
