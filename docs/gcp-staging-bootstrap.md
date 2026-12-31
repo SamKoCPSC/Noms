@@ -86,6 +86,8 @@ Compose sets `NOMS_ENV=production`, derives `BASE_URL` from `PUBLIC_HOST`, and s
 
 In the private directory, create `app.env`, `migration.env`, and `owner-password` using the exact keys and endpoint values in the comments of the template. Generate separate values with `openssl rand -hex 32` for the session secret and both database passwords. Write the raw owner password as a single line. Both env files use the identical runtime URL. Only migration.env also receives the owner URL. Upload these files without putting their contents in shell arguments.
 
+For transactional emails and opt-in newsletters, leaving `NOMS_EMAIL_PROVIDER` unset keeps the background worker in `log` mode (no outbound emails). To enable live delivery via Resend, verify the sending domain in Resend DNS first and add `NOMS_EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `NOMS_EMAIL_FROM` (matching the verified domain, e.g. `Noms <notifications@nomsrecipes.com>`), and optionally `NOMS_EMAIL_REPLY_TO` to `app.env`. Keep `RESEND_API_URL` unset (or `https://` only) in production.
+
 ```bash
 export PRIVATE=/absolute/path/to/private-directory
 chmod 700 "$PRIVATE"
