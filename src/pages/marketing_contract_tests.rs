@@ -395,11 +395,17 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
             2
         );
         assert!(!hero_actions.contains("Start your recipe book"));
+        let hero_pos = html.find("class=\"landing-hero-background\"").unwrap();
+        let trust_pos = html.find("class=\"landing-trust landing-wrap\"").unwrap();
+        let mission_pos = html.find("id=\"why-noms-exists\"").unwrap();
+        assert!(hero_pos < trust_pos && trust_pos < mission_pos);
+        assert!(html.contains("How Noms works for you"));
+        assert!(html.contains("What makes Noms different."));
         let stories = html
             .split("class=\"landing-chapters landing-wrap\"")
             .nth(1)
             .unwrap()
-            .split("class=\"landing-trust landing-wrap\"")
+            .split("class=\"landing-closing landing-wrap\"")
             .next()
             .unwrap();
         let chapter = |title: &str| {
@@ -573,8 +579,12 @@ fn landing_preserves_public_exploration_and_authenticated_creation() {
         assert!(closing.contains("loading=\"lazy\""));
         assert_eq!(html.contains("Open dashboard"), signed_in);
         assert_eq!(html.contains("Create a recipe →"), signed_in);
-        assert!(html.contains("Free to use."));
-        assert!(html.contains("Your data is never shared or sold."));
+        assert!(html.contains("No paywall"));
+        assert!(html.contains("No selling your data"));
+        assert!(html.contains("Easily import recipes you’ve bookmarked elsewhere"));
+        assert!(html.contains("Keep secret recipes private or share with only your friends"));
+        assert!(html.contains("Export and download your recipes anytime"));
+        assert!(html.contains("Access your recipes from your phone"));
         assert!(html.contains("loading=\"lazy\""));
         assert!(!html.contains("data-reveal=\"pending\""));
         assert!(!html.contains("<iframe"));
