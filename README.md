@@ -307,6 +307,30 @@ administrator. Verify account ownership privately before handling requests.
 To undo a mistake, open the same account, select **Lift restriction**, and
 record the reason. The lift reason remains in moderator history.
 
+### Transactional email and newsletters
+
+Noms queues notification emails, account deletion confirmations, and opt-in
+newsletters (`/admin/newsletters`) in PostgreSQL (`email_outbox`) and delivers
+them via a background worker. By default (`NOMS_EMAIL_PROVIDER=log`), the worker
+logs delivery metadata locally without making outbound HTTP calls.
+
+To send real emails through Resend, verify your sending domain in Resend (SPF,
+DKIM, and DMARC records) and set the following environment variables on the
+server:
+
+| Variable | Default | Description |
+|---|---|---|
+| `NOMS_EMAIL_PROVIDER` | `log` | Set to `resend` to enable live delivery, or `log` to log locally without sending. |
+| `RESEND_API_KEY` | *(required for `resend`)* | Resend API key (`re_...`, at least 8 characters). Startup fails closed if missing when `NOMS_EMAIL_PROVIDER=resend`. |
+| `NOMS_EMAIL_FROM` | `Noms <notifications@nomsrecipes.com>` | Sender `From` header. Must use a domain verified in Resend. |
+| `NOMS_EMAIL_REPLY_TO` | *(unset)* | Optional `Reply-To` address (for example, `support@nomsrecipes.com`). |
+| `RESEND_API_URL` | `https://api.resend.com/emails` | Optional API endpoint override. Must use `https://` in production (`http://` is allowed locally for mock testing). |
+| `NOMS_EMAIL_WORKER_INTERVAL_SECS` | `5` | Background outbox polling interval in seconds (clamped to `1..=300`). |
+
+Outgoing emails reuse `BASE_URL` for links and `SESSION_SECRET` to HMAC-sign
+RFC 8058 one-click unsubscribe links (`/api/email/unsubscribe` and
+`/unsubscribe`).
+
 ## Available Commands
 
 | Command | Description |

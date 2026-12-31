@@ -16,7 +16,7 @@ use url::Url;
 
 use crate::config::DeploymentMode;
 
-const DEFAULT_FROM: &str = "Noms <notifications@noms.cooking>";
+const DEFAULT_FROM: &str = "Noms <notifications@nomsrecipes.com>";
 const DEFAULT_RESEND_API_URL: &str = "https://api.resend.com/emails";
 const DEFAULT_WORKER_INTERVAL_SECS: u64 = 5;
 
@@ -329,6 +329,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(cfg.provider, EmailProviderConfig::Log);
+        assert_eq!(cfg.from, "Noms <notifications@nomsrecipes.com>");
         assert_eq!(cfg.base_url, "https://noms.cooking");
 
         // Resend without API key fails closed.
