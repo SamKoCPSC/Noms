@@ -21,7 +21,7 @@ pub fn AppLayout() -> Element {
             class: if crate::components::mobile::focused_route(&route) { "app-shell mobile-focused" } else { "app-shell mobile-tabbed" },
             Navbar { theme }
             main {
-                class: "main-content bg-gradient-animated",
+                class: "main-content",
                 AuthRefresh {}
                 SessionPage {}
             }

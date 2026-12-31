@@ -116,8 +116,8 @@ fn contrast(first: &str, second: &str) -> f64 {
 fn existing_brand_palette_and_fonts_are_preserved() {
     let light = rule(":root");
     for (name, value) in [
-        ("--bg-base", "#FAF7F2"),
-        ("--surface", "#F5F0E8"),
+        ("--bg-base", "#F6EFE3"),
+        ("--surface", "#F1E8DA"),
         ("--accent", "#D9735A"),
         ("--accent-hover", "#C4613F"),
         ("--text-primary", "#2D2A26"),
@@ -434,7 +434,7 @@ fn motion_and_forced_colors_have_shared_fallbacks() {
         .rsplit_once("@media (prefers-reduced-motion: reduce)")
         .unwrap()
         .1;
-    assert!(reduced.contains(".bg-gradient-animated"));
+    assert!(!reduced.contains(".bg-gradient-animated"));
     assert!(reduced.contains(".spinner"));
     assert!(reduced.contains("animation: none"));
     let forced = CSS.rsplit_once("@media (forced-colors: active)").unwrap().1;
@@ -445,6 +445,20 @@ fn motion_and_forced_colors_have_shared_fallbacks() {
         forced.contains("outline: 2px solid Highlight !important"),
         "legacy page inputs suppress outlines inline; forced colors removes their shadow fallback"
     );
+}
+
+#[test]
+fn app_shell_uses_solid_base_background_without_animated_gradient() {
+    let app_layout = include_str!("app_layout.rs");
+    let mobile_css = include_str!("../../assets/mobile.css");
+    assert!(!app_layout.contains("bg-gradient-animated"));
+    assert!(!CSS.contains(".bg-gradient-animated"));
+    assert!(!CSS.contains("@keyframes gradient-shift"));
+    assert!(!mobile_css.contains("bg-gradient-animated"));
+    assert!(rule("body").contains("background: var(--bg-base)"));
+    assert!(rule(".main-content").contains("background: var(--bg-base)"));
+    assert_eq!(token(rule(":root"), "--bg-base"), "#F6EFE3");
+    assert_eq!(token(rule(".dark"), "--bg-base"), "#1E1C18");
 }
 
 #[test]
