@@ -59,12 +59,17 @@ function lightStudio(renderer, scene, root, sceneName) {
   const softDaylight = sceneName === 'farmhouse-conversation' || sceneName === 'kitchen-journal';
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  const noEyeShadow = /eye|glint|catchlight|blink|smiling\s+lid|winking\s+lid|closed\s+lid/i;
   root.traverse(mesh => {
     // The animated flippers can travel beyond the bounds of the resting skin.
     if (mesh.isSkinnedMesh && (sceneName === 'pandacotta-market-stand' || softDaylight)) {
       mesh.frustumCulled = false;
     }
-    if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
+    if (mesh.isMesh) {
+      const isEyePart = noEyeShadow.test(mesh.name || '') || noEyeShadow.test(mesh.parent?.name || '');
+      mesh.castShadow = !isEyePart;
+      mesh.receiveShadow = true;
+    }
   });
   if (softDaylight) {
     const key = lightSoftDaylight(renderer, scene);
@@ -86,7 +91,7 @@ function lightStudio(renderer, scene, root, sceneName) {
   else if (sceneName === 'cattatouille-picnic') key = lightWarmStudio(renderer, scene, .66);
   else if (sceneName === 'owlfredo-pantry') key = lightWarmStudio(renderer, scene, .25);
   else if (sceneName === 'pandacotta-carbonara') key = lightWarmStudio(renderer, scene, .4);
-  else if (sceneName === 'signature-recipe') key = lightPlating(renderer, scene);
+  else if (sceneName === 'signature-recipe' || sceneName === 'terrimisu-cookie-study') key = lightWarmStudio(renderer, scene, .48);
   else key = lightDeskOrBanquet(renderer, scene, sceneName === 'pandacotta-banquet');
   return {dispose() {key.shadow.dispose(); environment.dispose();}};
 }
@@ -173,22 +178,6 @@ function lightWarmStudio(renderer, scene, environmentIntensity) {
   key.shadow.bias = -.00013;
   aimedLight(scene, 2, 0xeaf2ff, .85, 4.5, 4, 4);
   aimedLight(scene, 2, 0xffdec1, .9, 1, 7, -1.4);
-  return key;
-}
-
-function lightPlating(renderer, scene) {
-  renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = .96;
-  scene.environmentIntensity = .38;
-  scene.add(new THREE.HemisphereLight(0xfff4e2, 0xaba197, .52));
-  const key = aimedLight(scene, 1.8, 0xffebd6, 2.8, -3.8, 7, 5.5);
-  key.castShadow = true;
-  Object.assign(key.shadow.camera, {left: -3.5, right: 3.5, top: 3, bottom: -3, near: .5, far: 16});
-  key.shadow.camera.updateProjectionMatrix();
-  key.shadow.mapSize.set(512, 512);
-  key.shadow.normalBias = .012;
-  aimedLight(scene, 1.8, 0xddeaff, .87, 3, 4, 4);
-  aimedLight(scene, 1.8, 0xffdfba, 1.7, 1.4, 6.5, -2.8);
   return key;
 }
 
