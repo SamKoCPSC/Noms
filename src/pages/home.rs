@@ -231,7 +231,7 @@ pub fn Home() -> Element {
                             span { class: "landing-hero-welcome", "Welcome to Noms" }
                             " The Ultimate Recipe Manager"
                         }
-                        p { class: "landing-intro", "Noms is a community-focused recipe manager where you can save, cook, refine, and share your signature recipes. Discover what other cooks are making and find inspiration for your next dish." }
+                        p { class: "landing-intro", "Noms is a community-focused recipe manager where you can save, cook, refine, and share your signature recipes. A feature-packed tool for your everyday kitchen problems. Discover what other cooks are making and find inspiration for your next favorite dish." }
                         LandingActions { signed_in: auth.is_authenticated, hero: true }
                     }
                     div { class: "landing-hero-visual",
@@ -239,6 +239,7 @@ pub fn Home() -> Element {
                     }
                 }
             }
+            LandingTrust {}
             section { id: "why-noms-exists", class: "landing-mission landing-wrap", aria_labelledby: "landing-mission-title",
                 div { class: "landing-section-head",
                     p { class: "landing-eyebrow", "Why Noms exists" }
@@ -320,22 +321,6 @@ pub fn Home() -> Element {
                     FeaturePreviews { features: RECIPE_TOOLS }
                 }
             }
-            section { class: "landing-trust landing-wrap", aria_labelledby: "landing-trust-title",
-                div { class: "landing-section-head",
-                    p { class: "landing-eyebrow", "Our approach" }
-                    h2 { id: "landing-trust-title", "Prioritizing a great user experience." }
-                    p { "Noms aims to provide a simple and frictionless experience that focuses on being the ultimate platform for cooking great food and sharing your favorite recipes." }
-                }
-                div { class: "landing-trust-grid",
-                    for (index, title, body) in [
-                        ("01", "Free to use.", "Save, manage, develop, and share your recipes without a subscription."),
-                        ("02", "No intrusive advertising.", "Space to focus on recipes, without advertising getting in the way of cooking."),
-                        ("03", "Your data stays yours.", "Your data is never shared or sold. It isn’t used to manipulate you into buying other products.")
-                    ] {
-                        article { span { aria_hidden: "true", "{index}" } h3 { "{title}" } p { "{body}" } }
-                    }
-                }
-            }
             section { class: "landing-closing landing-wrap", aria_labelledby: "landing-closing-title",
                 div { class: "landing-journal-invite",
                     div {
@@ -358,6 +343,106 @@ pub fn Home() -> Element {
                     " ("
                     a { href: "https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0" }
                     ", cropped)"
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn LandingTrust() -> Element {
+    rsx! {
+        section { class: "landing-trust landing-wrap", aria_labelledby: "landing-trust-title",
+            div { class: "landing-section-head",
+                p { class: "landing-eyebrow", "Our approach" }
+                h2 { id: "landing-trust-title", "How Noms works for you" }
+                p { "What makes Noms different." }
+            }
+            div { class: "landing-trust-grid landing-trust-grid--highlights",
+                article { class: "landing-trust-card landing-trust-card--compact",
+                    div { class: "landing-trust-icon", aria_hidden: "true",
+                        svg { width: "18", height: "18", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                            path { d: "M20 6 9 17l-5-5" }
+                        }
+                    }
+                    h3 { "No paywall" }
+                }
+                article { class: "landing-trust-card landing-trust-card--compact",
+                    div { class: "landing-trust-icon", aria_hidden: "true",
+                        svg { width: "18", height: "18", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                            circle { cx: "12", cy: "12", r: "9" }
+                            path { d: "m4.9 4.9 14.2 14.2" }
+                        }
+                    }
+                    h3 { "No ad spam or pop-ups" }
+                }
+                article { class: "landing-trust-card landing-trust-card--compact",
+                    div { class: "landing-trust-icon", aria_hidden: "true",
+                        svg { width: "18", height: "18", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                            rect { x: "3", y: "4", width: "18", height: "12", rx: "2" }
+                            path { d: "M8 20h8M12 16v4" }
+                        }
+                    }
+                    h3 { "No downloads" }
+                }
+                article { class: "landing-trust-card landing-trust-card--compact",
+                    div { class: "landing-trust-icon", aria_hidden: "true",
+                        svg { width: "18", height: "18", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                            path { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" }
+                        }
+                    }
+                    h3 { "No selling your data" }
+                }
+            }
+            div { class: "landing-trust-grid landing-trust-grid--details",
+                article { class: "landing-trust-card",
+                    div { class: "landing-trust-card-head",
+                        div { class: "landing-trust-icon", aria_hidden: "true",
+                            svg { width: "16", height: "16", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                path { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }
+                                path { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }
+                            }
+                        }
+                        h3 { "Easily import recipes you’ve bookmarked elsewhere" }
+                    }
+                    p { "Paste a link from most recipe websites to pull in the ingredients and steps automatically, so you don’t have to copy everything over by hand." }
+                }
+                article { class: "landing-trust-card",
+                    div { class: "landing-trust-card-head",
+                        div { class: "landing-trust-icon", aria_hidden: "true",
+                            svg { width: "16", height: "16", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                rect { x: "3", y: "11", width: "18", height: "11", rx: "2" }
+                                path { d: "M7 11V7a5 5 0 0 1 10 0v4" }
+                            }
+                        }
+                        h3 { "Keep secret recipes private or share with only your friends" }
+                    }
+                    p { "Keep drafts and family recipes to yourself, share them privately with friends, or publish them publicly whenever you’re ready." }
+                }
+                article { class: "landing-trust-card",
+                    div { class: "landing-trust-card-head",
+                        div { class: "landing-trust-icon", aria_hidden: "true",
+                            svg { width: "16", height: "16", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                path { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }
+                                polyline { points: "7 10 12 15 17 10" }
+                                line { x1: "12", y1: "15", x2: "12", y2: "3" }
+                            }
+                        }
+                        h3 { "Export and download your recipes anytime" }
+                    }
+                    p { "Whenever you want a backup, you can export your recipes and collections (photos included) as JSON or offline HTML files." }
+                }
+                article { class: "landing-trust-card",
+                    div { class: "landing-trust-card-head",
+                        div { class: "landing-trust-icon", aria_hidden: "true",
+                            svg { width: "16", height: "16", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", stroke_linejoin: "round",
+                                rect { x: "5", y: "2", width: "14", height: "20", rx: "2" }
+                                line { x1: "12", y1: "18", x2: "12.01", y2: "18" }
+                            }
+                        }
+                        h3 { "Access your recipes from your phone" }
+                    }
+                    p { "Plan on your laptop, then pull up your recipes on your phone at the counter with scaling, step timers, and checklists right on the page." }
                 }
             }
         }
