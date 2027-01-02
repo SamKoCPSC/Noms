@@ -231,7 +231,7 @@ pub fn Home() -> Element {
                             span { class: "landing-hero-welcome", "Welcome to Noms" }
                             " The Ultimate Recipe Manager"
                         }
-                        p { class: "landing-intro", "Noms is a community-focused recipe manager where you can save, cook, refine, and share your signature recipes. A feature-packed tool for your everyday kitchen problems. Discover what other cooks are making and find inspiration for your next signature dish." }
+                        p { class: "landing-intro", "Noms is a community-focused recipe manager where you can save, cook, refine, and share your signature recipes. A feature-packed tool for your everyday kitchen problems. Discover what other cooks are making and find inspiration for your next favorite dish." }
                         LandingActions { signed_in: auth.is_authenticated, hero: true }
                     }
                     div { class: "landing-hero-visual",
